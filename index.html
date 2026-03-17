@@ -296,6 +296,12 @@ tr:hover td { background: var(--surface2); }
   <div class="period-bar">
     <span class="period-label">Period</span>
     <div class="period-pills">
+      <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
+      <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
+      <button class="period-pill" onclick="setPeriod('this-month',this)">This month</button>
+      <button class="period-pill" onclick="setPeriod('last-month',this)">Last month</button>
+      <button class="period-pill" onclick="setPeriod('this-quarter',this)">This quarter</button>
+      <button class="period-pill" onclick="setPeriod('last-quarter',this)">Last quarter</button>
       <button class="period-pill" onclick="setPeriod(7,this)">7d</button>
       <button class="period-pill" onclick="setPeriod(30,this)">30d</button>
       <button class="period-pill" onclick="setPeriod(90,this)">90d</button>
@@ -502,7 +508,7 @@ tr:hover td { background: var(--surface2); }
 // ─────────────────────────────────────────────────────────────
 let workouts = [];   // all parsed workouts
 let charts   = {};
-let activePeriod = null;  // null = all, number = days back
+let activePeriod = null;  // null = all, number = days back, or named string
 
 // ─────────────────────────────────────────────────────────────
 // THEME
@@ -544,26 +550,84 @@ function chartOpts(extra = {}) {
 // ─────────────────────────────────────────────────────────────
 // PERIOD FILTER
 // ─────────────────────────────────────────────────────────────
-function setPeriod(days, btn) {
-  activePeriod = days;
+function setPeriod(period, btn) {
+  activePeriod = period;
   document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   updatePeriodInfo();
   refreshAllCharts();
 }
 
+function getPeriodRange() {
+  const now = new Date();
+  now.setHours(23, 59, 59, 999);
+
+  if (!activePeriod) return { start: null, end: null };
+
+  if (typeof activePeriod === 'number') {
+    const start = new Date();
+    start.setDate(start.getDate() - activePeriod);
+    start.setHours(0, 0, 0, 0);
+    return { start, end: null };
+  }
+
+  // Week helpers — Monday-based
+  function startOfWeek(d) {
+    const day = d.getDay(); // 0=Sun
+    const diff = (day === 0 ? -6 : 1 - day);
+    const r = new Date(d);
+    r.setDate(d.getDate() + diff);
+    r.setHours(0, 0, 0, 0);
+    return r;
+  }
+  function endOfWeek(d) {
+    const r = new Date(startOfWeek(d));
+    r.setDate(r.getDate() + 6);
+    r.setHours(23, 59, 59, 999);
+    return r;
+  }
+
+  if (activePeriod === 'this-week') {
+    return { start: startOfWeek(now), end: null };
+  }
+  if (activePeriod === 'last-week') {
+    const prevMonday = startOfWeek(now);
+    prevMonday.setDate(prevMonday.getDate() - 7);
+    return { start: prevMonday, end: endOfWeek(prevMonday) };
+  }
+  if (activePeriod === 'this-month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    return { start, end: null };
+  }
+  if (activePeriod === 'last-month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+    return { start, end };
+  }
+  if (activePeriod === 'this-quarter') {
+    const q = Math.floor(now.getMonth() / 3);
+    const start = new Date(now.getFullYear(), q * 3, 1);
+    return { start, end: null };
+  }
+  if (activePeriod === 'last-quarter') {
+    const q = Math.floor(now.getMonth() / 3);
+    const startMonth = (q - 1) * 3;
+    const start = new Date(now.getFullYear() + (startMonth < 0 ? -1 : 0), (startMonth + 12) % 12, 1);
+    const end = new Date(now.getFullYear(), q * 3, 0, 23, 59, 59, 999);
+    return { start, end };
+  }
+
+  return { start: null, end: null };
+}
+
 function getPeriodStart() {
-  if (!activePeriod) return null;
-  const d = new Date();
-  d.setDate(d.getDate() - activePeriod);
-  d.setHours(0, 0, 0, 0);
-  return d;
+  return getPeriodRange().start;
 }
 
 function getFilteredWorkouts() {
-  const start = getPeriodStart();
+  const { start, end } = getPeriodRange();
   if (!start) return workouts;
-  return workouts.filter(w => w.date >= start);
+  return workouts.filter(w => w.date >= start && (!end || w.date <= end));
 }
 
 function updatePeriodInfo() {
@@ -2018,7 +2082,7 @@ function resetApp() {
   document.getElementById('paste-input').value = '';
   document.getElementById('api-error').style.display = 'none';
   document.getElementById('fetch-progress').style.display = 'none';
-  document.querySelectorAll('.period-pill').forEach((b, i) => b.classList.toggle('active', i === 4));
+  document.querySelectorAll('.period-pill').forEach(b => b.classList.toggle('active', b.textContent.trim() === 'All time'));
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
   document.querySelectorAll('.tab-content').forEach((t, i) => t.classList.toggle('active', i === 0));
 }
