@@ -175,6 +175,8 @@ select:focus { border-color: var(--accent); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th { text-align: left; padding: 9px 12px; color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); }
 td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+tr.pr-row { cursor: pointer; }
+tr.pr-row:hover td { background: var(--surface2); }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: var(--surface2); }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
@@ -963,7 +965,8 @@ function getAllPRs(fw) {
         const e1rm = epley1RM(s.weight, s.reps);
         if (!prs[key] || e1rm > prs[key].e1rm) {
           prs[key] = { key, name: ex.name, equipment: ex.equipment, muscleGroup: ex.muscleGroup,
-            e1rm, weight: s.weight, reps: s.reps, unit: s.unit || 'lb', date: w.date };
+            e1rm, weight: s.weight, reps: s.reps, unit: s.unit || 'lb', date: w.date,
+            workoutDate: w.date.toISOString().slice(0, 10) };
         }
       }
     }
@@ -1025,6 +1028,35 @@ function fmtDuration(s) {
 
 const CHART_COLORS = ['#e85d04','#2196f3','#4caf50','#9c27b0','#f59e0b','#00bcd4','#f44336','#ff9800'];
 const MUSCLE_COLORS = { Chest:'#e85d04', Back:'#2196f3', Legs:'#4caf50', Shoulders:'#9c27b0', Arms:'#f59e0b', Core:'#00bcd4', Other:'#8892b0' };
+
+// Draws percentage labels directly on doughnut segments
+Chart.register({
+  id: 'doughnutOuterLabels',
+  afterDraw(chart) {
+    if (!chart.config.options?.plugins?.doughnutOuterLabels?.enabled) return;
+    const { ctx } = chart;
+    const meta = chart.getDatasetMeta(0);
+    const ds = chart.data.datasets[0].data;
+    const labels = chart.data.labels;
+    const total = ds.reduce((a, b) => a + b, 0);
+    if (!total) return;
+    ctx.save();
+    meta.data.forEach((arc, i) => {
+      const pct = (ds[i] / total) * 100;
+      if (pct < 4) return;
+      const mid = (arc.startAngle + arc.endAngle) / 2;
+      const r = arc.outerRadius * 1.22;
+      const x = arc.x + Math.cos(mid) * r;
+      const y = arc.y + Math.sin(mid) * r;
+      ctx.font = 'bold 10px system-ui,sans-serif';
+      ctx.fillStyle = cv('--text');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${labels[i]} ${pct.toFixed(0)}%`, x, y);
+    });
+    ctx.restore();
+  }
+});
 
 function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
 
@@ -1115,7 +1147,7 @@ function renderWeeklyCharts(fw) {
     }
   });
 
-  const maxCount = Math.max(10, ...counts);
+  const maxCount = Math.max(...counts);
   charts['freq'] = new Chart(document.getElementById('freqChart'), {
     type: 'bar',
     data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
@@ -1124,7 +1156,7 @@ function renderWeeklyCharts(fw) {
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
       scales: {
         x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { min: 0, max: maxCount, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+        y: { min: 0, max: maxCount + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
       }
     }
   });
@@ -1235,9 +1267,11 @@ function renderMuscleChart(fw) {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => MUSCLE_COLORS[l] || '#8892b0'), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
+      layout: { padding: 55 },
       plugins: {
-        legend: { position: 'bottom', labels: { color: cv('--muted'), padding: 10, font: { size: 11 } } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } }
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } },
+        doughnutOuterLabels: { enabled: true }
       }
     }
   });
@@ -1414,9 +1448,11 @@ function renderProgressChart() {
     type: 'doughnut',
     data: { labels: Object.keys(repBuckets), datasets: [{ data: Object.values(repBuckets), backgroundColor: repColors, borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
+      layout: { padding: 55 },
       plugins: {
-        legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 10 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } }
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } },
+        doughnutOuterLabels: { enabled: true }
       }
     }
   });
@@ -1529,7 +1565,7 @@ function renderPRRows(prs) {
       : '—';
     const hist = getFilteredExerciseHistory(p.key);
     const spark = sparklineSVG(hist);
-    return `<tr>
+    return `<tr class="pr-row" onclick="gotoWorkout('${p.workoutDate}')" title="Jump to workout on ${fmtDate(p.date)}">
       <td><strong>${p.key}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${p.muscleGroup}</span></td>
       <td>${p.weight}${p.unit} × ${p.reps} rep${p.reps !== 1 ? 's' : ''}</td>
       <td><strong>${p.e1rm.toFixed(1)} ${p.unit}</strong></td>
@@ -1901,7 +1937,7 @@ function _renderFilteredWorkouts(list) {
     const year = w.date.getFullYear();
     const title = w.dayName || w.program || 'Workout';
     const pillsHtml = muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('');
-    return `<div class="workout-item" id="wi-${i}">
+    return `<div class="workout-item" id="wi-${i}" data-date="${w.date.toISOString().slice(0,10)}">
       <div class="workout-header" onclick="toggleWorkout(${i})">
         <div class="workout-date-col">
           <div class="workout-date-day">${dateNum}</div>
@@ -2047,6 +2083,20 @@ function renderSetsPerMuscleChart(fw) {
 // ─────────────────────────────────────────────────────────────
 // TAB SWITCHING
 // ─────────────────────────────────────────────────────────────
+function gotoWorkout(dateStr) {
+  switchTab('workouts');
+  // Wait for list to render then scroll to and open the matching workout
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`#workouts-list .workout-item[data-date="${dateStr}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!el.classList.contains('open')) el.querySelector('.workout-header').click();
+    el.style.outline = '2px solid var(--accent)';
+    el.style.outlineOffset = '2px';
+    setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 2000);
+  });
+}
+
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
