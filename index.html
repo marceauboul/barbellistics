@@ -338,7 +338,13 @@ tr:hover td { background: var(--surface2); }
 
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Weekly Volume (lbs lifted)</h3>
+        <div class="chart-hdr">
+          <h3 id="weeklyvol-title">Weekly Volume (lbs lifted)</h3>
+          <div class="metric-toggle">
+            <button class="mtog active" onclick="setWeeklyVolMetric('volume',this)">Volume</button>
+            <button class="mtog" onclick="setWeeklyVolMetric('sets',this)">Sets</button>
+          </div>
+        </div>
         <div class="chart-wrap"><canvas id="weeklyVolumeChart"></canvas></div>
       </div>
       <div class="chart-card">
@@ -367,10 +373,6 @@ tr:hover td { background: var(--surface2); }
         </div>
         <div class="chart-wrap tall"><canvas id="muscleChart"></canvas></div>
       </div>
-    </div>
-    <div class="chart-card" style="margin-bottom:16px">
-      <h3>Sets per Muscle Group per Week</h3>
-      <div class="chart-wrap tall"><canvas id="setsPerMuscleChart"></canvas></div>
     </div>
   </div>
 
@@ -645,7 +647,6 @@ function refreshAllCharts() {
   renderCalendar(fw);
   renderMuscleChart(fw);
   renderTopExercises(fw);
-  renderSetsPerMuscleChart(fw);
   updatePeriodInfo();
   // Re-render active tab-specific charts
   const activeTab = document.querySelector('.tab.active')?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
@@ -1039,13 +1040,9 @@ function renderStats(fw) {
   const totalSets = fw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
   const programs = [...new Set(fw.map(w => w.program).filter(Boolean))];
 
-  // Streak (from all workouts, not filtered)
-  const allDates = [...new Set(workouts.map(w => w.date.toISOString().slice(0,10)))].sort().reverse();
-  let streak = 0, prev = new Date();
-  for (const d of allDates) {
-    const cur = new Date(d);
-    if (Math.round((prev - cur) / 86400000) <= 1) { streak++; prev = cur; } else break;
-  }
+  // Avg sessions per week (within filtered range)
+  const uniqueWeeks = new Set(fw.map(w => getWeekKey(w.date)));
+  const avgSessionsPerWeek = uniqueWeeks.size > 0 ? (total / uniqueWeeks.size).toFixed(1) : '—';
 
   const dateRange = total > 1
     ? `${fmtDate(fw[0].date)} – ${fmtDate(fw[total-1].date)}`
@@ -1056,7 +1053,7 @@ function renderStats(fw) {
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">lbs lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${(totalSets/total).toFixed(1)} avg per session</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
-    <div class="stat-card"><div class="label">Streak</div><div class="value">${streak}</div><div class="sub">days (all time)</div></div>
+    <div class="stat-card"><div class="label">Avg / Week</div><div class="value">${avgSessionsPerWeek}</div><div class="sub">sessions per week</div></div>
     <div class="stat-card"><div class="label">Programs</div><div class="value">${programs.length || '—'}</div><div class="sub">${programs.slice(0,2).join(', ') || 'No program data'}</div></div>
   `;
 }
@@ -1065,23 +1062,32 @@ function renderStats(fw) {
 // RENDER — WEEKLY CHARTS
 // ─────────────────────────────────────────────────────────────
 function renderWeeklyCharts(fw) {
+  _lastWeeklyfw = fw;
   const weeks = getWeeklyStats(fw);
   const weekKeys = weeks.map(w => w.key);
   const labels = weekKeys.map(k => k.slice(5));
   const counts = weeks.map(w => w.workouts);
 
-  // Per-muscle volume per week
   const muscleGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))];
+
+  // Per-muscle volume and sets per week
   const weekMuscleVol = {};
+  const weekMuscleSets = {};
   for (const w of fw) {
     const wk = getWeekKey(w.date);
     if (!weekMuscleVol[wk]) weekMuscleVol[wk] = {};
+    if (!weekMuscleSets[wk]) weekMuscleSets[wk] = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       if (!weekMuscleVol[wk][g]) weekMuscleVol[wk][g] = 0;
+      if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
+      weekMuscleSets[wk][g] += ex.sets.length;
       for (const s of ex.sets) weekMuscleVol[wk][g] += s.weight * s.reps;
     }
   }
+
+  const isVol = weeklyVolMetric === 'volume';
+  const weekMuscleData = isVol ? weekMuscleVol : weekMuscleSets;
 
   destroyChart('weeklyVol'); destroyChart('freq');
 
@@ -1091,7 +1097,7 @@ function renderWeeklyCharts(fw) {
       labels,
       datasets: muscleGroups.map(g => ({
         label: g,
-        data: weekKeys.map(wk => Math.round(weekMuscleVol[wk]?.[g] || 0)),
+        data: weekKeys.map(wk => isVol ? Math.round(weekMuscleData[wk]?.[g] || 0) : (weekMuscleData[wk]?.[g] || 0)),
         backgroundColor: MUSCLE_COLORS[g] || '#8892b0',
         borderRadius: 2,
       }))
@@ -1100,11 +1106,11 @@ function renderWeeklyCharts(fw) {
       responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` } }
+        tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
       },
       scales: {
         x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
+        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
       }
     }
   });
@@ -1241,6 +1247,18 @@ function renderMuscleChart(fw) {
 // RENDER — TOP EXERCISES
 // ─────────────────────────────────────────────────────────────
 let topExMetric = 'volume'; // 'volume' | 'sets'
+let weeklyVolMetric = 'volume';
+let _lastWeeklyfw = null;
+
+function setWeeklyVolMetric(metric, btn) {
+  weeklyVolMetric = metric;
+  btn.closest('.metric-toggle').querySelectorAll('.mtog').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('weeklyvol-title').textContent =
+    metric === 'volume' ? 'Weekly Volume (lbs lifted)' : 'Weekly Sets per Muscle Group';
+  renderWeeklyCharts(_lastWeeklyfw || getFilteredWorkouts());
+}
+
 let _lastTopExfw = null;
 
 function setTopExMetric(metric, btn) {
@@ -2068,7 +2086,6 @@ function showDashboard() {
   renderCalendar(fw);
   renderMuscleChart(fw);
   renderTopExercises(fw);
-  renderSetsPerMuscleChart(fw);
   populateProgressSelect();
   renderPRTable(fw);
 }
