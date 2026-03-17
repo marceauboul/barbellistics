@@ -1124,7 +1124,11 @@ function renderCalendar(fw) {
   }
 
   html += '</div>';
-  document.getElementById('calendar-wrap').innerHTML = html;
+  const wrap = document.getElementById('calendar-wrap');
+  wrap.innerHTML = html;
+  // Scroll to the latest (rightmost) month by default
+  const scroller = wrap.closest('.cal-scroll');
+  if (scroller) scroller.scrollLeft = scroller.scrollWidth;
 }
 
 // ─────────────────────────────────────────────────────────────
