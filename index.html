@@ -592,57 +592,167 @@ function refreshAllCharts() {
 }
 
 // ─────────────────────────────────────────────────────────────
-// MUSCLE GROUP MAP
+// EXERCISE DATABASE (muscle group mapping)
 // ─────────────────────────────────────────────────────────────
-const MUSCLE_MAP = {
-  'Bench Press':'Chest','Bench Press, Barbell':'Chest','Bench Press, Dumbbell':'Chest',
-  'Incline Bench Press':'Chest','Incline Bench Press, Barbell':'Chest','Incline Bench Press, Dumbbell':'Chest',
-  'Decline Bench Press':'Chest','Decline Bench Press, Barbell':'Chest',
-  'Chest Fly':'Chest','Chest Fly, Dumbbell':'Chest','Pec Deck':'Chest',
-  'Cable Fly':'Chest','Push Up':'Chest','Dips':'Chest','Chest Press':'Chest',
-  'Deadlift':'Back','Deadlift, Barbell':'Back','Romanian Deadlift':'Back',
-  'Barbell Row':'Back','Bent Over Row':'Back','Bent Over Row, Barbell':'Back',
-  'Pendlay Row':'Back','Pull Up':'Back','Pull Ups':'Back','Chin Up':'Back','Chin Ups':'Back',
-  'Lat Pulldown':'Back','Seated Row':'Back','Cable Row':'Back',
-  'T-Bar Row':'Back','One Arm Row':'Back','One Arm Row, Dumbbell':'Back',
-  'Good Morning':'Back','Hyperextension':'Back','Back Extension':'Back',
-  'Overhead Press':'Shoulders','Overhead Press, Barbell':'Shoulders',
-  'OHP':'Shoulders','Military Press':'Shoulders',
-  'Lateral Raise':'Shoulders','Lateral Raise, Dumbbell':'Shoulders',
-  'Front Raise':'Shoulders','Arnold Press':'Shoulders',
-  'Seated Dumbbell Press':'Shoulders','Shoulder Press':'Shoulders',
-  'Face Pull':'Shoulders','Upright Row':'Shoulders',
-  'Rear Delt Fly':'Shoulders','Rear Delt Row':'Shoulders',
-  'Squat':'Legs','Squat, Barbell':'Legs','Back Squat':'Legs',
-  'Front Squat':'Legs','Goblet Squat':'Legs','Bulgarian Split Squat':'Legs',
-  'Leg Press':'Legs','Leg Extension':'Legs','Leg Curl':'Legs',
-  'Lunge':'Legs','Lunges':'Legs','Step Up':'Legs',
-  'Hip Thrust':'Legs','Hip Thrust, Barbell':'Legs',
-  'Sumo Deadlift':'Legs','Hack Squat':'Legs',
-  'Calf Raise':'Legs','Standing Calf Raise':'Legs','Seated Calf Raise':'Legs',
-  'Bicep Curl':'Arms','Bicep Curl, Barbell':'Arms','Bicep Curl, Dumbbell':'Arms',
-  'Barbell Curl':'Arms','Dumbbell Curl':'Arms','Hammer Curl':'Arms',
-  'Preacher Curl':'Arms','Cable Curl':'Arms',
-  'Tricep Extension':'Arms','Tricep Pushdown':'Arms','Skull Crusher':'Arms',
-  'Tricep Dips':'Arms','Close Grip Bench Press':'Arms','Overhead Tricep Extension':'Arms',
-  'Plank':'Core','Crunch':'Core','Ab Rollout':'Core',
-  'Russian Twist':'Core','Hanging Leg Raise':'Core','Leg Raise':'Core',
-  'Sit Up':'Core','Cable Crunch':'Core',
+
+// Maps Liftosaur's specific muscle names to display categories (used when parsing API responses)
+const MUSCLE_TO_GROUP = {
+  'Pectoralis Major Clavicular Head':'Chest','Pectoralis Major Sternal Head':'Chest','Serratus Anterior':'Chest',
+  'Latissimus Dorsi':'Back','Trapezius Upper Fibers':'Back','Trapezius Middle Fibers':'Back',
+  'Trapezius Lower Fibers':'Back','Erector Spinae':'Back','Teres Major':'Back','Teres Minor':'Back','Infraspinatus':'Back',
+  'Quadriceps':'Legs','Hamstrings':'Legs','Gluteus Maximus':'Legs','Gluteus Medius':'Legs',
+  'Gastrocnemius':'Legs','Soleus':'Legs','Adductor Magnus':'Legs','Adductor Longus':'Legs',
+  'Adductor Brevis':'Legs','Tensor Fasciae Latae':'Legs','Iliopsoas':'Legs','Sartorius':'Legs',
+  'Tibialis Anterior':'Legs','Pectineous':'Legs',
+  'Deltoid Anterior':'Shoulders','Deltoid Lateral':'Shoulders','Deltoid Posterior':'Shoulders','Levator Scapulae':'Shoulders',
+  'Biceps Brachii':'Arms','Brachialis':'Arms','Brachioradialis':'Arms','Triceps Brachii':'Arms',
+  'Wrist Flexors':'Arms','Wrist Extensors':'Arms',
+  'Rectus Abdominis':'Core','Obliques':'Core','Sternocleidomastoid':'Core','Splenius':'Core',
 };
+
+// Comprehensive built-in DB covering all Liftosaur exercises.
+// Keys are base exercise names (without equipment); getMuscleGroup tries the full
+// "Name, Equipment" key first and falls back to the base name automatically.
+const BUILTIN_EXERCISE_DB = {
+  'Ab Wheel':'Core','Arnold Press':'Shoulders','Around The World':'Chest',
+  'Back Extension':'Back','Ball Slams':'Core','Battle Ropes':'Arms',
+  'Behind The Neck Press':'Shoulders','Bench Dip':'Arms',
+  'Bench Press':'Chest','Bench Press Close Grip':'Arms','Bench Press Wide Grip':'Chest',
+  'Bent Over One Arm Row':'Back','Bent Over Row':'Back',
+  'Bicep Curl':'Arms','Bicycle Crunch':'Core','Box Squat':'Legs','Bulgarian Split Squat':'Legs',
+  'Cable Crossover':'Chest','Cable Crunch':'Core','Cable Kickback':'Arms',
+  'Cable Pull Through':'Legs','Cable Twist':'Core',
+  'Calf Press on Leg Press':'Legs','Calf Press on Seated Leg Press':'Legs',
+  'Chest Dip':'Chest','Chest Fly':'Chest','Chest Press':'Chest',
+  'Chin Up':'Back','Clean':'Back','Clean and Jerk':'Back',
+  'Concentration Curl':'Arms','Cross Body Crunch':'Core','Crunch':'Core',
+  'Deadlift':'Back','Deadlift High Pull':'Back','Decline Bench Press':'Chest',
+  'Deficit Deadlift':'Back','Elliptical Machine':'Legs',
+  'Face Pull':'Shoulders','Flat Knee Raise':'Core','Flat Leg Raise':'Core',
+  'Front Raise':'Shoulders','Front Squat':'Legs',
+  'Glute Bridge':'Legs','Glute Bridge March':'Legs','Glute Kickback':'Legs',
+  'Goblet Squat':'Legs','Good Morning':'Back','Hack Squat':'Legs',
+  'Hammer Curl':'Arms','Handstand Push Up':'Shoulders','Hang Clean':'Back',
+  'Hanging Leg Raise':'Core','High Row':'Back',
+  'Hip Abductor':'Legs','Hip Adductor':'Legs','Hip Thrust':'Legs',
+  'Incline Bench Press':'Chest','Incline Bench Press Wide Grip':'Chest',
+  'Incline Chest Fly':'Chest','Incline Chest Press':'Chest',
+  'Incline Curl':'Arms','Incline Row':'Back','Inverted Row':'Back',
+  'Jackknife Sit Up':'Core','Jump Squat':'Legs',
+  'Kettlebell Swing':'Back','Kneeling Pulldown':'Back','Knees to Elbows':'Core',
+  'Lat Pulldown':'Back','Lateral Raise':'Shoulders',
+  'Leg Extension':'Legs','Leg Press':'Legs','Legs Up Bench Press':'Chest',
+  'Lunge':'Legs','Lying Bicep Curl':'Arms','Lying Leg Curl':'Legs',
+  'Muscle Up':'Back','Oblique Crunch':'Core',
+  'Overhead Press':'Shoulders','Overhead Squat':'Legs',
+  'Pec Deck':'Chest','Pendlay Row':'Back','Pistol Squat':'Legs','Plank':'Core',
+  'Preacher Curl':'Arms','Pull Up':'Back','Pullover':'Back',
+  'Push Press':'Shoulders','Push Up':'Chest',
+  'Reverse Crunch':'Core','Reverse Curl':'Arms','Reverse Fly':'Shoulders',
+  'Reverse Hyperextension':'Back','Reverse Lunge':'Legs','Reverse Wrist Curl':'Arms',
+  'Romanian Deadlift':'Back','Russian Twist':'Core',
+  'Safety Squat Bar Squat':'Legs',
+  'Seated Calf Raise':'Legs','Seated Front Raise':'Shoulders',
+  'Seated Leg Curl':'Legs','Seated Leg Press':'Legs','Seated Overhead Press':'Shoulders',
+  'Seated Palms Up Wrist Curl':'Arms','Seated Row':'Back','Seated Wide Grip Row':'Back',
+  'Shoulder Press':'Shoulders','Shoulder Press Parallel Grip':'Shoulders',
+  'Shrug':'Back','Side Bend':'Core','Side Crunch':'Core',
+  'Side Hip Abductor':'Legs','Side Lying Clam':'Legs','Side Plank':'Core',
+  'Single Leg Bridge':'Legs','Single Leg Deadlift':'Back',
+  'Single Leg Glute Bridge On Bench':'Legs','Single Leg Glute Bridge Straight Leg':'Legs',
+  'Single Leg Glute Bridge Bent Knee':'Legs','Single Leg Hip Thrust':'Legs',
+  'Sissy Squat':'Legs','Sit Up':'Core','Skullcrusher':'Arms','Snatch':'Back',
+  'Split Squat':'Legs','Squat':'Legs','Squat Row':'Back',
+  'Standing Calf Raise':'Legs','Standing Row':'Back','Standing Row Close Grip':'Back',
+  'Standing Row Rear Delt With Rope':'Shoulders',
+  'Standing Row Rear Delt, Horizontal, With Rope':'Shoulders',
+  'Standing Row V-Bar':'Back','Step up':'Legs',
+  'Stiff Leg Deadlift':'Back','Straight Leg Deadlift':'Back',
+  'Sumo Deadlift':'Legs','Sumo Deadlift High Pull':'Back','Superman':'Back',
+  'T Bar Row':'Back','Thruster':'Legs','Toes To Bar':'Core','Trap Bar Deadlift':'Back',
+  'Triceps Dip':'Arms','Triceps Extension':'Arms','Triceps Pushdown':'Arms',
+  'Upright Row':'Shoulders','V Up':'Core','Wide Pull Up':'Back',
+  'Wrist Curl':'Arms','Wrist Roller':'Arms','Zercher Squat':'Legs',
+};
+
+// Legacy aliases and alternate spellings not in the official exercise list
+const MUSCLE_MAP = {
+  'Bench Press, Barbell':'Chest','Bench Press, Dumbbell':'Chest',
+  'Incline Bench Press, Barbell':'Chest','Incline Bench Press, Dumbbell':'Chest',
+  'Decline Bench Press, Barbell':'Chest',
+  'Chest Fly, Dumbbell':'Chest','Cable Fly':'Chest','Push Ups':'Chest','Dips':'Chest',
+  'Deadlift, Barbell':'Back','Barbell Row':'Back',
+  'Bent Over Row, Barbell':'Back','Pull Ups':'Back','Chin Ups':'Back',
+  'Cable Row':'Back','T-Bar Row':'Back',
+  'One Arm Row':'Back','One Arm Row, Dumbbell':'Back',
+  'Hyperextension':'Back','Back Squat':'Legs',
+  'OHP':'Shoulders','Military Press':'Shoulders',
+  'Lateral Raise, Dumbbell':'Shoulders','Rear Delt Fly':'Shoulders','Rear Delt Row':'Shoulders',
+  'Seated Dumbbell Press':'Shoulders','Hip Thrust, Barbell':'Legs',
+  'Calf Raise':'Legs','Leg Curl':'Legs','Lunges':'Legs','Step Up':'Legs',
+  'Bicep Curl, Barbell':'Arms','Bicep Curl, Dumbbell':'Arms',
+  'Barbell Curl':'Arms','Dumbbell Curl':'Arms','Cable Curl':'Arms',
+  'Skull Crusher':'Arms','Tricep Extension':'Arms','Tricep Pushdown':'Arms',
+  'Tricep Dips':'Arms','Close Grip Bench Press':'Arms','Overhead Tricep Extension':'Arms',
+  'Ab Rollout':'Core','Leg Raise':'Core','Cable Crunch':'Core',
+};
+
+const LS_EXERCISE_DB_KEY = 'liftosaur_exercise_db';
+const EXERCISE_DB_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+let _exerciseDB = null;
+
+// Runs synchronously at startup — ensures _exerciseDB is always set before any data parsing.
+// Returns true if a valid cached DB was found, false if falling back to built-in.
+function loadExerciseDBSync() {
+  try {
+    const raw = localStorage.getItem(LS_EXERCISE_DB_KEY);
+    if (raw) {
+      const { data, ts } = JSON.parse(raw);
+      if (Date.now() - ts < EXERCISE_DB_TTL) { _exerciseDB = data; return true; }
+    }
+  } catch (_) {}
+  _exerciseDB = BUILTIN_EXERCISE_DB;
+  return false;
+}
+
+// Runs in the background after page load — attempts to fetch live exercise definitions
+// from the Liftosaur API (no auth required). On success, updates the localStorage cache
+// so future sessions benefit from accurate muscle data for any new exercises.
+async function refreshExerciseDBFromAPI() {
+  try {
+    const res = await fetch(`${API_BASE}/exercises`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return;
+    const json = await res.json();
+    const exercises = json?.data || json?.exercises || (Array.isArray(json) ? json : null);
+    if (!Array.isArray(exercises) || exercises.length === 0) return;
+    const db = {};
+    for (const ex of exercises) {
+      const name = ex.name || ex.id;
+      if (!name) continue;
+      const primary = ex.targetMuscles?.[0];
+      db[name] = MUSCLE_TO_GROUP[primary] || guessGroup(name);
+    }
+    _exerciseDB = db;
+    localStorage.setItem(LS_EXERCISE_DB_KEY, JSON.stringify({ data: db, ts: Date.now() }));
+  } catch (_) {} // silently keep BUILTIN_EXERCISE_DB already loaded in _exerciseDB
+}
 
 function getMuscleGroup(name, equipment) {
   const full = equipment ? `${name}, ${equipment}` : name;
+  if (_exerciseDB) return _exerciseDB[full] || _exerciseDB[name] || MUSCLE_MAP[full] || MUSCLE_MAP[name] || guessGroup(name);
   return MUSCLE_MAP[full] || MUSCLE_MAP[name] || guessGroup(name);
 }
 
 function guessGroup(name) {
   const n = name.toLowerCase();
-  if (/squat|lunge|leg|calf|hip thrust|glute/.test(n)) return 'Legs';
-  if (/press|fly|chest|pec/.test(n)) return 'Chest';
+  if (/squat|lunge|leg |calf|hip thrust|glute/.test(n)) return 'Legs';
+  if (/overhead|delt|shoulder|military|ohp/.test(n)) return 'Shoulders';
+  if (/bench press|chest|fly|pec/.test(n)) return 'Chest';
   if (/row|pull|dead|back|lat/.test(n)) return 'Back';
-  if (/shoulder|delt|ohp|military|overhead/.test(n)) return 'Shoulders';
-  if (/curl|tricep|bicep|arm/.test(n)) return 'Arms';
-  if (/ab|core|plank|crunch/.test(n)) return 'Core';
+  if (/press/.test(n)) return 'Shoulders';
+  if (/curl|tricep|bicep|skull/.test(n)) return 'Arms';
+  if (/ab |core|plank|crunch|twist/.test(n)) return 'Core';
   return 'Other';
 }
 
@@ -1919,6 +2029,10 @@ window.addEventListener('DOMContentLoaded', () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
+  // Load exercise DB synchronously from cache (or built-in fallback),
+  // then kick off a background API refresh if the cache was stale/missing.
+  const hasCachedDB = loadExerciseDBSync();
+  if (!hasCachedDB) refreshExerciseDBFromAPI();
   // Auto-connect if a key was previously saved
   const savedKey = localStorage.getItem(LS_KEY);
   if (savedKey) {
