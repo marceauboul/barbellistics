@@ -2394,11 +2394,11 @@ function processInput() {
   loadData(text);
 }
 
-function loadData(text) {
+async function loadData(text) {
   const parsed = parseLiftoHistory(text);
   if (!parsed.length) { alert('No workout data found. Make sure you pasted valid Liftosaur history.'); return; }
   workouts = parsed;
-  saveWorkoutsToStorage(workouts);
+  await saveWorkoutsToStorage(workouts);
   showDashboard();
 }
 
@@ -2419,7 +2419,8 @@ function showDashboard() {
 
 function resetApp() {
   workouts = []; activePeriod = null;
-  localStorage.removeItem(LS_WORKOUTS);
+  idbDelete(LS_WORKOUTS);
+  localStorage.removeItem(LS_WORKOUTS); // clean up legacy
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -2441,23 +2442,74 @@ const API_BASE = 'https://www.liftosaur.com/api/v1';
 const LS_KEY = 'liftosaur_api_key';
 const LS_WORKOUTS = 'liftosaur_workouts';
 
-function saveWorkoutsToStorage(ws) {
+// ── IndexedDB key-value helpers ───────────────────────────────────────────────
+const IDB_NAME = 'liftosaur-analyzer';
+const IDB_VERSION = 1;
+const IDB_KV_STORE = 'kv';
+
+function _openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = e => { e.target.result.createObjectStore(IDB_KV_STORE); };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbGet(key) {
   try {
-    const serialized = JSON.stringify(ws.map(w => ({ ...w, date: w.date.toISOString() })));
-    localStorage.setItem(LS_WORKOUTS, serialized);
-  } catch (e) { /* QuotaExceededError or stringify failure — silently skip */ }
+    const db = await _openIDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_KV_STORE, 'readonly').objectStore(IDB_KV_STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { return null; }
+}
+async function idbSet(key, value) {
+  try {
+    const db = await _openIDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_KV_STORE, 'readwrite').objectStore(IDB_KV_STORE).put(value, key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { /* silently skip */ }
+}
+async function idbDelete(key) {
+  try {
+    const db = await _openIDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_KV_STORE, 'readwrite').objectStore(IDB_KV_STORE).delete(key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { /* silently skip */ }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function saveWorkoutsToStorage(ws) {
+  try {
+    await idbSet(LS_WORKOUTS, ws.map(w => ({ ...w, date: w.date.toISOString() })));
+    localStorage.removeItem(LS_WORKOUTS); // remove any legacy localStorage entry
+  } catch (e) { /* silently skip */ }
 }
 
-function loadWorkoutsFromStorage() {
+async function loadWorkoutsFromStorage() {
   try {
-    const raw = localStorage.getItem(LS_WORKOUTS);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed.map(w => ({ ...w, date: new Date(w.date) }));
+    // One-time migration: move legacy localStorage data into IndexedDB
+    const legacy = localStorage.getItem(LS_WORKOUTS);
+    if (legacy) {
+      const parsed = JSON.parse(legacy).map(w => ({ ...w, date: new Date(w.date) }));
+      await saveWorkoutsToStorage(parsed); // writes to IDB and removes localStorage entry
+      return parsed;
+    }
+    const data = await idbGet(LS_WORKOUTS);
+    if (!data) return null;
+    return data.map(w => ({ ...w, date: new Date(w.date) }));
   } catch (e) { return null; }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
@@ -2472,7 +2524,7 @@ window.addEventListener('DOMContentLoaded', () => {
     connectAPI();
   } else {
     // Restore cached workout data (file/paste import sessions)
-    const cached = loadWorkoutsFromStorage();
+    const cached = await loadWorkoutsFromStorage();
     if (cached && cached.length) {
       workouts = cached;
       showDashboard();
@@ -2532,14 +2584,14 @@ async function connectAPI() {
     status.textContent = `Loaded ${allText.length} workouts. Analyzing…`;
     localStorage.setItem(LS_KEY, key);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       const combined = allText.join('\n\n');
       workouts = parseLiftoHistory(combined);
       if (!workouts.length) {
         showApiError(`Fetched ${allText.length} records but couldn't parse them.\n\nFirst record preview:\n${allText[0]?.slice(0, 200) || '(empty)'}`);
         progress.style.display = 'none'; return;
       }
-      saveWorkoutsToStorage(workouts);
+      await saveWorkoutsToStorage(workouts);
       showDashboard();
       progress.style.display = 'none';
     }, 300);
