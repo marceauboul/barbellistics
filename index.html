@@ -2,8 +2,14 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Liftosaur Analyzer</title>
+<meta name="theme-color" content="#e85d04">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Liftosaur">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 /* ── LIGHT THEME (default) ── */
@@ -231,11 +237,82 @@ tr:hover td { background: var(--surface2); }
 .set-chip { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 10px; margin: 1px 2px 1px 0; font-family: 'SF Mono', monospace; color: var(--text); }
 .set-chip.amrap { border-color: var(--accent); color: var(--accent); }
 
-/* Responsive */
+/* ── TOUCH & SAFE AREA GLOBALS ── */
+* { -webkit-tap-highlight-color: transparent; }
+button, .tab, .period-pill, .filter-btn, .workout-header, .mtog { touch-action: manipulation; }
+body { overscroll-behavior-y: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
+header { padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+/* Prevent iOS zoom on input focus */
+input, select, textarea { font-size: 16px; }
+
+/* ── IOS INSTALL BANNER ── */
+#ios-banner { position: fixed; bottom: env(safe-area-inset-bottom, 0px); left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; z-index: 9999; box-shadow: 0 -2px 12px rgba(0,0,0,.12); }
+#ios-banner p { flex: 1; font-size: 13px; color: var(--text); margin: 0; }
+#ios-banner .ios-dismiss { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px; line-height: 1; }
+
+/* ── RESPONSIVE ── */
 @media (max-width: 900px) {
   .charts-row, .charts-row.thirds { grid-template-columns: 1fr; }
   #dashboard { padding: 14px; }
-  header { padding: 12px 16px; }
+  header { padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-left: 16px; padding-right: 16px; }
+}
+
+@media (max-width: 768px) {
+  /* Tabs: horizontal scroll, no wrap */
+  .tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; padding: 10px 14px; font-size: 13px; }
+
+  /* Stats */
+  .stats-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat-card { padding: 14px; }
+  .stat-card .value { font-size: 22px; }
+
+  /* Charts */
+  .chart-wrap { height: 200px; }
+  .chart-wrap.tall { height: 260px; }
+  .chart-card { padding: 14px; }
+  .chart-hdr { flex-wrap: wrap; gap: 6px; }
+
+  /* Header */
+  .sub { display: none; }
+  header { padding-left: 14px; padding-right: 14px; }
+
+  /* Period & filters */
+  .period-pill { padding: 6px 10px; }
+  .filter-btn { padding: 8px 14px; }
+  .period-bar { gap: 6px; margin-bottom: 12px; }
+
+  /* Workout list */
+  .workout-header { padding: 12px 14px; gap: 10px; }
+
+  /* Dashboard */
+  #dashboard { padding: 12px; }
+
+  /* Import */
+  .import-card { padding: 20px 16px; }
+  textarea { min-height: 80px; }
+}
+
+@media (max-width: 480px) {
+  /* 2-col stat grid on small phones */
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card .value { font-size: 20px; }
+  .stat-card { padding: 12px; }
+
+  /* Smaller charts */
+  .chart-wrap { height: 180px; }
+  .chart-wrap.tall { height: 220px; }
+
+  /* Dashboard */
+  #dashboard { padding: 10px; }
+  .period-bar { margin-bottom: 10px; }
+  .workout-stats-col { gap: 8px; }
+
+  /* Header */
+  .logo { font-size: 15px; }
+  .header-right { gap: 6px; }
+  .theme-btn { padding: 5px 8px; font-size: 14px; }
 }
 </style>
 </head>
@@ -2122,6 +2199,7 @@ function loadData(text) {
   const parsed = parseLiftoHistory(text);
   if (!parsed.length) { alert('No workout data found. Make sure you pasted valid Liftosaur history.'); return; }
   workouts = parsed;
+  saveWorkoutsToStorage(workouts);
   showDashboard();
 }
 
@@ -2142,6 +2220,7 @@ function showDashboard() {
 
 function resetApp() {
   workouts = []; activePeriod = null;
+  localStorage.removeItem(LS_WORKOUTS);
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -2159,6 +2238,23 @@ function resetApp() {
 // ─────────────────────────────────────────────────────────────
 const API_BASE = 'https://www.liftosaur.com/api/v1';
 const LS_KEY = 'liftosaur_api_key';
+const LS_WORKOUTS = 'liftosaur_workouts';
+
+function saveWorkoutsToStorage(ws) {
+  try {
+    const serialized = JSON.stringify(ws.map(w => ({ ...w, date: w.date.toISOString() })));
+    localStorage.setItem(LS_WORKOUTS, serialized);
+  } catch (e) { /* QuotaExceededError or stringify failure — silently skip */ }
+}
+
+function loadWorkoutsFromStorage() {
+  try {
+    const raw = localStorage.getItem(LS_WORKOUTS);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed.map(w => ({ ...w, date: new Date(w.date) }));
+  } catch (e) { return null; }
+}
 
 window.addEventListener('DOMContentLoaded', () => {
   // Restore theme
@@ -2173,6 +2269,13 @@ window.addEventListener('DOMContentLoaded', () => {
   if (savedKey) {
     document.getElementById('api-key-input').value = savedKey;
     connectAPI();
+  } else {
+    // Restore cached workout data (file/paste import sessions)
+    const cached = loadWorkoutsFromStorage();
+    if (cached && cached.length) {
+      workouts = cached;
+      showDashboard();
+    }
   }
 });
 
@@ -2235,6 +2338,7 @@ async function connectAPI() {
         showApiError(`Fetched ${allText.length} records but couldn't parse them.\n\nFirst record preview:\n${allText[0]?.slice(0, 200) || '(empty)'}`);
         progress.style.display = 'none'; return;
       }
+      saveWorkoutsToStorage(workouts);
       showDashboard();
       progress.style.display = 'none';
     }, 300);
@@ -2351,6 +2455,30 @@ function loadSampleData() {
 document.querySelector('.how-to').insertAdjacentHTML('afterend',
   '<p style="text-align:center;margin-top:14px"><button class="btn btn-secondary" onclick="loadSampleData()" style="font-size:12px">Try with demo data</button></p>'
 );
+
+// ─────────────────────────────────────────────────────────────
+// SERVICE WORKER
+// ─────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+// ─────────────────────────────────────────────────────────────
+// IOS "ADD TO HOME SCREEN" NUDGE
+// ─────────────────────────────────────────────────────────────
+(function showIOSBanner() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = ('standalone' in navigator) && navigator.standalone;
+  if (!isIOS || isStandalone || localStorage.getItem('ios_a2hs_dismissed')) return;
+  const banner = document.createElement('div');
+  banner.id = 'ios-banner';
+  banner.innerHTML = `<p>📲 Add to your Home Screen for the best experience — tap <strong>Share</strong> → <strong>Add to Home Screen</strong></p><button class="ios-dismiss" aria-label="Dismiss">×</button>`;
+  banner.querySelector('.ios-dismiss').onclick = () => {
+    banner.remove();
+    localStorage.setItem('ios_a2hs_dismissed', '1');
+  };
+  document.body.appendChild(banner);
+})();
 </script>
 </body>
 </html>
