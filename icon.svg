@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#e85d04"/>
+  <!-- Barbell bar -->
+  <rect x="96" y="236" width="320" height="40" rx="8" fill="#fff"/>
+  <!-- Left weight plates -->
+  <rect x="96" y="176" width="36" height="160" rx="10" fill="#fff" opacity="0.9"/>
+  <rect x="140" y="196" width="24" height="120" rx="8" fill="#fff" opacity="0.75"/>
+  <!-- Right weight plates -->
+  <rect x="380" y="176" width="36" height="160" rx="10" fill="#fff" opacity="0.9"/>
+  <rect x="348" y="196" width="24" height="120" rx="8" fill="#fff" opacity="0.75"/>
+</svg>
