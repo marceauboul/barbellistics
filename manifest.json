@@ -1,0 +1,18 @@
+{
+  "name": "Liftosaur Analyzer",
+  "short_name": "Liftosaur",
+  "description": "Detailed workout insights for Liftosaur users",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fb",
+  "theme_color": "#e85d04",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
