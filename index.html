@@ -395,7 +395,8 @@ input, select, textarea { font-size: 16px; }
       <div id="strava-connected-state" style="display:none">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span style="color:var(--strava);font-weight:700" id="strava-connected-info">Connected</span>
-          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync all</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
         </div>
       </div>
@@ -2715,16 +2716,21 @@ function stripGPS(act) {
   return a;
 }
 
-async function fetchStravaActivityDetail(id, token) {
-  try {
-    const r = await fetch(`${STRAVA_API}/activities/${id}?include_all_efforts=true`,
-      { headers: { 'Authorization': `Bearer ${token}` } });
-    if (!r.ok) return null;
-    return stripGPS(await r.json());
-  } catch { return null; }
+// Rate-aware fetch: retries on 429 with live countdown in the status element.
+async function rateAwareFetch(url, token, statusEl) {
+  while (true) {
+    const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (r.status !== 429) return r;
+    // Strava sends X-Retry-After (seconds until window resets)
+    const wait = parseInt(r.headers.get('X-Retry-After') || r.headers.get('Retry-After') || '900');
+    for (let rem = wait; rem > 0; rem--) {
+      if (statusEl) statusEl.textContent = `Rate limited — resuming in ${rem}s…`;
+      await new Promise(res => setTimeout(res, 1000));
+    }
+  }
 }
 
-async function syncStravaActivities() {
+async function syncStravaActivities(forceFullResync = false) {
   const token = await getValidStravaToken();
   if (!token) { showStravaError('Not connected to Strava.'); return; }
 
@@ -2738,18 +2744,22 @@ async function syncStravaActivities() {
   statusEl.textContent = 'Fetching activity list…';
 
   try {
-    // Step 1: paginate summary list
+    // ── Step 1: load existing cache (for resume / incremental sync) ──
+    const existing = forceFullResync ? [] : (await idbGet(IDB_STRAVA_ACTS) || []);
+    const cachedIds = new Set(existing.map(a => a.id));
+
+    // ── Step 2: paginate full summary list ──
     const summaries = [];
     let page = 1;
     while (true) {
-      const r = await fetch(`${STRAVA_API}/athlete/activities?per_page=200&page=${page}`,
-        { headers: { 'Authorization': `Bearer ${token}` } });
-      if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+      const r = await rateAwareFetch(
+        `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`, token, statusEl);
+      if (!r.ok) throw new Error(`List error: ${r.status} ${r.statusText}`);
       const batch = await r.json();
       if (!batch.length) break;
       summaries.push(...batch);
       page++;
-      bar.style.width = '15%';
+      bar.style.width = '10%';
       statusEl.textContent = `Found ${summaries.length} activities…`;
     }
 
@@ -2759,25 +2769,40 @@ async function syncStravaActivities() {
       return;
     }
 
-    // Step 2: fetch full detail in batches of 10
-    const activities = [];
-    const BATCH = 10;
-    for (let i = 0; i < summaries.length; i += BATCH) {
-      const slice = summaries.slice(i, i + BATCH);
-      const details = await Promise.all(slice.map(s => fetchStravaActivityDetail(s.id, token)));
-      activities.push(...details.filter(Boolean));
-      const pct = 15 + ((i + slice.length) / summaries.length) * 80;
+    // ── Step 3: fetch full detail only for new activities ──
+    const toFetch = summaries.filter(s => !cachedIds.has(s.id));
+    if (!toFetch.length) {
+      statusEl.textContent = `All ${summaries.length} activities already synced.`;
+      stravaActivities = existing;
+      await updateStravaConnectUI();
+      setTimeout(() => { progress.style.display = 'none'; }, 2000);
+      showDashboard();
+      switchTab('cardio');
+      return;
+    }
+
+    statusEl.textContent = `${summaries.length} total · fetching ${toFetch.length} new…`;
+
+    // Sequential fetch: one at a time, 200 ms pause, rate-limit aware
+    const allActivities = [...existing];
+    for (let i = 0; i < toFetch.length; i++) {
+      const r = await rateAwareFetch(
+        `${STRAVA_API}/activities/${toFetch[i].id}?include_all_efforts=true`, token, statusEl);
+      if (r.ok) {
+        const detail = stripGPS(await r.json());
+        allActivities.push(detail);
+        await idbSet(IDB_STRAVA_ACTS, allActivities); // incremental save
+      }
+      const pct = 10 + ((i + 1) / toFetch.length) * 85;
       bar.style.width = pct + '%';
-      statusEl.textContent = `Fetched ${activities.length} / ${summaries.length} activities…`;
+      statusEl.textContent = `Synced ${allActivities.length - existing.length} / ${toFetch.length} new activities…`;
+      if (i < toFetch.length - 1) await new Promise(res => setTimeout(res, 200));
     }
 
     bar.style.width = '100%';
-    statusEl.textContent = `Synced ${activities.length} activities.`;
-
-    await idbSet(IDB_STRAVA_ACTS, activities);
-    stravaActivities = activities;
+    statusEl.textContent = `Done — ${allActivities.length} activities total.`;
+    stravaActivities = allActivities;
     await updateStravaConnectUI();
-
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
     showDashboard();
     switchTab('cardio');
