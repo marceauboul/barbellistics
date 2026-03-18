@@ -980,9 +980,11 @@ function parseLiftoHistory(text) {
 function parseHeader(line) {
   const dateMatch = line.match(/^(\d{4}-\d{2}-\d{2}[T ][\d:. ]+(?:Z|[+-]\d{2}:\d{2})?)/);
   if (!dateMatch) return null;
-  // Safari rejects "YYYY-MM-DD HH:mm:ss" (space instead of T); trim trailing spaces first
-  // (the [\d:. ]+ in the regex can greedily consume a trailing space), then normalize to ISO 8601
-  const dateStr = dateMatch[1].trim().replace(' ', 'T');
+  // Real API format: "YYYY-MM-DD HH:mm:ss +00:00" — normalize to strict ISO 8601 for all browsers:
+  //   1. trim() — strip any trailing whitespace captured by the greedy [\d:. ]+
+  //   2. first replace(' ', 'T') — date/time separator space → T
+  //   3. second replace(' ', '') — remove the space between time and timezone (e.g. "11:43:25 +00:00")
+  const dateStr = dateMatch[1].trim().replace(' ', 'T').replace(' ', '');
   const date = new Date(dateStr);
   const programMatch = line.match(/program:\s*"([^"]+)"/);
   const dayNameMatch = line.match(/dayName:\s*"([^"]+)"/);
