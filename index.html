@@ -195,8 +195,21 @@ tr:hover td { background: var(--surface2); }
 .filter-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; }
 .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
+/* ── CHART DESCRIPTIONS ── */
+.chart-desc { font-size: 12px; color: var(--muted); margin: -4px 0 10px; line-height: 1.5; }
+.chart-desc a { color: var(--accent); text-decoration: none; }
+.chart-desc a:hover { text-decoration: underline; }
+
 /* ── WORKOUT LIST ── */
-.workout-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.workout-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
+.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.muscle-chip { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; }
+.search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 220px; max-height: 260px; overflow-y: auto; }
+.search-sugg-section { padding: 6px 14px 2px; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
+.search-sugg-item { padding: 7px 14px; cursor: pointer; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.search-sugg-item:hover { background: var(--surface2); }
+.search-sugg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .workout-search { flex: 1; min-width: 180px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 13px; outline: none; }
 .workout-search:focus { border-color: var(--accent); }
 .workout-search::placeholder { color: var(--muted); }
@@ -422,6 +435,7 @@ input, select, textarea { font-size: 16px; }
     <!-- Calendar full-width -->
     <div class="cal-outer">
       <h3>Workout Calendar</h3>
+      <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week. <a href="https://en.wikipedia.org/wiki/Physical_fitness" target="_blank" rel="noopener">→ Wikipedia</a></p>
       <div class="cal-scroll"><div id="calendar-wrap"></div></div>
       <div class="cal-legend">
         <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest day</div>
@@ -435,6 +449,7 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-card">
         <div class="chart-hdr">
           <h3 id="weeklyvol-title">Weekly Volume (lbs lifted)</h3>
+          <p class="chart-desc">Weekly volume (sets × reps × load) is the primary driver of hypertrophy. Research supports 10–20 working sets per muscle group per week for most lifters. <a href="https://pubmed.ncbi.nlm.nih.gov/28834797/" target="_blank" rel="noopener">→ Schoenfeld 2017 meta-analysis</a></p>
           <div class="metric-toggle">
             <button class="mtog active" onclick="setWeeklyVolMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setWeeklyVolMetric('sets',this)">Sets</button>
@@ -444,6 +459,7 @@ input, select, textarea { font-size: 16px; }
       </div>
       <div class="chart-card">
         <h3>Workouts per Week</h3>
+        <p class="chart-desc">Training frequency affects both volume distribution and recovery. 2–4 sessions per muscle group per week is optimal for hypertrophy. <a href="https://pubmed.ncbi.nlm.nih.gov/26962844/" target="_blank" rel="noopener">→ Schoenfeld 2016</a></p>
         <div class="chart-wrap"><canvas id="freqChart"></canvas></div>
       </div>
     </div>
@@ -451,6 +467,7 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-card">
         <div class="chart-hdr">
           <h3 id="topex-title">Top 10 Exercises by Volume</h3>
+          <p class="chart-desc">The exercises you do most reflect your program's specificity. Prioritise compound movements that target your goal muscles. <a href="https://en.wikipedia.org/wiki/Principle_of_specificity" target="_blank" rel="noopener">→ Specificity principle</a></p>
           <div class="metric-toggle">
             <button class="mtog active" onclick="setTopExMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setTopExMetric('sets',this)">Sets</button>
@@ -461,6 +478,7 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-card">
         <div class="chart-hdr">
           <h3 id="muscle-title">Muscle Group Distribution by Volume</h3>
+          <p class="chart-desc">Balanced volume across muscle groups prevents postural imbalances and injury. Aim for roughly equal push and pull ratios. <a href="https://en.wikipedia.org/wiki/Muscle_hypertrophy" target="_blank" rel="noopener">→ Wikipedia</a></p>
           <div class="metric-toggle">
             <button class="mtog active" onclick="setMuscleMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setMuscleMetric('sets',this)">Sets</button>
@@ -476,6 +494,7 @@ input, select, textarea { font-size: 16px; }
     <div class="stats-grid" id="progress-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
       <h3>Strength Progression</h3>
+      <p class="chart-desc">Estimated 1RM (Epley formula: weight × (1 + reps/30)) tracks strength progress across varying rep schemes. <a href="https://en.wikipedia.org/wiki/One-repetition_maximum" target="_blank" rel="noopener">→ One-repetition maximum</a></p>
       <div class="exercise-select-wrap">
         <label>Exercise</label>
         <select id="progress-exercise" onchange="renderProgressChart()"></select>
@@ -502,6 +521,7 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card">
         <h3>Rep Range Distribution</h3>
+        <p class="chart-desc">1–5 reps builds maximal strength (neural); 6–12 reps maximises hypertrophy; 12+ reps builds muscular endurance. <a href="https://en.wikipedia.org/wiki/Repetition_maximum" target="_blank" rel="noopener">→ Repetition maximum</a></p>
         <div class="chart-wrap"><canvas id="repRangeChart"></canvas></div>
       </div>
       <div class="chart-card">
@@ -535,9 +555,13 @@ input, select, textarea { font-size: 16px; }
   <!-- WORKOUTS TAB -->
   <div class="tab-content" id="tab-workouts">
     <div class="workout-toolbar">
-      <input type="text" class="workout-search" id="workout-search" placeholder="Search workouts, exercises…" oninput="filterWorkoutsList()" />
+      <div class="search-wrap">
+        <input type="text" class="workout-search" id="workout-search" placeholder="Search workouts, exercises, or muscle groups…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" style="width:100%;box-sizing:border-box" />
+        <div class="search-suggestions" id="search-suggestions" style="display:none"></div>
+      </div>
       <span class="workout-count" id="workout-count"></span>
     </div>
+    <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
     <div class="workout-list" id="workouts-list"></div>
   </div>
 
@@ -565,6 +589,7 @@ input, select, textarea { font-size: 16px; }
     <div class="chart-card" style="margin-bottom:16px">
       <div class="chart-hdr">
         <h3>Avg Weekly Sets per Muscle Group</h3>
+        <p class="chart-desc">MEV (Minimum Effective Volume, ~10 sets/wk) is the least work that produces gains; MRV (~20 sets/wk) is the most you can recover from. <a href="https://renaissanceperiodization.com/training-volume-landmarks-muscle-growth" target="_blank" rel="noopener">→ RP Strength</a></p>
         <span style="font-size:11px;color:var(--muted)">Guidelines: MEV ≥10 · MRV ≤20 sets/week</span>
       </div>
       <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
@@ -573,10 +598,12 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card">
         <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span></h3>
+        <p class="chart-desc">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume. <a href="https://pubmed.ncbi.nlm.nih.gov/26962844/" target="_blank" rel="noopener">→ Schoenfeld 2016</a></p>
         <div class="chart-wrap"><canvas id="freqMuscleChart"></canvas></div>
       </div>
       <div class="chart-card">
         <h3>Week-over-Week Volume Change <span style="font-size:10px;font-weight:400;color:var(--muted)">(progressive overload)</span></h3>
+        <p class="chart-desc">Progressive overload — gradually increasing volume or load — is the fundamental driver of strength and size gains over time. <a href="https://en.wikipedia.org/wiki/Progressive_overload" target="_blank" rel="noopener">→ Wikipedia</a></p>
         <div class="chart-wrap"><canvas id="volChangeChart"></canvas></div>
       </div>
     </div>
@@ -584,16 +611,19 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card">
         <h3>Workout Density Over Time <span style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span></h3>
+        <p class="chart-desc">Density (lbs per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets. <a href="https://en.wikipedia.org/wiki/Training_load" target="_blank" rel="noopener">→ Wikipedia</a></p>
         <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
       </div>
       <div class="chart-card">
         <h3>Push / Pull / Legs Balance</h3>
+        <p class="chart-desc">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health. <a href="https://en.wikipedia.org/wiki/Push%E2%80%93pull_legs" target="_blank" rel="noopener">→ Wikipedia</a></p>
         <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
       </div>
     </div>
 
     <div class="chart-card" style="margin-bottom:20px">
       <h3>Monthly Volume by Muscle Group</h3>
+      <p class="chart-desc">Monthly view helps spot long-term trends in volume distribution across muscle groups — useful for identifying deload periods or training blocks.</p>
       <div class="chart-wrap tall"><canvas id="monthlyMuscleChart"></canvas></div>
     </div>
   </div>
@@ -1198,7 +1228,7 @@ function renderStats(fw) {
     : fmtDate(fw[0].date);
 
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent"><div class="label">Workouts</div><div class="value">${total}</div><div class="sub">${dateRange}</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Workouts</div><div class="value">${total}</div><div class="sub">${dateRange}</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">lbs lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${(totalSets/total).toFixed(1)} avg per session</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
@@ -1240,6 +1270,9 @@ function renderWeeklyCharts(fw) {
 
   destroyChart('weeklyVol'); destroyChart('freq');
 
+  const weeklyOnClick = (e, elements) => { if (elements.length) gotoWeek(weeks[elements[0].index].key); };
+  const weeklyOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
+
   charts['weeklyVol'] = new Chart(document.getElementById('weeklyVolumeChart'), {
     type: 'bar',
     data: {
@@ -1253,6 +1286,7 @@ function renderWeeklyCharts(fw) {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: weeklyOnClick, onHover: weeklyOnHover,
       plugins: {
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
         tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
@@ -1270,6 +1304,7 @@ function renderWeeklyCharts(fw) {
     data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: weeklyOnClick, onHover: weeklyOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
       scales: {
         x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
@@ -1333,7 +1368,7 @@ function renderCalendar(fw) {
         const name = ws.map(w => w.dayName || w.program || 'Workout').join(' + ');
         const exList = ws.flatMap(w => w.exercises.slice(0, 4).map(e => e.name)).join(', ');
         const tip = `📅 ${ds}\n🏋️ ${name}\n💪 ${exList}\n📦 ${fmtNum(vol)} lbs`;
-        html += `<div class="cal-day ${cls}" data-tip="${tip}">${d}</div>`;
+        html += `<div class="cal-day ${cls}" data-tip="${tip}" onclick="gotoWorkout('${ds}')" style="cursor:pointer">${d}</div>`;
       } else {
         html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}">${d}</div>`;
       }
@@ -1987,6 +2022,8 @@ function renderMonthlyMuscleChart(fw) {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: (e, elements) => { if (elements.length) gotoMonth(allMonths[elements[0].index]); },
+      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
       plugins: { legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } } },
       scales: {
         x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted') } },
@@ -2000,22 +2037,88 @@ function renderMonthlyMuscleChart(fw) {
 // RENDER — WORKOUTS LIST
 // ─────────────────────────────────────────────────────────────
 let _workoutsListFW = [];
+let _activeMuscleFilters = new Set();
 
 function renderWorkoutsList(fw) {
   _workoutsListFW = [...fw].reverse(); // newest first
+  _activeMuscleFilters = new Set();
   document.getElementById('workout-search').value = '';
+  renderMuscleFilterChips();
   _renderFilteredWorkouts(_workoutsListFW);
+}
+
+function renderMuscleFilterChips() {
+  const container = document.getElementById('muscle-filter-chips');
+  if (!container) return;
+  container.innerHTML = Object.entries(MUSCLE_COLORS).map(([g, color]) => {
+    const active = _activeMuscleFilters.has(g);
+    const style = active
+      ? `background:${color};color:#fff;border-color:${color}`
+      : `background:transparent;border-color:${color};color:${color}`;
+    return `<button class="muscle-chip" onclick="toggleMuscleFilter('${g}')" style="${style}">${g}</button>`;
+  }).join('');
+}
+
+function toggleMuscleFilter(group) {
+  if (_activeMuscleFilters.has(group)) _activeMuscleFilters.delete(group);
+  else _activeMuscleFilters.add(group);
+  renderMuscleFilterChips();
+  filterWorkoutsList();
 }
 
 function filterWorkoutsList() {
   const q = document.getElementById('workout-search').value.trim().toLowerCase();
-  if (!q) { _renderFilteredWorkouts(_workoutsListFW); return; }
-  const filtered = _workoutsListFW.filter(w => {
-    const title = (w.dayName || w.program || '').toLowerCase();
-    const exNames = w.exercises.map(e => e.name.toLowerCase()).join(' ');
-    return title.includes(q) || exNames.includes(q);
-  });
+  let filtered = _workoutsListFW;
+  if (q) {
+    filtered = filtered.filter(w => {
+      const title = (w.dayName || w.program || '').toLowerCase();
+      const exNames = w.exercises.map(e => e.name.toLowerCase()).join(' ');
+      return title.includes(q) || exNames.includes(q);
+    });
+  }
+  if (_activeMuscleFilters.size > 0) {
+    filtered = filtered.filter(w => w.exercises.some(e => _activeMuscleFilters.has(e.muscleGroup)));
+  }
   _renderFilteredWorkouts(filtered);
+}
+
+function showSearchSuggestions() {
+  const input = document.getElementById('workout-search');
+  const container = document.getElementById('search-suggestions');
+  if (!container || !input) return;
+  const q = input.value.trim().toLowerCase();
+
+  const muscleGroups = Object.keys(MUSCLE_COLORS);
+  const matchedGroups = q ? muscleGroups.filter(g => g.toLowerCase().includes(q)) : muscleGroups;
+
+  const allExNames = [...new Set(_workoutsListFW.flatMap(w => w.exercises.map(e => e.name)))].sort();
+  const matchedEx = q ? allExNames.filter(n => n.toLowerCase().includes(q)).slice(0, 6) : [];
+
+  if (!matchedGroups.length && !matchedEx.length) { container.style.display = 'none'; return; }
+
+  let html = '';
+  if (matchedGroups.length) {
+    html += `<div class="search-sugg-section">Muscle Groups</div>`;
+    html += matchedGroups.map(g => {
+      const active = _activeMuscleFilters.has(g);
+      const color = MUSCLE_COLORS[g];
+      return `<div class="search-sugg-item" onmousedown="toggleMuscleFilter('${g}'); document.getElementById('workout-search').value=''; hideSearchSuggestions()">
+        <span class="search-sugg-dot" style="background:${color}"></span>${g}${active ? ' ✓' : ''}
+      </div>`;
+    }).join('');
+  }
+  if (matchedEx.length) {
+    html += `<div class="search-sugg-section">Exercises</div>`;
+    html += matchedEx.map(n => `<div class="search-sugg-item" onmousedown="document.getElementById('workout-search').value='${n.replace(/'/g,"\\'")}'; filterWorkoutsList(); hideSearchSuggestions()">${n}</div>`).join('');
+  }
+
+  container.innerHTML = html;
+  container.style.display = 'block';
+}
+
+function hideSearchSuggestions() {
+  const el = document.getElementById('search-suggestions');
+  if (el) el.style.display = 'none';
 }
 
 function _workoutMuscles(w) {
@@ -2211,6 +2314,41 @@ function gotoWorkout(dateStr) {
     el.style.outline = '2px solid var(--accent)';
     el.style.outlineOffset = '2px';
     setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 2000);
+  });
+}
+
+function _highlightWorkoutItems(matchDates) {
+  let first = null;
+  document.querySelectorAll('#workouts-list .workout-item').forEach(el => {
+    if (matchDates.has(el.dataset.date)) {
+      el.style.outline = '2px solid var(--accent)';
+      el.style.outlineOffset = '2px';
+      if (!first) first = el;
+    }
+  });
+  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => {
+    document.querySelectorAll('#workouts-list .workout-item').forEach(el => { el.style.outline = ''; el.style.outlineOffset = ''; });
+  }, 2000);
+}
+
+function gotoWeek(weekKey) {
+  switchTab('workouts');
+  requestAnimationFrame(() => {
+    const matchDates = new Set(
+      _workoutsListFW.filter(w => getWeekKey(w.date) === weekKey).map(w => w.date.toISOString().slice(0, 10))
+    );
+    _highlightWorkoutItems(matchDates);
+  });
+}
+
+function gotoMonth(monthStr) {
+  switchTab('workouts');
+  requestAnimationFrame(() => {
+    const matchDates = new Set(
+      _workoutsListFW.filter(w => w.date.toISOString().slice(0, 7) === monthStr).map(w => w.date.toISOString().slice(0, 10))
+    );
+    _highlightWorkoutItems(matchDates);
   });
 }
 
