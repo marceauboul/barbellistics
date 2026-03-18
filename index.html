@@ -1503,9 +1503,9 @@ function populateProgressSelect() {
 }
 
 function _getExAllSets(exKey) {
-  // Returns all individual work sets for an exercise across all workouts
+  // Returns all individual work sets for an exercise, respecting the date filter
   const result = [];
-  for (const w of workouts) {
+  for (const w of getFilteredWorkouts()) {
     for (const ex of w.exercises) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (key !== exKey) continue;
@@ -1543,7 +1543,7 @@ function renderProgressStats(exKey, hist) {
 function renderProgressChart() {
   const exKey = document.getElementById('progress-exercise').value;
   const metric = document.getElementById('progress-metric').value;
-  const hist = getExerciseHistory(exKey);
+  const hist = getFilteredExerciseHistory(exKey);
   const labels = hist.map(h => h.date.toISOString().slice(0, 10));
   const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps };
   const data = hist.map(metricFn[metric]);
@@ -1715,8 +1715,8 @@ function sparklineSVG(history, W = 120, H = 38) {
 }
 
 function getFilteredExerciseHistory(exKey) {
-  const start = getPeriodStart();
-  return getExerciseHistory(exKey).filter(h => !start || h.date >= start);
+  const { start, end } = getPeriodRange();
+  return getExerciseHistory(exKey).filter(h => (!start || h.date >= start) && (!end || h.date <= end));
 }
 
 function renderPRRows(prs) {
