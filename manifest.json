@@ -2,7 +2,7 @@
   "name": "Liftosaur Analyzer",
   "short_name": "Liftosaur",
   "description": "Detailed workout insights for Liftosaur users",
-  "start_url": "/",
+  "start_url": "index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f4f6fb",
