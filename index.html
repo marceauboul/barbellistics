@@ -197,8 +197,6 @@ tr:hover td { background: var(--surface2); }
 
 /* ── CHART DESCRIPTIONS ── */
 .chart-desc { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
-.chart-desc a { color: var(--accent); text-decoration: none; }
-.chart-desc a:hover { text-decoration: underline; }
 
 /* ── WORKOUT LIST ── */
 .workout-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
@@ -442,7 +440,7 @@ input, select, textarea { font-size: 16px; }
         <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-2)"></div> Moderate</div>
         <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> Heavy</div>
       </div>
-      <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week. <a href="https://en.wikipedia.org/wiki/Physical_fitness" target="_blank" rel="noopener">→ Wikipedia</a></p>
+      <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</p>
     </div>
 
     <div class="charts-row">
@@ -455,12 +453,12 @@ input, select, textarea { font-size: 16px; }
           </div>
         </div>
         <div class="chart-wrap"><canvas id="weeklyVolumeChart"></canvas></div>
-        <p class="chart-desc">Weekly volume (sets × reps × load) is the primary driver of hypertrophy. Research supports 10–20 working sets per muscle group per week for most lifters. <a href="https://pubmed.ncbi.nlm.nih.gov/28834797/" target="_blank" rel="noopener">→ Schoenfeld 2017 meta-analysis</a></p>
+        <p class="chart-desc">Weekly volume (sets × reps × load) is the primary driver of hypertrophy. Research supports 10–20 working sets per muscle group per week for most lifters.</p>
       </div>
       <div class="chart-card">
         <h3>Workouts per Week</h3>
         <div class="chart-wrap"><canvas id="freqChart"></canvas></div>
-        <p class="chart-desc">Training frequency affects both volume distribution and recovery. 2–4 sessions per muscle group per week is optimal for hypertrophy. <a href="https://pubmed.ncbi.nlm.nih.gov/26962844/" target="_blank" rel="noopener">→ Schoenfeld 2016</a></p>
+        <p class="chart-desc">Training frequency affects both volume distribution and recovery. 2–4 sessions per muscle group per week is optimal for hypertrophy.</p>
       </div>
     </div>
     <div class="charts-row">
@@ -473,7 +471,7 @@ input, select, textarea { font-size: 16px; }
           </div>
         </div>
         <div class="chart-wrap tall"><canvas id="topExChart"></canvas></div>
-        <p class="chart-desc">The exercises you do most reflect your program's specificity. Prioritise compound movements that target your goal muscles. <a href="https://en.wikipedia.org/wiki/SAID_principle" target="_blank" rel="noopener">→ SAID principle</a></p>
+        <p class="chart-desc">The exercises you do most reflect your program's specificity. Prioritise compound movements that target your goal muscles.</p>
       </div>
       <div class="chart-card">
         <div class="chart-hdr">
@@ -484,7 +482,7 @@ input, select, textarea { font-size: 16px; }
           </div>
         </div>
         <div class="chart-wrap tall"><canvas id="muscleChart"></canvas></div>
-        <p class="chart-desc">Balanced volume across muscle groups prevents postural imbalances and injury. Aim for roughly equal push and pull ratios. <a href="https://en.wikipedia.org/wiki/Muscle_hypertrophy" target="_blank" rel="noopener">→ Wikipedia</a></p>
+        <p class="chart-desc">Balanced volume across muscle groups prevents postural imbalances and injury. Aim for roughly equal push and pull ratios.</p>
       </div>
     </div>
   </div>
@@ -506,7 +504,7 @@ input, select, textarea { font-size: 16px; }
         </select>
       </div>
       <div class="chart-wrap tall"><canvas id="progressChart"></canvas></div>
-      <p class="chart-desc">Estimated 1RM (Epley formula: weight × (1 + reps/30)) tracks strength progress across varying rep schemes. <a href="https://en.wikipedia.org/wiki/One-repetition_maximum" target="_blank" rel="noopener">→ One-repetition maximum</a></p>
+      <p class="chart-desc">Estimated 1RM (Epley formula: weight × (1 + reps/30)) tracks strength progress across varying rep schemes.</p>
     </div>
     <div class="charts-row">
       <div class="chart-card">
@@ -522,7 +520,7 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-card">
         <h3>Rep Range Distribution</h3>
         <div class="chart-wrap"><canvas id="repRangeChart"></canvas></div>
-        <p class="chart-desc">1–5 reps builds maximal strength (neural); 6–12 reps maximises hypertrophy; 12+ reps builds muscular endurance. <a href="https://en.wikipedia.org/wiki/Strength_training" target="_blank" rel="noopener">→ Strength training</a></p>
+        <p class="chart-desc">1–5 reps builds maximal strength (neural); 6–12 reps maximises hypertrophy; 12+ reps builds muscular endurance.</p>
       </div>
       <div class="chart-card">
         <h3>Weight Frequency</h3>
@@ -592,19 +590,19 @@ input, select, textarea { font-size: 16px; }
         <span style="font-size:11px;color:var(--muted)">Guidelines: MEV ≥10 · MRV ≤20 sets/week</span>
       </div>
       <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
-      <p class="chart-desc">MEV (Minimum Effective Volume, ~10 sets/wk) is the least work that produces gains; MRV (~20 sets/wk) is the most you can recover from. <a href="https://www.strongerbyscience.com/the-new-approach-to-training-volume/" target="_blank" rel="noopener">→ Stronger By Science</a></p>
+      <p class="chart-desc">MEV (Minimum Effective Volume, ~10 sets/wk) is the least work that produces gains; MRV (~20 sets/wk) is the most you can recover from.</p>
     </div>
 
     <div class="charts-row">
       <div class="chart-card">
         <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span></h3>
         <div class="chart-wrap"><canvas id="freqMuscleChart"></canvas></div>
-        <p class="chart-desc">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume. <a href="https://pubmed.ncbi.nlm.nih.gov/26962844/" target="_blank" rel="noopener">→ Schoenfeld 2016</a></p>
+        <p class="chart-desc">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</p>
       </div>
       <div class="chart-card">
         <h3>Week-over-Week Volume Change <span style="font-size:10px;font-weight:400;color:var(--muted)">(progressive overload)</span></h3>
         <div class="chart-wrap"><canvas id="volChangeChart"></canvas></div>
-        <p class="chart-desc">Progressive overload — gradually increasing volume or load — is the fundamental driver of strength and size gains over time. <a href="https://en.wikipedia.org/wiki/Progressive_overload" target="_blank" rel="noopener">→ Wikipedia</a></p>
+        <p class="chart-desc">Progressive overload — gradually increasing volume or load — is the fundamental driver of strength and size gains over time.</p>
       </div>
     </div>
 
@@ -612,12 +610,12 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-card">
         <h3>Workout Density Over Time <span style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span></h3>
         <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
-        <p class="chart-desc">Density (lbs per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets. <a href="https://en.wikipedia.org/wiki/Physical_fitness" target="_blank" rel="noopener">→ Wikipedia</a></p>
+        <p class="chart-desc">Density (lbs per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</p>
       </div>
       <div class="chart-card">
         <h3>Push / Pull / Legs Balance</h3>
         <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
-        <p class="chart-desc">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health. <a href="https://en.wikipedia.org/wiki/Weight_training" target="_blank" rel="noopener">→ Weight training</a></p>
+        <p class="chart-desc">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</p>
       </div>
     </div>
 
