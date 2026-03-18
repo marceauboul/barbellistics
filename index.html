@@ -1551,12 +1551,17 @@ function renderProgressChart() {
 
   renderProgressStats(exKey, hist);
 
+  // Shared click/hover for session-based charts (x-axis = workout dates)
+  const sessionOnClick = (e, elements) => { if (elements.length) gotoWorkout(labels[elements[0].index]); };
+  const progressOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
+
   destroyChart('progress');
   charts['progress'] = new Chart(document.getElementById('progressChart'), {
     type: 'line',
     data: { labels, datasets: [{ data, borderColor: cv('--accent'), backgroundColor: cv('--accent') + '22', fill: true, tension: 0.3, pointRadius: 3, pointHoverRadius: 6 }] },
     options: {
       ...chartOpts(),
+      onClick: sessionOnClick, onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : 'lbs'}` } } },
       scales: {
         x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
@@ -1572,14 +1577,14 @@ function renderProgressChart() {
   destroyChart('sets');
   charts['sets'] = new Chart(document.getElementById('setsChart'), {
     type: 'bar', data: { labels, datasets: [{ data: setsData, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
-    options: { ...sub, plugins: { ...sub.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets` } } } }
+    options: { ...sub, onClick: sessionOnClick, onHover: progressOnHover, plugins: { ...sub.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets` } } } }
   });
 
   destroyChart('rpe');
   charts['rpe'] = new Chart(document.getElementById('rpeChart'), {
     type: 'line',
     data: { labels, datasets: [{ data: rpeData, borderColor: cv('--yellow'), backgroundColor: cv('--yellow') + '22', fill: true, tension: 0.4, pointRadius: 2 }] },
-    options: { ...sub, scales: { x: sub.scales.x, y: { ...sub.scales.y, min: 5, max: 10 } } }
+    options: { ...sub, onClick: sessionOnClick, onHover: progressOnHover, scales: { x: sub.scales.x, y: { ...sub.scales.y, min: 5, max: 10 } } }
   });
 
   // Rep range distribution
@@ -1592,6 +1597,7 @@ function renderProgressChart() {
     else if (s.reps <= 15) repBuckets['11–15 (Volume)']++;
     else repBuckets['16+ (Endurance)']++;
   }
+  const repRangeBounds = [[1,3],[4,6],[7,10],[11,15],[16,Infinity]];
   const repColors = ['#dc2626', '#e85d04', '#2563eb', '#16a34a', '#7c3aed'];
   destroyChart('repRange');
   charts['repRange'] = new Chart(document.getElementById('repRangeChart'), {
@@ -1599,6 +1605,14 @@ function renderProgressChart() {
     data: { labels: Object.keys(repBuckets), datasets: [{ data: Object.values(repBuckets), backgroundColor: repColors, borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
       layout: { padding: 55 },
+      onClick: (e, elements) => {
+        if (!elements.length) return;
+        const [minR, maxR] = repRangeBounds[elements[0].index];
+        const matchDates = new Set(allSets.filter(s => s.reps >= minR && s.reps <= maxR).map(s => s.date.toISOString().slice(0, 10)));
+        switchTab('workouts');
+        requestAnimationFrame(() => _highlightWorkoutItems(matchDates));
+      },
+      onHover: progressOnHover,
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } },
@@ -1619,6 +1633,14 @@ function renderProgressChart() {
     data: { labels: sortedWeights.map(w => w + ' lbs'), datasets: [{ data: sortedWeights.map(w => weightCounts[w]), backgroundColor: cv('--purple') + 'bb', borderRadius: 3 }] },
     options: {
       ...chartOpts(),
+      onClick: (e, elements) => {
+        if (!elements.length) return;
+        const targetWeight = sortedWeights[elements[0].index];
+        const matchDates = new Set(allSets.filter(s => s.weight === targetWeight).map(s => s.date.toISOString().slice(0, 10)));
+        switchTab('workouts');
+        requestAnimationFrame(() => _highlightWorkoutItems(matchDates));
+      },
+      onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets at ${ctx.label}` } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--muted'), maxRotation: 45, font: { size: 9 } } },
@@ -1635,6 +1657,7 @@ function renderProgressChart() {
     data: { labels, datasets: [{ data: sessionVols, backgroundColor: cv('--green') + 'aa', borderRadius: 4 }] },
     options: {
       ...chartOpts(),
+      onClick: sessionOnClick, onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtNum(ctx.raw)} lbs` } } },
       scales: {
         x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
