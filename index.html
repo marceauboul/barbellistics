@@ -316,6 +316,7 @@ tr:hover td { background: var(--surface2); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
 .workout-item.open .workout-body { display: block; }
 .workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; }
+.workout-note { font-size: 13px; color: var(--muted); padding: 10px 18px; border-top: 1px solid var(--border); line-height: 1.5; white-space: pre-wrap; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
 .analysis-kpi { padding: 12px 18px; border-right: 1px solid var(--border); flex-shrink: 0; }
@@ -1249,6 +1250,7 @@ function buildAllWorkouts() {
     calories: a.calories || null,
     avgSpeed: a.average_speed || null,    // m/s
     elevationGain: a.total_elevation_gain || null, // meters
+    note: a.description || null,
     exercises: [],
     stravaData: a,
   }));
@@ -3245,6 +3247,7 @@ function _renderFilteredWorkouts(list) {
       </div>
       <div class="workout-body" id="wb-${i}">
         ${_buildWorkoutBody(w)}
+        ${w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : ''}
         <div class="workout-source">Data source: ${
           w.source === 'strava' && !w.isMerged ? 'Strava' :
           w.isMerged && w.source === 'hevy'    ? 'Hevy + Strava' :
