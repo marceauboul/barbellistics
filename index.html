@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Liftosaur Analyzer</title>
+<title>Plate &amp; Plot</title>
 <meta name="theme-color" content="#e85d04">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,12 +123,44 @@ textarea#paste-input:focus { border-color: var(--accent); }
 .how-to { background: var(--surface2); border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-size: 12px; color: var(--muted); line-height: 1.7; }
 .how-to strong { color: var(--text); }
 
-/* ── WELCOME PAGE ── */
-.welcome-sources { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 16px 0 24px; }
+/* ── LANDING PAGE ── */
+#import-section { min-height: calc(100vh - 70px); display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+.landing-wrap { max-width: 760px; width: 100%; }
+
+/* Hero */
+.landing-hero { text-align: center; margin-bottom: 36px; }
+.landing-logo { font-size: clamp(36px, 6vw, 56px); font-weight: 800; letter-spacing: -1.5px; background: linear-gradient(135deg, var(--accent) 0%, #ff9f5a 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.1; margin-bottom: 14px; }
+.landing-tagline { font-size: clamp(15px, 2.5vw, 19px); color: var(--text); font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
+.landing-sub { font-size: 13px; color: var(--muted); }
+
+/* Feature cards */
+.landing-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.landing-feature { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px; }
+.lf-icon { font-size: 26px; margin-bottom: 10px; }
+.lf-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.lf-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+/* Privacy badge */
+.landing-privacy { display: flex; align-items: flex-start; gap: 14px; background: var(--surface); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
+.lp-icon { font-size: 24px; flex-shrink: 0; margin-top: 1px; }
+.lp-title { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 3px; }
+.lp-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+/* Sources */
+.landing-sources { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
 .welcome-source-pill { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1.5px solid; }
-.welcome-cta-row { display: flex; gap: 12px; margin-bottom: 20px; }
-.welcome-cta-row .btn { flex: 1; padding: 14px 12px; font-size: 14px; }
-.welcome-hint { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.7; }
+
+/* CTAs */
+.landing-ctas { display: flex; gap: 12px; margin-bottom: 14px; }
+.landing-ctas .btn { flex: 1; padding: 14px 12px; font-size: 14px; }
+.landing-hint { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.7; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .landing-features { grid-template-columns: 1fr 1fr; }
+  .landing-ctas { flex-direction: column; }
+  #import-section { padding: 20px 16px; align-items: flex-start; }
+}
 /* ── FILE IMPORT IN SETTINGS ── */
 details.import-details summary { font-size: 12px; color: var(--muted); cursor: pointer; padding: 8px 0; user-select: none; }
 details.import-details summary:hover { color: var(--text); }
@@ -450,8 +482,8 @@ input, select, textarea { font-size: 16px; }
 <body>
 
 <header>
-  <span class="logo">Liftosaur Analyzer</span>
-  <span class="sub">Detailed workout insights</span>
+  <span class="logo">Plate &amp; Plot</span>
+  <span class="sub">Your fitness data, beautifully analyzed</span>
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
@@ -619,27 +651,74 @@ input, select, textarea { font-size: 16px; }
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════ WELCOME ═══════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════ LANDING ═══════════════════════════════════════ -->
 <div id="import-section">
-  <div class="import-card" style="text-align:center">
-    <h2 style="font-size:22px;margin-bottom:8px">🏋️ Liftosaur Analyzer</h2>
-    <p style="margin-bottom:0">Your complete fitness dashboard — strength PRs, cardio splits, muscle volume &amp; more.</p>
+  <div class="landing-wrap">
 
-    <div class="welcome-sources">
+    <!-- Hero -->
+    <div class="landing-hero">
+      <div class="landing-logo">Plate &amp; Plot</div>
+      <p class="landing-tagline">Turn your workout data into real insights —<br>PRs, volume trends, cardio splits &amp; more.</p>
+      <p class="landing-sub">Connect Liftosaur, Strava, or Hevy and get a full picture of your training in seconds.</p>
+    </div>
+
+    <!-- Feature cards -->
+    <div class="landing-features">
+      <div class="landing-feature">
+        <div class="lf-icon">🏆</div>
+        <div class="lf-title">PRs &amp; Records</div>
+        <div class="lf-desc">Track every personal record across all your lifts with estimated 1RM history and progress charts.</div>
+      </div>
+      <div class="landing-feature">
+        <div class="lf-icon">📊</div>
+        <div class="lf-title">Volume &amp; Frequency</div>
+        <div class="lf-desc">Weekly volume by muscle group, set density, MEV/MRV guidelines, and workout consistency heatmaps.</div>
+      </div>
+      <div class="landing-feature">
+        <div class="lf-icon">🏃</div>
+        <div class="lf-title">Cardio &amp; Splits</div>
+        <div class="lf-desc">Detailed Strava imports with lap splits, heart rate zones, elevation, power, and segment PRs.</div>
+      </div>
+      <div class="landing-feature">
+        <div class="lf-icon">💪</div>
+        <div class="lf-title">Muscle Breakdown</div>
+        <div class="lf-desc">See exactly which muscles you train, how often, and whether your programming is balanced.</div>
+      </div>
+      <div class="landing-feature">
+        <div class="lf-icon">🔁</div>
+        <div class="lf-title">Multi-Source Merge</div>
+        <div class="lf-desc">Liftosaur, Hevy and Strava workouts are matched by date — one unified timeline for everything.</div>
+      </div>
+      <div class="landing-feature">
+        <div class="lf-icon">🌙</div>
+        <div class="lf-title">Dark Mode &amp; Units</div>
+        <div class="lf-desc">Light or dark theme, lbs or kg — fully customizable with your preferences saved locally.</div>
+      </div>
+    </div>
+
+    <!-- Privacy badge -->
+    <div class="landing-privacy">
+      <div class="lp-icon">🔒</div>
+      <div>
+        <div class="lp-title">100% private — everything runs in your browser</div>
+        <div class="lp-desc">Plate &amp; Plot has no server and no database. Your workout data is fetched directly from Liftosaur, Hevy, or Strava into your browser and stored only in your device's local storage. Nothing is ever uploaded, tracked, or shared. Close the tab and it's gone from the internet entirely.</div>
+      </div>
+    </div>
+
+    <!-- Sources -->
+    <div class="landing-sources">
       <span class="welcome-source-pill" style="color:var(--accent);border-color:var(--accent)">Liftosaur</span>
       <span class="welcome-source-pill" style="color:var(--strava);border-color:var(--strava)">Strava</span>
       <span class="welcome-source-pill" style="color:var(--hevy);border-color:var(--hevy)">Hevy</span>
     </div>
 
-    <div class="welcome-cta-row">
-      <button class="btn btn-primary" onclick="toggleSettings()">⚙️ Get started</button>
-      <button class="btn btn-secondary" onclick="loadSampleData()">📊 Try sample data</button>
+    <!-- CTAs -->
+    <div class="landing-ctas">
+      <button class="btn btn-primary" onclick="toggleSettings()">⚙️ Connect your data</button>
+      <button class="btn btn-secondary" onclick="loadSampleData()">📊 Try with sample data</button>
     </div>
+    <p class="landing-hint">Open <strong>⚙️ Settings</strong> to connect via API key, link Strava, or import a Liftosaur export file.</p>
 
-    <p class="welcome-hint">
-      Open <strong>⚙️ Settings</strong> to connect your data sources via API key,<br>
-      link Strava for cardio, or import a Liftosaur export file.
-    </p>
   </div>
 </div>
 
