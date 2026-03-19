@@ -243,7 +243,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 .cal-day.workout-mid { background: var(--cal-workout-2); color: #fff; font-weight: 600; cursor: pointer; }
 .cal-day.workout-hi { background: var(--cal-workout-3); color: #fff; font-weight: 700; cursor: pointer; }
 .cal-day .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-.cal-day[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; z-index: 999; pointer-events: none; max-width: 240px; line-height: 1.5; }
+#cal-tip { position: fixed; z-index: 9999; background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; pointer-events: none; max-width: 280px; line-height: 1.5; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .cal-legend { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
 .cal-legend-item { display: flex; align-items: center; gap: 5px; cursor: pointer; opacity: .65; transition: opacity .15s, color .15s; padding: 3px 6px; border-radius: 6px; border: 1.5px solid transparent; }
 .cal-legend-item:hover { opacity: 1; }
@@ -4825,6 +4825,41 @@ function renderSegmentPRs() {
 
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+
+// ── Calendar tooltip (JS-positioned so it escapes overflow containers) ──────
+(function() {
+  const tip = document.createElement('div');
+  tip.id = 'cal-tip';
+  document.body.appendChild(tip);
+
+  function show(el) {
+    tip.textContent = el.dataset.tip;
+    tip.style.display = 'block';
+    position(el);
+  }
+  function hide() { tip.style.display = 'none'; }
+
+  function position(el) {
+    const r = el.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = r.left + r.width / 2 - tw / 2;
+    let top  = r.top - th - 8;
+    if (top < 8) top = r.bottom + 8;            // flip below if too close to top
+    if (left < 8) left = 8;
+    if (left + tw > window.innerWidth - 8) left = window.innerWidth - tw - 8;
+    tip.style.left = left + 'px';
+    tip.style.top  = top  + 'px';
+  }
+
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('[data-tip]');
+    el ? show(el) : hide();
+  });
+  document.addEventListener('mouseout', e => {
+    const el = e.target.closest('[data-tip]');
+    if (el && !el.contains(e.relatedTarget)) hide();
+  });
+})();
 
 window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
