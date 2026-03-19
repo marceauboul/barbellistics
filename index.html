@@ -2658,28 +2658,72 @@ function _buildWorkoutBody(w) {
 }
 
 function _buildStravaBody(w) {
-  const pace = w.avgSpeed && w.stravaType === 'Run' ? (1000 / w.avgSpeed / 60) : null;
-  const kpis = [
-    w.duration ? { lbl: 'Duration', val: fmtDuration(w.duration), sub: w.movingTime && w.movingTime !== w.duration ? `moving ${fmtDuration(w.movingTime)}` : '' } : null,
-    w.distance ? { lbl: 'Distance', val: `${(w.distance/1000).toFixed(2)} km`, sub: w.distance >= 1000 ? `${(w.distance/1609.34).toFixed(2)} mi` : '' } : null,
-    w.avgHeartRate ? { lbl: 'Avg HR', val: `${Math.round(w.avgHeartRate)} bpm`, sub: w.maxHeartRate ? `max ${Math.round(w.maxHeartRate)} bpm` : '' } : null,
-    pace ? { lbl: 'Avg Pace', val: `${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} /km`, sub: w.avgSpeed ? `${(w.avgSpeed * 3.6).toFixed(1)} km/h` : '' } : (w.avgSpeed ? { lbl: 'Avg Speed', val: `${(w.avgSpeed * 3.6).toFixed(1)} km/h`, sub: '' } : null),
-    w.elevationGain ? { lbl: 'Elevation', val: `${Math.round(w.elevationGain)} m`, sub: 'gain' } : null,
-    w.calories ? { lbl: 'Calories', val: Math.round(w.calories), sub: 'kcal burned' } : null,
-  ].filter(Boolean);
+  const a = w.stravaData || {};
+  const type = w.stravaType || a.sport_type || a.type || 'Workout';
+  const isRun = isRunLike(type);
 
-  const analysisHtml = kpis.map(k => `
-    <div class="analysis-kpi">
-      <div class="ak-lbl">${k.lbl}</div>
-      <div class="ak-val">${k.val}</div>
-      ${k.sub ? `<div class="ak-sub">${k.sub}</div>` : ''}
-    </div>`).join('');
+  const segs   = a.segment_efforts || [];
+  const splits = a.splits_metric || a.splits_standard || [];
+  const bests  = a.best_efforts || [];
 
-  return `<div class="workout-analysis">${analysisHtml || '<div class="analysis-kpi"><div class="ak-lbl">Source</div><div class="ak-val">Strava</div></div>'}</div>
-    <div style="padding:12px 18px;font-size:13px;color:var(--muted)">
-      ${activityIcon(w.stravaType)} ${w.stravaType || 'Activity'} recorded on Strava
-      ${w.stravaData?.map_summary_polyline ? '' : ''}
-    </div>`;
+  const segsHTML = segs.length ? `
+    <div style="padding:16px">
+      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Segments (${segs.length})</h4>
+      <div class="ex-table-wrap"><table class="ex-table">
+        <thead><tr><th>Segment</th><th>Time</th><th>Distance</th><th>Avg HR</th><th>Avg Watts</th><th>PR Rank</th></tr></thead>
+        <tbody>${segs.map(se => `<tr>
+          <td>${se.segment?.name || se.name || '—'}</td>
+          <td>${fmtDuration(se.moving_time)}</td>
+          <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
+          <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
+          <td>${se.average_watts ? Math.round(se.average_watts) + ' W' : '—'}</td>
+          <td>${se.pr_rank != null ? (se.pr_rank === 1 ? '🥇 #1' : se.pr_rank === 2 ? '🥈 #2' : se.pr_rank === 3 ? '🥉 #3' : `#${se.pr_rank}`) : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  const splitsHTML = splits.length ? `
+    <div style="padding:0 16px 16px">
+      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
+      <div class="ex-table-wrap"><table class="ex-table">
+        <thead><tr><th>Split</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
+        <tbody>${splits.map((sp, si) => `<tr>
+          <td>${si + 1}</td>
+          <td>${fmtDistance(sp.distance)}</td>
+          <td>${fmtDuration(sp.moving_time)}</td>
+          <td>${fmtPace(sp.average_speed)}</td>
+          <td>${sp.elevation_difference !== undefined ? (sp.elevation_difference > 0 ? '+' : '') + Math.round(sp.elevation_difference) + ' m' : '—'}</td>
+          <td>${sp.average_heartrate ? Math.round(sp.average_heartrate) + ' bpm' : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  const bestsHTML = bests.length ? `
+    <div style="padding:0 16px 16px">
+      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Best Efforts</h4>
+      <div class="ex-table-wrap"><table class="ex-table">
+        <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
+        <tbody>${bests.map(be => `<tr>
+          <td>${be.name}</td>
+          <td>${fmtDuration(be.moving_time)}</td>
+          <td>${fmtDistance(be.distance)}</td>
+          <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  return `
+    <div class="workout-analysis">
+      ${a.average_heartrate      ? `<div class="analysis-kpi"><div class="ak-lbl">Avg HR</div><div class="ak-val">${Math.round(a.average_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
+      ${a.max_heartrate          ? `<div class="analysis-kpi"><div class="ak-lbl">Max HR</div><div class="ak-val">${Math.round(a.max_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
+      ${a.average_watts          ? `<div class="analysis-kpi"><div class="ak-lbl">Avg Power</div><div class="ak-val">${Math.round(a.average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
+      ${a.weighted_average_watts ? `<div class="analysis-kpi"><div class="ak-lbl">NP</div><div class="ak-val">${Math.round(a.weighted_average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
+      ${a.average_cadence        ? `<div class="analysis-kpi"><div class="ak-lbl">Cadence</div><div class="ak-val">${Math.round(a.average_cadence)}</div><div class="ak-sub">${isRun ? 'spm' : 'rpm'}</div></div>` : ''}
+      ${a.calories               ? `<div class="analysis-kpi"><div class="ak-lbl">Calories</div><div class="ak-val">${Math.round(a.calories)}</div><div class="ak-sub">kcal</div></div>` : ''}
+      ${a.suffer_score           ? `<div class="analysis-kpi"><div class="ak-lbl">Suffer Score</div><div class="ak-val">${a.suffer_score}</div><div class="ak-sub"></div></div>` : ''}
+      ${a.kilojoules             ? `<div class="analysis-kpi"><div class="ak-lbl">Work</div><div class="ak-val">${Math.round(a.kilojoules)}</div><div class="ak-sub">kJ</div></div>` : ''}
+    </div>
+    ${segsHTML}${splitsHTML}${bestsHTML}`;
 }
 
 function toggleWorkout(i) {
