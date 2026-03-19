@@ -243,7 +243,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 .cal-day.workout-mid { background: var(--cal-workout-2); color: #fff; font-weight: 600; cursor: pointer; }
 .cal-day.workout-hi { background: var(--cal-workout-3); color: #fff; font-weight: 700; cursor: pointer; }
 .cal-day .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-.cal-day[data-tip]:hover::after { content: attr(data-tip); position: fixed; background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; z-index: 999; pointer-events: none; max-width: 240px; line-height: 1.5; transform: translateY(-110%); }
+.cal-day[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; z-index: 999; pointer-events: none; max-width: 240px; line-height: 1.5; }
 .cal-legend { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
 .cal-legend-item { display: flex; align-items: center; gap: 5px; cursor: pointer; opacity: .65; transition: opacity .15s, color .15s; padding: 3px 6px; border-radius: 6px; border: 1.5px solid transparent; }
 .cal-legend-item:hover { opacity: 1; }
@@ -2065,7 +2065,7 @@ function renderWeeklyCharts(fw) {
   const weeklyOnClick = (e, elements) => { if (elements.length) gotoWeek(weeks[elements[0].index].key); };
   const weeklyOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
 
-  upsertChart('weeklyVol', {
+  upsertChart('weeklyVolume', {
     type: 'bar',
     data: {
       labels,
@@ -3470,7 +3470,7 @@ function _buildStravaBody(w) {
     <div style="padding:0 16px 16px">
       <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
       <div class="ex-table-wrap"><table class="ex-table">
-        <thead><tr><th>Split</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
+        <thead><tr><th>#</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
         <tbody>${splits.map((sp, si) => `<tr>
           <td>${si + 1}</td>
           <td>${fmtDistance(sp.distance)}</td>
@@ -4391,7 +4391,7 @@ function renderCardioCharts() {
   const typeCounts = {};
   acts.forEach(a => { const raw = a.sport_type || a.type || 'Unknown'; const t = raw === 'HighIntensityIntervalTraining' ? getHiitLabel() : raw; typeCounts[t] = (typeCounts[t] || 0) + 1; });
   const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
-  charts.stravaTypeChart = upsertChart('stravaTypeChart', {
+  charts.stravaTypeChart = upsertChart('stravaType', {
     type: 'doughnut',
     data: {
       labels: typeLabels,
@@ -4419,7 +4419,7 @@ function renderCardioCharts() {
     weeklyDist[key] = (weeklyDist[key] || 0) + (a.distance || 0);
   });
   const wKeys = Object.keys(weeklyDist).sort();
-  charts.stravaDistChart = upsertChart('stravaDistChart', {
+  charts.stravaDistChart = upsertChart('stravaDist', {
     type: 'bar',
     data: {
       labels: wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
@@ -4448,7 +4448,7 @@ function renderCardioCharts() {
     weeklyElev[key] = (weeklyElev[key] || 0) + (a.total_elevation_gain || 0);
   });
   const eKeys = Object.keys(weeklyElev).sort();
-  charts.stravaElevChart = upsertChart('stravaElevChart', {
+  charts.stravaElevChart = upsertChart('stravaElev', {
     type: 'bar',
     data: {
       labels: eKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
@@ -4473,7 +4473,7 @@ function renderCardioCharts() {
   const pacePaceWrap = document.getElementById('strava-pace-wrap');
   if (runs.length > 1) {
     const sorted = [...runs].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
-    charts.stravaPaceChart = upsertChart('stravaPaceChart', {
+    charts.stravaPaceChart = upsertChart('stravaPace', {
       type: 'line',
       data: {
         labels: sorted.map(a => { const d = new Date(a.start_date); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
