@@ -29,6 +29,7 @@
   --yellow: #b45309;
   --red: #dc2626;
   --strava: #FC4C02;
+  --hevy: #7c3aed;
   --shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px var(--border);
   --cal-empty: #eef1f8;
   --cal-workout-1: #fde8d8;
@@ -52,6 +53,7 @@
   --yellow: #ffc107;
   --red: #f44336;
   --strava: #FC4C02;
+  --hevy: #9c27b0;
   --shadow: 0 1px 4px rgba(0,0,0,.4);
   --cal-empty: #22263a;
   --cal-workout-1: #7b2d00;
@@ -120,6 +122,22 @@ textarea#paste-input { width: 100%; height: 110px; background: var(--surface2); 
 textarea#paste-input:focus { border-color: var(--accent); }
 .how-to { background: var(--surface2); border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-size: 12px; color: var(--muted); line-height: 1.7; }
 .how-to strong { color: var(--text); }
+
+/* ── WELCOME PAGE ── */
+.welcome-sources { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 16px 0 24px; }
+.welcome-source-pill { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1.5px solid; }
+.welcome-cta-row { display: flex; gap: 12px; margin-bottom: 20px; }
+.welcome-cta-row .btn { flex: 1; padding: 14px 12px; font-size: 14px; }
+.welcome-hint { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.7; }
+/* ── FILE IMPORT IN SETTINGS ── */
+details.import-details summary { font-size: 12px; color: var(--muted); cursor: pointer; padding: 8px 0; user-select: none; }
+details.import-details summary:hover { color: var(--text); }
+details.import-details .drop-zone { margin-top: 10px; }
+/* ── DATA SOURCE ROWS ── */
+.data-source-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.data-source-row:last-of-type { border-bottom: none; }
+.data-source-label { font-size: 13px; color: var(--text); font-weight: 500; }
+.data-source-count { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
 /* ── DASHBOARD ── */
 #dashboard { display: none; padding: 20px 28px; max-width: 1440px; margin: 0 auto; }
@@ -410,9 +428,7 @@ input, select, textarea { font-size: 16px; }
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
-    <div id="header-actions">
-      <button class="btn btn-secondary" onclick="resetApp()">Import New</button>
-    </div>
+    <div id="header-actions"></div>
   </div>
 </header>
 
@@ -439,6 +455,22 @@ input, select, textarea { font-size: 16px; }
         <div class="status" id="fetch-status">Fetching workouts…</div>
       </div>
       <div class="api-error" id="api-error"></div>
+
+      <details class="import-details" style="margin-top:14px">
+        <summary>Or import from file / paste</summary>
+        <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <div class="icon">📁</div>
+          <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
+          <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
+        </div>
+        <input type="file" id="file-input" accept=".txt,.liftosaur,.json" style="display:none">
+        <div class="divider">or paste</div>
+        <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
+        <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput();closeSettings()">Analyze from text</button>
+        <div class="how-to">
+          <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
+        </div>
+      </details>
     </div>
 
     <!-- Strava -->
@@ -471,6 +503,32 @@ input, select, textarea { font-size: 16px; }
       <div class="api-error" id="strava-error"></div>
     </div>
 
+    <!-- Hevy -->
+    <div class="settings-section" id="hevy-box">
+      <h3 style="color:var(--hevy)">🟣 Hevy</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your Hevy API key to fetch &amp; sync your full workout history.</p>
+      <div id="hevy-auth-form">
+        <div class="api-key-row">
+          <input type="password" id="hevy-key-input" placeholder="Hevy API key" autocomplete="off" />
+          <button class="btn btn-primary" style="background:var(--hevy)" onclick="connectHevy()">Connect</button>
+        </div>
+        <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
+      </div>
+      <div id="hevy-connected-state" style="display:none">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="color:var(--hevy);font-weight:700" id="hevy-connected-info">Connected</span>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
+        </div>
+      </div>
+      <div class="fetch-progress" id="hevy-progress">
+        <div class="bar-bg"><div class="bar-fill" id="hevy-bar" style="background:var(--hevy)"></div></div>
+        <div class="status" id="hevy-status">Syncing…</div>
+      </div>
+      <div class="api-error" id="hevy-error"></div>
+    </div>
+
     <!-- HIIT label -->
     <div class="settings-section">
       <h3>⚡ High-Intensity Label</h3>
@@ -492,32 +550,59 @@ input, select, textarea { font-size: 16px; }
     <!-- Data management -->
     <div class="settings-section">
       <h3>🗂️ Data</h3>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Clear all cached workouts and return to the import screen.</p>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Clear cached data per source, or wipe everything and return to the welcome screen.</p>
+
+      <div id="data-source-list" style="margin-bottom:14px">
+        <div class="data-source-row" id="data-row-liftosaur" style="display:none">
+          <div>
+            <div class="data-source-label">Liftosaur workouts</div>
+            <div class="data-source-count" id="data-count-liftosaur"></div>
+          </div>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearLiftosaurData()">Clear</button>
+        </div>
+        <div class="data-source-row" id="data-row-strava" style="display:none">
+          <div>
+            <div class="data-source-label">Strava activities</div>
+            <div class="data-source-count" id="data-count-strava"></div>
+          </div>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStravaData()">Clear</button>
+        </div>
+        <div class="data-source-row" id="data-row-hevy" style="display:none">
+          <div>
+            <div class="data-source-label">Hevy workouts</div>
+            <div class="data-source-count" id="data-count-hevy"></div>
+          </div>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
+        </div>
+        <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
+      </div>
+
       <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="resetApp();toggleSettings()">Clear all data</button>
     </div>
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════ IMPORT ═══════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════ WELCOME ═══════════════════════════════════════ -->
 <div id="import-section">
-  <div class="import-card">
-    <h2>Liftosaur Analyzer</h2>
-    <p>Upload or paste a Liftosaur export file — or use <strong>⚙️ Settings</strong> to connect via API.</p>
+  <div class="import-card" style="text-align:center">
+    <h2 style="font-size:22px;margin-bottom:8px">🏋️ Liftosaur Analyzer</h2>
+    <p style="margin-bottom:0">Your complete fitness dashboard — strength PRs, cardio splits, muscle volume &amp; more.</p>
 
-    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
-      <div class="icon">📁</div>
-      <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
-      <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
+    <div class="welcome-sources">
+      <span class="welcome-source-pill" style="color:var(--accent);border-color:var(--accent)">Liftosaur</span>
+      <span class="welcome-source-pill" style="color:var(--strava);border-color:var(--strava)">Strava</span>
+      <span class="welcome-source-pill" style="color:var(--hevy);border-color:var(--hevy)">Hevy</span>
     </div>
-    <input type="file" id="file-input" accept=".txt,.liftosaur,.json">
 
-    <div class="divider">or paste</div>
-    <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
-    <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput()">Analyze from text</button>
-
-    <div class="how-to" style="margin-top:14px">
-      <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
+    <div class="welcome-cta-row">
+      <button class="btn btn-primary" onclick="toggleSettings()">⚙️ Get started</button>
+      <button class="btn btn-secondary" onclick="loadSampleData()">📊 Try sample data</button>
     </div>
+
+    <p class="welcome-hint">
+      Open <strong>⚙️ Settings</strong> to connect your data sources via API key,<br>
+      link Strava for cardio, or import a Liftosaur export file.
+    </p>
   </div>
 </div>
 
@@ -821,9 +906,10 @@ input, select, textarea { font-size: 16px; }
 // ─────────────────────────────────────────────────────────────
 // STATE
 // ─────────────────────────────────────────────────────────────
-let workouts = [];          // all parsed workouts
+let workouts = [];          // all parsed Liftosaur workouts
+let hevyWorkouts = [];      // all parsed Hevy workouts
 let stravaActivities = [];  // all synced Strava activities
-let allWorkouts = [];       // merged Liftosaur + Strava workouts
+let allWorkouts = [];       // merged Liftosaur + Hevy + Strava workouts
 let charts   = {};
 let activePeriod = null;  // null = all, number = days back, or named string
 let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
@@ -943,8 +1029,11 @@ function activityIcon(type) {
 // BUILD UNIFIED WORKOUT LIST (merge Liftosaur + Strava)
 // ─────────────────────────────────────────────────────────────
 function buildAllWorkouts() {
-  // Tag Liftosaur workouts
-  const liftWs = workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' }));
+  // Tag Liftosaur and Hevy workouts, then combine them
+  const liftWs = [
+    ...workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' })),
+    ...hevyWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })),  // source already 'hevy'
+  ];
 
   // Normalize Strava activities into unified shape
   const stravaWs = stravaActivities.map(a => ({
@@ -1427,6 +1516,63 @@ function parseSets(text) {
     }
   }
   return sets;
+}
+
+// ─────────────────────────────────────────────────────────────
+// HEVY PARSING
+// ─────────────────────────────────────────────────────────────
+// Hevy exercise titles look like "Bench Press (Barbell)" or "Dumbbell Curl"
+function parseHevyExerciseName(title) {
+  if (!title) return 'Unknown';
+  return title.replace(/\s*\([^)]*\)\s*$/, '').trim() || title.trim();
+}
+function parseHevyEquipment(title) {
+  if (!title) return null;
+  const m = title.match(/\(([^)]+)\)\s*$/);
+  return m ? m[1].trim() : null;
+}
+
+function parseHevyWorkouts(rawWorkouts) {
+  return rawWorkouts.map(hw => {
+    const startMs = hw.start_time ? new Date(hw.start_time).getTime() : null;
+    const endMs   = hw.end_time   ? new Date(hw.end_time).getTime()   : null;
+    const exercises = (hw.exercises || []).map(ex => {
+      const name  = parseHevyExerciseName(ex.title);
+      const equip = parseHevyEquipment(ex.title);
+      const allSets = (ex.sets || []);
+      const workSets = allSets.filter(s => s.set_type !== 'warmup').map(s => ({
+        reps:   s.reps   || 0,
+        amrap:  s.set_type === 'failure',
+        weight: s.weight_kg != null ? s.weight_kg : 0,
+        unit:   'kg',
+        rpe:    s.rpe    != null ? s.rpe : null,
+      }));
+      const warmupSets = allSets.filter(s => s.set_type === 'warmup').map(s => ({
+        reps:   s.reps   || 0,
+        amrap:  false,
+        weight: s.weight_kg != null ? s.weight_kg : 0,
+        unit:   'kg',
+        rpe:    null,
+      }));
+      return {
+        name, equipment: equip,
+        muscleGroup: getMuscleGroup(name, equip),
+        note:        ex.notes || null,
+        sets:        workSets,
+        warmupSets,
+        targetSets:  [],
+      };
+    });
+    return {
+      date:      startMs ? new Date(startMs) : new Date(hw.created_at || hw.updated_at),
+      dayName:   hw.title || null,
+      program:   null, week: null, dayInWeek: null,
+      duration:  (startMs && endMs) ? Math.round((endMs - startMs) / 1000) : null,
+      note:      hw.description || null,
+      source:    'hevy',
+      exercises,
+    };
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3155,9 +3301,64 @@ function showDashboard() {
   }
 }
 
+// ─────────────────────────────────────────────────────────────
+// PER-SOURCE DATA CLEAR
+// ─────────────────────────────────────────────────────────────
+function updateDataSection() {
+  const rowLift  = document.getElementById('data-row-liftosaur');
+  const rowStrava = document.getElementById('data-row-strava');
+  const rowHevy  = document.getElementById('data-row-hevy');
+  const emptyMsg = document.getElementById('data-empty-msg');
+  const countLift  = document.getElementById('data-count-liftosaur');
+  const countStrava = document.getElementById('data-count-strava');
+  const countHevy  = document.getElementById('data-count-hevy');
+
+  const hasLift  = workouts.length > 0;
+  const hasStrava = stravaActivities.length > 0;
+  const hasHevy  = hevyWorkouts.length > 0;
+
+  if (rowLift)  rowLift.style.display  = hasLift  ? '' : 'none';
+  if (rowStrava) rowStrava.style.display = hasStrava ? '' : 'none';
+  if (rowHevy)  rowHevy.style.display  = hasHevy  ? '' : 'none';
+  if (emptyMsg) emptyMsg.style.display = (!hasLift && !hasStrava && !hasHevy) ? '' : 'none';
+
+  if (countLift)  countLift.textContent  = `${workouts.length} workout${workouts.length !== 1 ? 's' : ''}`;
+  if (countStrava) countStrava.textContent = `${stravaActivities.length} activit${stravaActivities.length !== 1 ? 'ies' : 'y'}`;
+  if (countHevy)  countHevy.textContent  = `${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''}`;
+}
+
+async function clearLiftosaurData() {
+  workouts = [];
+  await idbDelete(LS_WORKOUTS);
+  localStorage.removeItem(LS_WORKOUTS);
+  buildAllWorkouts();
+  if (hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
+  else resetApp();
+  updateDataSection();
+}
+
+async function clearStravaData() {
+  stravaActivities = [];
+  await idbDelete(IDB_STRAVA_ACTS);
+  buildAllWorkouts();
+  if (workouts.length || hevyWorkouts.length) refreshAllCharts();
+  else resetApp();
+  updateDataSection();
+}
+
+async function clearHevyData() {
+  hevyWorkouts = [];
+  await idbDelete(IDB_HEVY_ACTS);
+  buildAllWorkouts();
+  if (workouts.length || stravaActivities.length) refreshAllCharts();
+  else resetApp();
+  updateDataSection();
+}
+
 function resetApp() {
-  workouts = []; allWorkouts = []; activePeriod = null;
+  workouts = []; hevyWorkouts = []; allWorkouts = []; activePeriod = null;
   idbDelete(LS_WORKOUTS);
+  idbDelete(IDB_HEVY_ACTS);
   localStorage.removeItem(LS_WORKOUTS); // clean up legacy
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
@@ -3171,8 +3372,10 @@ function resetApp() {
   if (periodSel) periodSel.value = '';
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
   document.querySelectorAll('.tab-content').forEach((t, i) => t.classList.toggle('active', i === 0));
-  // Note: Strava credentials/activities are preserved across resets
+  // Note: Strava and Hevy credentials/API keys are preserved across resets
   updateStravaUIState();
+  updateHevyUI();
+  updateDataSection();
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3258,6 +3461,11 @@ const STRAVA_SCOPE = 'read,activity:read_all';
 const IDB_STRAVA_CLIENT = 'strava_client';
 const IDB_STRAVA_TOKENS = 'strava_tokens';
 const IDB_STRAVA_ACTS   = 'strava_activities';
+
+// ── Hevy constants ─────────────────────────────────────────────
+const HEVY_API_BASE   = 'https://api.hevyapp.com';
+const IDB_HEVY_KEY    = 'hevy_api_key';
+const IDB_HEVY_ACTS   = 'hevy_workouts';
 
 // ── Token management ──────────────────────────────────────────
 async function getValidStravaToken() {
@@ -3367,6 +3575,126 @@ function showStravaError(msg) {
   const el = document.getElementById('strava-error');
   if (!el) return;
   el.textContent = msg; el.style.display = 'block';
+}
+
+// ─────────────────────────────────────────────────────────────
+// HEVY INTEGRATION
+// ─────────────────────────────────────────────────────────────
+function showHevyError(msg) {
+  const el = document.getElementById('hevy-error');
+  if (!el) return;
+  el.textContent = msg; el.style.display = 'block';
+}
+
+async function updateHevyUI() {
+  const key = await idbGet(IDB_HEVY_KEY);
+  const authForm   = document.getElementById('hevy-auth-form');
+  const connState  = document.getElementById('hevy-connected-state');
+  if (!authForm) return;
+  if (key) {
+    document.getElementById('hevy-connected-info').textContent =
+      `Connected · ${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''} cached`;
+    authForm.style.display  = 'none';
+    connState.style.display = '';
+    const inp = document.getElementById('hevy-key-input');
+    if (inp) inp.value = key;
+  } else {
+    authForm.style.display  = '';
+    connState.style.display = 'none';
+  }
+  updateDataSection();
+}
+
+async function connectHevy(fullResync = false) {
+  const keyInput = document.getElementById('hevy-key-input');
+  let key = (keyInput && keyInput.value.trim()) || await idbGet(IDB_HEVY_KEY);
+  if (!key) { showHevyError('Please enter your Hevy API key.'); return; }
+
+  const errEl = document.getElementById('hevy-error');
+  if (errEl) errEl.style.display = 'none';
+  const progress = document.getElementById('hevy-progress');
+  const bar      = document.getElementById('hevy-bar');
+  const status   = document.getElementById('hevy-status');
+  if (progress) { progress.style.display = 'block'; bar.style.width = '5%'; status.textContent = 'Connecting to Hevy…'; }
+
+  try {
+    const allRaw = [];
+    let page = 1;
+    let pageCount = null;
+
+    // If incremental sync, find the most recent cached workout date
+    const newestCached = (!fullResync && hevyWorkouts.length)
+      ? Math.max(...hevyWorkouts.map(w => w.date.getTime()))
+      : null;
+
+    do {
+      const res = await fetch(`${HEVY_API_BASE}/v1/workouts?page=${page}&pageCount=10`, {
+        headers: { 'api-key': key }
+      });
+      if (res.status === 401) { showHevyError('Invalid API key. Check Hevy → Profile → Settings → API Key.'); if (progress) progress.style.display = 'none'; return; }
+      if (!res.ok) { showHevyError(`Hevy API error: ${res.status} ${res.statusText}`); if (progress) progress.style.display = 'none'; return; }
+
+      const json = await res.json();
+      if (pageCount === null) pageCount = json.page_count || 1;
+      const batch = json.workouts || [];
+      if (!batch.length) break;
+
+      // For incremental sync: stop if all workouts in this batch are older than newest cached
+      if (newestCached) {
+        const batchDates = batch.map(w => new Date(w.start_time || w.created_at).getTime());
+        if (Math.max(...batchDates) < newestCached) break;
+      }
+
+      allRaw.push(...batch);
+      const pct = pageCount ? Math.min(95, 5 + (page / pageCount) * 90) : Math.min(95, 5 + page * 10);
+      if (bar) bar.style.width = pct + '%';
+      if (status) status.textContent = `Fetched ${allRaw.length} workout${allRaw.length !== 1 ? 's' : ''}…`;
+      page++;
+    } while (page <= pageCount);
+
+    if (!allRaw.length && !hevyWorkouts.length) {
+      showHevyError('No workouts found on this Hevy account.');
+      if (progress) progress.style.display = 'none';
+      return;
+    }
+
+    if (bar) bar.style.width = '100%';
+    if (status) status.textContent = `Loaded ${allRaw.length} workouts. Processing…`;
+
+    const parsed = parseHevyWorkouts(allRaw);
+    if (fullResync || !hevyWorkouts.length) {
+      hevyWorkouts = parsed;
+    } else {
+      // Merge: add new workouts, avoid duplicates by date+title
+      const existingKeys = new Set(hevyWorkouts.map(w => `${w.date.toISOString()}|${w.dayName}`));
+      const newOnes = parsed.filter(w => !existingKeys.has(`${w.date.toISOString()}|${w.dayName}`));
+      hevyWorkouts = [...hevyWorkouts, ...newOnes].sort((a, b) => a.date - b.date);
+    }
+
+    await idbSet(IDB_HEVY_KEY, key);
+    await idbSet(IDB_HEVY_ACTS, hevyWorkouts.map(w => ({ ...w, date: w.date.toISOString() })));
+
+    buildAllWorkouts();
+    if (workouts.length || hevyWorkouts.length || stravaActivities.length) showDashboard();
+    await updateHevyUI();
+    if (progress) progress.style.display = 'none';
+
+  } catch (e) {
+    showHevyError(`Network error: ${e.message}`);
+    if (progress) progress.style.display = 'none';
+  }
+}
+
+function syncHevy(fullResync = false) { connectHevy(fullResync); }
+
+async function disconnectHevy() {
+  await idbDelete(IDB_HEVY_KEY);
+  await idbDelete(IDB_HEVY_ACTS);
+  hevyWorkouts = [];
+  await updateHevyUI();
+  buildAllWorkouts();
+  if (workouts.length || stravaActivities.length) refreshAllCharts();
+  else resetApp();
 }
 
 // ── Sync ───────────────────────────────────────────────────────
@@ -3766,6 +4094,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   const uriEl = document.getElementById('strava-redirect-uri');
   if (uriEl) uriEl.textContent = window.location.href.split('?')[0].split('#')[0];
 
+  // ── Hevy: restore cached workouts and key ──
+  const cachedHevy = await idbGet(IDB_HEVY_ACTS);
+  if (cachedHevy?.length) {
+    hevyWorkouts = cachedHevy.map(w => ({ ...w, date: new Date(w.date) }));
+  }
+  await updateHevyUI();
+
   // ── Liftosaur: auto-connect or restore cached workouts ──
   const savedKey = localStorage.getItem(LS_KEY);
   if (savedKey) {
@@ -3775,7 +4110,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     const cached = await loadWorkoutsFromStorage();
     if (cached && cached.length) {
       workouts = cached;
-      if (stravaActivities.length) buildAllWorkouts();
+      buildAllWorkouts();
+      showDashboard();
+    } else if (hevyWorkouts.length) {
+      buildAllWorkouts();
       showDashboard();
     } else if (stravaActivities.length) {
       // Only Strava data available — go straight to dashboard on cardio tab
@@ -3783,6 +4121,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       switchTab('cardio');
     }
   }
+
+  updateDataSection();
 
   // Auto-sync Strava activities if we just completed the OAuth flow
   if (stravaJustConnected) syncStravaActivities();
@@ -3879,7 +4219,10 @@ fileInput.addEventListener('change', e => { if (e.target.files[0]) readFile(e.ta
 
 function readFile(file) {
   const reader = new FileReader();
-  reader.onload = e => { document.getElementById('paste-input').value = e.target.result; loadData(e.target.result); };
+  reader.onload = e => {
+    document.getElementById('paste-input').value = e.target.result;
+    loadData(e.target.result).then(() => closeSettings());
+  };
   reader.readAsText(file);
 }
 
@@ -4159,7 +4502,7 @@ function toggleSettings() {
   const panel = document.getElementById('settings-panel');
   panel.classList.toggle('open');
   document.body.style.overflow = panel.classList.contains('open') ? 'hidden' : '';
-  if (panel.classList.contains('open')) applyHiitLabel(); // sync input with stored value
+  if (panel.classList.contains('open')) { applyHiitLabel(); updateDataSection(); }
 }
 
 function closeSettings() {
