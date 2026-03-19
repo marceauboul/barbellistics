@@ -2103,19 +2103,23 @@ function renderStats(fw, lfw) {
   const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
   const programs = [...new Set(lfw.map(w => w.program).filter(Boolean))];
 
-  // Avg sessions per week (within filtered range)
-  const uniqueWeeks = new Set(fw.map(w => getWeekKey(w.date)));
-  const avgSessionsPerWeek = uniqueWeeks.size > 0 ? (total / uniqueWeeks.size).toFixed(1) : '—';
+  const liftCount = lfw.length;
+  // Merged entries (lifting + Strava same day) are ONE fw entry but represent TWO activities.
+  const mergedCount = fw.filter(w => w.isMerged && (w._sources || []).includes('strava')).length;
+  const realTotal   = fw.length + mergedCount;
+  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length + mergedCount;
+
+  // Avg over the FULL period span (includes rest weeks, avoids inflating avg with only active-week denominator)
+  const { start: pStart, end: pEnd } = getPeriodBounds(fw);
+  const totalWeeks = Math.max(1, generateWeekKeys(pStart, pEnd).length);
+  const avgSessionsPerWeek = (realTotal / totalWeeks).toFixed(1);
 
   const dateRange = total > 1
     ? `${fmtDate(fw[0].date)} – ${fmtDate(fw[total-1].date)}`
     : fmtDate(fw[0].date);
 
-  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
-  const liftCount = lfw.length;
-
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${realTotal}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
