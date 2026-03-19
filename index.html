@@ -3386,7 +3386,7 @@ function renderCardioCharts() {
 
   // Activity type doughnut
   const typeCounts = {};
-  acts.forEach(a => { const t = a.sport_type || a.type || 'Unknown'; typeCounts[t] = (typeCounts[t] || 0) + 1; });
+  acts.forEach(a => { const raw = a.sport_type || a.type || 'Unknown'; const t = raw === 'HighIntensityIntervalTraining' ? getHiitLabel() : raw; typeCounts[t] = (typeCounts[t] || 0) + 1; });
   const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
   if (charts.stravaTypeChart) charts.stravaTypeChart.destroy();
   charts.stravaTypeChart = new Chart(document.getElementById('stravaTypeChart'), {
