@@ -2474,25 +2474,19 @@ function getFilteredExerciseHistory(exKey) {
 }
 
 function renderPRRows(prs) {
-  const firstMap = {};
-  for (const w of workouts) {
-    for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
-      if (!firstMap[key]) {
-        for (const s of ex.sets) { if (s.weight > 0) { firstMap[key] = epley1RM(s.weight, s.reps); break; } }
-      }
-    }
-  }
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
-    const first = firstMap[p.key];
-    const pct = first ? (((p.e1rm - first) / first) * 100).toFixed(1) : null;
+    // Improvement: first-ever session's maxE1RM → all-time best e1RM
+    // (same metric as Trend, just over the full history instead of the period)
+    const allHist = getExerciseHistory(p.key);
+    const firstSessionE1RM = allHist.length ? allHist[0].maxE1RM : null;
+    const pct = firstSessionE1RM ? (((p.e1rm - firstSessionE1RM) / firstSessionE1RM) * 100).toFixed(1) : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const badge = pct !== null
       ? `<span class="badge ${+pct >= 0 ? 'badge-pr' : 'badge-neg'}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
       : '—';
     const hist = getFilteredExerciseHistory(p.key);
     const spark = sparklineSVG(hist);
-    return `<tr class="pr-row" onclick="gotoWorkout('${p.workoutDate}')" title="Jump to workout on ${fmtDate(p.date)}">
+    return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
       <td><strong>${p.key}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${p.muscleGroup}</span></td>
       <td>${p.weight}${p.unit} × ${p.reps} rep${p.reps !== 1 ? 's' : ''}</td>
       <td><strong>${p.e1rm.toFixed(1)} ${p.unit}</strong></td>
@@ -3443,6 +3437,20 @@ function gotoWorkout(dateStr) {
     el.style.outlineOffset = '2px';
     setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 2000);
   });
+}
+
+function gotoStrengthProgress(exKey) {
+  switchTab('progress');
+  const sel = document.getElementById('progress-exercise');
+  if (!sel) return;
+  // Select the exercise
+  if ([...sel.options].some(o => o.value === exKey)) sel.value = exKey;
+  // Set metric to Max Weight
+  const metricSel = document.getElementById('progress-metric');
+  if (metricSel) metricSel.value = 'weight';
+  renderProgressChart();
+  // Scroll chart into view
+  document.getElementById('progressChart')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function _highlightWorkoutItems(matchDates) {
