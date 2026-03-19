@@ -239,6 +239,8 @@ details.import-details .drop-zone { margin-top: 10px; }
 .cal-legend-item.active { opacity: 1; color: var(--text); border-color: var(--accent); font-weight: 600; }
 .cal-legend-item[data-filter="all"].active { border-color: var(--muted); }
 .cal-day.cal-dim { opacity: .12; pointer-events: none; }
+.cal-day.cal-oop { opacity: .25; pointer-events: none; }
+.cal-month.cal-oop-month .cal-month-name { opacity: .45; }
 .cal-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
 
 /* Progress section */
@@ -1987,9 +1989,10 @@ function renderWeeklyCharts(fw) {
 // RENDER — CALENDAR (monthly grid)
 // ─────────────────────────────────────────────────────────────
 function renderCalendar(fw) {
-  // Build day map (all workout types)
+  // Use all workouts for context (out-of-period days still shown, just dimmed)
+  const allSrc = allWorkouts.length ? allWorkouts : fw;
   const dayMap = {};
-  for (const w of fw) {
+  for (const w of allSrc) {
     const key = w.date.toISOString().slice(0, 10);
     if (!dayMap[key]) dayMap[key] = [];
     dayMap[key].push(w);
@@ -2007,23 +2010,59 @@ function renderCalendar(fw) {
   );
   const maxDur = Math.max(1, ...Object.values(dayDur));
 
-  // Date range
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const start = fw.length ? new Date(fw[0].date.getFullYear(), fw[0].date.getMonth(), 1) : new Date();
-  const endDate = new Date();
+  // Compute period bounds as date strings for dimming
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0, 10);
+  let periodStartStr = null, periodEndStr = todayStr;
+  if (activePeriod) {
+    const range = getPeriodRange();
+    periodStartStr = range.start ? range.start.toISOString().slice(0, 10) : null;
+    periodEndStr = range.end ? range.end.toISOString().slice(0, 10) : todayStr;
+  }
+  const isInPeriod = (ds) =>
+    !activePeriod ||
+    ((!periodStartStr || ds >= periodStartStr) && ds <= periodEndStr);
+
+  // Calendar range: always show at least 6 months ending at periodEnd (or today)
+  let calStart;
+  if (!activePeriod) {
+    // All time: start from first workout
+    const first = allSrc.length ? allSrc[0].date : today;
+    calStart = new Date(first.getFullYear(), first.getMonth(), 1);
+  } else {
+    const range = getPeriodRange();
+    const periodEnd = range.end || today;
+    const sixMonthsBefore = new Date(periodEnd);
+    sixMonthsBefore.setMonth(sixMonthsBefore.getMonth() - 6);
+    // Go back further if the period itself starts earlier
+    const rawStart = range.start && range.start < sixMonthsBefore ? range.start : sixMonthsBefore;
+    calStart = new Date(rawStart.getFullYear(), rawStart.getMonth(), 1);
+  }
+
+  const calEnd = activePeriod
+    ? (getPeriodRange().end || today)
+    : today;
 
   const DAY_NAMES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
   let html = '<div class="cal-months">';
 
-  const cur = new Date(start);
-  while (cur <= endDate) {
+  const cur = new Date(calStart);
+  while (cur <= calEnd) {
     const year = cur.getFullYear();
     const month = cur.getMonth();
     const monthLabel = cur.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
 
-    html += `<div class="cal-month"><div class="cal-month-name">${monthLabel}</div><div class="cal-grid">`;
+    // Check if this entire month is outside the period (for month-name dimming)
+    const monthStart = `${year}-${String(month+1).padStart(2,'0')}-01`;
+    const monthEnd = `${year}-${String(month+1).padStart(2,'0')}-${String(daysInMonth).padStart(2,'0')}`;
+    const monthOutOfPeriod = activePeriod && (
+      (periodEndStr && monthStart > periodEndStr) ||
+      (periodStartStr && monthEnd < periodStartStr)
+    );
+
+    html += `<div class="cal-month${monthOutOfPeriod ? ' cal-oop-month' : ''}"><div class="cal-month-name">${monthLabel}</div><div class="cal-grid">`;
     for (const d of DAY_NAMES) html += `<div class="cal-dh">${d}</div>`;
     for (let i = 0; i < firstDow; i++) html += '<div class="cal-day empty"></div>';
 
@@ -2032,6 +2071,7 @@ function renderCalendar(fw) {
       const ws = dayMap[ds];
       const isFuture = ds > todayStr;
       const isToday = ds === todayStr;
+      const inPeriod = isInPeriod(ds);
 
       if (ws && ws.length) {
         const hasLift = ws.some(w => w.workoutType === 'weightlifting');
@@ -2054,11 +2094,6 @@ function renderCalendar(fw) {
           cls = ratio > 0.66 ? 'cardio-hi' : ratio > 0.33 ? 'cardio-mid' : 'cardio-low';
         }
 
-        const typeIcons = ws.map(w => {
-          if (w.workoutType === 'weightlifting') return '🏋️';
-          return activityIcon(w.stravaType || w.workoutType);
-        }).join('');
-
         const tipLines = ws.map(w => {
           if (w.workoutType === 'weightlifting') {
             const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
@@ -2068,18 +2103,20 @@ function renderCalendar(fw) {
           const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
           return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}`;
         }).join('\n');
-        // Determine if this day matches the active calendar filter
+
         const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed'
           : hasLift ? 'lifting'
           : hasHiit ? 'hiit'
           : 'cardio';
         const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
+        const oopClass = !inPeriod ? ' cal-oop' : '';
         const tip = `📅 ${ds}\n${tipLines}`;
-        html += `<div class="cal-day ${cls}${dimDay ? ' cal-dim' : ''}" data-tip="${tip.replace(/"/g,'&quot;')}" onclick="gotoWorkout('${ds}')" style="cursor:pointer">${d}</div>`;
+        const clickable = inPeriod && !dimDay;
+        html += `<div class="cal-day ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${tip.replace(/"/g,'&quot;')}"${clickable ? ` onclick="gotoWorkout('${ds}')" style="cursor:pointer"` : ''}>${d}</div>`;
       } else {
-        // Rest day dimming: dim if filter is active and not 'rest' or 'all'
         const dimRest = calTypeFilter !== 'all' && calTypeFilter !== 'rest';
-        html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}${dimRest ? ' cal-dim' : ''}">${d}</div>`;
+        const oopClass = !inPeriod ? ' cal-oop' : '';
+        html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}${dimRest ? ' cal-dim' : ''}${oopClass}">${d}</div>`;
       }
     }
     html += '</div></div>';
