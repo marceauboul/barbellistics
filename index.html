@@ -27,6 +27,7 @@
   --purple: #7c3aed;
   --yellow: #b45309;
   --red: #dc2626;
+  --strava: #FC4C02;
   --shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px var(--border);
   --cal-empty: #eef1f8;
   --cal-workout-1: #fde8d8;
@@ -49,6 +50,7 @@
   --purple: #9c27b0;
   --yellow: #ffc107;
   --red: #f44336;
+  --strava: #FC4C02;
   --shadow: 0 1px 4px rgba(0,0,0,.4);
   --cal-empty: #22263a;
   --cal-workout-1: #7b2d00;
@@ -248,6 +250,7 @@ tr:hover td { background: var(--surface2); }
 .ex-table tr:hover td { background: var(--surface2); }
 .set-chip { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 10px; margin: 1px 2px 1px 0; font-family: 'SF Mono', monospace; color: var(--text); }
 .set-chip.amrap { border-color: var(--accent); color: var(--accent); }
+.strava-type-pill { color: var(--strava); border-color: var(--strava); }
 
 /* ── TOUCH & SAFE AREA GLOBALS ── */
 * { -webkit-tap-highlight-color: transparent; }
@@ -426,6 +429,35 @@ input, select, textarea { font-size: 16px; }
     <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
     <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput()">Analyze from text</button>
 
+    <div class="api-box" id="strava-box" style="margin-top:18px;border-color:rgba(252,76,2,.3)">
+      <h3 style="color:var(--strava)">🟠 Connect Strava</h3>
+      <p>Import all cardio activities with segments, splits, best efforts, HR, and power — no GPS stored.</p>
+      <div id="strava-auth-form">
+        <p class="api-hint" style="margin-bottom:10px">
+          Create a free API app at <strong>strava.com/settings/api</strong>.
+          Set the redirect URI to: <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text)"></code>
+        </p>
+        <div class="api-key-row" style="flex-wrap:wrap;gap:8px">
+          <input type="text"     id="strava-client-id"     placeholder="Client ID"     autocomplete="off" style="max-width:130px" />
+          <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
+          <button class="btn btn-primary" style="background:var(--strava);white-space:nowrap" onclick="connectStrava()">Authorize ↗</button>
+        </div>
+      </div>
+      <div id="strava-connected-state" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="color:var(--strava);font-weight:700" id="strava-connected-info">Connected</span>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
+        </div>
+      </div>
+      <div class="fetch-progress" id="strava-progress">
+        <div class="bar-bg"><div class="bar-fill" id="strava-bar" style="background:var(--strava)"></div></div>
+        <div class="status" id="strava-status">Syncing…</div>
+      </div>
+      <div class="api-error" id="strava-error"></div>
+    </div>
+
     <div class="how-to">
       <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
     </div>
@@ -523,6 +555,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <div class="tab" onclick="switchTab('cardio')">Cardio</div>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
+    <div class="tab" onclick="switchTab('cardio')" style="color:var(--strava)" id="tab-btn-cardio">Cardio</div>
   </div>
 
   <!-- OVERVIEW TAB -->
@@ -778,15 +811,41 @@ input, select, textarea { font-size: 16px; }
       <p class="chart-desc">Monthly view helps spot long-term trends in volume distribution across muscle groups — useful for identifying deload periods or training blocks.</p>
     </div>
   </div>
+
+  <!-- CARDIO TAB -->
+  <div class="tab-content" id="tab-cardio">
+    <div id="cardio-empty" style="display:none;text-align:center;padding:60px 20px">
+      <p style="color:var(--muted);font-size:15px">Connect Strava on the import page to see your cardio activities here.</p>
+    </div>
+    <div id="cardio-content" style="display:none">
+      <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>Activity Types</h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
+        <div class="chart-card"><h3>Weekly Distance</h3><div class="chart-wrap"><canvas id="stravaDistChart"></canvas></div></div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>Weekly Elevation Gain</h3><div class="chart-wrap"><canvas id="stravaElevChart"></canvas></div></div>
+        <div class="chart-card" id="strava-pace-wrap"><h3>Run Pace Trend</h3><div class="chart-wrap"><canvas id="stravaPaceChart"></canvas></div></div>
+      </div>
+      <div class="chart-card" style="margin-bottom:16px">
+        <h3>Segment PRs <span style="font-size:11px;font-weight:400;color:var(--muted)">(top-3 rankings)</span></h3>
+        <div class="pr-table-wrap">
+          <table><thead><tr><th>Segment</th><th>Best Time</th><th>Distance</th><th>Avg HR</th><th>Rank</th><th>Date</th></tr></thead>
+          <tbody id="segment-prs-body"></tbody></table>
+        </div>
+      </div>
+      <div id="strava-activity-list"></div>
+    </div>
+  </div>
+
 </div>
 
 <script>
 // ─────────────────────────────────────────────────────────────
 // STATE
 // ─────────────────────────────────────────────────────────────
-let workouts = [];           // Liftosaur parsed workouts
-let stravaActivities = [];   // Strava activities (raw API objects)
-let allWorkouts = [];        // merged unified list (Liftosaur + Strava)
+let workouts = [];          // all parsed workouts
+let stravaActivities = [];  // all synced Strava activities
 let charts   = {};
 let activePeriod = null;  // null = all, number = days back, or named string
 let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
@@ -1068,21 +1127,21 @@ function updatePeriodInfo() {
 
 function refreshAllCharts() {
   const fw = getFilteredWorkouts();
-  if (!fw.length) return;
-  const lfw = getFilteredLiftWorkouts();
-  renderStats(fw, lfw);
-  renderWeeklyCharts(lfw);
-  renderCalendar(fw);
-  renderMuscleChart(lfw);
-  renderTopExercises(lfw);
-  updatePeriodInfo();
-  // Re-render active tab-specific charts
   const activeTab = document.querySelector('.tab.active')?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
-  if (activeTab === 'progress') renderProgressChart();
-  if (activeTab === 'volume') renderVolumeTab(lfw);
-  if (activeTab === 'prs') renderPRTable(lfw);
-  if (activeTab === 'workouts') renderWorkoutsList(fw);
-  if (activeTab === 'cardio') renderCardioTab(fw);
+  if (fw.length) {
+    renderStats(fw);
+    renderWeeklyCharts(fw);
+    renderCalendar(fw);
+    renderMuscleChart(fw);
+    renderTopExercises(fw);
+    updatePeriodInfo();
+    if (activeTab === 'progress') renderProgressChart();
+    if (activeTab === 'volume') renderVolumeTab(fw);
+    if (activeTab === 'prs') renderPRTable(fw);
+    if (activeTab === 'workouts') renderWorkoutsList(fw);
+  }
+  if (activeTab === 'cardio') renderCardioTab();
+  if (!fw.length) return; // keep the trailing return to avoid breaking callers that expect nothing below
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1825,9 +1884,9 @@ function populateProgressSelect() {
 }
 
 function _getExAllSets(exKey) {
-  // Returns all individual work sets for an exercise across all workouts
+  // Returns all individual work sets for an exercise, respecting the date filter
   const result = [];
-  for (const w of workouts) {
+  for (const w of getFilteredWorkouts()) {
     for (const ex of w.exercises) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (key !== exKey) continue;
@@ -1865,7 +1924,7 @@ function renderProgressStats(exKey, hist) {
 function renderProgressChart() {
   const exKey = document.getElementById('progress-exercise').value;
   const metric = document.getElementById('progress-metric').value;
-  const hist = getExerciseHistory(exKey);
+  const hist = getFilteredExerciseHistory(exKey);
   const labels = hist.map(h => h.date.toISOString().slice(0, 10));
   const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps };
   const data = hist.map(metricFn[metric]);
@@ -2037,8 +2096,8 @@ function sparklineSVG(history, W = 120, H = 38) {
 }
 
 function getFilteredExerciseHistory(exKey) {
-  const start = getPeriodStart();
-  return getExerciseHistory(exKey).filter(h => !start || h.date >= start);
+  const { start, end } = getPeriodRange();
+  return getExerciseHistory(exKey).filter(h => (!start || h.date >= start) && (!end || h.date <= end));
 }
 
 function renderPRRows(prs) {
@@ -3021,7 +3080,7 @@ function switchTab(name) {
   if (name === 'volume') renderVolumeTab(lfw);
   if (name === 'prs') renderPRTable(lfw);
   if (name === 'workouts') renderWorkoutsList(fw);
-  if (name === 'cardio') renderCardioTab(fw);
+  if (name === 'cardio') renderCardioTab();
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3033,13 +3092,11 @@ function processInput() {
   loadData(text);
 }
 
-function loadData(text) {
+async function loadData(text) {
   const parsed = parseLiftoHistory(text);
   if (!parsed.length) { alert('No workout data found. Make sure you pasted valid Liftosaur history.'); return; }
   workouts = parsed;
-  saveWorkoutsToStorage(workouts);
-  // If Strava activities were already loaded from cache, merge immediately
-  if (stravaActivities.length) buildAllWorkouts();
+  await saveWorkoutsToStorage(workouts);
   showDashboard();
 }
 
@@ -3055,18 +3112,21 @@ function showDashboard() {
   const fw = getFilteredWorkouts();
   const lfw = getFilteredLiftWorkouts();
   updatePeriodInfo();
-  renderStats(fw, lfw);
-  renderWeeklyCharts(lfw);
-  renderCalendar(fw);
-  renderMuscleChart(lfw);
-  renderTopExercises(lfw);
-  populateProgressSelect();
-  renderPRTable(lfw);
+  if (fw.length) {
+    renderStats(fw);
+    renderWeeklyCharts(fw);
+    renderCalendar(fw);
+    renderMuscleChart(fw);
+    renderTopExercises(fw);
+    populateProgressSelect();
+    renderPRTable(fw);
+  }
 }
 
 function resetApp() {
-  workouts = []; allWorkouts = []; activePeriod = null; activeWorkoutTypeFilter = 'all';
-  localStorage.removeItem(LS_WORKOUTS);
+  workouts = []; activePeriod = null;
+  idbDelete(LS_WORKOUTS);
+  localStorage.removeItem(LS_WORKOUTS); // clean up legacy
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -3090,23 +3150,646 @@ const API_BASE = 'https://www.liftosaur.com/api/v1';
 const LS_KEY = 'liftosaur_api_key';
 const LS_WORKOUTS = 'liftosaur_workouts';
 
-function saveWorkoutsToStorage(ws) {
+// ── IndexedDB key-value helpers ───────────────────────────────────────────────
+const IDB_NAME = 'liftosaur-analyzer';
+const IDB_VERSION = 1;
+const IDB_KV_STORE = 'kv';
+
+function _openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = e => { e.target.result.createObjectStore(IDB_KV_STORE); };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbGet(key) {
   try {
-    const serialized = JSON.stringify(ws.map(w => ({ ...w, date: w.date.toISOString() })));
-    localStorage.setItem(LS_WORKOUTS, serialized);
-  } catch (e) { /* QuotaExceededError or stringify failure — silently skip */ }
+    const db = await _openIDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_KV_STORE, 'readonly').objectStore(IDB_KV_STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { return null; }
+}
+async function idbSet(key, value) {
+  try {
+    const db = await _openIDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_KV_STORE, 'readwrite').objectStore(IDB_KV_STORE).put(value, key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { /* silently skip */ }
+}
+async function idbDelete(key) {
+  try {
+    const db = await _openIDB();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(IDB_KV_STORE, 'readwrite').objectStore(IDB_KV_STORE).delete(key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { /* silently skip */ }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function saveWorkoutsToStorage(ws) {
+  try {
+    await idbSet(LS_WORKOUTS, ws.map(w => ({ ...w, date: w.date.toISOString() })));
+    localStorage.removeItem(LS_WORKOUTS); // remove any legacy localStorage entry
+  } catch (e) { /* silently skip */ }
 }
 
-function loadWorkoutsFromStorage() {
+async function loadWorkoutsFromStorage() {
   try {
-    const raw = localStorage.getItem(LS_WORKOUTS);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed.map(w => ({ ...w, date: new Date(w.date) }));
+    // One-time migration: move legacy localStorage data into IndexedDB
+    const legacy = localStorage.getItem(LS_WORKOUTS);
+    if (legacy) {
+      const parsed = JSON.parse(legacy).map(w => ({ ...w, date: new Date(w.date) }));
+      await saveWorkoutsToStorage(parsed); // writes to IDB and removes localStorage entry
+      return parsed;
+    }
+    const data = await idbGet(LS_WORKOUTS);
+    if (!data) return null;
+    return data.map(w => ({ ...w, date: new Date(w.date) }));
   } catch (e) { return null; }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+// ─────────────────────────────────────────────────────────────
+// STRAVA INTEGRATION
+// ─────────────────────────────────────────────────────────────
+const STRAVA_API   = 'https://www.strava.com/api/v3';
+const STRAVA_AUTH  = 'https://www.strava.com/oauth/authorize';
+const STRAVA_TOKEN = 'https://www.strava.com/oauth/token';
+const STRAVA_SCOPE = 'read,activity:read_all';
+const IDB_STRAVA_CLIENT = 'strava_client';
+const IDB_STRAVA_TOKENS = 'strava_tokens';
+const IDB_STRAVA_ACTS   = 'strava_activities';
+
+// ── Token management ──────────────────────────────────────────
+async function getValidStravaToken() {
+  const tokens = await idbGet(IDB_STRAVA_TOKENS);
+  if (!tokens) return null;
+  if (Date.now() / 1000 < tokens.expires_at - 60) return tokens.access_token;
+  // Refresh
+  const client = await idbGet(IDB_STRAVA_CLIENT);
+  if (!client) return null;
+  try {
+    const r = await fetch(STRAVA_TOKEN, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: client.client_id, client_secret: client.client_secret,
+        refresh_token: tokens.refresh_token, grant_type: 'refresh_token' })
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const updated = { ...tokens, access_token: d.access_token,
+      refresh_token: d.refresh_token, expires_at: d.expires_at };
+    await idbSet(IDB_STRAVA_TOKENS, updated);
+    return updated.access_token;
+  } catch { return null; }
+}
+
+// ── OAuth ──────────────────────────────────────────────────────
+async function connectStrava() {
+  const clientId = document.getElementById('strava-client-id').value.trim();
+  const clientSecret = document.getElementById('strava-client-secret').value.trim();
+  if (!clientId || !clientSecret) {
+    showStravaError('Enter your Strava client ID and client secret first.');
+    return;
+  }
+  if (window.location.protocol === 'file:') {
+    showStravaError('Strava OAuth requires an HTTP server — open this app via localhost or a hosted URL.');
+    return;
+  }
+  await idbSet(IDB_STRAVA_CLIENT, { client_id: clientId, client_secret: clientSecret });
+  const redirectUri = window.location.href.split('?')[0].split('#')[0];
+  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}`;
+}
+
+async function handleStravaCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const error = params.get('error');
+  if (error === 'access_denied') {
+    history.replaceState({}, '', window.location.pathname);
+    return false;
+  }
+  if (!code) return false;
+  const client = await idbGet(IDB_STRAVA_CLIENT);
+  if (!client) { history.replaceState({}, '', window.location.pathname); return false; }
+  try {
+    const r = await fetch(STRAVA_TOKEN, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: client.client_id, client_secret: client.client_secret,
+        code, grant_type: 'authorization_code' })
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    await idbSet(IDB_STRAVA_TOKENS, {
+      access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at,
+      athlete: { id: d.athlete.id, firstname: d.athlete.firstname, lastname: d.athlete.lastname }
+    });
+    history.replaceState({}, '', window.location.pathname);
+    return true;
+  } catch (e) {
+    history.replaceState({}, '', window.location.pathname);
+    showStravaError(`Auth error: ${e.message}`);
+    return false;
+  }
+}
+
+async function disconnectStrava() {
+  await idbDelete(IDB_STRAVA_TOKENS);
+  await idbDelete(IDB_STRAVA_ACTS);
+  stravaActivities = [];
+  await updateStravaConnectUI();
+}
+
+async function updateStravaConnectUI() {
+  const tokens = await idbGet(IDB_STRAVA_TOKENS);
+  const client = await idbGet(IDB_STRAVA_CLIENT);
+  const authForm = document.getElementById('strava-auth-form');
+  const connState = document.getElementById('strava-connected-state');
+  if (!authForm) return;
+  if (tokens) {
+    const name = tokens.athlete ? `${tokens.athlete.firstname} ${tokens.athlete.lastname}` : 'Connected';
+    const count = stravaActivities.length;
+    document.getElementById('strava-connected-info').textContent =
+      `Connected as ${name}${count ? ` · ${count} activities cached` : ''}`;
+    authForm.style.display = 'none';
+    connState.style.display = '';
+  } else {
+    authForm.style.display = '';
+    connState.style.display = 'none';
+  }
+  if (client) {
+    document.getElementById('strava-client-id').value = client.client_id || '';
+    document.getElementById('strava-client-secret').value = client.client_secret || '';
+  }
+}
+
+function showStravaError(msg) {
+  const el = document.getElementById('strava-error');
+  if (!el) return;
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ── Sync ───────────────────────────────────────────────────────
+function stripGPS(act) {
+  const a = { ...act };
+  delete a.map; delete a.start_latlng; delete a.end_latlng;
+  if (a.segment_efforts) {
+    a.segment_efforts = a.segment_efforts.map(se => {
+      const s = { ...se };
+      delete s.start_latlng; delete s.end_latlng;
+      if (s.segment) {
+        s.segment = { ...s.segment };
+        delete s.segment.map; delete s.segment.start_latlng;
+        delete s.segment.end_latlng; delete s.segment.polyline;
+      }
+      return s;
+    });
+  }
+  if (a.laps) {
+    a.laps = a.laps.map(l => { const ll = { ...l }; delete ll.start_latlng; delete ll.end_latlng; return ll; });
+  }
+  return a;
+}
+
+// Rate-aware fetch: retries on 429 with live countdown in the status element.
+async function rateAwareFetch(url, token, statusEl) {
+  while (true) {
+    const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (r.status !== 429) return r;
+    // Strava sends X-Retry-After (seconds until window resets)
+    const wait = parseInt(r.headers.get('X-Retry-After') || r.headers.get('Retry-After') || '900');
+    for (let rem = wait; rem > 0; rem--) {
+      if (statusEl) statusEl.textContent = `Rate limited — resuming in ${rem}s…`;
+      await new Promise(res => setTimeout(res, 1000));
+    }
+  }
+}
+
+async function syncStravaActivities(forceFullResync = false) {
+  const token = await getValidStravaToken();
+  if (!token) { showStravaError('Not connected to Strava.'); return; }
+
+  const progress = document.getElementById('strava-progress');
+  const bar      = document.getElementById('strava-bar');
+  const statusEl = document.getElementById('strava-status');
+  const errEl    = document.getElementById('strava-error');
+  if (errEl) errEl.style.display = 'none';
+  progress.style.display = 'block';
+  bar.style.width = '5%';
+  statusEl.textContent = 'Fetching activity list…';
+
+  try {
+    // ── Step 1: load existing cache (for resume / incremental sync) ──
+    const existing = forceFullResync ? [] : (await idbGet(IDB_STRAVA_ACTS) || []);
+    const cachedIds = new Set(existing.map(a => a.id));
+
+    // ── Step 2: paginate full summary list ──
+    const summaries = [];
+    let page = 1;
+    while (true) {
+      const r = await rateAwareFetch(
+        `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`, token, statusEl);
+      if (!r.ok) throw new Error(`List error: ${r.status} ${r.statusText}`);
+      const batch = await r.json();
+      if (!batch.length) break;
+      summaries.push(...batch);
+      page++;
+      bar.style.width = '10%';
+      statusEl.textContent = `Found ${summaries.length} activities…`;
+    }
+
+    if (!summaries.length) {
+      statusEl.textContent = 'No activities found.';
+      setTimeout(() => { progress.style.display = 'none'; }, 2000);
+      return;
+    }
+
+    // ── Step 3: fetch full detail only for new activities ──
+    const toFetch = summaries.filter(s => !cachedIds.has(s.id));
+    if (!toFetch.length) {
+      statusEl.textContent = `All ${summaries.length} activities already synced.`;
+      stravaActivities = existing;
+      await updateStravaConnectUI();
+      setTimeout(() => { progress.style.display = 'none'; }, 2000);
+      showDashboard();
+      switchTab('cardio');
+      return;
+    }
+
+    statusEl.textContent = `${summaries.length} total · fetching ${toFetch.length} new…`;
+
+    // Sequential fetch: one at a time, 200 ms pause, rate-limit aware
+    const allActivities = [...existing];
+    for (let i = 0; i < toFetch.length; i++) {
+      const r = await rateAwareFetch(
+        `${STRAVA_API}/activities/${toFetch[i].id}?include_all_efforts=true`, token, statusEl);
+      if (r.ok) {
+        const detail = stripGPS(await r.json());
+        allActivities.push(detail);
+        await idbSet(IDB_STRAVA_ACTS, allActivities); // incremental save
+      }
+      const pct = 10 + ((i + 1) / toFetch.length) * 85;
+      bar.style.width = pct + '%';
+      statusEl.textContent = `Synced ${allActivities.length - existing.length} / ${toFetch.length} new activities…`;
+      if (i < toFetch.length - 1) await new Promise(res => setTimeout(res, 200));
+    }
+
+    bar.style.width = '100%';
+    statusEl.textContent = `Done — ${allActivities.length} activities total.`;
+    stravaActivities = allActivities;
+    await updateStravaConnectUI();
+    setTimeout(() => { progress.style.display = 'none'; }, 1500);
+    showDashboard();
+    switchTab('cardio');
+
+  } catch (e) {
+    showStravaError(`Sync error: ${e.message}`);
+    progress.style.display = 'none';
+  }
+}
+
+// ── Formatting helpers ────────────────────────────────────────
+function fmtDuration(seconds) {
+  if (!seconds) return '0:00';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+function fmtDistance(meters) {
+  if (!meters) return '—';
+  const km = meters / 1000;
+  return km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(meters)} m`;
+}
+function fmtPace(mps) {
+  if (!mps) return '—';
+  const secPerKm = 1000 / mps;
+  const m = Math.floor(secPerKm / 60);
+  const s = Math.round(secPerKm % 60);
+  return `${m}:${String(s).padStart(2, '0')} /km`;
+}
+function fmtSpeed(mps) { return `${(mps * 3.6).toFixed(1)} km/h`; }
+function activityTypeIcon(type) {
+  const map = { Run:'🏃', VirtualRun:'🏃', TrailRun:'🏔️', Ride:'🚴', VirtualRide:'🚴',
+    EBikeRide:'🚴', MountainBikeRide:'🚵', GravelRide:'🚴', Swim:'🏊', Walk:'🚶',
+    Hike:'🥾', WeightTraining:'🏋️', Yoga:'🧘', Workout:'💪', Rowing:'🚣',
+    Kayaking:'🛶', Soccer:'⚽', Tennis:'🎾', AlpineSki:'⛷️', NordicSki:'🎿',
+    Snowboard:'🏂', IceSkate:'⛸️', Surfing:'🏄', Golf:'⛳', Crossfit:'🏋️',
+    Elliptical:'🏃', StairStepper:'🪜', Skateboard:'🛹', Wheelchair:'♿' };
+  return map[type] || '🏅';
+}
+function isRunLike(t)  { return ['Run','VirtualRun','TrailRun'].includes(t); }
+function isRideLike(t) { return ['Ride','VirtualRide','EBikeRide','MountainBikeRide','GravelRide'].includes(t); }
+
+// ── Filtering ─────────────────────────────────────────────────
+function getFilteredStravaActivities() {
+  if (!activePeriod) return stravaActivities;
+  const { start, end } = getPeriodRange();
+  if (!start) return stravaActivities;
+  return stravaActivities.filter(a => {
+    const d = new Date(a.start_date);
+    return d >= start && (!end || d <= end);
+  });
+}
+
+// ── Rendering ─────────────────────────────────────────────────
+function renderCardioTab() {
+  if (!stravaActivities.length) {
+    document.getElementById('cardio-empty').style.display = 'block';
+    document.getElementById('cardio-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('cardio-empty').style.display = 'none';
+  document.getElementById('cardio-content').style.display = 'block';
+  renderCardioStats();
+  renderCardioCharts();
+  renderSegmentPRs();
+  renderStravaActivityList();
+}
+
+function renderCardioStats() {
+  const acts = getFilteredStravaActivities();
+  const totalDist  = acts.reduce((s, a) => s + (a.distance || 0), 0);
+  const totalTime  = acts.reduce((s, a) => s + (a.moving_time || 0), 0);
+  const totalElev  = acts.reduce((s, a) => s + (a.total_elevation_gain || 0), 0);
+  const totalCal   = acts.reduce((s, a) => s + (a.calories || 0), 0);
+  const typeCounts = {};
+  acts.forEach(a => { const t = a.sport_type || a.type || 'Unknown'; typeCounts[t] = (typeCounts[t] || 0) + 1; });
+  const topType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0];
+  const hrActs = acts.filter(a => a.average_heartrate);
+  const avgHR  = hrActs.length ? Math.round(hrActs.reduce((s, a) => s + a.average_heartrate, 0) / hrActs.length) : null;
+
+  document.getElementById('cardio-stats').innerHTML = `
+    <div class="stat-card" style="border-color:rgba(252,76,2,.3)">
+      <div class="label">Activities</div>
+      <div class="value" style="color:var(--strava)">${acts.length}</div>
+      <div class="sub">${topType ? `${topType[0]} ×${topType[1]}` : ''}</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="label">Total Distance</div>
+      <div class="value">${(totalDist / 1000).toFixed(0)} km</div>
+      <div class="sub">${(totalDist / 1609).toFixed(0)} mi</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">Moving Time</div>
+      <div class="value">${fmtDuration(totalTime)}</div>
+      <div class="sub">${(totalTime / 3600).toFixed(1)} hours</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="label">Elevation Gain</div>
+      <div class="value">${Math.round(totalElev).toLocaleString()} m</div>
+      <div class="sub">${Math.round(totalElev * 3.281).toLocaleString()} ft</div>
+    </div>
+    ${avgHR ? `<div class="stat-card"><div class="label">Avg Heart Rate</div><div class="value">${avgHR}</div><div class="sub">bpm</div></div>` : ''}
+    ${totalCal ? `<div class="stat-card"><div class="label">Total Calories</div><div class="value">${(totalCal / 1000).toFixed(1)}k</div><div class="sub">kcal</div></div>` : ''}
+  `;
+}
+
+function renderCardioCharts() {
+  const acts = getFilteredStravaActivities();
+  const STRAVA_COLOR = '#FC4C02';
+
+  // Activity type doughnut
+  const typeCounts = {};
+  acts.forEach(a => { const t = a.sport_type || a.type || 'Unknown'; typeCounts[t] = (typeCounts[t] || 0) + 1; });
+  const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
+  if (charts.stravaTypeChart) charts.stravaTypeChart.destroy();
+  charts.stravaTypeChart = new Chart(document.getElementById('stravaTypeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: typeLabels,
+      datasets: [{ data: typeLabels.map(t => typeCounts[t]),
+        backgroundColor: [STRAVA_COLOR,'#e85d04','#2563eb','#16a34a','#7c3aed','#b45309','#dc2626','#0891b2'].slice(0, typeLabels.length) }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { color: cv('--text'), font: { size: 11 } } } } }
+  });
+
+  // Weekly distance bar
+  const weeklyDist = {};
+  acts.forEach(a => {
+    const d = new Date(a.start_date);
+    const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const key = mon.toISOString().slice(0, 10);
+    weeklyDist[key] = (weeklyDist[key] || 0) + (a.distance || 0);
+  });
+  const wKeys = Object.keys(weeklyDist).sort();
+  if (charts.stravaDistChart) charts.stravaDistChart.destroy();
+  charts.stravaDistChart = new Chart(document.getElementById('stravaDistChart'), {
+    type: 'bar',
+    data: {
+      labels: wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
+      datasets: [{ label: 'km', data: wKeys.map(k => +(weeklyDist[k] / 1000).toFixed(1)),
+        backgroundColor: STRAVA_COLOR + '99', borderColor: STRAVA_COLOR, borderWidth: 1 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+  });
+
+  // Weekly elevation bar
+  const weeklyElev = {};
+  acts.forEach(a => {
+    const d = new Date(a.start_date);
+    const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const key = mon.toISOString().slice(0, 10);
+    weeklyElev[key] = (weeklyElev[key] || 0) + (a.total_elevation_gain || 0);
+  });
+  const eKeys = Object.keys(weeklyElev).sort();
+  if (charts.stravaElevChart) charts.stravaElevChart.destroy();
+  charts.stravaElevChart = new Chart(document.getElementById('stravaElevChart'), {
+    type: 'bar',
+    data: {
+      labels: eKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
+      datasets: [{ label: 'm', data: eKeys.map(k => Math.round(weeklyElev[k])),
+        backgroundColor: '#16a34a99', borderColor: '#16a34a', borderWidth: 1 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+  });
+
+  // Run pace trend
+  const runs = acts.filter(a => isRunLike(a.sport_type || a.type) && a.average_speed && a.distance > 500);
+  const pacePaceWrap = document.getElementById('strava-pace-wrap');
+  if (runs.length > 1) {
+    const sorted = [...runs].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+    if (charts.stravaPaceChart) charts.stravaPaceChart.destroy();
+    charts.stravaPaceChart = new Chart(document.getElementById('stravaPaceChart'), {
+      type: 'line',
+      data: {
+        labels: sorted.map(a => { const d = new Date(a.start_date); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
+        datasets: [{ label: 'min/km', data: sorted.map(a => +(1000 / a.average_speed / 60).toFixed(3)),
+          borderColor: STRAVA_COLOR, backgroundColor: STRAVA_COLOR + '20', fill: true, tension: 0.3, pointRadius: 2 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } },
+          y: { reverse: true, ticks: { color: cv('--muted'),
+            callback: v => { const m = Math.floor(v); const s = Math.round((v - m) * 60); return `${m}:${String(s).padStart(2,'0')}`; } } }
+        }
+      }
+    });
+    pacePaceWrap.style.display = '';
+  } else {
+    if (charts.stravaPaceChart) { charts.stravaPaceChart.destroy(); delete charts.stravaPaceChart; }
+    pacePaceWrap.style.display = 'none';
+  }
+}
+
+function renderSegmentPRs() {
+  const acts = getFilteredStravaActivities();
+  // Collect best effort per segment (by pr_rank)
+  const best = {};
+  acts.forEach(a => {
+    (a.segment_efforts || []).forEach(se => {
+      if (se.pr_rank === null || se.pr_rank === undefined || se.pr_rank > 3) return;
+      const sid = (se.segment && se.segment.id) ? se.segment.id : se.id;
+      if (!best[sid] || se.pr_rank < best[sid].pr_rank) best[sid] = { ...se, _actDate: a.start_date };
+    });
+  });
+  const prs = Object.values(best).sort((a, b) => a.pr_rank - b.pr_rank);
+  const rankLabel = ['', '🥇 #1', '🥈 #2', '🥉 #3'];
+  const tbody = document.getElementById('segment-prs-body');
+  if (!prs.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No segment PRs in this period</td></tr>';
+    return;
+  }
+  tbody.innerHTML = prs.slice(0, 50).map(se => `
+    <tr>
+      <td>${se.segment?.name || se.name || '—'}</td>
+      <td>${fmtDuration(se.moving_time)}</td>
+      <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
+      <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
+      <td>${rankLabel[se.pr_rank] || `#${se.pr_rank}`}</td>
+      <td>${new Date(se.start_date || se._actDate).toLocaleDateString()}</td>
+    </tr>`).join('');
+}
+
+function renderStravaActivityList() {
+  const acts = getFilteredStravaActivities();
+  const sorted = [...acts].sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
+  const container = document.getElementById('strava-activity-list');
+  if (!sorted.length) {
+    container.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px">No activities in this period</p>';
+    return;
+  }
+  container.innerHTML = sorted.map((a, i) => {
+    const type   = a.sport_type || a.type || 'Workout';
+    const date   = new Date(a.start_date_local || a.start_date);
+    const isRun  = isRunLike(type);
+    const isRide = isRideLike(type);
+    const paceStr = isRun && a.average_speed ? fmtPace(a.average_speed)
+                  : isRide && a.average_speed ? fmtSpeed(a.average_speed) : '';
+    const segs   = a.segment_efforts || [];
+    const prSegs = segs.filter(se => se.pr_rank !== null && se.pr_rank !== undefined && se.pr_rank <= 3);
+    const splits = a.splits_metric || a.splits_standard || [];
+    const bests  = a.best_efforts || [];
+
+    // Segment efforts table
+    const segsHTML = segs.length ? `
+      <div style="padding:16px">
+        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Segments (${segs.length})</h4>
+        <div class="ex-table-wrap"><table class="ex-table">
+          <thead><tr><th>Segment</th><th>Time</th><th>Distance</th><th>Avg HR</th><th>Avg Watts</th><th>PR Rank</th></tr></thead>
+          <tbody>${segs.map(se => `<tr>
+            <td>${se.segment?.name || se.name || '—'}</td>
+            <td>${fmtDuration(se.moving_time)}</td>
+            <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
+            <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
+            <td>${se.average_watts ? Math.round(se.average_watts) + ' W' : '—'}</td>
+            <td>${se.pr_rank !== null && se.pr_rank !== undefined
+              ? (se.pr_rank === 1 ? '🥇 #1' : se.pr_rank === 2 ? '🥈 #2' : se.pr_rank === 3 ? '🥉 #3' : `#${se.pr_rank}`)
+              : '—'}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>` : '';
+
+    // Splits table
+    const splitsHTML = splits.length ? `
+      <div style="padding:0 16px 16px">
+        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
+        <div class="ex-table-wrap"><table class="ex-table">
+          <thead><tr><th>Split</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
+          <tbody>${splits.map((sp, si) => `<tr>
+            <td>${si + 1}</td>
+            <td>${fmtDistance(sp.distance)}</td>
+            <td>${fmtDuration(sp.moving_time)}</td>
+            <td>${fmtPace(sp.average_speed)}</td>
+            <td>${sp.elevation_difference !== undefined ? (sp.elevation_difference > 0 ? '+' : '') + Math.round(sp.elevation_difference) + ' m' : '—'}</td>
+            <td>${sp.average_heartrate ? Math.round(sp.average_heartrate) + ' bpm' : '—'}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>` : '';
+
+    // Best efforts table
+    const bestsHTML = bests.length ? `
+      <div style="padding:0 16px 16px">
+        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Best Efforts</h4>
+        <div class="ex-table-wrap"><table class="ex-table">
+          <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
+          <tbody>${bests.map(be => `<tr>
+            <td>${be.name}</td>
+            <td>${fmtDuration(be.moving_time)}</td>
+            <td>${fmtDistance(be.distance)}</td>
+            <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>` : '';
+
+    return `<div class="workout-item" id="strava-act-${i}">
+      <div class="workout-header" onclick="toggleStravaActivity(${i})">
+        <div class="workout-date-col">
+          <div class="workout-date-day">${date.toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
+          <div class="workout-date-sub">${date.getFullYear()}</div>
+        </div>
+        <div class="workout-center">
+          <div class="workout-title">${activityTypeIcon(type)} ${a.name || type}</div>
+          <div class="workout-pills">
+            <span class="workout-pill strava-type-pill">${type}</span>
+            ${prSegs.length ? `<span class="workout-pill" style="color:var(--yellow);border-color:var(--yellow)">🏅 ${prSegs.length} PR${prSegs.length !== 1 ? 's' : ''}</span>` : ''}
+            ${a.achievement_count ? `<span class="workout-pill" style="color:var(--blue);border-color:var(--blue)">🏆 ${a.achievement_count}</span>` : ''}
+          </div>
+        </div>
+        <div class="workout-stats-col">
+          ${a.distance ? `<div class="workout-stat"><div class="ws-val">${fmtDistance(a.distance)}</div><div class="ws-lbl">Distance</div></div>` : ''}
+          <div class="workout-stat"><div class="ws-val">${fmtDuration(a.moving_time)}</div><div class="ws-lbl">Time</div></div>
+          ${paceStr ? `<div class="workout-stat"><div class="ws-val">${paceStr}</div><div class="ws-lbl">${isRun ? 'Pace' : 'Speed'}</div></div>` : ''}
+          ${a.total_elevation_gain ? `<div class="workout-stat"><div class="ws-val">${Math.round(a.total_elevation_gain)}m</div><div class="ws-lbl">Elev</div></div>` : ''}
+        </div>
+        <span class="workout-chevron">▶</span>
+      </div>
+      <div class="workout-body">
+        <div class="workout-analysis">
+          ${a.average_heartrate   ? `<div class="analysis-kpi"><div class="ak-lbl">Avg HR</div><div class="ak-val">${Math.round(a.average_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
+          ${a.max_heartrate       ? `<div class="analysis-kpi"><div class="ak-lbl">Max HR</div><div class="ak-val">${Math.round(a.max_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
+          ${a.average_watts       ? `<div class="analysis-kpi"><div class="ak-lbl">Avg Power</div><div class="ak-val">${Math.round(a.average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
+          ${a.weighted_average_watts ? `<div class="analysis-kpi"><div class="ak-lbl">NP</div><div class="ak-val">${Math.round(a.weighted_average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
+          ${a.average_cadence     ? `<div class="analysis-kpi"><div class="ak-lbl">Cadence</div><div class="ak-val">${Math.round(a.average_cadence)}</div><div class="ak-sub">${isRun ? 'spm' : 'rpm'}</div></div>` : ''}
+          ${a.calories            ? `<div class="analysis-kpi"><div class="ak-lbl">Calories</div><div class="ak-val">${Math.round(a.calories)}</div><div class="ak-sub">kcal</div></div>` : ''}
+          ${a.suffer_score        ? `<div class="analysis-kpi"><div class="ak-lbl">Suffer Score</div><div class="ak-val">${a.suffer_score}</div><div class="ak-sub"></div></div>` : ''}
+          ${a.kilojoules          ? `<div class="analysis-kpi"><div class="ak-lbl">Work</div><div class="ak-val">${Math.round(a.kilojoules)}</div><div class="ak-sub">kJ</div></div>` : ''}
+        </div>
+        ${segsHTML}${splitsHTML}${bestsHTML}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleStravaActivity(i) {
+  document.getElementById(`strava-act-${i}`)?.classList.toggle('open');
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
@@ -3120,36 +3803,35 @@ window.addEventListener('DOMContentLoaded', () => {
   const hasCachedDB = loadExerciseDBSync();
   if (!hasCachedDB) refreshExerciseDBFromAPI();
 
-  // Load cached Strava activities
-  loadStravaFromStorage();
-  updateStravaUIState();
+  // ── Strava: handle OAuth callback or restore cached data ──
+  const stravaJustConnected = await handleStravaCallback();
+  const cachedStrava = await idbGet(IDB_STRAVA_ACTS);
+  if (cachedStrava?.length) stravaActivities = cachedStrava;
+  await updateStravaConnectUI();
+  // Fill in the redirect URI hint
+  const uriEl = document.getElementById('strava-redirect-uri');
+  if (uriEl) uriEl.textContent = window.location.href.split('?')[0].split('#')[0];
 
-  // Handle Strava OAuth callback (code in URL params)
-  const urlParams = new URLSearchParams(window.location.search);
-  const oauthCode = urlParams.get('code');
-  const oauthState = urlParams.get('state');
-  if (oauthCode && oauthState === 'strava') {
-    // Clean up URL
-    const cleanUrl = window.location.origin + window.location.pathname;
-    window.history.replaceState({}, '', cleanUrl);
-    exchangeStravaCode(oauthCode);
-    return;
-  }
-
-  // Auto-connect if a key was previously saved
+  // ── Liftosaur: auto-connect or restore cached workouts ──
   const savedKey = localStorage.getItem(LS_KEY);
   if (savedKey) {
     document.getElementById('api-key-input').value = savedKey;
     connectAPI();
   } else {
-    // Restore cached workout data (file/paste import sessions)
-    const cached = loadWorkoutsFromStorage();
+    const cached = await loadWorkoutsFromStorage();
     if (cached && cached.length) {
       workouts = cached;
       if (stravaActivities.length) buildAllWorkouts();
       showDashboard();
+    } else if (stravaActivities.length) {
+      // Only Strava data available — go straight to dashboard on cardio tab
+      showDashboard();
+      switchTab('cardio');
     }
   }
+
+  // Auto-sync Strava activities if we just completed the OAuth flow
+  if (stravaJustConnected) syncStravaActivities();
 });
 
 async function connectAPI() {
@@ -3204,14 +3886,14 @@ async function connectAPI() {
     status.textContent = `Loaded ${allText.length} workouts. Analyzing…`;
     localStorage.setItem(LS_KEY, key);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       const combined = allText.join('\n\n');
       workouts = parseLiftoHistory(combined);
       if (!workouts.length) {
         showApiError(`Fetched ${allText.length} records but couldn't parse them.\n\nFirst record preview:\n${allText[0]?.slice(0, 200) || '(empty)'}`);
         progress.style.display = 'none'; return;
       }
-      saveWorkoutsToStorage(workouts);
+      await saveWorkoutsToStorage(workouts);
       showDashboard();
       progress.style.display = 'none';
     }, 300);
