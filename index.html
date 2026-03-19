@@ -1084,11 +1084,20 @@ let charts   = {};
 function upsertChart(id, config) {
   const existing = charts[id];
   if (existing) {
-    // Only update data — never mutate existing.options.* because Chart.js wraps
-    // options in _scriptable proxies and assigning proxy→proxy causes
-    // "Recursion detected: _scriptable->_scriptable". Auto-scaling handles axes.
-    existing.data.labels   = config.data.labels;
-    existing.data.datasets = config.data.datasets;
+    const newDs = config.data.datasets;
+    const oldDs = existing.data.datasets;
+    // Mutate labels in-place (splice avoids replacing the proxy-tracked array reference)
+    existing.data.labels.splice(0, existing.data.labels.length, ...config.data.labels);
+    if (newDs.length === oldDs.length) {
+      // Same dataset count: update only .data on each dataset object in-place.
+      // This never touches Chart.js _scriptable option proxies, avoiding the
+      // "Recursion detected: _scriptable->_scriptable" error that occurs when
+      // the whole datasets array is replaced.
+      newDs.forEach((ds, i) => { oldDs[i].data = ds.data; });
+    } else {
+      // Dataset count changed (e.g. muscle groups) — replace the whole array.
+      existing.data.datasets = newDs;
+    }
     existing.update();
     return existing;
   }
