@@ -464,28 +464,6 @@ input, select, textarea { font-size: 16px; }
     </div>
   </div>
 
-  <!-- Strava connect card (inside import-section, below main import card) -->
-  <div id="strava-import-section" style="max-width:620px;width:100%;margin-top:16px">
-    <div class="strava-box" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;box-shadow:var(--shadow)">
-      <h2 style="font-size:18px;margin-bottom:6px;display:flex;align-items:center;gap:10px">
-        <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#fc4c02;border-radius:6px;font-size:15px">🏃</span>
-        Connect Strava <span style="font-size:10px;background:rgba(252,76,2,.12);color:#fc4c02;padding:2px 8px;border-radius:20px;font-weight:700;margin-left:4px">Optional</span>
-      </h2>
-      <p style="color:var(--muted);font-size:13px;margin-bottom:18px;line-height:1.6">Connect your Strava account to include cardio &amp; HIIT activities. Workouts within 1 hour of a Liftosaur session are automatically merged — Liftosaur provides lift data, Strava provides heart rate &amp; distance.</p>
-      <div id="strava-connected-status" class="strava-status connected" style="display:none;margin-bottom:14px"></div>
-      <div id="strava-setup">
-        <div class="strava-fields">
-          <input type="text" id="strava-client-id" placeholder="Client ID (e.g. 12345)" autocomplete="off" />
-          <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
-        </div>
-        <button class="btn btn-primary" onclick="connectStrava()" style="background:#fc4c02;width:100%;padding:10px">Connect Strava</button>
-        <p class="api-hint" style="margin-top:8px">
-          Create a free Strava app at <strong>strava.com/settings/api</strong>. Set the <strong>Authorization Callback Domain</strong> to <code id="strava-domain-hint"></code>
-        </p>
-      </div>
-      <div id="strava-error" class="api-error"></div>
-    </div>
-  </div>
 </div>
 
 <!-- Strava panel overlay (shown in dashboard mode) -->
@@ -704,52 +682,6 @@ input, select, textarea { font-size: 16px; }
     <div class="workout-list" id="workouts-list"></div>
   </div>
 
-  <!-- CARDIO TAB -->
-  <div class="tab-content" id="tab-cardio">
-    <div class="cardio-hero" id="cardio-stats"></div>
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Weekly Distance / Duration</h3>
-        <div class="chart-hdr" style="margin-bottom:8px">
-          <div class="metric-toggle">
-            <button class="mtog active" onclick="setCardioMetric('distance',this)">Distance</button>
-            <button class="mtog" onclick="setCardioMetric('duration',this)">Duration</button>
-          </div>
-        </div>
-        <div class="chart-wrap"><canvas id="cardioWeeklyChart"></canvas></div>
-        <p class="chart-desc">Weekly training load across all cardio activities.</p>
-      </div>
-      <div class="chart-card">
-        <h3>Heart Rate Over Time</h3>
-        <div class="chart-wrap"><canvas id="cardioHRChart"></canvas></div>
-        <p class="chart-desc">Average heart rate per session. Decreasing HR at same effort indicates improving cardiovascular fitness.</p>
-      </div>
-    </div>
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Activity Type Breakdown</h3>
-        <div class="chart-wrap"><canvas id="cardioTypeChart"></canvas></div>
-        <p class="chart-desc">Distribution of cardio activities by count.</p>
-      </div>
-      <div class="chart-card">
-        <h3>Pace / Speed Trend <span style="font-size:10px;font-weight:400;color:var(--muted)">(runs only)</span></h3>
-        <div class="chart-wrap"><canvas id="cardioPaceChart"></canvas></div>
-        <p class="chart-desc">Average pace per km over time. A downward trend (faster pace) indicates fitness improvement.</p>
-      </div>
-    </div>
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Monthly Distance by Activity</h3>
-        <div class="chart-wrap tall"><canvas id="cardioMonthlyChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Elevation Gain Over Time</h3>
-        <div class="chart-wrap"><canvas id="cardioElevChart"></canvas></div>
-        <p class="chart-desc">Cumulative elevation gain per session. Higher elevation builds leg strength and aerobic capacity.</p>
-      </div>
-    </div>
-  </div>
-
   <!-- VOLUME TAB -->
   <div class="tab-content" id="tab-volume">
     <!-- KPI row -->
@@ -847,6 +779,7 @@ input, select, textarea { font-size: 16px; }
 // ─────────────────────────────────────────────────────────────
 let workouts = [];          // all parsed workouts
 let stravaActivities = [];  // all synced Strava activities
+let allWorkouts = [];       // merged Liftosaur + Strava workouts
 let charts   = {};
 let activePeriod = null;  // null = all, number = days back, or named string
 let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
@@ -2789,236 +2722,6 @@ function renderSetsPerMuscleChart(fw) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// RENDER — CARDIO TAB
-// ─────────────────────────────────────────────────────────────
-const STRAVA_ACTIVITY_COLORS = {
-  Run:'#e85d04', Ride:'#2196f3', Swim:'#00bcd4', Walk:'#4caf50', Hike:'#16a34a',
-  VirtualRide:'#1976d2', VirtualRun:'#f57c00', Rowing:'#7c3aed', CrossFit:'#9c27b0',
-  Workout:'#9c27b0', WeightTraining:'#e85d04', HIIT:'#dc2626', Elliptical:'#607d8b',
-};
-let cardioMetric = 'distance';
-let _lastCardioFW = null;
-
-function setCardioMetric(metric, btn) {
-  cardioMetric = metric;
-  btn.closest('.metric-toggle').querySelectorAll('.mtog').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderCardioWeeklyChart(_lastCardioFW || getFilteredWorkouts());
-}
-
-function renderCardioTab(fw) {
-  _lastCardioFW = fw;
-  // Include both pure strava AND merged workouts for cardio stats
-  const cardioWs = fw.filter(w => w.source === 'strava' || w.isMerged);
-  const pureCardioWs = fw.filter(w => w.source === 'strava' && !w.isMerged);
-
-  if (!cardioWs.length) {
-    document.getElementById('cardio-stats').innerHTML = `
-      <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">
-        <div style="font-size:32px;margin-bottom:12px">🏃</div>
-        <p style="font-size:14px">No Strava activities found.<br>Connect Strava in the Import section to see cardio stats.</p>
-      </div>`;
-    return;
-  }
-
-  // KPI calculations
-  const totalDist = cardioWs.reduce((a, w) => a + (w.distance || 0), 0) / 1000; // km
-  const totalDurSec = cardioWs.reduce((a, w) => a + (w.movingTime || w.duration || 0), 0);
-  const withHR = cardioWs.filter(w => w.avgHeartRate);
-  const avgHR = withHR.length ? Math.round(withHR.reduce((a, w) => a + w.avgHeartRate, 0) / withHR.length) : null;
-  const totalCalories = cardioWs.reduce((a, w) => a + (w.calories || 0), 0);
-  const totalElev = cardioWs.reduce((a, w) => a + (w.elevationGain || 0), 0);
-  const runs = pureCardioWs.filter(w => w.stravaType === 'Run' || w.stravaType === 'VirtualRun');
-  const avgPaceRuns = runs.filter(w => w.avgSpeed);
-  const avgPace = avgPaceRuns.length ? avgPaceRuns.reduce((a, w) => a + 1000 / w.avgSpeed / 60, 0) / avgPaceRuns.length : null;
-
-  const kpiItems = [
-    { icon: '📏', val: totalDist >= 1 ? totalDist.toFixed(1) + ' km' : (totalDist * 1000).toFixed(0) + ' m', lbl: 'Total Distance' },
-    { icon: '⏱️', val: fmtDuration(totalDurSec), lbl: 'Total Active Time' },
-    { icon: '🏃', val: cardioWs.length, lbl: 'Activities' },
-    avgHR ? { icon: '❤️', val: avgHR + ' bpm', lbl: 'Avg Heart Rate' } : null,
-    totalCalories > 0 ? { icon: '🔥', val: Math.round(totalCalories).toLocaleString() + ' kcal', lbl: 'Total Calories' } : null,
-    totalElev > 0 ? { icon: '⛰️', val: Math.round(totalElev).toLocaleString() + ' m', lbl: 'Total Elevation' } : null,
-    avgPace ? { icon: '⚡', val: `${Math.floor(avgPace)}:${String(Math.round((avgPace%1)*60)).padStart(2,'0')}/km`, lbl: 'Avg Run Pace' } : null,
-  ].filter(Boolean);
-
-  document.getElementById('cardio-stats').innerHTML = kpiItems.map(k => `
-    <div class="cardio-stat">
-      <div class="cs-icon">${k.icon}</div>
-      <div class="cs-val">${k.val}</div>
-      <div class="cs-lbl">${k.lbl}</div>
-    </div>`).join('');
-
-  renderCardioWeeklyChart(fw);
-  renderCardioHRChart(fw);
-  renderCardioTypeChart(fw);
-  renderCardioPaceChart(fw);
-  renderCardioMonthlyChart(fw);
-  renderCardioElevChart(fw);
-}
-
-function renderCardioWeeklyChart(fw) {
-  const cardioWs = fw.filter(w => w.source === 'strava' && !w.isMerged);
-  const weekMap = {};
-  for (const w of cardioWs) {
-    const wk = getWeekKey(w.date);
-    if (!weekMap[wk]) weekMap[wk] = { dist: 0, dur: 0 };
-    weekMap[wk].dist += (w.distance || 0) / 1000;
-    weekMap[wk].dur += (w.movingTime || w.duration || 0) / 60;
-  }
-  const weekKeys = Object.keys(weekMap).sort();
-  const isDistance = cardioMetric === 'distance';
-  const data = weekKeys.map(wk => isDistance ? +weekMap[wk].dist.toFixed(2) : +weekMap[wk].dur.toFixed(0));
-
-  destroyChart('cardioWeekly');
-  charts['cardioWeekly'] = new Chart(document.getElementById('cardioWeeklyChart'), {
-    type: 'bar',
-    data: { labels: weekKeys.map(k => k.slice(5)), datasets: [{ data, backgroundColor: '#2196f3aa', borderRadius: 4 }] },
-    options: {
-      ...chartOpts(),
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => isDistance ? ` ${ctx.raw} km` : ` ${ctx.raw} min` } } },
-      scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isDistance ? v + ' km' : v + ' min' } }
-      }
-    }
-  });
-}
-
-function renderCardioHRChart(fw) {
-  const withHR = fw.filter(w => (w.source === 'strava' || w.isMerged) && w.avgHeartRate);
-  const labels = withHR.map(w => w.date.toISOString().slice(0, 10));
-  const avgHRData = withHR.map(w => Math.round(w.avgHeartRate));
-  const maxHRData = withHR.map(w => w.maxHeartRate ? Math.round(w.maxHeartRate) : null);
-
-  destroyChart('cardioHR');
-  charts['cardioHR'] = new Chart(document.getElementById('cardioHRChart'), {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        { label: 'Avg HR', data: avgHRData, borderColor: '#dc2626', backgroundColor: '#dc262622', fill: false, tension: 0.3, pointRadius: 4 },
-        { label: 'Max HR', data: maxHRData, borderColor: '#f59e0b', backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, borderDash: [4,3] },
-      ]
-    },
-    options: {
-      ...chartOpts(),
-      plugins: { legend: { display: true, position: 'top', labels: { color: cv('--muted'), font: { size: 10 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} bpm` } } },
-      scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' bpm' }, min: 50 }
-      }
-    }
-  });
-}
-
-function renderCardioTypeChart(fw) {
-  const counts = {};
-  for (const w of fw.filter(w => w.source === 'strava' && !w.isMerged)) {
-    const t = w.stravaType || 'Other';
-    counts[t] = (counts[t] || 0) + 1;
-  }
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  destroyChart('cardioType');
-  charts['cardioType'] = new Chart(document.getElementById('cardioTypeChart'), {
-    type: 'doughnut',
-    data: {
-      labels: sorted.map(([t]) => `${activityIcon(t)} ${t}`),
-      datasets: [{ data: sorted.map(([, n]) => n), backgroundColor: sorted.map(([t]) => STRAVA_ACTIVITY_COLORS[t] || '#8892b0'), borderWidth: 0 }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      layout: { padding: 50 },
-      plugins: { legend: { display: false }, doughnutOuterLabels: { enabled: true },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} activities` } } }
-    }
-  });
-}
-
-function renderCardioPaceChart(fw) {
-  const runs = fw.filter(w => w.source === 'strava' && !w.isMerged && (w.stravaType === 'Run' || w.stravaType === 'VirtualRun') && w.avgSpeed);
-  const labels = runs.map(w => w.date.toISOString().slice(0, 10));
-  const paces = runs.map(w => +(1000 / w.avgSpeed / 60).toFixed(2));
-
-  destroyChart('cardioPace');
-  charts['cardioPace'] = new Chart(document.getElementById('cardioPaceChart'), {
-    type: 'line',
-    data: { labels, datasets: [{ data: paces, borderColor: '#e85d04', backgroundColor: '#e85d0422', fill: true, tension: 0.3, pointRadius: 4 }] },
-    options: {
-      ...chartOpts(),
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => {
-        const p = ctx.raw; return ` ${Math.floor(p)}:${String(Math.round((p%1)*60)).padStart(2,'0')} /km`;
-      } } } },
-      scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { reverse: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => {
-          return `${Math.floor(v)}:${String(Math.round((v%1)*60)).padStart(2,'0')}`;
-        } }, title: { display: true, text: 'min/km', color: cv('--muted'), font: { size: 10 } } }
-      }
-    }
-  });
-}
-
-function renderCardioMonthlyChart(fw) {
-  const cardioWs = fw.filter(w => w.source === 'strava' && !w.isMerged);
-  const months = {};
-  const types = new Set();
-  for (const w of cardioWs) {
-    const m = w.date.toISOString().slice(0, 7);
-    const t = w.stravaType || 'Other';
-    types.add(t);
-    if (!months[m]) months[m] = {};
-    months[m][t] = (months[m][t] || 0) + (w.distance || 0) / 1000;
-  }
-  const allMonths = Object.keys(months).sort();
-  const allTypes = [...types];
-
-  destroyChart('cardioMonthly');
-  charts['cardioMonthly'] = new Chart(document.getElementById('cardioMonthlyChart'), {
-    type: 'bar',
-    data: {
-      labels: allMonths,
-      datasets: allTypes.map(t => ({
-        label: `${activityIcon(t)} ${t}`,
-        data: allMonths.map(m => +(months[m]?.[t] || 0).toFixed(2)),
-        backgroundColor: STRAVA_ACTIVITY_COLORS[t] || '#8892b0',
-        borderRadius: 2,
-      }))
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} km` } } },
-      scales: {
-        x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted') } },
-        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' km' } }
-      }
-    }
-  });
-}
-
-function renderCardioElevChart(fw) {
-  const withElev = fw.filter(w => w.source === 'strava' && !w.isMerged && w.elevationGain > 0);
-  const labels = withElev.map(w => w.date.toISOString().slice(0, 10));
-  const data = withElev.map(w => Math.round(w.elevationGain));
-
-  destroyChart('cardioElev');
-  charts['cardioElev'] = new Chart(document.getElementById('cardioElevChart'), {
-    type: 'bar',
-    data: { labels, datasets: [{ data, backgroundColor: '#4caf50aa', borderRadius: 4 }] },
-    options: {
-      ...chartOpts(),
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} m elevation` } } },
-      scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' m' }, title: { display: true, text: 'Elevation (m)', color: cv('--muted'), font: { size: 10 } } }
-      }
-    }
-  });
-}
-
-// ─────────────────────────────────────────────────────────────
 // TAB SWITCHING
 // ─────────────────────────────────────────────────────────────
 function gotoWorkout(dateStr) {
@@ -3125,7 +2828,7 @@ function showDashboard() {
 }
 
 function resetApp() {
-  workouts = []; activePeriod = null;
+  workouts = []; allWorkouts = []; activePeriod = null;
   idbDelete(LS_WORKOUTS);
   localStorage.removeItem(LS_WORKOUTS); // clean up legacy
   Object.values(charts).forEach(c => c.destroy()); charts = {};
@@ -3221,7 +2924,6 @@ async function loadWorkoutsFromStorage() {
 // ─────────────────────────────────────────────────────────────
 // STRAVA INTEGRATION
 // ─────────────────────────────────────────────────────────────
-const STRAVA_API   = 'https://www.strava.com/api/v3';
 const STRAVA_AUTH  = 'https://www.strava.com/oauth/authorize';
 const STRAVA_TOKEN = 'https://www.strava.com/oauth/token';
 const STRAVA_SCOPE = 'read,activity:read_all';
@@ -3305,7 +3007,9 @@ async function disconnectStrava() {
   await idbDelete(IDB_STRAVA_TOKENS);
   await idbDelete(IDB_STRAVA_ACTS);
   stravaActivities = [];
+  allWorkouts = [];
   await updateStravaConnectUI();
+  if (workouts.length) refreshAllCharts();
 }
 
 async function updateStravaConnectUI() {
