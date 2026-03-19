@@ -203,7 +203,7 @@ tr:hover td { background: var(--surface2); }
 
 /* ── WORKOUT LIST ── */
 .workout-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
-.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .muscle-chip { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
 .search-wrap { position: relative; flex: 1; min-width: 180px; }
 .search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 220px; max-height: 260px; overflow-y: auto; }
@@ -279,6 +279,7 @@ input, select, textarea { font-size: 16px; }
 
 /* ── WORKOUT TYPE FILTER ── */
 .type-filter { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.type-filter-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
 .type-filter-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-right: 4px; }
 .type-btn { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
 .type-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -534,7 +535,6 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <div class="tab" onclick="switchTab('cardio')">Cardio</div>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
-    <div class="tab" onclick="switchTab('cardio')" style="color:var(--strava)" id="tab-btn-cardio">Cardio</div>
   </div>
 
   <!-- OVERVIEW TAB -->
@@ -677,8 +677,9 @@ input, select, textarea { font-size: 16px; }
       <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Weightlifting</button>
       <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ HIIT</button>
       <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
+      <span class="type-filter-sep"></span>
+      <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
     </div>
-    <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
     <div class="workout-list" id="workouts-list"></div>
   </div>
 
@@ -895,36 +896,47 @@ function buildAllWorkouts() {
     stravaData: a,
   }));
 
-  // Merge: pair each Strava activity with a Liftosaur workout within 1 hour
+  // Merge: pair each Liftosaur workout with the best Strava activity on the same calendar day.
+  // If multiple Strava activities fall on the same day, pick the one with the closest duration.
   const usedLiftIdx = new Set();
   const usedStravaId = new Set();
   const merged = [];
 
-  for (const sw of stravaWs) {
-    let bestMatch = null, bestDiff = Infinity;
-    liftWs.forEach((lw, idx) => {
-      if (usedLiftIdx.has(idx)) return;
-      const diff = Math.abs(sw.date - lw.date) / 3600000; // hours
-      if (diff <= 1 && diff < bestDiff) { bestMatch = { lw, idx }; bestDiff = diff; }
+  const dayKey = d => d.toISOString().slice(0, 10);
+
+  // Group Strava activities by calendar day for fast lookup
+  const stravaByDay = {};
+  stravaWs.forEach(sw => {
+    const k = dayKey(sw.date);
+    (stravaByDay[k] = stravaByDay[k] || []).push(sw);
+  });
+
+  for (let idx = 0; idx < liftWs.length; idx++) {
+    const lw = liftWs[idx];
+    const candidates = stravaByDay[dayKey(lw.date)] || [];
+    const available = candidates.filter(sw => !usedStravaId.has(sw.stravaId));
+    if (!available.length) continue;
+
+    // Pick the Strava activity with the most similar duration
+    const lwDur = lw.duration || 0;
+    const best = available.reduce((a, b) =>
+      Math.abs((a.duration || 0) - lwDur) <= Math.abs((b.duration || 0) - lwDur) ? a : b
+    );
+
+    merged.push({
+      ...lw,
+      stravaId: best.stravaId,
+      stravaType: best.stravaType,
+      avgHeartRate: best.avgHeartRate,
+      maxHeartRate: best.maxHeartRate,
+      calories: best.calories,
+      distance: best.distance,
+      elevationGain: best.elevationGain,
+      stravaData: best.stravaData,
+      isMerged: true,
     });
-    if (bestMatch) {
-      // Merged: Liftosaur data + Strava HR/distance
-      merged.push({
-        ...bestMatch.lw,
-        stravaId: sw.stravaId,
-        stravaType: sw.stravaType,
-        avgHeartRate: sw.avgHeartRate,
-        maxHeartRate: sw.maxHeartRate,
-        calories: sw.calories,
-        distance: sw.distance,
-        elevationGain: sw.elevationGain,
-        stravaData: sw.stravaData,
-        isMerged: true,
-        // keep workoutType as 'weightlifting' since exercises drive this
-      });
-      usedLiftIdx.add(bestMatch.idx);
-      usedStravaId.add(sw.stravaId);
-    }
+    usedLiftIdx.add(idx);
+    usedStravaId.add(best.stravaId);
   }
 
   // Add unmerged Liftosaur workouts
@@ -2646,28 +2658,72 @@ function _buildWorkoutBody(w) {
 }
 
 function _buildStravaBody(w) {
-  const pace = w.avgSpeed && w.stravaType === 'Run' ? (1000 / w.avgSpeed / 60) : null;
-  const kpis = [
-    w.duration ? { lbl: 'Duration', val: fmtDuration(w.duration), sub: w.movingTime && w.movingTime !== w.duration ? `moving ${fmtDuration(w.movingTime)}` : '' } : null,
-    w.distance ? { lbl: 'Distance', val: `${(w.distance/1000).toFixed(2)} km`, sub: w.distance >= 1000 ? `${(w.distance/1609.34).toFixed(2)} mi` : '' } : null,
-    w.avgHeartRate ? { lbl: 'Avg HR', val: `${Math.round(w.avgHeartRate)} bpm`, sub: w.maxHeartRate ? `max ${Math.round(w.maxHeartRate)} bpm` : '' } : null,
-    pace ? { lbl: 'Avg Pace', val: `${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} /km`, sub: w.avgSpeed ? `${(w.avgSpeed * 3.6).toFixed(1)} km/h` : '' } : (w.avgSpeed ? { lbl: 'Avg Speed', val: `${(w.avgSpeed * 3.6).toFixed(1)} km/h`, sub: '' } : null),
-    w.elevationGain ? { lbl: 'Elevation', val: `${Math.round(w.elevationGain)} m`, sub: 'gain' } : null,
-    w.calories ? { lbl: 'Calories', val: Math.round(w.calories), sub: 'kcal burned' } : null,
-  ].filter(Boolean);
+  const a = w.stravaData || {};
+  const type = w.stravaType || a.sport_type || a.type || 'Workout';
+  const isRun = isRunLike(type);
 
-  const analysisHtml = kpis.map(k => `
-    <div class="analysis-kpi">
-      <div class="ak-lbl">${k.lbl}</div>
-      <div class="ak-val">${k.val}</div>
-      ${k.sub ? `<div class="ak-sub">${k.sub}</div>` : ''}
-    </div>`).join('');
+  const segs   = a.segment_efforts || [];
+  const splits = a.splits_metric || a.splits_standard || [];
+  const bests  = a.best_efforts || [];
 
-  return `<div class="workout-analysis">${analysisHtml || '<div class="analysis-kpi"><div class="ak-lbl">Source</div><div class="ak-val">Strava</div></div>'}</div>
-    <div style="padding:12px 18px;font-size:13px;color:var(--muted)">
-      ${activityIcon(w.stravaType)} ${w.stravaType || 'Activity'} recorded on Strava
-      ${w.stravaData?.map_summary_polyline ? '' : ''}
-    </div>`;
+  const segsHTML = segs.length ? `
+    <div style="padding:16px">
+      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Segments (${segs.length})</h4>
+      <div class="ex-table-wrap"><table class="ex-table">
+        <thead><tr><th>Segment</th><th>Time</th><th>Distance</th><th>Avg HR</th><th>Avg Watts</th><th>PR Rank</th></tr></thead>
+        <tbody>${segs.map(se => `<tr>
+          <td>${se.segment?.name || se.name || '—'}</td>
+          <td>${fmtDuration(se.moving_time)}</td>
+          <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
+          <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
+          <td>${se.average_watts ? Math.round(se.average_watts) + ' W' : '—'}</td>
+          <td>${se.pr_rank != null ? (se.pr_rank === 1 ? '🥇 #1' : se.pr_rank === 2 ? '🥈 #2' : se.pr_rank === 3 ? '🥉 #3' : `#${se.pr_rank}`) : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  const splitsHTML = splits.length ? `
+    <div style="padding:0 16px 16px">
+      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
+      <div class="ex-table-wrap"><table class="ex-table">
+        <thead><tr><th>Split</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
+        <tbody>${splits.map((sp, si) => `<tr>
+          <td>${si + 1}</td>
+          <td>${fmtDistance(sp.distance)}</td>
+          <td>${fmtDuration(sp.moving_time)}</td>
+          <td>${fmtPace(sp.average_speed)}</td>
+          <td>${sp.elevation_difference !== undefined ? (sp.elevation_difference > 0 ? '+' : '') + Math.round(sp.elevation_difference) + ' m' : '—'}</td>
+          <td>${sp.average_heartrate ? Math.round(sp.average_heartrate) + ' bpm' : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  const bestsHTML = bests.length ? `
+    <div style="padding:0 16px 16px">
+      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Best Efforts</h4>
+      <div class="ex-table-wrap"><table class="ex-table">
+        <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
+        <tbody>${bests.map(be => `<tr>
+          <td>${be.name}</td>
+          <td>${fmtDuration(be.moving_time)}</td>
+          <td>${fmtDistance(be.distance)}</td>
+          <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  return `
+    <div class="workout-analysis">
+      ${a.average_heartrate      ? `<div class="analysis-kpi"><div class="ak-lbl">Avg HR</div><div class="ak-val">${Math.round(a.average_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
+      ${a.max_heartrate          ? `<div class="analysis-kpi"><div class="ak-lbl">Max HR</div><div class="ak-val">${Math.round(a.max_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
+      ${a.average_watts          ? `<div class="analysis-kpi"><div class="ak-lbl">Avg Power</div><div class="ak-val">${Math.round(a.average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
+      ${a.weighted_average_watts ? `<div class="analysis-kpi"><div class="ak-lbl">NP</div><div class="ak-val">${Math.round(a.weighted_average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
+      ${a.average_cadence        ? `<div class="analysis-kpi"><div class="ak-lbl">Cadence</div><div class="ak-val">${Math.round(a.average_cadence)}</div><div class="ak-sub">${isRun ? 'spm' : 'rpm'}</div></div>` : ''}
+      ${a.calories               ? `<div class="analysis-kpi"><div class="ak-lbl">Calories</div><div class="ak-val">${Math.round(a.calories)}</div><div class="ak-sub">kcal</div></div>` : ''}
+      ${a.suffer_score           ? `<div class="analysis-kpi"><div class="ak-lbl">Suffer Score</div><div class="ak-val">${a.suffer_score}</div><div class="ak-sub"></div></div>` : ''}
+      ${a.kilojoules             ? `<div class="analysis-kpi"><div class="ak-lbl">Work</div><div class="ak-val">${Math.round(a.kilojoules)}</div><div class="ak-sub">kJ</div></div>` : ''}
+    </div>
+    ${segsHTML}${splitsHTML}${bestsHTML}`;
 }
 
 function toggleWorkout(i) {
@@ -3165,7 +3221,7 @@ function fmtDuration(seconds) {
   if (!seconds) return '0:00';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
+  const s = Math.round(seconds % 60);
   if (h > 0) return `${h}h ${m}m`;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
