@@ -644,6 +644,7 @@ input, select, textarea { font-size: 16px; }
           <option value="weight">Max Weight</option>
           <option value="volume">Session Volume</option>
           <option value="reps">Total Reps</option>
+          <option value="maxRepsInSet">Max Reps in One Set</option>
         </select>
       </div>
       <div class="chart-wrap tall"><canvas id="progressChart"></canvas></div>
@@ -1444,9 +1445,10 @@ function getExerciseHistory(exKey) {
       const maxWeight = Math.max(...allSets.map(s => s.weight));
       const totalVolume = allSets.reduce((a, s) => a + s.weight * s.reps, 0);
       const totalReps = allSets.reduce((a, s) => a + s.reps, 0);
+      const maxRepsInSet = Math.max(...allSets.map(s => s.reps));
       const withRpe = allSets.filter(s => s.rpe);
       const avgRpe = withRpe.length ? withRpe.reduce((a, s) => a + s.rpe, 0) / withRpe.length : null;
-      sessions.push({ date: w.date, maxE1RM, maxWeight, totalVolume, totalReps, avgRpe, sets: allSets.length });
+      sessions.push({ date: w.date, maxE1RM, maxWeight, totalVolume, totalReps, maxRepsInSet, avgRpe, sets: allSets.length });
     }
   }
   return sessions;
@@ -1940,9 +1942,9 @@ function renderProgressChart() {
   const metric = document.getElementById('progress-metric').value;
   const hist = getFilteredExerciseHistory(exKey);
   const labels = hist.map(h => h.date.toISOString().slice(0, 10));
-  const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps };
+  const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps, maxRepsInSet: h => h.maxRepsInSet };
   const data = hist.map(metricFn[metric]);
-  const yLabel = { e1rm: 'Est. 1RM (lbs)', weight: 'Max Weight (lbs)', volume: 'Volume (lbs)', reps: 'Total Reps' }[metric];
+  const yLabel = { e1rm: 'Est. 1RM (lbs)', weight: 'Max Weight (lbs)', volume: 'Volume (lbs)', reps: 'Total Reps', maxRepsInSet: 'Max Reps in One Set' }[metric];
 
   renderProgressStats(exKey, hist);
 
