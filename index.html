@@ -252,6 +252,7 @@ tr:hover td { background: var(--surface2); }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
 .workout-item.open .workout-body { display: block; }
+.workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
 .analysis-kpi { padding: 12px 18px; border-right: 1px solid var(--border); flex-shrink: 0; }
@@ -2633,6 +2634,7 @@ function _renderFilteredWorkouts(list) {
       </div>
       <div class="workout-body" id="wb-${i}">
         ${_buildWorkoutBody(w)}
+        <div class="workout-source">Data source: ${w.isMerged ? 'Liftosaur + Strava' : w.source === 'strava' ? 'Strava' : 'Liftosaur'}</div>
       </div>
     </div>`;
   }).join('');
