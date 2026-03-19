@@ -1,7 +1,5 @@
-const CACHE = 'liftosaur-v1';
+const CACHE = 'liftosaur-v2';
 const STATIC = [
-  '/',
-  '/index.html',
   '/icon.svg',
   '/manifest.json',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
@@ -24,13 +22,16 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = e.request.url;
 
-  // Network-first for Liftosaur API calls
-  if (url.includes('liftosaur.com/api')) {
+  // Network-first for HTML pages and API calls (always serve fresh)
+  if (url.includes('liftosaur.com/api') || e.request.destination === 'document' ||
+      url.endsWith('/') || url.endsWith('.html')) {
     e.respondWith(
       fetch(e.request)
         .then(res => {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE).then(c => c.put(e.request, clone));
+          }
           return res;
         })
         .catch(() => caches.match(e.request))
@@ -38,7 +39,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Cache-first for everything else
+  // Cache-first for static assets
   e.respondWith(
     caches.match(e.request).then(cached => {
       if (cached) return cached;
