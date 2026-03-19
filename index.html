@@ -3602,7 +3602,15 @@ function renderCardioCharts() {
         backgroundColor: [STRAVA_COLOR,'#e85d04','#2563eb','#16a34a','#7c3aed','#b45309','#dc2626','#0891b2'].slice(0, typeLabels.length) }]
     },
     options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'right', labels: { color: cv('--text'), font: { size: 11 } } } } }
+      plugins: { legend: { position: 'right', labels: { color: cv('--text'), font: { size: 11 } } } },
+      onClick: (e, elements) => {
+        if (!elements.length) return;
+        const type = typeLabels[elements[0].index];
+        const match = [...acts].sort((a, b) => new Date(b.start_date) - new Date(a.start_date))
+          .find(a => { const raw = a.sport_type || a.type || 'Unknown'; return (raw === 'HighIntensityIntervalTraining' ? getHiitLabel() : raw) === type; });
+        if (match) gotoWorkout(new Date(match.start_date).toISOString().slice(0, 10));
+      },
+      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
   });
 
   // Weekly distance bar
@@ -3624,7 +3632,15 @@ function renderCardioCharts() {
     },
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
+      onClick: (e, elements) => {
+        if (!elements.length) return;
+        const weekStart = new Date(wKeys[elements[0].index]);
+        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
+        const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
+        if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+      },
+      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
   });
 
   // Weekly elevation bar
@@ -3646,7 +3662,15 @@ function renderCardioCharts() {
     },
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
+      onClick: (e, elements) => {
+        if (!elements.length) return;
+        const weekStart = new Date(eKeys[elements[0].index]);
+        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
+        const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
+        if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+      },
+      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
   });
 
   // Run pace trend
@@ -3668,7 +3692,13 @@ function renderCardioCharts() {
           x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } },
           y: { reverse: true, ticks: { color: cv('--muted'),
             callback: v => { const m = Math.floor(v); const s = Math.round((v - m) * 60); return `${m}:${String(s).padStart(2,'0')}`; } } }
-        }
+        },
+        onClick: (e, elements) => {
+          if (!elements.length) return;
+          const run = sorted[elements[0].index];
+          if (run) gotoWorkout(new Date(run.start_date).toISOString().slice(0, 10));
+        },
+        onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; }
       }
     });
     pacePaceWrap.style.display = '';
@@ -3696,15 +3726,17 @@ function renderSegmentPRs() {
     tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No segment PRs in this period</td></tr>';
     return;
   }
-  tbody.innerHTML = prs.slice(0, 50).map(se => `
-    <tr>
-      <td>${se.segment?.name || se.name || '—'}</td>
+  tbody.innerHTML = prs.slice(0, 50).map(se => {
+    const dateStr = new Date(se.start_date || se._actDate).toISOString().slice(0, 10);
+    return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout on ${dateStr}">
+      <td><strong>${se.segment?.name || se.name || '—'}</strong></td>
       <td>${fmtDuration(se.moving_time)}</td>
       <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
       <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
       <td>${rankLabel[se.pr_rank] || `#${se.pr_rank}`}</td>
       <td>${new Date(se.start_date || se._actDate).toLocaleDateString()}</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 
