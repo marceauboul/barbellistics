@@ -1089,7 +1089,7 @@ function upsertChart(id, config) {
     // "Recursion detected: _scriptable->_scriptable". Auto-scaling handles axes.
     existing.data.labels   = config.data.labels;
     existing.data.datasets = config.data.datasets;
-    existing.update('none');
+    existing.update();
     return existing;
   }
   destroyChart(id);
@@ -1117,7 +1117,7 @@ let _tabDirty    = {};     // tab name → bool; true = needs re-render
 function invalidateRenderCache() {
   _fwCache = null; _fwCacheKey = null;
   _statsCache = {};
-  const tabs = ['overview','strength','volume','cardio','workouts','prs','calendar','progress'];
+  const tabs = ['overview','progress','prs','volume','cardio','workouts'];
   for (const t of tabs) _tabDirty[t] = true;
 }
 
@@ -1531,10 +1531,9 @@ function _getActiveTab() {
 
 function _renderForTab(name, fw) {
   const lfw = fw.filter(w => w.exercises && w.exercises.length > 0);
-  if (name === 'overview' || name === 'strength') {
-    renderWeeklyCharts(fw); renderMuscleChart(fw); renderTopExercises(fw);
+  if (name === 'overview') {
+    renderWeeklyCharts(fw); renderMuscleChart(fw); renderTopExercises(fw); renderCalendar(fw);
   }
-  if (name === 'calendar')  renderCalendar(fw);
   if (name === 'progress')  renderProgressChart();
   if (name === 'volume')    renderVolumeTab(lfw);
   if (name === 'prs')       renderPRTable(lfw);
