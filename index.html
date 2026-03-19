@@ -1084,12 +1084,11 @@ let charts   = {};
 function upsertChart(id, config) {
   const existing = charts[id];
   if (existing) {
+    // Only update data — never mutate existing.options.* because Chart.js wraps
+    // options in _scriptable proxies and assigning proxy→proxy causes
+    // "Recursion detected: _scriptable->_scriptable". Auto-scaling handles axes.
     existing.data.labels   = config.data.labels;
     existing.data.datasets = config.data.datasets;
-    if (config.options?.scales) {
-      existing.options.scales = existing.options.scales || {};
-      Object.assign(existing.options.scales, config.options.scales);
-    }
     existing.update('none');
     return existing;
   }
