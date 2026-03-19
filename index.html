@@ -110,6 +110,12 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .fetch-progress .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; width: 0%; }
 .fetch-progress .status { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .api-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-top: 10px; display: none; white-space: pre-line; }
+#loading-banner { display:none; background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; position: sticky; top: 0; z-index: 200; }
+#loading-banner .loading-inner { display:flex; align-items:center; gap:10px; max-width: 900px; margin: 0 auto; }
+#loading-banner .loading-spinner { width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation: spin .7s linear infinite; flex-shrink:0; }
+#loading-banner .loading-text { font-size:13px; color:var(--muted); }
+#loading-banner .loading-text strong { color:var(--text); }
+@keyframes spin { to { transform: rotate(360deg); } }
 .drop-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 28px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; margin-bottom: 14px; }
 .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(232,93,4,.04); }
 .drop-zone .icon { font-size: 28px; margin-bottom: 8px; }
@@ -503,14 +509,24 @@ input, select, textarea { font-size: 16px; }
     </div>
 
     <!-- Liftosaur API -->
-    <div class="settings-section">
-      <h3>🔗 Liftosaur API</h3>
+    <div class="settings-section" id="liftosaur-box">
+      <h3 style="color:var(--accent)">🔗 Liftosaur API</h3>
       <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your API key to fetch &amp; re-sync your full workout history.</p>
-      <div class="api-key-row">
-        <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
-        <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
+      <div id="liftosaur-auth-form">
+        <div class="api-key-row">
+          <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
+          <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
+        </div>
+        <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
       </div>
-      <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
+      <div id="liftosaur-connected-state" style="display:none">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="color:var(--accent);font-weight:700" id="liftosaur-connected-info">Connected</span>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
+          <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
+        </div>
+      </div>
       <div class="fetch-progress" id="fetch-progress">
         <div class="bar-bg"><div class="bar-fill" id="fetch-bar"></div></div>
         <div class="status" id="fetch-status">Fetching workouts…</div>
@@ -726,6 +742,14 @@ input, select, textarea { font-size: 16px; }
 
 <!-- ═══════════════════════════════════════ DASHBOARD ═══════════════════════════════════════ -->
 <div id="dashboard">
+
+  <!-- Global loading banner -->
+  <div id="loading-banner">
+    <div class="loading-inner">
+      <div class="loading-spinner"></div>
+      <div class="loading-text"><strong id="loading-banner-title">Loading data…</strong> <span id="loading-banner-msg">Charts will update once complete — you can browse the app in the meantime.</span></div>
+    </div>
+  </div>
 
   <!-- Period filter -->
   <div class="period-bar">
@@ -1660,7 +1684,9 @@ function parseSets(text) {
   for (const part of parts) {
     const m = part.trim().match(/^(\d+)x(\d+)(?:\|(\d+))?(\+)?\s+([\d.]+)(lb|kg)(?:\s+@([\d.]+)(\+)?)?/);
     if (m) {
-      const count = +m[1], reps = +m[2];
+      const count = +m[1], repsLeft = +m[2], repsRight = m[3] ? +m[3] : 0;
+      // For unilateral exercises (a|b notation), sum both sides as total reps
+      const reps = repsRight > 0 ? repsLeft + repsRight : repsLeft;
       for (let i = 0; i < count; i++) {
         sets.push({ reps, amrap: !!m[4], weight: +m[5], unit: m[6], rpe: m[7] ? +m[7] : null });
       }
@@ -2472,25 +2498,19 @@ function getFilteredExerciseHistory(exKey) {
 }
 
 function renderPRRows(prs) {
-  const firstMap = {};
-  for (const w of workouts) {
-    for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
-      if (!firstMap[key]) {
-        for (const s of ex.sets) { if (s.weight > 0) { firstMap[key] = epley1RM(s.weight, s.reps); break; } }
-      }
-    }
-  }
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
-    const first = firstMap[p.key];
-    const pct = first ? (((p.e1rm - first) / first) * 100).toFixed(1) : null;
+    // Improvement: first-ever session's maxE1RM → all-time best e1RM
+    // (same metric as Trend, just over the full history instead of the period)
+    const allHist = getExerciseHistory(p.key);
+    const firstSessionE1RM = allHist.length ? allHist[0].maxE1RM : null;
+    const pct = firstSessionE1RM ? (((p.e1rm - firstSessionE1RM) / firstSessionE1RM) * 100).toFixed(1) : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const badge = pct !== null
       ? `<span class="badge ${+pct >= 0 ? 'badge-pr' : 'badge-neg'}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
       : '—';
     const hist = getFilteredExerciseHistory(p.key);
     const spark = sparklineSVG(hist);
-    return `<tr class="pr-row" onclick="gotoWorkout('${p.workoutDate}')" title="Jump to workout on ${fmtDate(p.date)}">
+    return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
       <td><strong>${p.key}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${p.muscleGroup}</span></td>
       <td>${p.weight}${p.unit} × ${p.reps} rep${p.reps !== 1 ? 's' : ''}</td>
       <td><strong>${p.e1rm.toFixed(1)} ${p.unit}</strong></td>
@@ -3443,6 +3463,20 @@ function gotoWorkout(dateStr) {
   });
 }
 
+function gotoStrengthProgress(exKey) {
+  switchTab('progress');
+  const sel = document.getElementById('progress-exercise');
+  if (!sel) return;
+  // Select the exercise
+  if ([...sel.options].some(o => o.value === exKey)) sel.value = exKey;
+  // Set metric to Max Weight
+  const metricSel = document.getElementById('progress-metric');
+  if (metricSel) metricSel.value = 'weight';
+  renderProgressChart();
+  // Scroll chart into view
+  document.getElementById('progressChart')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function _highlightWorkoutItems(matchDates) {
   let first = null;
   document.querySelectorAll('#workouts-list .workout-item').forEach(el => {
@@ -3832,6 +3866,43 @@ async function updateHevyUI() {
   updateDataSection();
 }
 
+function updateLiftosaurSettingsUI() {
+  const key = localStorage.getItem(LS_KEY);
+  const authForm  = document.getElementById('liftosaur-auth-form');
+  const connState = document.getElementById('liftosaur-connected-state');
+  if (!authForm) return;
+  if (key && workouts.length) {
+    document.getElementById('liftosaur-connected-info').textContent =
+      `Connected · ${workouts.length} workout${workouts.length !== 1 ? 's' : ''} cached`;
+    authForm.style.display  = 'none';
+    connState.style.display = '';
+  } else {
+    authForm.style.display  = '';
+    connState.style.display = 'none';
+    if (key) document.getElementById('api-key-input').value = key;
+  }
+  updateDataSection();
+}
+
+function syncLiftosaur(forceResync = false) {
+  if (forceResync) {
+    workouts = [];
+    localStorage.removeItem(LS_WORKOUTS);
+  }
+  connectAPI();
+}
+
+async function disconnectLiftosaur() {
+  workouts = [];
+  localStorage.removeItem(LS_KEY);
+  localStorage.removeItem(LS_WORKOUTS);
+  await idbDelete(LS_WORKOUTS);
+  updateLiftosaurSettingsUI();
+  buildAllWorkouts();
+  if (hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
+  else resetApp();
+}
+
 async function connectHevy(fullResync = false) {
   const keyInput = document.getElementById('hevy-key-input');
   let key = (keyInput && keyInput.value.trim()) || await idbGet(IDB_HEVY_KEY);
@@ -3843,6 +3914,7 @@ async function connectHevy(fullResync = false) {
   const bar      = document.getElementById('hevy-bar');
   const status   = document.getElementById('hevy-status');
   if (progress) { progress.style.display = 'block'; bar.style.width = '5%'; status.textContent = 'Connecting to Hevy…'; }
+  showLoadingBanner('Syncing Hevy workouts…', 'Fetching your workout history — charts will update once loading is complete.');
 
   try {
     const allRaw = [];
@@ -3882,6 +3954,7 @@ async function connectHevy(fullResync = false) {
     if (!allRaw.length && !hevyWorkouts.length) {
       showHevyError('No workouts found on this Hevy account.');
       if (progress) progress.style.display = 'none';
+      hideLoadingBanner();
       return;
     }
 
@@ -3905,10 +3978,12 @@ async function connectHevy(fullResync = false) {
     if (workouts.length || hevyWorkouts.length || stravaActivities.length) showDashboard();
     await updateHevyUI();
     if (progress) progress.style.display = 'none';
+    hideLoadingBanner();
 
   } catch (e) {
     showHevyError(`Network error: ${e.message}`);
     if (progress) progress.style.display = 'none';
+    hideLoadingBanner();
   }
 }
 
@@ -3972,6 +4047,7 @@ async function syncStravaActivities(forceFullResync = false) {
   progress.style.display = 'block';
   bar.style.width = '5%';
   statusEl.textContent = 'Fetching activity list…';
+  showLoadingBanner('Syncing Strava activities…', 'Fetching your activity history — charts will update once loading is complete.');
 
   try {
     // ── Step 1: load existing cache (for resume / incremental sync) ──
@@ -4033,13 +4109,14 @@ async function syncStravaActivities(forceFullResync = false) {
     statusEl.textContent = `Done — ${allActivities.length} activities total.`;
     stravaActivities = allActivities;
     await updateStravaConnectUI();
-    setTimeout(() => { progress.style.display = 'none'; }, 1500);
+    setTimeout(() => { progress.style.display = 'none'; hideLoadingBanner(); }, 1500);
     showDashboard();
     switchTab('cardio');
 
   } catch (e) {
     showStravaError(`Sync error: ${e.message}`);
     progress.style.display = 'none';
+    hideLoadingBanner();
   }
 }
 
@@ -4331,7 +4408,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   // ── Liftosaur: auto-connect or restore cached workouts ──
   const savedKey = localStorage.getItem(LS_KEY);
   if (savedKey) {
-    document.getElementById('api-key-input').value = savedKey;
     connectAPI();
   } else {
     const cached = await loadWorkoutsFromStorage();
@@ -4339,6 +4415,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       workouts = cached;
       buildAllWorkouts();
       showDashboard();
+      updateLiftosaurSettingsUI();
     } else if (hevyWorkouts.length) {
       buildAllWorkouts();
       showDashboard();
@@ -4356,7 +4433,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function connectAPI() {
-  const key = document.getElementById('api-key-input').value.trim();
+  const key = (document.getElementById('api-key-input')?.value || '').trim() || localStorage.getItem(LS_KEY);
   if (!key) { showApiError('Please enter your API key.'); return; }
 
   document.getElementById('api-error').style.display = 'none';
@@ -4366,6 +4443,7 @@ async function connectAPI() {
   progress.style.display = 'block';
   bar.style.width = '5%';
   status.textContent = 'Connecting to Liftosaur…';
+  showLoadingBanner('Syncing Liftosaur workouts…', 'Fetching your workout history — charts will appear once loading is complete.');
 
   try {
     const allText = [];
@@ -4416,18 +4494,34 @@ async function connectAPI() {
       }
       await saveWorkoutsToStorage(workouts);
       showDashboard();
+      updateLiftosaurSettingsUI();
       progress.style.display = 'none';
+      hideLoadingBanner();
     }, 300);
 
   } catch (e) {
     showApiError(`Network error: ${e.message}\n\nIf CORS is blocked, use the file export fallback below.`);
     progress.style.display = 'none';
+    hideLoadingBanner();
   }
 }
 
 function showApiError(msg) {
   const el = document.getElementById('api-error');
   el.textContent = msg; el.style.display = 'block';
+}
+
+function showLoadingBanner(title, msg) {
+  const banner = document.getElementById('loading-banner');
+  if (!banner) return;
+  document.getElementById('loading-banner-title').textContent = title || 'Loading data…';
+  document.getElementById('loading-banner-msg').textContent = msg || 'Charts will update once complete — you can browse the app in the meantime.';
+  banner.style.display = '';
+}
+
+function hideLoadingBanner() {
+  const banner = document.getElementById('loading-banner');
+  if (banner) banner.style.display = 'none';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4457,71 +4551,452 @@ function readFile(file) {
 // DEMO DATA
 // ─────────────────────────────────────────────────────────────
 function loadSampleData() {
-  const sample = `2025-01-06T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 1 / duration: 3600s / exercises: {
+  const sample = `2024-09-02T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 1 / duration: 3600s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 185lb / target: 5x5 185lb
+  Romanian Deadlift / 3x10 135lb
+  Leg Press / 3x12 220lb
+}
+
+2024-09-04T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 1 / duration: 3300s / exercises: {
+  Bench Press, Barbell / 5x5 125lb / target: 5x5 125lb
+  Overhead Press, Barbell / 3x10 75lb
+  Barbell Row / 5x5 110lb
+}
+
+2024-09-06T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 1 / duration: 3600s / exercises: {
+  Deadlift, Barbell / 1x5 235lb / target: 1x5 235lb
+  Squat, Barbell / 3x5 165lb
+  Pull Ups / 3x5 0lb
+}
+
+2024-09-09T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 2 / duration: 3500s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 185lb
+  Romanian Deadlift / 3x10 135lb
+  Face Pulls / 3x15 30lb
+}
+
+2024-09-11T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 2 / duration: 3200s / exercises: {
+  Bench Press, Barbell / 5x5 125lb
+  Overhead Press, Barbell / 3x10 75lb
+  Barbell Row / 5x5 110lb
+}
+
+2024-09-13T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 2 / duration: 3700s / exercises: {
+  Deadlift, Barbell / 1x5 240lb
+  Squat, Barbell / 3x5 165lb
+  Pull Ups / 3x5 0lb
+}
+
+2024-09-16T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 3 / duration: 3600s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 190lb
+  Romanian Deadlift / 3x10 135lb
+  Leg Press / 3x12 230lb
+}
+
+2024-09-18T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 3 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 125lb
+  Overhead Press, Barbell / 3x10 75lb
+  Barbell Row / 5x5 110lb
+  Dumbbell Curl / 3x12 25lb
+}
+
+2024-09-20T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 3 / duration: 3800s / exercises: {
+  Deadlift, Barbell / 1x5 245lb
+  Squat, Barbell / 3x5 165lb
+  Pull Ups / 3x6 0lb
+}
+
+2024-09-23T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 4 / duration: 3700s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 190lb
+  Romanian Deadlift / 3x10 140lb
+}
+
+2024-09-25T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 4 / duration: 3300s / exercises: {
+  Bench Press, Barbell / 5x5 130lb
+  Overhead Press, Barbell / 3x10 75lb
+  Barbell Row / 5x5 115lb
+}
+
+2024-09-27T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 4 / duration: 3900s / exercises: {
+  Deadlift, Barbell / 1x5 250lb
+  Squat, Barbell / 3x5 170lb
+  Pull Ups / 3x6 0lb
+}
+
+2024-09-30T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 5 / duration: 3600s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 195lb
+  Romanian Deadlift / 3x10 140lb
+  Leg Press / 3x12 240lb
+}
+
+2024-10-02T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 5 / duration: 3200s / exercises: {
+  Bench Press, Barbell / 5x5 130lb
+  Overhead Press, Barbell / 3x10 80lb
+  Barbell Row / 5x5 115lb
+}
+
+2024-10-04T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 5 / duration: 3800s / exercises: {
+  Deadlift, Barbell / 1x5 255lb
+  Squat, Barbell / 3x5 170lb
+  Pull Ups / 3x6 0lb
+}
+
+2024-10-07T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 6 / duration: 3700s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 195lb
+  Romanian Deadlift / 3x10 140lb
+  Good Mornings / 3x12 65lb
+}
+
+2024-10-09T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 6 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 130lb
+  Overhead Press, Barbell / 3x10 80lb
+  Barbell Row / 5x5 115lb
+  Tricep Pushdown / 3x12 50lb
+}
+
+2024-10-11T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 6 / duration: 3900s / exercises: {
+  Deadlift, Barbell / 1x5 260lb
+  Squat, Barbell / 3x5 170lb
+  Pull Ups / 3x7 0lb
+}
+
+2024-10-14T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 7 / duration: 3800s / exercises: {
+  Squat, Barbell / 3x5 135lb, 3x5 185lb, 5x5 200lb
+  Romanian Deadlift / 3x10 145lb
+  Leg Press / 3x12 250lb
+}
+
+2024-10-16T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 7 / duration: 3300s / exercises: {
+  Bench Press, Barbell / 5x5 135lb
+  Overhead Press, Barbell / 3x10 80lb
+  Barbell Row / 5x5 120lb
+}
+
+2024-10-18T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 7 / duration: 4000s / exercises: {
+  Deadlift, Barbell / 1x5 265lb
+  Squat, Barbell / 3x5 175lb
+  Pull Ups / 3x7 0lb
+}
+
+2024-10-21T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 8 / duration: 3700s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 200lb
+  Romanian Deadlift / 3x10 145lb
+}
+
+2024-10-23T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 8 / duration: 3200s / exercises: {
+  Bench Press, Barbell / 5x5 135lb
+  Overhead Press, Barbell / 3x10 80lb
+  Barbell Row / 5x5 120lb
+  Dumbbell Curl / 3x12 27.5lb
+}
+
+2024-10-25T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 8 / duration: 4100s / exercises: {
+  Deadlift, Barbell / 1x5 270lb
+  Squat, Barbell / 3x5 175lb
+  Pull Ups / 3x8 0lb
+}
+
+2024-10-28T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 9 / duration: 3900s / exercises: {
+  Squat, Barbell / 3x5 135lb, 3x5 185lb, 5x5 205lb
+  Romanian Deadlift / 3x10 145lb
+  Leg Press / 3x12 260lb
+}
+
+2024-10-30T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 9 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 135lb
+  Overhead Press, Barbell / 3x10 85lb
+  Barbell Row / 5x5 120lb
+}
+
+2024-11-01T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 9 / duration: 4000s / exercises: {
+  Deadlift, Barbell / 1x5 275lb
+  Squat, Barbell / 3x5 175lb
+  Pull Ups / 3x8 0lb
+}
+
+2024-11-04T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 10 / duration: 3800s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 205lb
+  Romanian Deadlift / 3x10 150lb
+  Good Mornings / 3x12 75lb
+}
+
+2024-11-06T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 10 / duration: 3300s / exercises: {
+  Bench Press, Barbell / 5x5 140lb
+  Overhead Press, Barbell / 3x10 85lb
+  Barbell Row / 5x5 125lb
+  Tricep Pushdown / 3x12 55lb
+}
+
+2024-11-08T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 10 / duration: 4100s / exercises: {
+  Deadlift, Barbell / 1x5 280lb
+  Squat, Barbell / 3x5 180lb
+  Pull Ups / 3x8 0lb
+}
+
+2024-11-11T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 11 / duration: 3900s / exercises: {
+  Squat, Barbell / 3x5 135lb, 3x5 185lb, 5x5 210lb
+  Romanian Deadlift / 3x10 150lb
+  Leg Press / 3x12 270lb
+}
+
+2024-11-13T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 11 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 140lb
+  Overhead Press, Barbell / 3x10 85lb
+  Barbell Row / 5x5 125lb
+}
+
+2024-11-15T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 11 / duration: 4200s / exercises: {
+  Deadlift, Barbell / 1x5 285lb
+  Squat, Barbell / 3x5 180lb
+  Pull Ups / 3x9 0lb
+}
+
+2024-11-18T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 12 / duration: 3800s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 210lb
+  Romanian Deadlift / 3x10 150lb
+}
+
+2024-11-20T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 12 / duration: 3300s / exercises: {
+  Bench Press, Barbell / 5x5 140lb
+  Overhead Press, Barbell / 3x10 85lb
+  Barbell Row / 5x5 125lb
+  Dumbbell Curl / 3x12 30lb
+}
+
+2024-11-22T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 12 / duration: 4200s / exercises: {
+  Deadlift, Barbell / 1x5 290lb
+  Squat, Barbell / 3x5 180lb
+  Pull Ups / 3x9 0lb
+}
+
+2024-11-25T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 13 / duration: 4000s / exercises: {
+  Squat, Barbell / 3x5 135lb, 3x5 185lb, 5x5 215lb
+  Romanian Deadlift / 3x10 155lb
+  Leg Press / 3x12 280lb
+}
+
+2024-11-27T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 13 / duration: 3500s / exercises: {
+  Bench Press, Barbell / 5x5 145lb
+  Overhead Press, Barbell / 3x10 90lb
+  Barbell Row / 5x5 130lb
+}
+
+2024-11-29T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 13 / duration: 4300s / exercises: {
+  Deadlift, Barbell / 1x5 295lb
+  Squat, Barbell / 3x5 185lb
+  Pull Ups / 3x9 0lb
+}
+
+2024-12-02T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 14 / duration: 3900s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 215lb
+  Romanian Deadlift / 3x10 155lb
+  Good Mornings / 3x12 80lb
+}
+
+2024-12-04T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 14 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 145lb
+  Overhead Press, Barbell / 3x10 90lb
+  Barbell Row / 5x5 130lb
+  Tricep Pushdown / 3x12 60lb
+}
+
+2024-12-06T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 14 / duration: 4300s / exercises: {
+  Deadlift, Barbell / 1x5 300lb
+  Squat, Barbell / 3x5 185lb
+  Pull Ups / 3x9 0lb
+}
+
+2024-12-09T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 15 / duration: 4000s / exercises: {
+  Squat, Barbell / 3x5 135lb, 3x5 185lb, 5x5 220lb
+  Romanian Deadlift / 3x10 155lb
+  Leg Press / 3x12 290lb
+}
+
+2024-12-11T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 15 / duration: 3500s / exercises: {
+  Bench Press, Barbell / 5x5 145lb
+  Overhead Press, Barbell / 3x10 90lb
+  Barbell Row / 5x5 130lb
+}
+
+2024-12-13T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 15 / duration: 4400s / exercises: {
+  Deadlift, Barbell / 1x5 305lb
+  Squat, Barbell / 3x5 185lb
+  Pull Ups / 3x9 0lb
+}
+
+2024-12-16T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 16 / duration: 3900s / exercises: {
+  Squat, Barbell / 3x5 135lb, 5x5 220lb
+  Romanian Deadlift / 3x10 155lb
+}
+
+2024-12-18T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 16 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 150lb
+  Overhead Press, Barbell / 3x10 90lb
+  Barbell Row / 5x5 130lb
+  Dumbbell Curl / 3x12 30lb
+}
+
+2024-12-20T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 16 / duration: 4400s / exercises: {
+  Deadlift, Barbell / 1x5 310lb
+  Squat, Barbell / 3x5 185lb
+  Pull Ups / 3x9 0lb
+}
+
+2025-01-06T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 17 / duration: 3600s / exercises: {
   Squat, Barbell / 3x5 135lb, 3x5 185lb, 5x5 225lb / target: 5x5 225lb
   Romanian Deadlift / 3x10 155lb / target: 3x10 155lb
   Leg Press / 3x12 270lb
 }
 
-2025-01-08T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 1 / duration: 3300s / exercises: {
+2025-01-08T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 17 / duration: 3300s / exercises: {
   Bench Press, Barbell / 5x5 155lb / target: 5x5 155lb
   Overhead Press, Barbell / 3x10 95lb / target: 3x10 95lb
   Barbell Row / 5x5 135lb
 }
 
-2025-01-10T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 1 / duration: 3900s / exercises: {
+2025-01-10T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 17 / duration: 3900s / exercises: {
   Deadlift, Barbell / 1x5+ 315lb @8 / target: 1x5+ 315lb
   Squat, Barbell / 3x5 190lb
   Pull Ups / 3x8 0lb
 }
 
-2025-01-13T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 2 / duration: 3700s / exercises: {
+2025-01-13T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 18 / duration: 3700s / exercises: {
   Squat, Barbell / 5x5 230lb
   Romanian Deadlift / 3x10 165lb
 }
 
-2025-01-15T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 2 / duration: 3200s / exercises: {
+2025-01-15T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 18 / duration: 3200s / exercises: {
   Bench Press, Barbell / 5x5 160lb
   Overhead Press, Barbell / 3x10 100lb
   Barbell Row / 5x5 140lb
 }
 
-2025-01-17T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 2 / duration: 4000s / exercises: {
+2025-01-17T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 18 / duration: 4000s / exercises: {
   Deadlift, Barbell / 1x5+ 335lb @8.5
   Squat, Barbell / 3x5 195lb
   Pull Ups / 3x9 0lb
 }
 
-2025-02-03T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 5 / duration: 3800s / exercises: {
+2025-01-20T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 19 / duration: 3700s / exercises: {
+  Squat, Barbell / 5x5 235lb
+  Romanian Deadlift / 3x10 170lb
+  Leg Press / 3x12 300lb
+}
+
+2025-01-22T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 19 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 165lb
+  Overhead Press, Barbell / 3x10 105lb
+  Barbell Row / 5x5 145lb
+  Face Pulls / 3x15 35lb
+}
+
+2025-01-24T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 19 / duration: 4100s / exercises: {
+  Deadlift, Barbell / 1x5+ 345lb @8.5
+  Squat, Barbell / 3x5 200lb
+  Pull Ups / 3x9 0lb
+}
+
+2025-01-27T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 20 / duration: 3800s / exercises: {
+  Squat, Barbell / 5x5 240lb @7
+  Romanian Deadlift / 3x10 175lb
+}
+
+2025-01-29T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 20 / duration: 3300s / exercises: {
+  Bench Press, Barbell / 5x5 170lb
+  Overhead Press, Barbell / 3x10 105lb
+  Barbell Row / 5x5 150lb
+}
+
+2025-01-31T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 20 / duration: 4200s / exercises: {
+  Deadlift, Barbell / 1x5+ 355lb @9
+  Squat, Barbell / 3x5 205lb
+  Pull Ups / 3x9 0lb
+}
+
+2025-02-03T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 21 / duration: 3800s / exercises: {
   Squat, Barbell / 5x5 250lb @7
   Romanian Deadlift / 3x10 185lb
 }
 
-2025-02-05T09:00:00Z / program: "5/3/ For Beginners" / dayName: "Bench Day" / week: 5 / duration: 3400s / exercises: {
+2025-02-05T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 21 / duration: 3400s / exercises: {
   Bench Press, Barbell / 5x5 175lb @7
   Overhead Press, Barbell / 3x10 110lb
   Barbell Row / 5x5 155lb
 }
 
-2025-02-07T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 5 / duration: 4100s / exercises: {
+2025-02-07T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 21 / duration: 4100s / exercises: {
   Deadlift, Barbell / 1x5+ 365lb @9
   Squat, Barbell / 3x5 215lb
   Pull Ups / 3x10 0lb
 }
 
-2025-03-03T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 9 / duration: 3900s / exercises: {
+2025-02-10T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 22 / duration: 3900s / exercises: {
+  Squat, Barbell / 5x5 255lb @7.5
+  Romanian Deadlift / 3x10 188lb
+  Leg Press / 3x12 320lb
+}
+
+2025-02-12T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 22 / duration: 3400s / exercises: {
+  Bench Press, Barbell / 5x5 178lb @7.5
+  Overhead Press, Barbell / 3x10 112lb
+  Barbell Row / 5x5 158lb
+  Tricep Pushdown / 3x12 65lb
+}
+
+2025-02-14T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 22 / duration: 4200s / exercises: {
+  Deadlift, Barbell / 1x5+ 370lb @9
+  Squat, Barbell / 3x5 220lb
+  Pull Ups / 3x10 0lb
+}
+
+2025-02-17T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 23 / duration: 3900s / exercises: {
+  Squat, Barbell / 5x5 260lb @8
+  Romanian Deadlift / 3x10 190lb
+}
+
+2025-02-19T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 23 / duration: 3500s / exercises: {
+  Bench Press, Barbell / 5x5 180lb @8
+  Overhead Press, Barbell / 3x10 113lb
+  Barbell Row / 5x5 162lb
+}
+
+2025-02-21T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 23 / duration: 4300s / exercises: {
+  Deadlift, Barbell / 1x5+ 375lb @9
+  Squat, Barbell / 3x5 225lb
+  Pull Ups / 3x10 0lb
+}
+
+2025-02-24T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 24 / duration: 4000s / exercises: {
+  Squat, Barbell / 5x5 265lb @8
+  Romanian Deadlift / 3x10 193lb
+  Leg Press / 3x12 330lb
+}
+
+2025-02-26T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 24 / duration: 3500s / exercises: {
+  Bench Press, Barbell / 5x5 183lb @8
+  Overhead Press, Barbell / 3x10 115lb
+  Barbell Row / 5x5 165lb
+}
+
+2025-02-28T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 24 / duration: 4300s / exercises: {
+  Deadlift, Barbell / 1x5+ 380lb @9
+  Squat, Barbell / 3x5 230lb
+  Pull Ups / 3x10 0lb
+}
+
+2025-03-03T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Squat Day" / week: 25 / duration: 3900s / exercises: {
   Squat, Barbell / 5x5 270lb @8
   Romanian Deadlift / 3x10 195lb
   Leg Press / 3x12 340lb
 }
 
-2025-03-05T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 9 / duration: 3500s / exercises: {
+2025-03-05T09:00:00Z / program: "5/3/1 For Beginners" / dayName: "Bench Day" / week: 25 / duration: 3500s / exercises: {
   Bench Press, Barbell / 5x5 185lb @8
   Overhead Press, Barbell / 3x10 115lb
   Barbell Row / 5x5 165lb
 }
 
-2025-03-07T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 9 / duration: 4200s / exercises: {
+2025-03-07T08:30:00Z / program: "5/3/1 For Beginners" / dayName: "Deadlift Day" / week: 25 / duration: 4200s / exercises: {
   Deadlift, Barbell / 1x5+ 385lb @9
   Squat, Barbell / 3x5 235lb
   Pull Ups / 3x10 0lb
