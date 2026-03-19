@@ -76,6 +76,19 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
 #header-actions { display: none; }
 
+/* ── SETTINGS PANEL ── */
+.settings-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 400; cursor: pointer; }
+.settings-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--surface); z-index: 401; display: flex; flex-direction: column; box-shadow: -4px 0 32px rgba(0,0,0,.18); overflow-y: auto; }
+.settings-hdr { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.settings-hdr h2 { font-size: 16px; font-weight: 700; }
+.settings-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+.settings-close:hover { background: var(--surface2); }
+.settings-section { padding: 20px; border-bottom: 1px solid var(--border); }
+.settings-section:last-child { border-bottom: none; }
+.settings-section h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+#settings-panel { display: none; }
+#settings-panel.open { display: block; }
+
 /* ── IMPORT PAGE ── */
 #import-section { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 61px); padding: 40px 20px; }
 .import-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; max-width: 620px; width: 100%; box-shadow: var(--shadow); }
@@ -391,24 +404,28 @@ input, select, textarea { font-size: 16px; }
   <span class="sub">Detailed workout insights</span>
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
+    <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
     <div id="header-actions">
-      <button class="btn btn-secondary" id="strava-header-btn" onclick="toggleStravaPanel()" style="display:none;background:#fc4c02;color:#fff;border-color:#fc4c02">🏃 Strava</button>
       <button class="btn btn-secondary" onclick="resetApp()">Import New</button>
     </div>
   </div>
 </header>
 
-<!-- ═══════════════════════════════════════ IMPORT ═══════════════════════════════════════ -->
-<div id="import-section">
-  <div class="import-card">
-    <h2>Liftosaur Analyzer</h2>
-    <p>Connect directly with your API key, or upload an export file as a fallback.</p>
+<!-- ═══════════════════════════════ SETTINGS PANEL ═══════════════════════════════ -->
+<div id="settings-panel">
+  <div class="settings-overlay" onclick="toggleSettings()"></div>
+  <div class="settings-drawer">
+    <div class="settings-hdr">
+      <h2>⚙️ Settings</h2>
+      <button class="settings-close" onclick="toggleSettings()">×</button>
+    </div>
 
-    <div class="api-box">
-      <h3>🔗 Connect via API <span style="font-size:10px;background:rgba(232,93,4,.12);color:var(--accent);padding:2px 8px;border-radius:20px;font-weight:700;margin-left:4px">Recommended</span></h3>
-      <p>Fetches your full workout history directly — no export needed. Requires an active subscription.</p>
+    <!-- Liftosaur API -->
+    <div class="settings-section">
+      <h3>🔗 Liftosaur API</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your API key to fetch &amp; re-sync your full workout history.</p>
       <div class="api-key-row">
-        <input type="password" id="api-key-input" placeholder="lftsk_..." autocomplete="off" />
+        <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
         <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
       </div>
       <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
@@ -419,25 +436,14 @@ input, select, textarea { font-size: 16px; }
       <div class="api-error" id="api-error"></div>
     </div>
 
-    <div class="divider">or use a file</div>
-    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
-      <div class="icon">📁</div>
-      <p><strong>Click to upload</strong> or drag & drop your export file</p>
-      <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
-    </div>
-    <input type="file" id="file-input" accept=".txt,.liftosaur,.json">
-
-    <div class="divider">or paste</div>
-    <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
-    <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput()">Analyze from text</button>
-
-    <div class="api-box" id="strava-box" style="margin-top:18px;border-color:rgba(252,76,2,.3)">
-      <h3 style="color:var(--strava)">🟠 Connect Strava</h3>
-      <p>Import all cardio activities with segments, splits, best efforts, HR, and power — no GPS stored.</p>
+    <!-- Strava -->
+    <div class="settings-section" id="strava-box">
+      <h3 style="color:var(--strava)">🟠 Strava</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Import cardio activities with splits, HR, power &amp; segment PRs — no GPS stored.</p>
       <div id="strava-auth-form">
         <p class="api-hint" style="margin-bottom:10px">
-          Create a free API app at <strong>strava.com/settings/api</strong>.
-          Set the redirect URI to: <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text)"></code>
+          Create a free app at <strong>strava.com/settings/api</strong>. Set the redirect URI to:<br>
+          <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text);word-break:break-all"></code>
         </p>
         <div class="api-key-row" style="flex-wrap:wrap;gap:8px">
           <input type="text"     id="strava-client-id"     placeholder="Client ID"     autocomplete="off" style="max-width:130px" />
@@ -446,7 +452,7 @@ input, select, textarea { font-size: 16px; }
         </div>
       </div>
       <div id="strava-connected-state" style="display:none">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span style="color:var(--strava);font-weight:700" id="strava-connected-info">Connected</span>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
@@ -460,34 +466,35 @@ input, select, textarea { font-size: 16px; }
       <div class="api-error" id="strava-error"></div>
     </div>
 
-    <div class="how-to">
-      <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
+    <!-- Data management -->
+    <div class="settings-section">
+      <h3>🗂️ Data</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Clear all cached workouts and return to the import screen.</p>
+      <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="resetApp();toggleSettings()">Clear all data</button>
     </div>
   </div>
-
 </div>
 
-<!-- Strava panel overlay (shown in dashboard mode) -->
-<div id="strava-panel" style="display:none;position:fixed;top:70px;right:20px;z-index:500;max-width:380px;width:calc(100vw - 40px)">
-  <div class="strava-box" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 8px 32px rgba(0,0,0,.18)">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <h3 style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px">🏃 Strava Connection</h3>
-      <button onclick="toggleStravaPanel()" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1">×</button>
+<!-- ═══════════════════════════════════════ IMPORT ═══════════════════════════════════════ -->
+<div id="import-section">
+  <div class="import-card">
+    <h2>Liftosaur Analyzer</h2>
+    <p>Upload or paste a Liftosaur export file — or use <strong>⚙️ Settings</strong> to connect via API.</p>
+
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="icon">📁</div>
+      <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
+      <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
     </div>
-    <div id="strava-panel-connected" style="display:none">
-      <p id="strava-panel-status" style="font-size:13px;color:var(--green);margin-bottom:12px"></p>
-      <button class="btn btn-secondary" onclick="refreshStravaActivities()" style="margin-right:8px;margin-bottom:8px">🔄 Refresh Activities</button>
-      <button class="btn btn-secondary" onclick="disconnectStrava()" style="background:var(--bg)">Disconnect</button>
+    <input type="file" id="file-input" accept=".txt,.liftosaur,.json">
+
+    <div class="divider">or paste</div>
+    <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
+    <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput()">Analyze from text</button>
+
+    <div class="how-to" style="margin-top:14px">
+      <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
     </div>
-    <div id="strava-panel-setup">
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Connect Strava to add cardio &amp; HIIT data.</p>
-      <div class="strava-fields">
-        <input type="text" id="strava-panel-client-id" placeholder="Client ID" autocomplete="off" />
-        <input type="password" id="strava-panel-client-secret" placeholder="Client Secret" autocomplete="off" />
-      </div>
-      <button class="btn btn-primary" onclick="connectStravaFromPanel()" style="background:#fc4c02;width:100%;padding:10px;margin-top:8px">Connect</button>
-    </div>
-    <div id="strava-panel-error" class="api-error" style="margin-top:8px"></div>
   </div>
 </div>
 
@@ -2865,10 +2872,6 @@ function showDashboard() {
   document.getElementById('import-section').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
   document.getElementById('header-actions').style.display = 'flex';
-  // Show Strava button in header
-  const stravaBtn = document.getElementById('strava-header-btn');
-  if (stravaBtn) stravaBtn.style.display = '';
-  updateStravaPanel();
   const fw = getFilteredWorkouts();
   const lfw = getFilteredLiftWorkouts();
   updatePeriodInfo();
@@ -3550,6 +3553,8 @@ function toggleStravaActivity(i) {
   document.getElementById(`strava-act-${i}`)?.classList.toggle('open');
 }
 
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+
 window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
@@ -3960,47 +3965,23 @@ function disconnectStrava() {
 function showStravaError(msg) {
   const el = document.getElementById('strava-error');
   if (el) { el.textContent = msg; el.style.display = 'block'; }
-  const el2 = document.getElementById('strava-panel-error');
-  if (el2) { el2.textContent = msg; el2.style.display = 'block'; }
 }
 
-function updateStravaPanel() {
-  const token = getStravaToken();
-  const panelConnected = document.getElementById('strava-panel-connected');
-  const panelSetup = document.getElementById('strava-panel-setup');
-  const panelStatus = document.getElementById('strava-panel-status');
-  const stravaBtn = document.getElementById('strava-header-btn');
-
-  if (token && token.athlete) {
-    if (panelConnected) panelConnected.style.display = '';
-    if (panelSetup) panelSetup.style.display = 'none';
-    if (panelStatus) panelStatus.textContent = `✓ ${token.athlete.firstname} ${token.athlete.lastname} · ${stravaActivities.length} activities`;
-    if (stravaBtn) { stravaBtn.style.background = '#fc4c02'; stravaBtn.textContent = '🏃 Strava ✓'; }
-  } else {
-    if (panelConnected) panelConnected.style.display = 'none';
-    if (panelSetup) panelSetup.style.display = '';
-    if (stravaBtn) { stravaBtn.style.background = ''; stravaBtn.textContent = '🏃 Strava'; }
-  }
+function toggleSettings() {
+  const panel = document.getElementById('settings-panel');
+  panel.classList.toggle('open');
+  document.body.style.overflow = panel.classList.contains('open') ? 'hidden' : '';
 }
 
-let _stravaPanelOpen = false;
-function toggleStravaPanel() {
-  _stravaPanelOpen = !_stravaPanelOpen;
-  const panel = document.getElementById('strava-panel');
-  if (panel) panel.style.display = _stravaPanelOpen ? '' : 'none';
-  if (_stravaPanelOpen) updateStravaPanel();
+function closeSettings() {
+  const panel = document.getElementById('settings-panel');
+  panel.classList.remove('open');
+  document.body.style.overflow = '';
 }
 
-function connectStravaFromPanel() {
-  const cid = document.getElementById('strava-panel-client-id')?.value.trim();
-  const cs = document.getElementById('strava-panel-client-secret')?.value.trim();
-  if (!cid || !cs) { showStravaError('Please enter Client ID and Secret.'); return; }
-  // Also fill the import page fields so the redirect URL logic picks them up
-  localStorage.setItem(LS_STRAVA_KEY, JSON.stringify({ clientId: cid, clientSecret: cs }));
-  const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-  const authUrl = `https://www.strava.com/oauth/authorize?client_id=${cid}&redirect_uri=${redirectUri}&response_type=code&scope=activity:read_all&state=strava&approval_prompt=auto`;
-  window.location.href = authUrl;
-}
+// kept for backward compat (called from DOMContentLoaded)
+function updateStravaPanel() {}
+
 
 // ─────────────────────────────────────────────────────────────
 // SERVICE WORKER
