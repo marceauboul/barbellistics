@@ -127,8 +127,8 @@ textarea#paste-input:focus { border-color: var(--accent); }
 /* Period filter bar */
 .period-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .period-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-.period-pills { display: flex; gap: 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px; }
-.period-pill { padding: 5px 14px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.period-pills { display: flex; gap: 2px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px; }
+.period-pill { padding: 5px 10px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
 .period-pill.active { background: var(--accent); color: #fff; }
 .period-info { margin-left: auto; font-size: 12px; color: var(--muted); }
 .period-select { display: none; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; min-height: 36px; }
@@ -183,8 +183,12 @@ textarea#paste-input:focus { border-color: var(--accent); }
 .cal-day.workout-hi { background: var(--cal-workout-3); color: #fff; font-weight: 700; cursor: pointer; }
 .cal-day .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 .cal-day[data-tip]:hover::after { content: attr(data-tip); position: fixed; background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; z-index: 999; pointer-events: none; max-width: 240px; line-height: 1.5; transform: translateY(-110%); }
-.cal-legend { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--muted); }
-.cal-legend-item { display: flex; align-items: center; gap: 5px; }
+.cal-legend { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+.cal-legend-item { display: flex; align-items: center; gap: 5px; cursor: pointer; opacity: .65; transition: opacity .15s, color .15s; padding: 3px 6px; border-radius: 6px; border: 1.5px solid transparent; }
+.cal-legend-item:hover { opacity: 1; }
+.cal-legend-item.active { opacity: 1; color: var(--text); border-color: var(--accent); font-weight: 600; }
+.cal-legend-item[data-filter="all"].active { border-color: var(--muted); }
+.cal-day.cal-dim { opacity: .12; pointer-events: none; }
 .cal-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
 
 /* Progress section */
@@ -248,6 +252,7 @@ tr:hover td { background: var(--surface2); }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
 .workout-item.open .workout-body { display: block; }
+.workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
 .analysis-kpi { padding: 12px 18px; border-right: 1px solid var(--border); flex-shrink: 0; }
@@ -466,6 +471,24 @@ input, select, textarea { font-size: 16px; }
       <div class="api-error" id="strava-error"></div>
     </div>
 
+    <!-- HIIT label -->
+    <div class="settings-section">
+      <h3>⚡ High-Intensity Label</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+        Rename the <strong>HIIT</strong> category to match your sport. Defaults to <em>Crossfit</em>.
+      </p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+        💡 If you do <strong>Hyrox</strong>, type "Hyrox". If you do general <strong>HIIT</strong> classes, type "HIIT". Any Strava activity classified as <em>HighIntensityIntervalTraining</em> will appear under this name everywhere in the app.
+      </p>
+      <div style="display:flex;gap:8px">
+        <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
+          style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+          onkeydown="if(event.key==='Enter')saveHiitLabel()" />
+        <button class="btn btn-primary" onclick="saveHiitLabel()">Save</button>
+      </div>
+    </div>
+
     <!-- Data management -->
     <div class="settings-section">
       <h3>🗂️ Data</h3>
@@ -553,11 +576,12 @@ input, select, textarea { font-size: 16px; }
       <h3>Workout Calendar</h3>
       <div class="cal-scroll"><div id="calendar-wrap"></div></div>
       <div class="cal-legend">
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> 🏋️ Lifting</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> 🏃 Cardio</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> ⚡ HIIT</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
+        <div class="cal-legend-item active" data-filter="all" onclick="setCalFilter('all')">All</div>
+        <div class="cal-legend-item" data-filter="rest" onclick="setCalFilter('rest')"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest</div>
+        <div class="cal-legend-item" data-filter="lifting" onclick="setCalFilter('lifting')"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> 🏋️ Lifting</div>
+        <div class="cal-legend-item" data-filter="cardio" onclick="setCalFilter('cardio')"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> 🏃 Cardio</div>
+        <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> ⚡ <span class="hiit-label">HIIT</span></div>
+        <div class="cal-legend-item" data-filter="mixed" onclick="setCalFilter('mixed')"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
       </div>
       <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</p>
     </div>
@@ -682,7 +706,7 @@ input, select, textarea { font-size: 16px; }
       <span class="type-filter-label">Type</span>
       <button class="type-btn active" onclick="setWorkoutTypeFilter('all',this)">All</button>
       <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Weightlifting</button>
-      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ HIIT</button>
+      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ <span class="hiit-label">HIIT</span></button>
       <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
       <span class="type-filter-sep"></span>
       <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
@@ -775,7 +799,6 @@ input, select, textarea { font-size: 16px; }
           <tbody id="segment-prs-body"></tbody></table>
         </div>
       </div>
-      <div id="strava-activity-list"></div>
     </div>
   </div>
 
@@ -791,11 +814,41 @@ let allWorkouts = [];       // merged Liftosaur + Strava workouts
 let charts   = {};
 let activePeriod = null;  // null = all, number = days back, or named string
 let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
+let calTypeFilter = 'all'; // 'all' | 'rest' | 'lifting' | 'cardio' | 'hiit' | 'mixed'
+
+function setCalFilter(type) {
+  calTypeFilter = type;
+  document.querySelectorAll('.cal-legend-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.filter === type);
+  });
+  renderCalendar(getFilteredWorkouts());
+}
 
 // ─────────────────────────────────────────────────────────────
 // THEME
 // ─────────────────────────────────────────────────────────────
 const THEME_KEY = 'liftosaur_theme';
+const LS_HIIT_LABEL = 'liftosaur_hiit_label';
+const HIIT_LABEL_DEFAULT = 'Crossfit';
+function getHiitLabel() { return localStorage.getItem(LS_HIIT_LABEL) || HIIT_LABEL_DEFAULT; }
+function applyHiitLabel() {
+  const label = getHiitLabel();
+  document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
+  const inp = document.getElementById('settings-hiit-label');
+  if (inp) inp.value = label;
+}
+function saveHiitLabel() {
+  const val = (document.getElementById('settings-hiit-label').value || '').trim();
+  if (!val) return;
+  localStorage.setItem(LS_HIIT_LABEL, val);
+  applyHiitLabel();
+  // Re-render anything that uses the label in JS-built HTML
+  const fw = getFilteredWorkouts();
+  renderCalendar(fw);
+  updatePeriodInfo();
+  renderStats(fw);
+  renderWorkoutsTab();
+}
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -1074,7 +1127,7 @@ function updatePeriodInfo() {
   const liftCount = fw.filter(w => w.workoutType === 'weightlifting').length;
   const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
   let summary = `${fw.length} activity${fw.length !== 1 ? 'ies' : 'y'}`;
-  if (liftCount && cardioCount) summary += ` (${liftCount} lifting · ${cardioCount} cardio/HIIT)`;
+  if (liftCount && cardioCount) summary += ` (${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()})`;
   el.textContent = `${summary} · ${fmtDate(fw[0].date)} – ${fmtDate(fw[fw.length-1].date)}`;
 }
 
@@ -1529,7 +1582,7 @@ function renderStats(fw, lfw) {
   const liftCount = lfw.length;
 
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/HIIT</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">lbs lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
@@ -1700,10 +1753,18 @@ function renderCalendar(fw) {
           const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
           return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}`;
         }).join('\n');
+        // Determine if this day matches the active calendar filter
+        const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed'
+          : hasLift ? 'lifting'
+          : hasHiit ? 'hiit'
+          : 'cardio';
+        const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
         const tip = `📅 ${ds}\n${tipLines}`;
-        html += `<div class="cal-day ${cls}" data-tip="${tip.replace(/"/g,'&quot;')}" onclick="gotoWorkout('${ds}')" style="cursor:pointer">${d}</div>`;
+        html += `<div class="cal-day ${cls}${dimDay ? ' cal-dim' : ''}" data-tip="${tip.replace(/"/g,'&quot;')}" onclick="gotoWorkout('${ds}')" style="cursor:pointer">${d}</div>`;
       } else {
-        html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}">${d}</div>`;
+        // Rest day dimming: dim if filter is active and not 'rest' or 'all'
+        const dimRest = calTypeFilter !== 'all' && calTypeFilter !== 'rest';
+        html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}${dimRest ? ' cal-dim' : ''}">${d}</div>`;
       }
     }
     html += '</div></div>';
@@ -2538,7 +2599,7 @@ function _renderFilteredWorkouts(list) {
     // Type badge
     let typeBadgeHtml = '';
     if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
-    else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType || 'HIIT'}</span>`;
+    else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel())}</span>`;
     else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
 
     const pillsHtml = isStrava
@@ -2573,6 +2634,7 @@ function _renderFilteredWorkouts(list) {
       </div>
       <div class="workout-body" id="wb-${i}">
         ${_buildWorkoutBody(w)}
+        <div class="workout-source">Data source: ${w.isMerged ? 'Liftosaur + Strava' : w.source === 'strava' ? 'Strava' : 'Liftosaur'}</div>
       </div>
     </div>`;
   }).join('');
@@ -3276,7 +3338,6 @@ function renderCardioTab() {
   renderCardioStats();
   renderCardioCharts();
   renderSegmentPRs();
-  renderStravaActivityList();
 }
 
 function renderCardioStats() {
@@ -3439,119 +3500,6 @@ function renderSegmentPRs() {
     </tr>`).join('');
 }
 
-function renderStravaActivityList() {
-  const acts = getFilteredStravaActivities();
-  const sorted = [...acts].sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
-  const container = document.getElementById('strava-activity-list');
-  if (!sorted.length) {
-    container.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px">No activities in this period</p>';
-    return;
-  }
-  container.innerHTML = sorted.map((a, i) => {
-    const type   = a.sport_type || a.type || 'Workout';
-    const date   = new Date(a.start_date_local || a.start_date);
-    const isRun  = isRunLike(type);
-    const isRide = isRideLike(type);
-    const paceStr = isRun && a.average_speed ? fmtPace(a.average_speed)
-                  : isRide && a.average_speed ? fmtSpeed(a.average_speed) : '';
-    const segs   = a.segment_efforts || [];
-    const prSegs = segs.filter(se => se.pr_rank !== null && se.pr_rank !== undefined && se.pr_rank <= 3);
-    const splits = a.splits_metric || a.splits_standard || [];
-    const bests  = a.best_efforts || [];
-
-    // Segment efforts table
-    const segsHTML = segs.length ? `
-      <div style="padding:16px">
-        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Segments (${segs.length})</h4>
-        <div class="ex-table-wrap"><table class="ex-table">
-          <thead><tr><th>Segment</th><th>Time</th><th>Distance</th><th>Avg HR</th><th>Avg Watts</th><th>PR Rank</th></tr></thead>
-          <tbody>${segs.map(se => `<tr>
-            <td>${se.segment?.name || se.name || '—'}</td>
-            <td>${fmtDuration(se.moving_time)}</td>
-            <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
-            <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
-            <td>${se.average_watts ? Math.round(se.average_watts) + ' W' : '—'}</td>
-            <td>${se.pr_rank !== null && se.pr_rank !== undefined
-              ? (se.pr_rank === 1 ? '🥇 #1' : se.pr_rank === 2 ? '🥈 #2' : se.pr_rank === 3 ? '🥉 #3' : `#${se.pr_rank}`)
-              : '—'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>
-      </div>` : '';
-
-    // Splits table
-    const splitsHTML = splits.length ? `
-      <div style="padding:0 16px 16px">
-        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
-        <div class="ex-table-wrap"><table class="ex-table">
-          <thead><tr><th>Split</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
-          <tbody>${splits.map((sp, si) => `<tr>
-            <td>${si + 1}</td>
-            <td>${fmtDistance(sp.distance)}</td>
-            <td>${fmtDuration(sp.moving_time)}</td>
-            <td>${fmtPace(sp.average_speed)}</td>
-            <td>${sp.elevation_difference !== undefined ? (sp.elevation_difference > 0 ? '+' : '') + Math.round(sp.elevation_difference) + ' m' : '—'}</td>
-            <td>${sp.average_heartrate ? Math.round(sp.average_heartrate) + ' bpm' : '—'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>
-      </div>` : '';
-
-    // Best efforts table
-    const bestsHTML = bests.length ? `
-      <div style="padding:0 16px 16px">
-        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Best Efforts</h4>
-        <div class="ex-table-wrap"><table class="ex-table">
-          <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
-          <tbody>${bests.map(be => `<tr>
-            <td>${be.name}</td>
-            <td>${fmtDuration(be.moving_time)}</td>
-            <td>${fmtDistance(be.distance)}</td>
-            <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>
-      </div>` : '';
-
-    return `<div class="workout-item" id="strava-act-${i}">
-      <div class="workout-header" onclick="toggleStravaActivity(${i})">
-        <div class="workout-date-col">
-          <div class="workout-date-day">${date.toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
-          <div class="workout-date-sub">${date.getFullYear()}</div>
-        </div>
-        <div class="workout-center">
-          <div class="workout-title">${activityTypeIcon(type)} ${a.name || type}</div>
-          <div class="workout-pills">
-            <span class="workout-pill strava-type-pill">${type}</span>
-            ${prSegs.length ? `<span class="workout-pill" style="color:var(--yellow);border-color:var(--yellow)">🏅 ${prSegs.length} PR${prSegs.length !== 1 ? 's' : ''}</span>` : ''}
-            ${a.achievement_count ? `<span class="workout-pill" style="color:var(--blue);border-color:var(--blue)">🏆 ${a.achievement_count}</span>` : ''}
-          </div>
-        </div>
-        <div class="workout-stats-col">
-          ${a.distance ? `<div class="workout-stat"><div class="ws-val">${fmtDistance(a.distance)}</div><div class="ws-lbl">Distance</div></div>` : ''}
-          <div class="workout-stat"><div class="ws-val">${fmtDuration(a.moving_time)}</div><div class="ws-lbl">Time</div></div>
-          ${paceStr ? `<div class="workout-stat"><div class="ws-val">${paceStr}</div><div class="ws-lbl">${isRun ? 'Pace' : 'Speed'}</div></div>` : ''}
-          ${a.total_elevation_gain ? `<div class="workout-stat"><div class="ws-val">${Math.round(a.total_elevation_gain)}m</div><div class="ws-lbl">Elev</div></div>` : ''}
-        </div>
-        <span class="workout-chevron">▶</span>
-      </div>
-      <div class="workout-body">
-        <div class="workout-analysis">
-          ${a.average_heartrate   ? `<div class="analysis-kpi"><div class="ak-lbl">Avg HR</div><div class="ak-val">${Math.round(a.average_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
-          ${a.max_heartrate       ? `<div class="analysis-kpi"><div class="ak-lbl">Max HR</div><div class="ak-val">${Math.round(a.max_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
-          ${a.average_watts       ? `<div class="analysis-kpi"><div class="ak-lbl">Avg Power</div><div class="ak-val">${Math.round(a.average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
-          ${a.weighted_average_watts ? `<div class="analysis-kpi"><div class="ak-lbl">NP</div><div class="ak-val">${Math.round(a.weighted_average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
-          ${a.average_cadence     ? `<div class="analysis-kpi"><div class="ak-lbl">Cadence</div><div class="ak-val">${Math.round(a.average_cadence)}</div><div class="ak-sub">${isRun ? 'spm' : 'rpm'}</div></div>` : ''}
-          ${a.calories            ? `<div class="analysis-kpi"><div class="ak-lbl">Calories</div><div class="ak-val">${Math.round(a.calories)}</div><div class="ak-sub">kcal</div></div>` : ''}
-          ${a.suffer_score        ? `<div class="analysis-kpi"><div class="ak-lbl">Suffer Score</div><div class="ak-val">${a.suffer_score}</div><div class="ak-sub"></div></div>` : ''}
-          ${a.kilojoules          ? `<div class="analysis-kpi"><div class="ak-lbl">Work</div><div class="ak-val">${Math.round(a.kilojoules)}</div><div class="ak-sub">kJ</div></div>` : ''}
-        </div>
-        ${segsHTML}${splitsHTML}${bestsHTML}
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function toggleStravaActivity(i) {
-  document.getElementById(`strava-act-${i}`)?.classList.toggle('open');
-}
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 
@@ -3559,6 +3507,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
+  applyHiitLabel();
 
   // Show domain hint for Strava app setup
   const domainHint = document.getElementById('strava-domain-hint');
@@ -3971,6 +3920,7 @@ function toggleSettings() {
   const panel = document.getElementById('settings-panel');
   panel.classList.toggle('open');
   document.body.style.overflow = panel.classList.contains('open') ? 'hidden' : '';
+  if (panel.classList.contains('open')) applyHiitLabel(); // sync input with stored value
 }
 
 function closeSettings() {
