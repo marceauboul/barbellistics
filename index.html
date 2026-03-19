@@ -896,36 +896,47 @@ function buildAllWorkouts() {
     stravaData: a,
   }));
 
-  // Merge: pair each Strava activity with a Liftosaur workout within 1 hour
+  // Merge: pair each Liftosaur workout with the best Strava activity on the same calendar day.
+  // If multiple Strava activities fall on the same day, pick the one with the closest duration.
   const usedLiftIdx = new Set();
   const usedStravaId = new Set();
   const merged = [];
 
-  for (const sw of stravaWs) {
-    let bestMatch = null, bestDiff = Infinity;
-    liftWs.forEach((lw, idx) => {
-      if (usedLiftIdx.has(idx)) return;
-      const diff = Math.abs(sw.date - lw.date) / 3600000; // hours
-      if (diff <= 1 && diff < bestDiff) { bestMatch = { lw, idx }; bestDiff = diff; }
+  const dayKey = d => d.toISOString().slice(0, 10);
+
+  // Group Strava activities by calendar day for fast lookup
+  const stravaByDay = {};
+  stravaWs.forEach(sw => {
+    const k = dayKey(sw.date);
+    (stravaByDay[k] = stravaByDay[k] || []).push(sw);
+  });
+
+  for (let idx = 0; idx < liftWs.length; idx++) {
+    const lw = liftWs[idx];
+    const candidates = stravaByDay[dayKey(lw.date)] || [];
+    const available = candidates.filter(sw => !usedStravaId.has(sw.stravaId));
+    if (!available.length) continue;
+
+    // Pick the Strava activity with the most similar duration
+    const lwDur = lw.duration || 0;
+    const best = available.reduce((a, b) =>
+      Math.abs((a.duration || 0) - lwDur) <= Math.abs((b.duration || 0) - lwDur) ? a : b
+    );
+
+    merged.push({
+      ...lw,
+      stravaId: best.stravaId,
+      stravaType: best.stravaType,
+      avgHeartRate: best.avgHeartRate,
+      maxHeartRate: best.maxHeartRate,
+      calories: best.calories,
+      distance: best.distance,
+      elevationGain: best.elevationGain,
+      stravaData: best.stravaData,
+      isMerged: true,
     });
-    if (bestMatch) {
-      // Merged: Liftosaur data + Strava HR/distance
-      merged.push({
-        ...bestMatch.lw,
-        stravaId: sw.stravaId,
-        stravaType: sw.stravaType,
-        avgHeartRate: sw.avgHeartRate,
-        maxHeartRate: sw.maxHeartRate,
-        calories: sw.calories,
-        distance: sw.distance,
-        elevationGain: sw.elevationGain,
-        stravaData: sw.stravaData,
-        isMerged: true,
-        // keep workoutType as 'weightlifting' since exercises drive this
-      });
-      usedLiftIdx.add(bestMatch.idx);
-      usedStravaId.add(sw.stravaId);
-    }
+    usedLiftIdx.add(idx);
+    usedStravaId.add(best.stravaId);
   }
 
   // Add unmerged Liftosaur workouts
