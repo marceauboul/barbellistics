@@ -121,6 +121,11 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .drop-zone .icon { font-size: 28px; margin-bottom: 8px; }
 .drop-zone p { color: var(--muted); font-size: 13px; }
 .drop-zone strong { color: var(--text); }
+.conn-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; margin-bottom:10px; }
+.auto-reload-row { display:flex; align-items:center; gap:6px; }
+.auto-reload-label { font-size:12px; color:var(--muted); }
+.auto-reload-btn { font-size:11px; padding:3px 10px; border-radius:20px; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
+.auto-reload-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 #file-input { display: none; }
 .divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--muted); font-size: 12px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
@@ -520,11 +525,16 @@ input, select, textarea { font-size: 16px; }
         <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
       </div>
       <div id="liftosaur-connected-state" style="display:none">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="color:var(--accent);font-weight:700" id="liftosaur-connected-info">Connected</span>
+        <div style="font-weight:700;color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
+        <div class="conn-actions">
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
+        </div>
+        <div class="auto-reload-row">
+          <span class="auto-reload-label">Auto-reload on open:</span>
+          <button class="auto-reload-btn" id="liftosaur-auto-yes" onclick="setAutoReload('liftosaur', true)">Yes</button>
+          <button class="auto-reload-btn" id="liftosaur-auto-no" onclick="setAutoReload('liftosaur', false)">No</button>
         </div>
       </div>
       <div class="fetch-progress" id="fetch-progress">
@@ -566,11 +576,16 @@ input, select, textarea { font-size: 16px; }
         </div>
       </div>
       <div id="strava-connected-state" style="display:none">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="color:var(--strava);font-weight:700" id="strava-connected-info">Connected</span>
+        <div style="font-weight:700;color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>
+        <div class="conn-actions">
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
+        </div>
+        <div class="auto-reload-row">
+          <span class="auto-reload-label">Auto-reload on open:</span>
+          <button class="auto-reload-btn" id="strava-auto-yes" onclick="setAutoReload('strava', true)">Yes</button>
+          <button class="auto-reload-btn" id="strava-auto-no" onclick="setAutoReload('strava', false)">No</button>
         </div>
       </div>
       <div class="fetch-progress" id="strava-progress">
@@ -592,11 +607,16 @@ input, select, textarea { font-size: 16px; }
         <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
       </div>
       <div id="hevy-connected-state" style="display:none">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="color:var(--hevy);font-weight:700" id="hevy-connected-info">Connected</span>
+        <div style="font-weight:700;color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
+        <div class="conn-actions">
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
           <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
+        </div>
+        <div class="auto-reload-row">
+          <span class="auto-reload-label">Auto-reload on open:</span>
+          <button class="auto-reload-btn" id="hevy-auto-yes" onclick="setAutoReload('hevy', true)">Yes</button>
+          <button class="auto-reload-btn" id="hevy-auto-no" onclick="setAutoReload('hevy', false)">No</button>
         </div>
       </div>
       <div class="fetch-progress" id="hevy-progress">
@@ -3645,6 +3665,8 @@ function resetApp() {
 const API_BASE = 'https://www.liftosaur.com/api/v1';
 const LS_KEY = 'liftosaur_api_key';
 const LS_WORKOUTS = 'liftosaur_workouts';
+const LS_AUTO_RELOAD = 'auto_reload_prefs'; // {liftosaur, hevy, strava} booleans
+const LS_STRAVA_RL   = 'strava_rl_until';   // ms timestamp: when rate limit expires
 
 // ── IndexedDB key-value helpers ───────────────────────────────────────────────
 const IDB_NAME = 'liftosaur-analyzer';
@@ -3830,6 +3852,7 @@ async function updateStravaConnectUI() {
     document.getElementById('strava-client-id').value = client.client_id || '';
     document.getElementById('strava-client-secret').value = client.client_secret || '';
   }
+  refreshAllAutoReloadBtns();
 }
 
 function showStravaError(msg) {
@@ -3864,6 +3887,7 @@ async function updateHevyUI() {
     connState.style.display = 'none';
   }
   updateDataSection();
+  refreshAllAutoReloadBtns();
 }
 
 function updateLiftosaurSettingsUI() {
@@ -3882,6 +3906,7 @@ function updateLiftosaurSettingsUI() {
     if (key) document.getElementById('api-key-input').value = key;
   }
   updateDataSection();
+  refreshAllAutoReloadBtns();
 }
 
 function syncLiftosaur(forceResync = false) {
@@ -4022,20 +4047,36 @@ function stripGPS(act) {
 }
 
 // Rate-aware fetch: retries on 429 with live countdown in the status element.
+// Persists the rate-limit expiry so re-clicks resume the existing countdown.
 async function rateAwareFetch(url, token, statusEl) {
   while (true) {
     const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
     if (r.status !== 429) return r;
     // Strava sends X-Retry-After (seconds until window resets)
     const wait = parseInt(r.headers.get('X-Retry-After') || r.headers.get('Retry-After') || '900');
-    for (let rem = wait; rem > 0; rem--) {
-      if (statusEl) statusEl.textContent = `Rate limited — resuming in ${rem}s…`;
-      await new Promise(res => setTimeout(res, 1000));
-    }
+    const until = Date.now() + wait * 1000;
+    localStorage.setItem(LS_STRAVA_RL, String(until));
+    await _waitStravaRateLimit(statusEl);
   }
 }
 
+// Counts down from the persisted rate-limit expiry timestamp.
+async function _waitStravaRateLimit(statusEl) {
+  while (true) {
+    const until = parseInt(localStorage.getItem(LS_STRAVA_RL) || '0');
+    const rem = Math.ceil((until - Date.now()) / 1000);
+    if (rem <= 0) break;
+    if (statusEl) statusEl.textContent = `Rate limited — resuming in ${rem}s…`;
+    await new Promise(res => setTimeout(res, 1000));
+  }
+  localStorage.removeItem(LS_STRAVA_RL);
+}
+
+let _stravaIsSyncing = false;
+
 async function syncStravaActivities(forceFullResync = false) {
+  if (_stravaIsSyncing) return; // prevent concurrent syncs
+
   const token = await getValidStravaToken();
   if (!token) { showStravaError('Not connected to Strava.'); return; }
 
@@ -4045,6 +4086,16 @@ async function syncStravaActivities(forceFullResync = false) {
   const errEl    = document.getElementById('strava-error');
   if (errEl) errEl.style.display = 'none';
   progress.style.display = 'block';
+  bar.style.width = '2%';
+
+  // If there's a persisted rate-limit, wait it out before trying anything
+  const rlUntil = parseInt(localStorage.getItem(LS_STRAVA_RL) || '0');
+  if (rlUntil > Date.now()) {
+    _stravaIsSyncing = true;
+    try { await _waitStravaRateLimit(statusEl); } finally { _stravaIsSyncing = false; }
+  }
+
+  _stravaIsSyncing = true;
   bar.style.width = '5%';
   statusEl.textContent = 'Fetching activity list…';
   showLoadingBanner('Syncing Strava activities…', 'Fetching your activity history — charts will update once loading is complete.');
@@ -4117,6 +4168,8 @@ async function syncStravaActivities(forceFullResync = false) {
     showStravaError(`Sync error: ${e.message}`);
     progress.style.display = 'none';
     hideLoadingBanner();
+  } finally {
+    _stravaIsSyncing = false;
   }
 }
 
@@ -4406,9 +4459,24 @@ window.addEventListener('DOMContentLoaded', async () => {
   await updateHevyUI();
 
   // ── Liftosaur: auto-connect or restore cached workouts ──
-  const savedKey = localStorage.getItem(LS_KEY);
+  const savedKey  = localStorage.getItem(LS_KEY);
+  const arPrefs   = getAutoReloadPrefs();
+  const liftAutoReload = arPrefs.liftosaur !== false; // default true
+  const hevyAutoReload  = arPrefs.hevy  === true;
+  const stravaAutoReload = arPrefs.strava === true;
+
   if (savedKey) {
-    connectAPI();
+    // Always restore from cache first so the dashboard shows immediately
+    const cached = await loadWorkoutsFromStorage();
+    if (cached && cached.length) {
+      workouts = cached;
+      buildAllWorkouts();
+      showDashboard();
+      updateLiftosaurSettingsUI();
+    }
+    // Only hit the network if auto-reload is on
+    if (liftAutoReload) connectAPI();
+    else if (!workouts.length) connectAPI(); // first-time connect (no cache yet)
   } else {
     const cached = await loadWorkoutsFromStorage();
     if (cached && cached.length) {
@@ -4420,16 +4488,19 @@ window.addEventListener('DOMContentLoaded', async () => {
       buildAllWorkouts();
       showDashboard();
     } else if (stravaActivities.length) {
-      // Only Strava data available — go straight to dashboard on cardio tab
       showDashboard();
       switchTab('cardio');
     }
   }
 
+  // ── Hevy: auto-reload if enabled ──
+  if (hevyAutoReload && hevyWorkouts.length) syncHevy();
+
   updateDataSection();
 
-  // Auto-sync Strava activities if we just completed the OAuth flow
+  // Auto-sync Strava: just-connected OAuth flow, or auto-reload preference
   if (stravaJustConnected) syncStravaActivities();
+  else if (stravaAutoReload && stravaActivities.length) syncStravaActivities();
 });
 
 async function connectAPI() {
@@ -4522,6 +4593,33 @@ function showLoadingBanner(title, msg) {
 function hideLoadingBanner() {
   const banner = document.getElementById('loading-banner');
   if (banner) banner.style.display = 'none';
+}
+
+// ─── Auto-reload preferences ──────────────────────────────────
+function getAutoReloadPrefs() {
+  try { return JSON.parse(localStorage.getItem(LS_AUTO_RELOAD) || '{}'); } catch { return {}; }
+}
+
+function setAutoReload(source, value) {
+  const prefs = getAutoReloadPrefs();
+  prefs[source] = value;
+  localStorage.setItem(LS_AUTO_RELOAD, JSON.stringify(prefs));
+  _applyAutoReloadBtns(source, value);
+}
+
+function _applyAutoReloadBtns(source, value) {
+  const yes = document.getElementById(`${source}-auto-yes`);
+  const no  = document.getElementById(`${source}-auto-no`);
+  if (yes) yes.classList.toggle('active', value === true);
+  if (no)  no.classList.toggle('active', value === false);
+}
+
+function refreshAllAutoReloadBtns() {
+  const prefs = getAutoReloadPrefs();
+  // Liftosaur defaults to true (historical behaviour), Hevy/Strava default to false
+  _applyAutoReloadBtns('liftosaur', prefs.liftosaur !== false);
+  _applyAutoReloadBtns('hevy',  prefs.hevy  === true);
+  _applyAutoReloadBtns('strava', prefs.strava === true);
 }
 
 // ─────────────────────────────────────────────────────────────
