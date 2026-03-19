@@ -698,7 +698,7 @@ input, select, textarea { font-size: 16px; }
       <div class="pr-table-wrap">
         <table>
           <thead><tr>
-            <th>Distance</th><th>Best Time</th><th>Pace / Speed</th><th>Date</th>
+            <th>Distance</th><th>Best Time</th><th>Pace / Speed</th><th>Date</th><th>Improvement</th><th>Trend (period)</th>
           </tr></thead>
           <tbody id="pr-cardio-body"></tbody>
         </table>
@@ -2202,51 +2202,142 @@ function fmtRowingPace(mps) {
   return `${m}:${String(s).padStart(2,'0')} /500m`;
 }
 
+function getCardioDistanceHistory(category, d) {
+  const { start, end } = getPeriodRange();
+  const typeSet = CARDIO_ACTIVITY_TYPES[category];
+  const relevant = stravaActivities.filter(a => typeSet.has(a.type || a.sport_type));
+  const hist = [];
+  if (category === 'running' && d.beNames) {
+    for (const a of relevant) {
+      for (const be of (a.best_efforts || [])) {
+        if (d.beNames.includes(be.name) && be.moving_time > 0) {
+          const date = new Date(a.start_date);
+          if ((!start || date >= start) && (!end || date <= end))
+            hist.push({ date, time: be.moving_time, speed: d.meters / be.moving_time, dateStr: date.toISOString().slice(0,10) });
+        }
+      }
+    }
+  } else {
+    for (const a of relevant) {
+      const dist = a.distance || 0, time = a.moving_time || 0;
+      if (dist >= d.meters && time > 0) {
+        const date = new Date(a.start_date);
+        if ((!start || date >= start) && (!end || date <= end)) {
+          const estTime = time * (d.meters / dist);
+          hist.push({ date, time: estTime, speed: d.meters / estTime, dateStr: date.toISOString().slice(0,10) });
+        }
+      }
+    }
+  }
+  return hist.sort((a, b) => a.date - b.date);
+}
+
 function getCardioPRs(category) {
   const typeSet = CARDIO_ACTIVITY_TYPES[category];
   const relevant = stravaActivities.filter(a => typeSet.has(a.type || a.sport_type));
   return CARDIO_DISTANCES[category].map(d => {
+    // All-time best (no period filter) for the PR itself
     let best = null;
-    if (category === 'running') {
+    if (category === 'running' && d.beNames) {
       for (const a of relevant) {
         for (const be of (a.best_efforts || [])) {
-          if (d.beNames && d.beNames.includes(be.name)) {
-            if (be.moving_time > 0 && (!best || be.moving_time < best.time)) {
-              best = { time: be.moving_time, speed: d.meters / be.moving_time, date: new Date(a.start_date) };
-            }
+          if (d.beNames.includes(be.name) && be.moving_time > 0 && (!best || be.moving_time < best.time)) {
+            const date = new Date(a.start_date);
+            best = { time: be.moving_time, speed: d.meters / be.moving_time, date, dateStr: date.toISOString().slice(0,10) };
           }
         }
       }
     }
     if (!best) {
       for (const a of relevant) {
-        const dist = a.distance || 0;
-        const time = a.moving_time || 0;
+        const dist = a.distance || 0, time = a.moving_time || 0;
         if (dist >= d.meters && time > 0) {
           const estTime = time * (d.meters / dist);
           if (!best || estTime < best.time) {
-            best = { time: estTime, speed: d.meters / estTime, date: new Date(a.start_date) };
+            const date = new Date(a.start_date);
+            best = { time: estTime, speed: d.meters / estTime, date, dateStr: date.toISOString().slice(0,10) };
           }
         }
       }
     }
-    return { label: d.label, best };
+    // All-time history for improvement baseline (unfiltered)
+    const allHist = getCardioDistanceHistory.__all(category, d, relevant);
+    const periodHist = getCardioDistanceHistory(category, d);
+    return { label: d.label, best, allHist, periodHist, d };
   });
+}
+// Helper: unfiltered history for first-ever baseline
+getCardioDistanceHistory.__all = function(category, d, relevant) {
+  const hist = [];
+  if (category === 'running' && d.beNames) {
+    for (const a of relevant) {
+      for (const be of (a.best_efforts || [])) {
+        if (d.beNames.includes(be.name) && be.moving_time > 0)
+          hist.push({ date: new Date(a.start_date), time: be.moving_time, speed: d.meters / be.moving_time });
+      }
+    }
+  } else {
+    for (const a of relevant) {
+      const dist = a.distance || 0, time = a.moving_time || 0;
+      if (dist >= d.meters && time > 0) {
+        const estTime = time * (d.meters / dist);
+        hist.push({ date: new Date(a.start_date), time: estTime, speed: d.meters / estTime });
+      }
+    }
+  }
+  return hist.sort((a, b) => a.date - b.date);
+};
+
+function cardioSparklineSVG(hist, W = 120, H = 38) {
+  if (hist.length < 2) return '<span style="color:var(--muted);font-size:11px">not enough data</span>';
+  // Use speed (higher = faster = better) so upward trend = green
+  const vals = hist.map(h => h.speed);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = max - min || 1;
+  const pts = vals.map((v, i) => {
+    const x = (i / (vals.length - 1)) * W;
+    const y = H - 4 - ((v - min) / range) * (H - 8);
+    return [x, y];
+  });
+  const polyPts = pts.map(p => p.join(',')).join(' ');
+  const areaPts = `${pts[0][0]},${H} ${polyPts} ${pts[pts.length-1][0]},${H}`;
+  const last = vals[vals.length-1], first = vals[0];
+  const trend = last > first ? '#16a34a' : last < first ? '#dc2626' : '#6b7590';
+  const lastPct = first ? (((last - first) / first) * 100).toFixed(1) : null;
+  const label = lastPct !== null
+    ? `<tspan x="${pts[pts.length-1][0]+4}" y="${pts[pts.length-1][1]+4}" font-size="9" fill="${trend}" font-weight="700">${+lastPct >= 0 ? '+' : ''}${lastPct}%</tspan>`
+    : '';
+  return `<svg width="${W+40}" height="${H}" style="display:block;overflow:visible" viewBox="0 0 ${W+40} ${H}">
+    <polygon points="${areaPts}" fill="${trend}" opacity="0.12"/>
+    <polyline points="${polyPts}" fill="none" stroke="${trend}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="2" fill="${trend}" opacity="0.5"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="${trend}"/>
+    <text>${label}</text>
+  </svg>`;
 }
 
 function renderCardioPRRows(category) {
   document.getElementById('pr-cardio-title').textContent = CARDIO_TITLES[category];
   const prs = getCardioPRs(category);
   document.getElementById('pr-cardio-body').innerHTML = prs.map(p => {
-    if (!p.best) return `<tr><td><strong>${p.label}</strong></td><td colspan="3" style="color:var(--muted)">No data</td></tr>`;
+    if (!p.best) return `<tr><td><strong>${p.label}</strong></td><td colspan="5" style="color:var(--muted)">No data</td></tr>`;
     const paceStr = category === 'rowing' ? fmtRowingPace(p.best.speed)
                   : category === 'cycling' ? fmtSpeed(p.best.speed)
                   : fmtPace(p.best.speed);
-    return `<tr>
+    // Improvement: compare first-ever time to best time (lower = faster = positive improvement)
+    const firstTime = p.allHist.length ? p.allHist[0].time : null;
+    const pct = firstTime ? (((firstTime - p.best.time) / firstTime) * 100).toFixed(1) : null;
+    const badge = pct !== null
+      ? `<span class="badge ${+pct >= 0 ? 'badge-pr' : 'badge-neg'}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
+      : '—';
+    const spark = cardioSparklineSVG(p.periodHist);
+    return `<tr class="pr-row" onclick="gotoWorkout('${p.best.dateStr}')" title="Jump to workout on ${fmtDate(p.best.date)}">
       <td><strong>${p.label}</strong></td>
       <td>${fmtDuration(Math.round(p.best.time))}</td>
       <td>${paceStr}</td>
-      <td>${p.best.date.toLocaleDateString()}</td>
+      <td>${fmtDate(p.best.date)}</td>
+      <td>${badge}</td>
+      <td style="padding-top:6px;padding-bottom:6px">${spark}</td>
     </tr>`;
   }).join('');
 }
