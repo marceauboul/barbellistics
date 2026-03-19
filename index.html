@@ -1660,7 +1660,9 @@ function parseSets(text) {
   for (const part of parts) {
     const m = part.trim().match(/^(\d+)x(\d+)(?:\|(\d+))?(\+)?\s+([\d.]+)(lb|kg)(?:\s+@([\d.]+)(\+)?)?/);
     if (m) {
-      const count = +m[1], reps = +m[2];
+      const count = +m[1], repsLeft = +m[2], repsRight = m[3] ? +m[3] : 0;
+      // For unilateral exercises (a|b notation), sum both sides as total reps
+      const reps = repsRight > 0 ? repsLeft + repsRight : repsLeft;
       for (let i = 0; i < count; i++) {
         sets.push({ reps, amrap: !!m[4], weight: +m[5], unit: m[6], rpe: m[7] ? +m[7] : null });
       }
