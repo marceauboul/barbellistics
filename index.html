@@ -470,6 +470,24 @@ input, select, textarea { font-size: 16px; }
       <div class="api-error" id="strava-error"></div>
     </div>
 
+    <!-- HIIT label -->
+    <div class="settings-section">
+      <h3>⚡ High-Intensity Label</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+        Rename the <strong>HIIT</strong> category to match your sport. Defaults to <em>Crossfit</em>.
+      </p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+        💡 If you do <strong>Hyrox</strong>, type "Hyrox". If you do general <strong>HIIT</strong> classes, type "HIIT". Any Strava activity classified as <em>HighIntensityIntervalTraining</em> will appear under this name everywhere in the app.
+      </p>
+      <div style="display:flex;gap:8px">
+        <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
+          style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+          onkeydown="if(event.key==='Enter')saveHiitLabel()" />
+        <button class="btn btn-primary" onclick="saveHiitLabel()">Save</button>
+      </div>
+    </div>
+
     <!-- Data management -->
     <div class="settings-section">
       <h3>🗂️ Data</h3>
@@ -561,7 +579,7 @@ input, select, textarea { font-size: 16px; }
         <div class="cal-legend-item" data-filter="rest" onclick="setCalFilter('rest')"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest</div>
         <div class="cal-legend-item" data-filter="lifting" onclick="setCalFilter('lifting')"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> 🏋️ Lifting</div>
         <div class="cal-legend-item" data-filter="cardio" onclick="setCalFilter('cardio')"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> 🏃 Cardio</div>
-        <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> ⚡ HIIT</div>
+        <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> ⚡ <span class="hiit-label">HIIT</span></div>
         <div class="cal-legend-item" data-filter="mixed" onclick="setCalFilter('mixed')"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
       </div>
       <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</p>
@@ -687,7 +705,7 @@ input, select, textarea { font-size: 16px; }
       <span class="type-filter-label">Type</span>
       <button class="type-btn active" onclick="setWorkoutTypeFilter('all',this)">All</button>
       <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Weightlifting</button>
-      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ HIIT</button>
+      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ <span class="hiit-label">HIIT</span></button>
       <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
       <span class="type-filter-sep"></span>
       <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
@@ -810,6 +828,27 @@ function setCalFilter(type) {
 // THEME
 // ─────────────────────────────────────────────────────────────
 const THEME_KEY = 'liftosaur_theme';
+const LS_HIIT_LABEL = 'liftosaur_hiit_label';
+const HIIT_LABEL_DEFAULT = 'Crossfit';
+function getHiitLabel() { return localStorage.getItem(LS_HIIT_LABEL) || HIIT_LABEL_DEFAULT; }
+function applyHiitLabel() {
+  const label = getHiitLabel();
+  document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
+  const inp = document.getElementById('settings-hiit-label');
+  if (inp) inp.value = label;
+}
+function saveHiitLabel() {
+  const val = (document.getElementById('settings-hiit-label').value || '').trim();
+  if (!val) return;
+  localStorage.setItem(LS_HIIT_LABEL, val);
+  applyHiitLabel();
+  // Re-render anything that uses the label in JS-built HTML
+  const fw = getFilteredWorkouts();
+  renderCalendar(fw);
+  updatePeriodInfo();
+  renderStats(fw);
+  renderWorkoutsTab();
+}
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -1088,7 +1127,7 @@ function updatePeriodInfo() {
   const liftCount = fw.filter(w => w.workoutType === 'weightlifting').length;
   const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
   let summary = `${fw.length} activity${fw.length !== 1 ? 'ies' : 'y'}`;
-  if (liftCount && cardioCount) summary += ` (${liftCount} lifting · ${cardioCount} cardio/HIIT)`;
+  if (liftCount && cardioCount) summary += ` (${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()})`;
   el.textContent = `${summary} · ${fmtDate(fw[0].date)} – ${fmtDate(fw[fw.length-1].date)}`;
 }
 
@@ -1543,7 +1582,7 @@ function renderStats(fw, lfw) {
   const liftCount = lfw.length;
 
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/HIIT</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">lbs lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
@@ -2560,7 +2599,7 @@ function _renderFilteredWorkouts(list) {
     // Type badge
     let typeBadgeHtml = '';
     if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
-    else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType || 'HIIT'}</span>`;
+    else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel())}</span>`;
     else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
 
     const pillsHtml = isStrava
@@ -3581,6 +3620,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
+  applyHiitLabel();
 
   // Show domain hint for Strava app setup
   const domainHint = document.getElementById('strava-domain-hint');
@@ -3993,6 +4033,7 @@ function toggleSettings() {
   const panel = document.getElementById('settings-panel');
   panel.classList.toggle('open');
   document.body.style.overflow = panel.classList.contains('open') ? 'hidden' : '';
+  if (panel.classList.contains('open')) applyHiitLabel(); // sync input with stored value
 }
 
 function closeSettings() {
