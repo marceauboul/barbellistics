@@ -1268,89 +1268,133 @@ function activityIcon(type) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// BUILD UNIFIED WORKOUT LIST (merge Liftosaur + Strava)
+// BUILD UNIFIED WORKOUT LIST
+// Strategy: group all sources by calendar day → one entry per day.
+// Priority for lifting data: Liftosaur > Hevy.
+// Strava enriches the day's lifting entry (best duration match).
+// Multiple pure-Strava activities on the same day stay separate.
 // ─────────────────────────────────────────────────────────────
 function buildAllWorkouts() {
   invalidateRenderCache();
-  // Tag Liftosaur and Hevy workouts, then combine them
-  const liftWs = [
-    ...workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' })),
-    ...hevyWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })),  // source already 'hevy'
-  ];
 
-  // Normalize Strava activities into unified shape
-  const stravaWs = stravaActivities.map(a => ({
+  const dayKey = d => d.toISOString().slice(0, 10);
+
+  // 1. Normalize all sources
+  const liftosaurWs = workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' }));
+  const hevyWs      = hevyWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })); // source already 'hevy'
+  const stravaWs    = stravaActivities.map(a => ({
     date: new Date(a.start_date),
     source: 'strava',
     stravaId: a.id,
-    stravaType: a.type,
+    stravaType: a.sport_type || a.type,
     name: a.name,
     dayName: a.name,
     program: null,
     week: null, dayInWeek: null,
-    workoutType: classifyStravaActivity(a.type),
+    workoutType: classifyStravaActivity(a.sport_type || a.type),
     duration: a.elapsed_time || null,
     movingTime: a.moving_time || null,
-    distance: a.distance || null,         // meters
+    distance: a.distance || null,
     avgHeartRate: a.average_heartrate || null,
     maxHeartRate: a.max_heartrate || null,
     calories: a.calories || null,
-    avgSpeed: a.average_speed || null,    // m/s
-    elevationGain: a.total_elevation_gain || null, // meters
+    avgSpeed: a.average_speed || null,
+    elevationGain: a.total_elevation_gain || null,
     note: a.description || null,
     exercises: [],
     stravaData: a,
   }));
 
-  // Merge: pair each Liftosaur workout with the best Strava activity on the same calendar day.
-  // If multiple Strava activities fall on the same day, pick the one with the closest duration.
-  const usedLiftIdx = new Set();
-  const usedStravaId = new Set();
-  const merged = [];
-
-  const dayKey = d => d.toISOString().slice(0, 10);
-
-  // Group Strava activities by calendar day for fast lookup
-  const stravaByDay = {};
-  stravaWs.forEach(sw => {
-    const k = dayKey(sw.date);
-    (stravaByDay[k] = stravaByDay[k] || []).push(sw);
-  });
-
-  for (let idx = 0; idx < liftWs.length; idx++) {
-    const lw = liftWs[idx];
-    const candidates = stravaByDay[dayKey(lw.date)] || [];
-    const available = candidates.filter(sw => !usedStravaId.has(sw.stravaId));
-    if (!available.length) continue;
-
-    // Pick the Strava activity with the most similar duration
-    const lwDur = lw.duration || 0;
-    const best = available.reduce((a, b) =>
-      Math.abs((a.duration || 0) - lwDur) <= Math.abs((b.duration || 0) - lwDur) ? a : b
-    );
-
-    merged.push({
-      ...lw,
-      stravaId: best.stravaId,
-      stravaType: best.stravaType,
-      avgHeartRate: best.avgHeartRate,
-      maxHeartRate: best.maxHeartRate,
-      calories: best.calories,
-      distance: best.distance,
-      elevationGain: best.elevationGain,
-      stravaData: best.stravaData,
-      isMerged: true,
-    });
-    usedLiftIdx.add(idx);
-    usedStravaId.add(best.stravaId);
+  // 2. Group lifting workouts by day (bucket: liftosaur | hevy)
+  const liftByDay = {};
+  for (const w of liftosaurWs) {
+    const k = dayKey(w.date);
+    (liftByDay[k] = liftByDay[k] || { liftosaur: [], hevy: [] }).liftosaur.push(w);
+  }
+  for (const w of hevyWs) {
+    const k = dayKey(w.date);
+    if (!liftByDay[k]) liftByDay[k] = { liftosaur: [], hevy: [] };
+    liftByDay[k].hevy.push(w);
   }
 
-  // Add unmerged Liftosaur workouts
-  liftWs.forEach((lw, idx) => { if (!usedLiftIdx.has(idx)) merged.push(lw); });
-  // Add unmerged Strava activities
-  stravaWs.forEach(sw => { if (!usedStravaId.has(sw.stravaId)) merged.push(sw); });
+  // 3. Group Strava by day
+  const stravaByDay = {};
+  for (const sw of stravaWs) {
+    const k = dayKey(sw.date);
+    (stravaByDay[k] = stravaByDay[k] || []).push(sw);
+  }
+
+  const usedStravaIds = new Set();
+  const merged = [];
+
+  // 4. For each day that has lifting data, create one merged entry
+  for (const [dk, buckets] of Object.entries(liftByDay)) {
+    // Liftosaur takes priority for exercise data; fall back to Hevy
+    const primarySource = buckets.liftosaur.length > 0 ? 'liftosaur' : 'hevy';
+    const primaryEntries = buckets[primarySource];
+    const base = primaryEntries[0]; // first entry is the base object
+
+    // Combine exercises: all entries from the winning source (e.g. AM+PM sessions)
+    const exercises = primaryEntries.flatMap(w => w.exercises || []);
+
+    // Track all contributing sources for display/filter
+    const srcSet = new Set([primarySource]);
+    if (primarySource === 'liftosaur' && buckets.hevy.length > 0) srcSet.add('hevy');
+
+    // Pick best Strava match for this day (closest duration to base lifting session)
+    const stravaPool = stravaByDay[dk] || [];
+    const stravaMatch = _pickBestStrava(stravaPool.filter(sw => !usedStravaIds.has(sw.stravaId)), base.duration);
+    if (stravaMatch) {
+      usedStravaIds.add(stravaMatch.stravaId);
+      srcSet.add('strava');
+    }
+
+    merged.push({
+      ...base,
+      exercises,
+      source: primarySource,
+      _sources: [...srcSet],
+      isMerged: srcSet.size > 1,
+      ...(stravaMatch ? {
+        stravaId:      stravaMatch.stravaId,
+        stravaType:    stravaMatch.stravaType,
+        avgHeartRate:  stravaMatch.avgHeartRate,
+        maxHeartRate:  stravaMatch.maxHeartRate,
+        calories:      stravaMatch.calories,
+        distance:      stravaMatch.distance,
+        elevationGain: stravaMatch.elevationGain,
+        duration:      base.duration || stravaMatch.duration,
+        stravaData:    stravaMatch.stravaData,
+      } : {}),
+    });
+
+    // Any extra Strava activities on the same day (e.g. morning run + evening ride)
+    // remain as separate entries since they are distinct cardio sessions
+    for (const sw of stravaPool) {
+      if (!usedStravaIds.has(sw.stravaId)) {
+        usedStravaIds.add(sw.stravaId);
+        merged.push({ ...sw, _sources: ['strava'] });
+      }
+    }
+  }
+
+  // 5. Add pure-Strava days (no lifting that day)
+  for (const sw of stravaWs) {
+    if (!usedStravaIds.has(sw.stravaId)) merged.push({ ...sw, _sources: ['strava'] });
+  }
 
   allWorkouts = merged.sort((a, b) => a.date - b.date);
+}
+
+// Pick the Strava activity whose duration is closest to refDuration.
+// If no refDuration, pick the longest (most data-rich).
+function _pickBestStrava(pool, refDuration) {
+  if (!pool.length) return null;
+  if (pool.length === 1) return pool[0];
+  if (!refDuration) return pool.reduce((a, b) => (a.duration || 0) >= (b.duration || 0) ? a : b);
+  return pool.reduce((a, b) =>
+    Math.abs((a.duration || 0) - refDuration) <= Math.abs((b.duration || 0) - refDuration) ? a : b
+  );
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3120,8 +3164,8 @@ function setWorkoutSourceFilter(source, btn) {
 }
 
 function updateSourceFilterVisibility() {
-  const hasHevy = _workoutsListFW.some(w => w.source === 'hevy');
-  const hasLift = _workoutsListFW.some(w => w.source === 'liftosaur');
+  const hasHevy = _workoutsListFW.some(w => (w._sources || [w.source]).includes('hevy'));
+  const hasLift = _workoutsListFW.some(w => (w._sources || [w.source]).includes('liftosaur'));
   const row = document.getElementById('source-filter-row');
   if (row) row.style.display = (hasHevy && hasLift) ? '' : 'none';
 }
@@ -3171,9 +3215,12 @@ function filterWorkoutsList() {
     filtered = filtered.filter(w => w.workoutType === activeWorkoutTypeFilter);
   }
 
-  // Source filter
+  // Source filter — check _sources array (set by buildAllWorkouts) so that a day
+  // merged from multiple sources (e.g. Liftosaur + Hevy) still appears under either filter
   if (activeWorkoutSourceFilter !== 'all') {
-    filtered = filtered.filter(w => w.source === activeWorkoutSourceFilter);
+    filtered = filtered.filter(w =>
+      (w._sources || [w.source]).includes(activeWorkoutSourceFilter)
+    );
   }
 
   if (q) {
@@ -3262,7 +3309,8 @@ function _buildWorkoutCard(w, i) {
   let typeBadgeHtml = '';
   if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
   else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel())}</span>`;
-  else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
+  else if (w.isMerged && (w._sources || []).includes('strava')) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
+  else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️</span>`;
 
   const pillsHtml = isStrava
     ? typeBadgeHtml
@@ -3511,12 +3559,9 @@ function _buildStravaBody(w) {
 }
 
 function _buildWorkoutFooter(w) {
-  const sourceLabel =
-    w.source === 'strava' && !w.isMerged ? 'Strava' :
-    w.isMerged && w.source === 'hevy'    ? 'Hevy + Strava' :
-    w.isMerged                            ? 'Liftosaur + Strava' :
-    w.source === 'hevy'                   ? 'Hevy' :
-                                            'Liftosaur';
+  const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strava: 'Strava' };
+  const sources = w._sources || [w.source];
+  const sourceLabel = sources.map(s => srcNames[s] || s).join(' + ');
   return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
        + `<div class="workout-source">Data source: ${sourceLabel}</div>`;
 }
