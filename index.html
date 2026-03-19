@@ -265,6 +265,56 @@ input, select, textarea { font-size: 16px; }
 #ios-banner p { flex: 1; font-size: 13px; color: var(--text); margin: 0; }
 #ios-banner .ios-dismiss { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px; line-height: 1; }
 
+/* ── STRAVA CONNECTION ── */
+.strava-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 18px; }
+.strava-box h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.strava-box > p { color: var(--muted); font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+.strava-fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.strava-fields input { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 13px; font-family: 'SF Mono', 'Fira Code', monospace; outline: none; width: 100%; }
+.strava-fields input:focus { border-color: #fc4c02; }
+.strava-status { font-size: 12px; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.strava-status.connected { background: rgba(22,163,74,.08); border: 1px solid rgba(22,163,74,.25); color: var(--green); display: block; }
+.strava-status.error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); color: var(--red); display: block; }
+
+/* ── WORKOUT TYPE FILTER ── */
+.type-filter { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.type-filter-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-right: 4px; }
+.type-btn { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
+.type-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.type-btn.wl.active { background: #e85d04; border-color: #e85d04; }
+.type-btn.hiit.active { background: #9c27b0; border-color: #9c27b0; }
+.type-btn.cardio.active { background: #2196f3; border-color: #2196f3; }
+
+/* ── CALENDAR TYPE COLORS ── */
+:root {
+  --cal-cardio-1: #dbeafe; --cal-cardio-2: #93c5fd; --cal-cardio-3: #2563eb;
+  --cal-hiit-1: #f3e8ff; --cal-hiit-2: #c084fc; --cal-hiit-3: #7c3aed;
+}
+[data-theme="dark"] {
+  --cal-cardio-1: #1e3a5f; --cal-cardio-2: #1d4ed8; --cal-cardio-3: #60a5fa;
+  --cal-hiit-1: #3b1f5e; --cal-hiit-2: #7c3aed; --cal-hiit-3: #a78bfa;
+}
+.cal-day.cardio-low { background: var(--cal-cardio-1); color: #1d4ed8; font-weight: 600; cursor: pointer; }
+.cal-day.cardio-mid { background: var(--cal-cardio-2); color: #fff; font-weight: 600; cursor: pointer; }
+.cal-day.cardio-hi { background: var(--cal-cardio-3); color: #fff; font-weight: 700; cursor: pointer; }
+.cal-day.hiit-low { background: var(--cal-hiit-1); color: #7c3aed; font-weight: 600; cursor: pointer; }
+.cal-day.hiit-mid { background: var(--cal-hiit-2); color: #fff; font-weight: 600; cursor: pointer; }
+.cal-day.hiit-hi { background: var(--cal-hiit-3); color: #fff; font-weight: 700; cursor: pointer; }
+.cal-day.mixed { background: linear-gradient(135deg, var(--cal-workout-3) 50%, var(--cal-cardio-3) 50%); color: #fff; font-weight: 700; cursor: pointer; }
+
+/* ── CARDIO TAB ── */
+.cardio-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.cardio-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+.cardio-stat .cs-icon { font-size: 20px; margin-bottom: 6px; }
+.cardio-stat .cs-val { font-size: 24px; font-weight: 700; color: var(--text); }
+.cardio-stat .cs-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+.activity-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.ab-cardio { background: rgba(33,150,243,.12); color: #2196f3; border: 1px solid rgba(33,150,243,.3); }
+.ab-hiit { background: rgba(156,39,176,.12); color: #9c27b0; border: 1px solid rgba(156,39,176,.3); }
+.ab-wl { background: rgba(232,93,4,.12); color: #e85d04; border: 1px solid rgba(232,93,4,.3); }
+.hr-zones { display: flex; gap: 4px; height: 24px; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+.hr-zone { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: #fff; }
+
 /* ── RESPONSIVE ── */
 @media (max-width: 900px) {
   .charts-row, .charts-row.thirds { grid-template-columns: 1fr; }
@@ -340,6 +390,7 @@ input, select, textarea { font-size: 16px; }
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <div id="header-actions">
+      <button class="btn btn-secondary" id="strava-header-btn" onclick="toggleStravaPanel()" style="display:none;background:#fc4c02;color:#fff;border-color:#fc4c02">🏃 Strava</button>
       <button class="btn btn-secondary" onclick="resetApp()">Import New</button>
     </div>
   </div>
@@ -411,6 +462,53 @@ input, select, textarea { font-size: 16px; }
       <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
     </div>
   </div>
+
+  <!-- Strava connect card (inside import-section, below main import card) -->
+  <div id="strava-import-section" style="max-width:620px;width:100%;margin-top:16px">
+    <div class="strava-box" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;box-shadow:var(--shadow)">
+      <h2 style="font-size:18px;margin-bottom:6px;display:flex;align-items:center;gap:10px">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#fc4c02;border-radius:6px;font-size:15px">🏃</span>
+        Connect Strava <span style="font-size:10px;background:rgba(252,76,2,.12);color:#fc4c02;padding:2px 8px;border-radius:20px;font-weight:700;margin-left:4px">Optional</span>
+      </h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:18px;line-height:1.6">Connect your Strava account to include cardio &amp; HIIT activities. Workouts within 1 hour of a Liftosaur session are automatically merged — Liftosaur provides lift data, Strava provides heart rate &amp; distance.</p>
+      <div id="strava-connected-status" class="strava-status connected" style="display:none;margin-bottom:14px"></div>
+      <div id="strava-setup">
+        <div class="strava-fields">
+          <input type="text" id="strava-client-id" placeholder="Client ID (e.g. 12345)" autocomplete="off" />
+          <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary" onclick="connectStrava()" style="background:#fc4c02;width:100%;padding:10px">Connect Strava</button>
+        <p class="api-hint" style="margin-top:8px">
+          Create a free Strava app at <strong>strava.com/settings/api</strong>. Set the <strong>Authorization Callback Domain</strong> to <code id="strava-domain-hint"></code>
+        </p>
+      </div>
+      <div id="strava-error" class="api-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Strava panel overlay (shown in dashboard mode) -->
+<div id="strava-panel" style="display:none;position:fixed;top:70px;right:20px;z-index:500;max-width:380px;width:calc(100vw - 40px)">
+  <div class="strava-box" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 8px 32px rgba(0,0,0,.18)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h3 style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px">🏃 Strava Connection</h3>
+      <button onclick="toggleStravaPanel()" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1">×</button>
+    </div>
+    <div id="strava-panel-connected" style="display:none">
+      <p id="strava-panel-status" style="font-size:13px;color:var(--green);margin-bottom:12px"></p>
+      <button class="btn btn-secondary" onclick="refreshStravaActivities()" style="margin-right:8px;margin-bottom:8px">🔄 Refresh Activities</button>
+      <button class="btn btn-secondary" onclick="disconnectStrava()" style="background:var(--bg)">Disconnect</button>
+    </div>
+    <div id="strava-panel-setup">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Connect Strava to add cardio &amp; HIIT data.</p>
+      <div class="strava-fields">
+        <input type="text" id="strava-panel-client-id" placeholder="Client ID" autocomplete="off" />
+        <input type="password" id="strava-panel-client-secret" placeholder="Client Secret" autocomplete="off" />
+      </div>
+      <button class="btn btn-primary" onclick="connectStravaFromPanel()" style="background:#fc4c02;width:100%;padding:10px;margin-top:8px">Connect</button>
+    </div>
+    <div id="strava-panel-error" class="api-error" style="margin-top:8px"></div>
+  </div>
 </div>
 
 <!-- ═══════════════════════════════════════ DASHBOARD ═══════════════════════════════════════ -->
@@ -455,6 +553,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('progress')">Strength Progress</div>
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
+    <div class="tab" onclick="switchTab('cardio')">Cardio</div>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
     <div class="tab" onclick="switchTab('cardio')" style="color:var(--strava)" id="tab-btn-cardio">Cardio</div>
   </div>
@@ -468,10 +567,11 @@ input, select, textarea { font-size: 16px; }
       <h3>Workout Calendar</h3>
       <div class="cal-scroll"><div id="calendar-wrap"></div></div>
       <div class="cal-legend">
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest day</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-1)"></div> Light</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-2)"></div> Moderate</div>
-        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> Heavy</div>
+        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest</div>
+        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> 🏋️ Lifting</div>
+        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> 🏃 Cardio</div>
+        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> ⚡ HIIT</div>
+        <div class="cal-legend-item"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
       </div>
       <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</p>
     </div>
@@ -592,8 +692,61 @@ input, select, textarea { font-size: 16px; }
       </div>
       <span class="workout-count" id="workout-count"></span>
     </div>
+    <div class="type-filter">
+      <span class="type-filter-label">Type</span>
+      <button class="type-btn active" onclick="setWorkoutTypeFilter('all',this)">All</button>
+      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Weightlifting</button>
+      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ HIIT</button>
+      <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
+    </div>
     <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
     <div class="workout-list" id="workouts-list"></div>
+  </div>
+
+  <!-- CARDIO TAB -->
+  <div class="tab-content" id="tab-cardio">
+    <div class="cardio-hero" id="cardio-stats"></div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Weekly Distance / Duration</h3>
+        <div class="chart-hdr" style="margin-bottom:8px">
+          <div class="metric-toggle">
+            <button class="mtog active" onclick="setCardioMetric('distance',this)">Distance</button>
+            <button class="mtog" onclick="setCardioMetric('duration',this)">Duration</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="cardioWeeklyChart"></canvas></div>
+        <p class="chart-desc">Weekly training load across all cardio activities.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Heart Rate Over Time</h3>
+        <div class="chart-wrap"><canvas id="cardioHRChart"></canvas></div>
+        <p class="chart-desc">Average heart rate per session. Decreasing HR at same effort indicates improving cardiovascular fitness.</p>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Activity Type Breakdown</h3>
+        <div class="chart-wrap"><canvas id="cardioTypeChart"></canvas></div>
+        <p class="chart-desc">Distribution of cardio activities by count.</p>
+      </div>
+      <div class="chart-card">
+        <h3>Pace / Speed Trend <span style="font-size:10px;font-weight:400;color:var(--muted)">(runs only)</span></h3>
+        <div class="chart-wrap"><canvas id="cardioPaceChart"></canvas></div>
+        <p class="chart-desc">Average pace per km over time. A downward trend (faster pace) indicates fitness improvement.</p>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Monthly Distance by Activity</h3>
+        <div class="chart-wrap tall"><canvas id="cardioMonthlyChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Elevation Gain Over Time</h3>
+        <div class="chart-wrap"><canvas id="cardioElevChart"></canvas></div>
+        <p class="chart-desc">Cumulative elevation gain per session. Higher elevation builds leg strength and aerobic capacity.</p>
+      </div>
+    </div>
   </div>
 
   <!-- VOLUME TAB -->
@@ -695,6 +848,7 @@ let workouts = [];          // all parsed workouts
 let stravaActivities = [];  // all synced Strava activities
 let charts   = {};
 let activePeriod = null;  // null = all, number = days back, or named string
+let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
 
 // ─────────────────────────────────────────────────────────────
 // THEME
@@ -731,6 +885,120 @@ function chartOpts(extra = {}) {
     },
     ...extra
   };
+}
+
+// ─────────────────────────────────────────────────────────────
+// STRAVA CONSTANTS & CLASSIFICATION
+// ─────────────────────────────────────────────────────────────
+const STRAVA_API = 'https://www.strava.com/api/v3';
+const LS_STRAVA_KEY = 'liftosaur_strava_credentials'; // { clientId, clientSecret }
+const LS_STRAVA_TOKEN = 'liftosaur_strava_token';    // { access_token, refresh_token, expires_at, athlete }
+const LS_STRAVA_ACTIVITIES = 'liftosaur_strava_activities';
+
+// Strava activity type → workout classification
+const STRAVA_CARDIO_TYPES = new Set([
+  'Run','VirtualRun','Ride','VirtualRide','Swim','Walk','Hike',
+  'Rowing','Kayaking','Canoeing','Snowboard','AlpineSki','NordicSki',
+  'BackcountrySki','Soccer','Tennis','Golf','Surfing','Skateboard',
+  'Basketball','Football','Baseball','Cricket','Badminton','Volleyball',
+  'RollerSki','Windsurf','Kitesurf','Velomobile','StandUpPaddling','Handcycle',
+  'EBikeRide','EMountainBikeRide','Sail','IceSkate','InlineSkate','TableTennis',
+  'Pickleball','Squash','Racquetball','WaterSport','Snowshoe','RockClimbing',
+]);
+const STRAVA_HIIT_TYPES = new Set([
+  'Workout','CrossFit','Elliptical','StairStepper','WeightTraining',
+  'Yoga','Pilates','HIIT','Stretching','CoreAndAbs','Boxing','Kickboxing',
+  'MartialArts','Dance',
+]);
+
+function classifyStravaActivity(type) {
+  if (STRAVA_HIIT_TYPES.has(type)) return 'hiit';
+  if (STRAVA_CARDIO_TYPES.has(type)) return 'cardio';
+  return 'cardio'; // unknown defaults to cardio
+}
+
+// Icon for activity type
+function activityIcon(type) {
+  const icons = {
+    Run:'🏃',VirtualRun:'🏃',Ride:'🚴',VirtualRide:'🚴',EBikeRide:'🚴',
+    Swim:'🏊',Walk:'🚶',Hike:'🥾',Rowing:'🚣',
+    Kayaking:'🛶',Canoeing:'🛶',Soccer:'⚽',Tennis:'🎾',Golf:'⛳',
+    Surfing:'🏄',Basketball:'🏀',Football:'🏈',Yoga:'🧘',
+    Pilates:'🧘',CrossFit:'💪',Workout:'💪',WeightTraining:'🏋️',
+    HIIT:'⚡',Elliptical:'🔄',StairStepper:'🪜',Boxing:'🥊',
+    Snowboard:'🏂',AlpineSki:'⛷️',NordicSki:'⛷️',IceSkate:'⛸️',
+  };
+  return icons[type] || '🏃';
+}
+
+// ─────────────────────────────────────────────────────────────
+// BUILD UNIFIED WORKOUT LIST (merge Liftosaur + Strava)
+// ─────────────────────────────────────────────────────────────
+function buildAllWorkouts() {
+  // Tag Liftosaur workouts
+  const liftWs = workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' }));
+
+  // Normalize Strava activities into unified shape
+  const stravaWs = stravaActivities.map(a => ({
+    date: new Date(a.start_date),
+    source: 'strava',
+    stravaId: a.id,
+    stravaType: a.type,
+    name: a.name,
+    dayName: a.name,
+    program: null,
+    week: null, dayInWeek: null,
+    workoutType: classifyStravaActivity(a.type),
+    duration: a.elapsed_time || null,
+    movingTime: a.moving_time || null,
+    distance: a.distance || null,         // meters
+    avgHeartRate: a.average_heartrate || null,
+    maxHeartRate: a.max_heartrate || null,
+    calories: a.calories || null,
+    avgSpeed: a.average_speed || null,    // m/s
+    elevationGain: a.total_elevation_gain || null, // meters
+    exercises: [],
+    stravaData: a,
+  }));
+
+  // Merge: pair each Strava activity with a Liftosaur workout within 1 hour
+  const usedLiftIdx = new Set();
+  const usedStravaId = new Set();
+  const merged = [];
+
+  for (const sw of stravaWs) {
+    let bestMatch = null, bestDiff = Infinity;
+    liftWs.forEach((lw, idx) => {
+      if (usedLiftIdx.has(idx)) return;
+      const diff = Math.abs(sw.date - lw.date) / 3600000; // hours
+      if (diff <= 1 && diff < bestDiff) { bestMatch = { lw, idx }; bestDiff = diff; }
+    });
+    if (bestMatch) {
+      // Merged: Liftosaur data + Strava HR/distance
+      merged.push({
+        ...bestMatch.lw,
+        stravaId: sw.stravaId,
+        stravaType: sw.stravaType,
+        avgHeartRate: sw.avgHeartRate,
+        maxHeartRate: sw.maxHeartRate,
+        calories: sw.calories,
+        distance: sw.distance,
+        elevationGain: sw.elevationGain,
+        stravaData: sw.stravaData,
+        isMerged: true,
+        // keep workoutType as 'weightlifting' since exercises drive this
+      });
+      usedLiftIdx.add(bestMatch.idx);
+      usedStravaId.add(sw.stravaId);
+    }
+  }
+
+  // Add unmerged Liftosaur workouts
+  liftWs.forEach((lw, idx) => { if (!usedLiftIdx.has(idx)) merged.push(lw); });
+  // Add unmerged Strava activities
+  stravaWs.forEach(sw => { if (!usedStravaId.has(sw.stravaId)) merged.push(sw); });
+
+  allWorkouts = merged.sort((a, b) => a.date - b.date);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -831,15 +1099,30 @@ function getPeriodStart() {
 
 function getFilteredWorkouts() {
   const { start, end } = getPeriodRange();
-  if (!start) return workouts;
-  return workouts.filter(w => w.date >= start && (!end || w.date <= end));
+  const src = allWorkouts.length ? allWorkouts : workouts;
+  if (!start) return src;
+  return src.filter(w => w.date >= start && (!end || w.date <= end));
+}
+
+// Returns only Liftosaur (weightlifting) workouts for strength-focused tabs
+function getFilteredLiftWorkouts() {
+  return getFilteredWorkouts().filter(w => w.exercises && w.exercises.length > 0);
+}
+
+// Returns cardio + HIIT workouts
+function getFilteredCardioWorkouts() {
+  return getFilteredWorkouts().filter(w => w.source === 'strava' && !w.isMerged);
 }
 
 function updatePeriodInfo() {
   const fw = getFilteredWorkouts();
   const el = document.getElementById('period-info');
   if (!fw.length) { el.textContent = ''; return; }
-  el.textContent = `${fw.length} workout${fw.length !== 1 ? 's' : ''} · ${fmtDate(fw[0].date)} – ${fmtDate(fw[fw.length-1].date)}`;
+  const liftCount = fw.filter(w => w.workoutType === 'weightlifting').length;
+  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
+  let summary = `${fw.length} activity${fw.length !== 1 ? 'ies' : 'y'}`;
+  if (liftCount && cardioCount) summary += ` (${liftCount} lifting · ${cardioCount} cardio/HIIT)`;
+  el.textContent = `${summary} · ${fmtDate(fw[0].date)} – ${fmtDate(fw[fw.length-1].date)}`;
 }
 
 function refreshAllCharts() {
@@ -1230,7 +1513,7 @@ function fmtNum(n) {
 }
 function fmtDuration(s) {
   if (!s) return '—';
-  const m = Math.round(s / 60);
+  const m = Math.ceil(s / 60);
   return m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`;
 }
 
@@ -1271,14 +1554,15 @@ function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete chart
 // ─────────────────────────────────────────────────────────────
 // RENDER — STATS
 // ─────────────────────────────────────────────────────────────
-function renderStats(fw) {
+function renderStats(fw, lfw) {
+  lfw = lfw || fw.filter(w => w.exercises && w.exercises.length > 0);
   const total = fw.length;
   if (!total) return;
-  const totalVol = fw.reduce((a, w) => a + workoutVolume(w), 0);
+  const totalVol = lfw.reduce((a, w) => a + workoutVolume(w), 0);
   const withDur = fw.filter(w => w.duration);
   const avgDur = withDur.reduce((a, w) => a + w.duration, 0) / (withDur.length || 1);
-  const totalSets = fw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
-  const programs = [...new Set(fw.map(w => w.program).filter(Boolean))];
+  const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
+  const programs = [...new Set(lfw.map(w => w.program).filter(Boolean))];
 
   // Avg sessions per week (within filtered range)
   const uniqueWeeks = new Set(fw.map(w => getWeekKey(w.date)));
@@ -1288,12 +1572,15 @@ function renderStats(fw) {
     ? `${fmtDate(fw[0].date)} – ${fmtDate(fw[total-1].date)}`
     : fmtDate(fw[0].date);
 
+  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
+  const liftCount = lfw.length;
+
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Workouts</div><div class="value">${total}</div><div class="sub">${dateRange}</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/HIIT</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">lbs lifted</div></div>
-    <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${(totalSets/total).toFixed(1)} avg per session</div></div>
+    <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
-    <div class="stat-card"><div class="label">Avg / Week</div><div class="value">${avgSessionsPerWeek}</div><div class="sub">sessions per week</div></div>
+    <div class="stat-card"><div class="label">Avg / Week</div><div class="value">${avgSessionsPerWeek}</div><div class="sub">activities per week</div></div>
     <div class="stat-card"><div class="label">Programs</div><div class="value">${programs.length || '—'}</div><div class="sub">${programs.slice(0,2).join(', ') || 'No program data'}</div></div>
   `;
 }
@@ -1379,7 +1666,7 @@ function renderWeeklyCharts(fw) {
 // RENDER — CALENDAR (monthly grid)
 // ─────────────────────────────────────────────────────────────
 function renderCalendar(fw) {
-  // Build day map
+  // Build day map (all workout types)
   const dayMap = {};
   for (const w of fw) {
     const key = w.date.toISOString().slice(0, 10);
@@ -1387,11 +1674,17 @@ function renderCalendar(fw) {
     dayMap[key].push(w);
   }
 
-  // Volume per day (for intensity coloring)
+  // Volume per day for lifting intensity coloring
   const dayVols = Object.fromEntries(
     Object.entries(dayMap).map(([k, ws]) => [k, ws.reduce((a, w) => a + workoutVolume(w), 0)])
   );
   const maxVol = Math.max(1, ...Object.values(dayVols));
+
+  // Duration per day for cardio intensity (seconds)
+  const dayDur = Object.fromEntries(
+    Object.entries(dayMap).map(([k, ws]) => [k, ws.reduce((a, w) => a + (w.duration || 0), 0)])
+  );
+  const maxDur = Math.max(1, ...Object.values(dayDur));
 
   // Date range
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -1407,12 +1700,9 @@ function renderCalendar(fw) {
     const month = cur.getMonth();
     const monthLabel = cur.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    // Monday-based weekday of 1st (0=Mon … 6=Sun)
     const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
 
-    html += `<div class="cal-month">
-      <div class="cal-month-name">${monthLabel}</div>
-      <div class="cal-grid">`;
+    html += `<div class="cal-month"><div class="cal-month-name">${monthLabel}</div><div class="cal-grid">`;
     for (const d of DAY_NAMES) html += `<div class="cal-dh">${d}</div>`;
     for (let i = 0; i < firstDow; i++) html += '<div class="cal-day empty"></div>';
 
@@ -1423,13 +1713,42 @@ function renderCalendar(fw) {
       const isToday = ds === todayStr;
 
       if (ws && ws.length) {
+        const hasLift = ws.some(w => w.workoutType === 'weightlifting');
+        const hasCardio = ws.some(w => w.workoutType === 'cardio');
+        const hasHiit = ws.some(w => w.workoutType === 'hiit');
         const vol = dayVols[ds];
-        const ratio = vol / maxVol;
-        const cls = ratio > 0.66 ? 'workout-hi' : ratio > 0.33 ? 'workout-mid' : 'workout-low';
-        const name = ws.map(w => w.dayName || w.program || 'Workout').join(' + ');
-        const exList = ws.flatMap(w => w.exercises.slice(0, 4).map(e => e.name)).join(', ');
-        const tip = `📅 ${ds}\n🏋️ ${name}\n💪 ${exList}\n📦 ${fmtNum(vol)} lbs`;
-        html += `<div class="cal-day ${cls}" data-tip="${tip}" onclick="gotoWorkout('${ds}')" style="cursor:pointer">${d}</div>`;
+        const dur = dayDur[ds];
+
+        let cls;
+        if (hasLift && (hasCardio || hasHiit)) {
+          cls = 'mixed';
+        } else if (hasLift) {
+          const ratio = vol / maxVol;
+          cls = ratio > 0.66 ? 'workout-hi' : ratio > 0.33 ? 'workout-mid' : 'workout-low';
+        } else if (hasHiit) {
+          const ratio = dur / maxDur;
+          cls = ratio > 0.66 ? 'hiit-hi' : ratio > 0.33 ? 'hiit-mid' : 'hiit-low';
+        } else {
+          const ratio = dur / maxDur;
+          cls = ratio > 0.66 ? 'cardio-hi' : ratio > 0.33 ? 'cardio-mid' : 'cardio-low';
+        }
+
+        const typeIcons = ws.map(w => {
+          if (w.workoutType === 'weightlifting') return '🏋️';
+          return activityIcon(w.stravaType || w.workoutType);
+        }).join('');
+
+        const tipLines = ws.map(w => {
+          if (w.workoutType === 'weightlifting') {
+            const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
+            return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${vol>0?'\n   '+fmtNum(vol)+' lbs':''}`;
+          }
+          const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
+          const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
+          return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}`;
+        }).join('\n');
+        const tip = `📅 ${ds}\n${tipLines}`;
+        html += `<div class="cal-day ${cls}" data-tip="${tip.replace(/"/g,'&quot;')}" onclick="gotoWorkout('${ds}')" style="cursor:pointer">${d}</div>`;
       } else {
         html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}">${d}</div>`;
       }
@@ -1441,7 +1760,6 @@ function renderCalendar(fw) {
   html += '</div>';
   const wrap = document.getElementById('calendar-wrap');
   wrap.innerHTML = html;
-  // Scroll to the latest (rightmost) month by default
   const scroller = wrap.closest('.cal-scroll');
   if (scroller) scroller.scrollLeft = scroller.scrollWidth;
 }
@@ -2123,10 +2441,25 @@ function renderMonthlyMuscleChart(fw) {
 let _workoutsListFW = [];
 let _activeMuscleFilters = new Set();
 
+function setWorkoutTypeFilter(type, btn) {
+  activeWorkoutTypeFilter = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // Show muscle chips only when showing weightlifting
+  const chipsRow = document.getElementById('muscle-filter-chips');
+  if (chipsRow) chipsRow.style.display = (type === 'all' || type === 'weightlifting') ? '' : 'none';
+  filterWorkoutsList();
+}
+
 function renderWorkoutsList(fw) {
   _workoutsListFW = [...fw].reverse(); // newest first
   _activeMuscleFilters = new Set();
+  activeWorkoutTypeFilter = 'all';
   document.getElementById('workout-search').value = '';
+  // Reset type buttons
+  document.querySelectorAll('.type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  const chipsRow = document.getElementById('muscle-filter-chips');
+  if (chipsRow) chipsRow.style.display = '';
   renderMuscleFilterChips();
   _renderFilteredWorkouts(_workoutsListFW);
 }
@@ -2153,15 +2486,22 @@ function toggleMuscleFilter(group) {
 function filterWorkoutsList() {
   const q = document.getElementById('workout-search').value.trim().toLowerCase();
   let filtered = _workoutsListFW;
+
+  // Type filter
+  if (activeWorkoutTypeFilter !== 'all') {
+    filtered = filtered.filter(w => w.workoutType === activeWorkoutTypeFilter);
+  }
+
   if (q) {
     filtered = filtered.filter(w => {
-      const title = (w.dayName || w.program || '').toLowerCase();
-      const exNames = w.exercises.map(e => e.name.toLowerCase()).join(' ');
-      return title.includes(q) || exNames.includes(q);
+      const title = (w.dayName || w.name || w.program || '').toLowerCase();
+      const exNames = (w.exercises || []).map(e => e.name.toLowerCase()).join(' ');
+      const type = (w.stravaType || '').toLowerCase();
+      return title.includes(q) || exNames.includes(q) || type.includes(q);
     });
   }
   if (_activeMuscleFilters.size > 0) {
-    filtered = filtered.filter(w => w.exercises.some(e => _activeMuscleFilters.has(e.muscleGroup)));
+    filtered = filtered.filter(w => (w.exercises || []).some(e => _activeMuscleFilters.has(e.muscleGroup)));
   }
   _renderFilteredWorkouts(filtered);
 }
@@ -2175,7 +2515,7 @@ function showSearchSuggestions() {
   const muscleGroups = Object.keys(MUSCLE_COLORS);
   const matchedGroups = q ? muscleGroups.filter(g => g.toLowerCase().includes(q)) : muscleGroups;
 
-  const allExNames = [...new Set(_workoutsListFW.flatMap(w => w.exercises.map(e => e.name)))].sort();
+  const allExNames = [...new Set(_workoutsListFW.flatMap(w => (w.exercises || []).map(e => e.name)))].sort();
   const matchedEx = q ? allExNames.filter(n => n.toLowerCase().includes(q)).slice(0, 6) : [];
 
   if (!matchedGroups.length && !matchedEx.length) { container.style.display = 'none'; return; }
@@ -2207,7 +2547,7 @@ function hideSearchSuggestions() {
 
 function _workoutMuscles(w) {
   const seen = new Set();
-  for (const ex of w.exercises) if (ex.muscleGroup) seen.add(ex.muscleGroup);
+  for (const ex of (w.exercises || [])) if (ex.muscleGroup) seen.add(ex.muscleGroup);
   return [...seen];
 }
 
@@ -2227,20 +2567,44 @@ function _pillColor(group) {
 
 function _renderFilteredWorkouts(list) {
   const countEl = document.getElementById('workout-count');
-  countEl.textContent = `${list.length} workout${list.length !== 1 ? 's' : ''}`;
+  countEl.textContent = `${list.length} activit${list.length !== 1 ? 'ies' : 'y'}`;
   if (!list.length) {
     document.getElementById('workouts-list').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">No workouts match your search.</div>';
     return;
   }
   document.getElementById('workouts-list').innerHTML = list.map((w, i) => {
+    const isStrava = w.source === 'strava' && !w.isMerged;
     const vol = workoutVolume(w);
-    const sets = w.exercises.reduce((a, ex) => a + ex.sets.length, 0);
+    const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
     const muscles = _workoutMuscles(w);
     const day = w.date.toLocaleDateString('en-US', { weekday: 'short' });
     const dateNum = w.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const year = w.date.getFullYear();
-    const title = w.dayName || w.program || 'Workout';
-    const pillsHtml = muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('');
+    const title = w.dayName || w.name || w.program || 'Workout';
+
+    // Type badge
+    let typeBadgeHtml = '';
+    if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
+    else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType || 'HIIT'}</span>`;
+    else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
+
+    const pillsHtml = isStrava
+      ? typeBadgeHtml
+      : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
+
+    // Stats column
+    let statsHtml = '';
+    if (isStrava) {
+      if (w.distance) statsHtml += `<div class="workout-stat"><div class="ws-val">${(w.distance/1000).toFixed(1)}</div><div class="ws-lbl">km</div></div>`;
+      if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
+      if (w.duration) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>`;
+    } else {
+      if (vol > 0) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtNum(vol)}</div><div class="ws-lbl">lbs</div></div>`;
+      if (sets > 0) statsHtml += `<div class="workout-stat"><div class="ws-val">${sets}</div><div class="ws-lbl">sets</div></div>`;
+      if (w.duration) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>`;
+      if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
+    }
+
     return `<div class="workout-item" id="wi-${i}" data-date="${w.date.toISOString().slice(0,10)}">
       <div class="workout-header" onclick="toggleWorkout(${i})">
         <div class="workout-date-col">
@@ -2251,11 +2615,7 @@ function _renderFilteredWorkouts(list) {
           <div class="workout-title">${title}</div>
           <div class="workout-pills">${pillsHtml}</div>
         </div>
-        <div class="workout-stats-col">
-          <div class="workout-stat"><div class="ws-val">${fmtNum(vol)}</div><div class="ws-lbl">lbs</div></div>
-          <div class="workout-stat"><div class="ws-val">${sets}</div><div class="ws-lbl">sets</div></div>
-          ${w.duration ? `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>` : ''}
-        </div>
+        <div class="workout-stats-col">${statsHtml}</div>
         <span class="workout-chevron">▶</span>
       </div>
       <div class="workout-body" id="wb-${i}">
@@ -2266,18 +2626,23 @@ function _renderFilteredWorkouts(list) {
 }
 
 function _buildWorkoutBody(w) {
+  // Pure Strava (no lifts) — show cardio details
+  if (w.source === 'strava' && !w.isMerged) {
+    return _buildStravaBody(w);
+  }
+
   const vol = workoutVolume(w);
-  const sets = w.exercises.reduce((a, ex) => a + ex.sets.length, 0);
+  const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
   const muscles = _workoutMuscles(w);
 
   // RPE
-  const allSets = w.exercises.flatMap(ex => ex.sets);
+  const allSets = (w.exercises || []).flatMap(ex => ex.sets);
   const rpeArr = allSets.filter(s => s.rpe != null).map(s => s.rpe);
   const avgRpe = rpeArr.length ? (rpeArr.reduce((a, b) => a + b, 0) / rpeArr.length).toFixed(1) : null;
 
   // Top lift (highest e1rm)
   let topLift = null;
-  for (const ex of w.exercises) {
+  for (const ex of (w.exercises || [])) {
     for (const s of ex.sets) {
       if (!s.weight) continue;
       const e = epley1RM(s.weight, s.reps);
@@ -2286,12 +2651,15 @@ function _buildWorkoutBody(w) {
   }
 
   const kpis = [
-    { lbl: 'Total Volume', val: fmtNum(vol) + ' lbs', sub: `${w.exercises.length} exercises` },
-    { lbl: 'Sets', val: sets, sub: `${(sets / (w.exercises.length || 1)).toFixed(1)} / exercise` },
+    { lbl: 'Total Volume', val: fmtNum(vol) + ' lbs', sub: `${(w.exercises || []).length} exercises` },
+    { lbl: 'Sets', val: sets, sub: `${(sets / ((w.exercises || []).length || 1)).toFixed(1)} / exercise` },
     w.duration ? { lbl: 'Duration', val: fmtDuration(w.duration), sub: vol && w.duration ? `${fmtNum(vol / (w.duration / 60))} lbs/min` : '' } : null,
     avgRpe ? { lbl: 'Avg RPE', val: avgRpe, sub: `${rpeArr.length} rated sets` } : null,
     topLift ? { lbl: 'Top Lift', val: `${topLift.weight}${topLift.unit}`, sub: `${topLift.name} × ${topLift.reps}` } : null,
     muscles.length ? { lbl: 'Muscles', val: muscles.length, sub: muscles.join(', ') } : null,
+    // Strava HR data (if merged)
+    w.avgHeartRate ? { lbl: 'Avg HR', val: `${Math.round(w.avgHeartRate)} bpm`, sub: w.maxHeartRate ? `max ${Math.round(w.maxHeartRate)} bpm` : 'from Strava' } : null,
+    w.calories ? { lbl: 'Calories', val: Math.round(w.calories), sub: 'kcal burned' } : null,
   ].filter(Boolean);
 
   const analysisHtml = kpis.map(k => `
@@ -2301,7 +2669,7 @@ function _buildWorkoutBody(w) {
       ${k.sub ? `<div class="ak-sub">${k.sub}</div>` : ''}
     </div>`).join('');
 
-  const exRows = w.exercises.map(ex => {
+  const exRows = (w.exercises || []).map(ex => {
     const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
     const mg = ex.muscleGroup || 'Other';
     const color = (MUSCLE_COLORS[mg] || '#8892b0');
@@ -2312,7 +2680,7 @@ function _buildWorkoutBody(w) {
         : `BW × ${s.reps}${s.amrap ? '+' : ''}`;
       return `<span class="set-chip${s.amrap ? ' amrap' : ''}">${label}</span>`;
     }).join('');
-    const warmupChips = ex.warmupSets.map(s =>
+    const warmupChips = (ex.warmupSets || []).map(s =>
       `<span class="set-chip" style="opacity:.55">${s.weight}${s.unit || 'lb'} × ${s.reps}</span>`
     ).join('');
     return `<tr>
@@ -2323,6 +2691,16 @@ function _buildWorkoutBody(w) {
     </tr>`;
   }).join('');
 
+  // Strava HR section for merged workouts
+  const stravaHtml = w.isMerged && w.stravaData ? `
+    <div style="padding:12px 18px;border-top:1px solid var(--border);background:var(--surface2);font-size:12px;color:var(--muted)">
+      📡 Strava data merged: <strong>${w.stravaType || 'Activity'}</strong>
+      ${w.avgHeartRate ? ` · avg HR <strong>${Math.round(w.avgHeartRate)} bpm</strong>` : ''}
+      ${w.maxHeartRate ? ` · max <strong>${Math.round(w.maxHeartRate)} bpm</strong>` : ''}
+      ${w.calories ? ` · <strong>${Math.round(w.calories)} kcal</strong>` : ''}
+      ${w.distance ? ` · <strong>${(w.distance/1000).toFixed(2)} km</strong>` : ''}
+    </div>` : '';
+
   return `
     <div class="workout-analysis">${analysisHtml}</div>
     <div class="ex-table-wrap">
@@ -2330,6 +2708,31 @@ function _buildWorkoutBody(w) {
         <thead><tr><th>Exercise</th><th>Sets</th><th>Work Sets</th><th style="text-align:right">Volume</th></tr></thead>
         <tbody>${exRows}</tbody>
       </table>
+    </div>${stravaHtml}`;
+}
+
+function _buildStravaBody(w) {
+  const pace = w.avgSpeed && w.stravaType === 'Run' ? (1000 / w.avgSpeed / 60) : null;
+  const kpis = [
+    w.duration ? { lbl: 'Duration', val: fmtDuration(w.duration), sub: w.movingTime && w.movingTime !== w.duration ? `moving ${fmtDuration(w.movingTime)}` : '' } : null,
+    w.distance ? { lbl: 'Distance', val: `${(w.distance/1000).toFixed(2)} km`, sub: w.distance >= 1000 ? `${(w.distance/1609.34).toFixed(2)} mi` : '' } : null,
+    w.avgHeartRate ? { lbl: 'Avg HR', val: `${Math.round(w.avgHeartRate)} bpm`, sub: w.maxHeartRate ? `max ${Math.round(w.maxHeartRate)} bpm` : '' } : null,
+    pace ? { lbl: 'Avg Pace', val: `${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,'0')} /km`, sub: w.avgSpeed ? `${(w.avgSpeed * 3.6).toFixed(1)} km/h` : '' } : (w.avgSpeed ? { lbl: 'Avg Speed', val: `${(w.avgSpeed * 3.6).toFixed(1)} km/h`, sub: '' } : null),
+    w.elevationGain ? { lbl: 'Elevation', val: `${Math.round(w.elevationGain)} m`, sub: 'gain' } : null,
+    w.calories ? { lbl: 'Calories', val: Math.round(w.calories), sub: 'kcal burned' } : null,
+  ].filter(Boolean);
+
+  const analysisHtml = kpis.map(k => `
+    <div class="analysis-kpi">
+      <div class="ak-lbl">${k.lbl}</div>
+      <div class="ak-val">${k.val}</div>
+      ${k.sub ? `<div class="ak-sub">${k.sub}</div>` : ''}
+    </div>`).join('');
+
+  return `<div class="workout-analysis">${analysisHtml || '<div class="analysis-kpi"><div class="ak-lbl">Source</div><div class="ak-val">Strava</div></div>'}</div>
+    <div style="padding:12px 18px;font-size:13px;color:var(--muted)">
+      ${activityIcon(w.stravaType)} ${w.stravaType || 'Activity'} recorded on Strava
+      ${w.stravaData?.map_summary_polyline ? '' : ''}
     </div>`;
 }
 
@@ -2342,7 +2745,7 @@ function toggleWorkout(i) {
 // RENDER — SETS PER MUSCLE GROUP PER WEEK
 // ─────────────────────────────────────────────────────────────
 function renderSetsPerMuscleChart(fw) {
-  const muscleGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))];
+  const muscleGroups = [...new Set(fw.flatMap(w => (w.exercises||[]).map(e => e.muscleGroup)))];
   const weekSet = new Set();
   for (const w of fw) weekSet.add(getWeekKey(w.date));
   const weekKeys = [...weekSet].sort();
@@ -2351,7 +2754,7 @@ function renderSetsPerMuscleChart(fw) {
   for (const w of fw) {
     const wk = getWeekKey(w.date);
     if (!weekMuscleSets[wk]) weekMuscleSets[wk] = {};
-    for (const ex of w.exercises) {
+    for (const ex of (w.exercises||[])) {
       const g = ex.muscleGroup;
       if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
       weekMuscleSets[wk][g] += ex.sets.length;
@@ -2379,6 +2782,236 @@ function renderSetsPerMuscleChart(fw) {
       scales: {
         x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
         y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// RENDER — CARDIO TAB
+// ─────────────────────────────────────────────────────────────
+const STRAVA_ACTIVITY_COLORS = {
+  Run:'#e85d04', Ride:'#2196f3', Swim:'#00bcd4', Walk:'#4caf50', Hike:'#16a34a',
+  VirtualRide:'#1976d2', VirtualRun:'#f57c00', Rowing:'#7c3aed', CrossFit:'#9c27b0',
+  Workout:'#9c27b0', WeightTraining:'#e85d04', HIIT:'#dc2626', Elliptical:'#607d8b',
+};
+let cardioMetric = 'distance';
+let _lastCardioFW = null;
+
+function setCardioMetric(metric, btn) {
+  cardioMetric = metric;
+  btn.closest('.metric-toggle').querySelectorAll('.mtog').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCardioWeeklyChart(_lastCardioFW || getFilteredWorkouts());
+}
+
+function renderCardioTab(fw) {
+  _lastCardioFW = fw;
+  // Include both pure strava AND merged workouts for cardio stats
+  const cardioWs = fw.filter(w => w.source === 'strava' || w.isMerged);
+  const pureCardioWs = fw.filter(w => w.source === 'strava' && !w.isMerged);
+
+  if (!cardioWs.length) {
+    document.getElementById('cardio-stats').innerHTML = `
+      <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">
+        <div style="font-size:32px;margin-bottom:12px">🏃</div>
+        <p style="font-size:14px">No Strava activities found.<br>Connect Strava in the Import section to see cardio stats.</p>
+      </div>`;
+    return;
+  }
+
+  // KPI calculations
+  const totalDist = cardioWs.reduce((a, w) => a + (w.distance || 0), 0) / 1000; // km
+  const totalDurSec = cardioWs.reduce((a, w) => a + (w.movingTime || w.duration || 0), 0);
+  const withHR = cardioWs.filter(w => w.avgHeartRate);
+  const avgHR = withHR.length ? Math.round(withHR.reduce((a, w) => a + w.avgHeartRate, 0) / withHR.length) : null;
+  const totalCalories = cardioWs.reduce((a, w) => a + (w.calories || 0), 0);
+  const totalElev = cardioWs.reduce((a, w) => a + (w.elevationGain || 0), 0);
+  const runs = pureCardioWs.filter(w => w.stravaType === 'Run' || w.stravaType === 'VirtualRun');
+  const avgPaceRuns = runs.filter(w => w.avgSpeed);
+  const avgPace = avgPaceRuns.length ? avgPaceRuns.reduce((a, w) => a + 1000 / w.avgSpeed / 60, 0) / avgPaceRuns.length : null;
+
+  const kpiItems = [
+    { icon: '📏', val: totalDist >= 1 ? totalDist.toFixed(1) + ' km' : (totalDist * 1000).toFixed(0) + ' m', lbl: 'Total Distance' },
+    { icon: '⏱️', val: fmtDuration(totalDurSec), lbl: 'Total Active Time' },
+    { icon: '🏃', val: cardioWs.length, lbl: 'Activities' },
+    avgHR ? { icon: '❤️', val: avgHR + ' bpm', lbl: 'Avg Heart Rate' } : null,
+    totalCalories > 0 ? { icon: '🔥', val: Math.round(totalCalories).toLocaleString() + ' kcal', lbl: 'Total Calories' } : null,
+    totalElev > 0 ? { icon: '⛰️', val: Math.round(totalElev).toLocaleString() + ' m', lbl: 'Total Elevation' } : null,
+    avgPace ? { icon: '⚡', val: `${Math.floor(avgPace)}:${String(Math.round((avgPace%1)*60)).padStart(2,'0')}/km`, lbl: 'Avg Run Pace' } : null,
+  ].filter(Boolean);
+
+  document.getElementById('cardio-stats').innerHTML = kpiItems.map(k => `
+    <div class="cardio-stat">
+      <div class="cs-icon">${k.icon}</div>
+      <div class="cs-val">${k.val}</div>
+      <div class="cs-lbl">${k.lbl}</div>
+    </div>`).join('');
+
+  renderCardioWeeklyChart(fw);
+  renderCardioHRChart(fw);
+  renderCardioTypeChart(fw);
+  renderCardioPaceChart(fw);
+  renderCardioMonthlyChart(fw);
+  renderCardioElevChart(fw);
+}
+
+function renderCardioWeeklyChart(fw) {
+  const cardioWs = fw.filter(w => w.source === 'strava' && !w.isMerged);
+  const weekMap = {};
+  for (const w of cardioWs) {
+    const wk = getWeekKey(w.date);
+    if (!weekMap[wk]) weekMap[wk] = { dist: 0, dur: 0 };
+    weekMap[wk].dist += (w.distance || 0) / 1000;
+    weekMap[wk].dur += (w.movingTime || w.duration || 0) / 60;
+  }
+  const weekKeys = Object.keys(weekMap).sort();
+  const isDistance = cardioMetric === 'distance';
+  const data = weekKeys.map(wk => isDistance ? +weekMap[wk].dist.toFixed(2) : +weekMap[wk].dur.toFixed(0));
+
+  destroyChart('cardioWeekly');
+  charts['cardioWeekly'] = new Chart(document.getElementById('cardioWeeklyChart'), {
+    type: 'bar',
+    data: { labels: weekKeys.map(k => k.slice(5)), datasets: [{ data, backgroundColor: '#2196f3aa', borderRadius: 4 }] },
+    options: {
+      ...chartOpts(),
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => isDistance ? ` ${ctx.raw} km` : ` ${ctx.raw} min` } } },
+      scales: {
+        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isDistance ? v + ' km' : v + ' min' } }
+      }
+    }
+  });
+}
+
+function renderCardioHRChart(fw) {
+  const withHR = fw.filter(w => (w.source === 'strava' || w.isMerged) && w.avgHeartRate);
+  const labels = withHR.map(w => w.date.toISOString().slice(0, 10));
+  const avgHRData = withHR.map(w => Math.round(w.avgHeartRate));
+  const maxHRData = withHR.map(w => w.maxHeartRate ? Math.round(w.maxHeartRate) : null);
+
+  destroyChart('cardioHR');
+  charts['cardioHR'] = new Chart(document.getElementById('cardioHRChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Avg HR', data: avgHRData, borderColor: '#dc2626', backgroundColor: '#dc262622', fill: false, tension: 0.3, pointRadius: 4 },
+        { label: 'Max HR', data: maxHRData, borderColor: '#f59e0b', backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, borderDash: [4,3] },
+      ]
+    },
+    options: {
+      ...chartOpts(),
+      plugins: { legend: { display: true, position: 'top', labels: { color: cv('--muted'), font: { size: 10 }, padding: 8 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} bpm` } } },
+      scales: {
+        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' bpm' }, min: 50 }
+      }
+    }
+  });
+}
+
+function renderCardioTypeChart(fw) {
+  const counts = {};
+  for (const w of fw.filter(w => w.source === 'strava' && !w.isMerged)) {
+    const t = w.stravaType || 'Other';
+    counts[t] = (counts[t] || 0) + 1;
+  }
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  destroyChart('cardioType');
+  charts['cardioType'] = new Chart(document.getElementById('cardioTypeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: sorted.map(([t]) => `${activityIcon(t)} ${t}`),
+      datasets: [{ data: sorted.map(([, n]) => n), backgroundColor: sorted.map(([t]) => STRAVA_ACTIVITY_COLORS[t] || '#8892b0'), borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: 50 },
+      plugins: { legend: { display: false }, doughnutOuterLabels: { enabled: true },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} activities` } } }
+    }
+  });
+}
+
+function renderCardioPaceChart(fw) {
+  const runs = fw.filter(w => w.source === 'strava' && !w.isMerged && (w.stravaType === 'Run' || w.stravaType === 'VirtualRun') && w.avgSpeed);
+  const labels = runs.map(w => w.date.toISOString().slice(0, 10));
+  const paces = runs.map(w => +(1000 / w.avgSpeed / 60).toFixed(2));
+
+  destroyChart('cardioPace');
+  charts['cardioPace'] = new Chart(document.getElementById('cardioPaceChart'), {
+    type: 'line',
+    data: { labels, datasets: [{ data: paces, borderColor: '#e85d04', backgroundColor: '#e85d0422', fill: true, tension: 0.3, pointRadius: 4 }] },
+    options: {
+      ...chartOpts(),
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => {
+        const p = ctx.raw; return ` ${Math.floor(p)}:${String(Math.round((p%1)*60)).padStart(2,'0')} /km`;
+      } } } },
+      scales: {
+        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { reverse: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => {
+          return `${Math.floor(v)}:${String(Math.round((v%1)*60)).padStart(2,'0')}`;
+        } }, title: { display: true, text: 'min/km', color: cv('--muted'), font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function renderCardioMonthlyChart(fw) {
+  const cardioWs = fw.filter(w => w.source === 'strava' && !w.isMerged);
+  const months = {};
+  const types = new Set();
+  for (const w of cardioWs) {
+    const m = w.date.toISOString().slice(0, 7);
+    const t = w.stravaType || 'Other';
+    types.add(t);
+    if (!months[m]) months[m] = {};
+    months[m][t] = (months[m][t] || 0) + (w.distance || 0) / 1000;
+  }
+  const allMonths = Object.keys(months).sort();
+  const allTypes = [...types];
+
+  destroyChart('cardioMonthly');
+  charts['cardioMonthly'] = new Chart(document.getElementById('cardioMonthlyChart'), {
+    type: 'bar',
+    data: {
+      labels: allMonths,
+      datasets: allTypes.map(t => ({
+        label: `${activityIcon(t)} ${t}`,
+        data: allMonths.map(m => +(months[m]?.[t] || 0).toFixed(2)),
+        backgroundColor: STRAVA_ACTIVITY_COLORS[t] || '#8892b0',
+        borderRadius: 2,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} km` } } },
+      scales: {
+        x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted') } },
+        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' km' } }
+      }
+    }
+  });
+}
+
+function renderCardioElevChart(fw) {
+  const withElev = fw.filter(w => w.source === 'strava' && !w.isMerged && w.elevationGain > 0);
+  const labels = withElev.map(w => w.date.toISOString().slice(0, 10));
+  const data = withElev.map(w => Math.round(w.elevationGain));
+
+  destroyChart('cardioElev');
+  charts['cardioElev'] = new Chart(document.getElementById('cardioElevChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: '#4caf50aa', borderRadius: 4 }] },
+    options: {
+      ...chartOpts(),
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} m elevation` } } },
+      scales: {
+        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' m' }, title: { display: true, text: 'Elevation (m)', color: cv('--muted'), font: { size: 10 } } }
       }
     }
   });
@@ -2442,9 +3075,10 @@ function switchTab(name) {
   document.querySelector(`.tab[onclick="switchTab('${name}')"]`).classList.add('active');
   document.getElementById(`tab-${name}`).classList.add('active');
   const fw = getFilteredWorkouts();
+  const lfw = getFilteredLiftWorkouts();
   if (name === 'progress') renderProgressChart();
-  if (name === 'volume') renderVolumeTab(fw);
-  if (name === 'prs') renderPRTable(fw);
+  if (name === 'volume') renderVolumeTab(lfw);
+  if (name === 'prs') renderPRTable(lfw);
   if (name === 'workouts') renderWorkoutsList(fw);
   if (name === 'cardio') renderCardioTab();
 }
@@ -2467,10 +3101,16 @@ async function loadData(text) {
 }
 
 function showDashboard() {
+  buildAllWorkouts(); // merge Liftosaur + Strava
   document.getElementById('import-section').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
   document.getElementById('header-actions').style.display = 'flex';
+  // Show Strava button in header
+  const stravaBtn = document.getElementById('strava-header-btn');
+  if (stravaBtn) stravaBtn.style.display = '';
+  updateStravaPanel();
   const fw = getFilteredWorkouts();
+  const lfw = getFilteredLiftWorkouts();
   updatePeriodInfo();
   if (fw.length) {
     renderStats(fw);
@@ -2499,6 +3139,8 @@ function resetApp() {
   if (periodSel) periodSel.value = '';
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
   document.querySelectorAll('.tab-content').forEach((t, i) => t.classList.toggle('active', i === 0));
+  // Note: Strava credentials/activities are preserved across resets
+  updateStravaUIState();
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3151,6 +3793,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
+
+  // Show domain hint for Strava app setup
+  const domainHint = document.getElementById('strava-domain-hint');
+  if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
+
   // Load exercise DB synchronously from cache (or built-in fallback),
   // then kick off a background API refresh if the cache was stale/missing.
   const hasCachedDB = loadExerciseDBSync();
@@ -3174,6 +3821,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const cached = await loadWorkoutsFromStorage();
     if (cached && cached.length) {
       workouts = cached;
+      if (stravaActivities.length) buildAllWorkouts();
       showDashboard();
     } else if (stravaActivities.length) {
       // Only Strava data available — go straight to dashboard on cardio tab
@@ -3362,6 +4010,236 @@ function loadSampleData() {
 document.querySelector('.how-to').insertAdjacentHTML('afterend',
   '<p style="text-align:center;margin-top:14px"><button class="btn btn-secondary" onclick="loadSampleData()" style="font-size:12px">Try with demo data</button></p>'
 );
+
+// ─────────────────────────────────────────────────────────────
+// STRAVA OAUTH & ACTIVITY FETCHING
+// ─────────────────────────────────────────────────────────────
+function loadStravaFromStorage() {
+  try {
+    const raw = localStorage.getItem(LS_STRAVA_ACTIVITIES);
+    if (raw) stravaActivities = JSON.parse(raw);
+  } catch (_) { stravaActivities = []; }
+}
+
+function saveStravaActivitiesToStorage() {
+  try { localStorage.setItem(LS_STRAVA_ACTIVITIES, JSON.stringify(stravaActivities)); } catch (_) {}
+}
+
+function getStravaToken() {
+  try { return JSON.parse(localStorage.getItem(LS_STRAVA_TOKEN) || 'null'); } catch (_) { return null; }
+}
+
+function updateStravaUIState() {
+  const token = getStravaToken();
+  const setupDiv = document.getElementById('strava-setup');
+  const statusDiv = document.getElementById('strava-connected-status');
+  const creds = (() => { try { return JSON.parse(localStorage.getItem(LS_STRAVA_KEY) || 'null'); } catch(_) { return null; } })();
+
+  if (token && token.athlete) {
+    if (statusDiv) {
+      statusDiv.style.display = 'block';
+      statusDiv.textContent = `✓ Connected as ${token.athlete.firstname} ${token.athlete.lastname} · ${stravaActivities.length} activities loaded`;
+    }
+    if (setupDiv) {
+      setupDiv.innerHTML = `<button class="btn btn-secondary" onclick="refreshStravaActivities()" style="margin-right:8px">🔄 Refresh Activities</button>
+        <button class="btn btn-secondary" onclick="disconnectStrava()" style="background:var(--bg)">Disconnect</button>`;
+    }
+  } else {
+    if (statusDiv) statusDiv.style.display = 'none';
+    if (setupDiv && creds) {
+      const cidEl = document.getElementById('strava-client-id');
+      const csEl = document.getElementById('strava-client-secret');
+      if (cidEl) cidEl.value = creds.clientId || '';
+      if (csEl) csEl.value = creds.clientSecret || '';
+    }
+  }
+  updateStravaPanel();
+}
+
+function connectStrava() {
+  const clientId = document.getElementById('strava-client-id')?.value.trim();
+  const clientSecret = document.getElementById('strava-client-secret')?.value.trim();
+  if (!clientId || !clientSecret) {
+    showStravaError('Please enter both Client ID and Client Secret.');
+    return;
+  }
+  // Save credentials
+  localStorage.setItem(LS_STRAVA_KEY, JSON.stringify({ clientId, clientSecret }));
+  // Redirect to Strava auth
+  const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
+  const authUrl = `https://www.strava.com/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=activity:read_all&state=strava&approval_prompt=auto`;
+  window.location.href = authUrl;
+}
+
+async function exchangeStravaCode(code) {
+  const creds = (() => { try { return JSON.parse(localStorage.getItem(LS_STRAVA_KEY) || 'null'); } catch(_) { return null; } })();
+  if (!creds) {
+    showStravaError('Strava credentials not found. Please re-enter Client ID and Secret.');
+    return;
+  }
+  // Show import page briefly while fetching
+  document.getElementById('import-section').style.display = '';
+  document.getElementById('dashboard').style.display = 'none';
+  const statusDiv = document.getElementById('strava-connected-status');
+  if (statusDiv) { statusDiv.style.display = 'block'; statusDiv.textContent = 'Connecting to Strava…'; }
+  try {
+    const res = await fetch('https://www.strava.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: creds.clientId,
+        client_secret: creds.clientSecret,
+        code,
+        grant_type: 'authorization_code',
+      })
+    });
+    if (!res.ok) { showStravaError(`Token exchange failed: ${res.status}`); return; }
+    const token = await res.json();
+    localStorage.setItem(LS_STRAVA_TOKEN, JSON.stringify(token));
+    await fetchStravaActivities(token.access_token);
+    // After fetching, if Liftosaur data exists auto-show dashboard
+    const savedKey = localStorage.getItem(LS_KEY);
+    if (savedKey) {
+      document.getElementById('api-key-input').value = savedKey;
+      connectAPI();
+    } else {
+      const cached = loadWorkoutsFromStorage();
+      if (cached && cached.length) {
+        workouts = cached;
+        showDashboard();
+      }
+    }
+  } catch (e) {
+    showStravaError(`Strava connection error: ${e.message}`);
+  }
+}
+
+async function ensureStravaToken() {
+  const token = getStravaToken();
+  if (!token) return null;
+  if (token.expires_at && Date.now() / 1000 > token.expires_at - 60) {
+    // Refresh token
+    const creds = (() => { try { return JSON.parse(localStorage.getItem(LS_STRAVA_KEY) || 'null'); } catch(_) { return null; } })();
+    if (!creds) return null;
+    try {
+      const res = await fetch('https://www.strava.com/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: creds.clientId, client_secret: creds.clientSecret, refresh_token: token.refresh_token, grant_type: 'refresh_token' })
+      });
+      if (!res.ok) return null;
+      const newToken = await res.json();
+      localStorage.setItem(LS_STRAVA_TOKEN, JSON.stringify(newToken));
+      return newToken.access_token;
+    } catch (_) { return null; }
+  }
+  return token.access_token;
+}
+
+async function fetchStravaActivities(accessToken) {
+  const statusDiv = document.getElementById('strava-connected-status');
+  if (statusDiv) { statusDiv.style.display = 'block'; statusDiv.textContent = 'Fetching Strava activities…'; }
+
+  try {
+    const all = [];
+    let page = 1;
+    while (true) {
+      const url = `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!res.ok) { showStravaError(`Strava API error: ${res.status}`); return; }
+      const batch = await res.json();
+      if (!batch.length) break;
+      all.push(...batch);
+      if (batch.length < 200) break;
+      page++;
+    }
+    stravaActivities = all;
+    saveStravaActivitiesToStorage();
+    updateStravaUIState();
+
+    // If Liftosaur is already loaded, rebuild merged list and refresh
+    if (workouts.length || allWorkouts.length) {
+      buildAllWorkouts();
+      refreshAllCharts();
+    }
+  } catch (e) {
+    showStravaError(`Error fetching activities: ${e.message}`);
+  }
+}
+
+async function refreshStravaActivities() {
+  const token = await ensureStravaToken();
+  if (!token) { showStravaError('Not connected to Strava.'); return; }
+  await fetchStravaActivities(token);
+}
+
+function disconnectStrava() {
+  localStorage.removeItem(LS_STRAVA_TOKEN);
+  localStorage.removeItem(LS_STRAVA_KEY);
+  localStorage.removeItem(LS_STRAVA_ACTIVITIES);
+  stravaActivities = [];
+  // Restore original import UI
+  const setupDiv = document.getElementById('strava-setup');
+  if (setupDiv) setupDiv.innerHTML = `
+    <div class="strava-fields">
+      <input type="text" id="strava-client-id" placeholder="Client ID (e.g. 12345)" autocomplete="off" />
+      <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
+    </div>
+    <button class="btn btn-primary" onclick="connectStrava()" style="background:#fc4c02;width:100%;padding:10px">Connect Strava</button>
+    <p class="api-hint" style="margin-top:8px">
+      Create a free Strava app at <strong>strava.com/settings/api</strong>. Set the <strong>Authorization Callback Domain</strong> to <code>${window.location.hostname}</code>
+    </p>`;
+  const statusDiv = document.getElementById('strava-connected-status');
+  if (statusDiv) statusDiv.style.display = 'none';
+  updateStravaUIState();
+  if (workouts.length) { buildAllWorkouts(); refreshAllCharts(); }
+}
+
+
+function showStravaError(msg) {
+  const el = document.getElementById('strava-error');
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+  const el2 = document.getElementById('strava-panel-error');
+  if (el2) { el2.textContent = msg; el2.style.display = 'block'; }
+}
+
+function updateStravaPanel() {
+  const token = getStravaToken();
+  const panelConnected = document.getElementById('strava-panel-connected');
+  const panelSetup = document.getElementById('strava-panel-setup');
+  const panelStatus = document.getElementById('strava-panel-status');
+  const stravaBtn = document.getElementById('strava-header-btn');
+
+  if (token && token.athlete) {
+    if (panelConnected) panelConnected.style.display = '';
+    if (panelSetup) panelSetup.style.display = 'none';
+    if (panelStatus) panelStatus.textContent = `✓ ${token.athlete.firstname} ${token.athlete.lastname} · ${stravaActivities.length} activities`;
+    if (stravaBtn) { stravaBtn.style.background = '#fc4c02'; stravaBtn.textContent = '🏃 Strava ✓'; }
+  } else {
+    if (panelConnected) panelConnected.style.display = 'none';
+    if (panelSetup) panelSetup.style.display = '';
+    if (stravaBtn) { stravaBtn.style.background = ''; stravaBtn.textContent = '🏃 Strava'; }
+  }
+}
+
+let _stravaPanelOpen = false;
+function toggleStravaPanel() {
+  _stravaPanelOpen = !_stravaPanelOpen;
+  const panel = document.getElementById('strava-panel');
+  if (panel) panel.style.display = _stravaPanelOpen ? '' : 'none';
+  if (_stravaPanelOpen) updateStravaPanel();
+}
+
+function connectStravaFromPanel() {
+  const cid = document.getElementById('strava-panel-client-id')?.value.trim();
+  const cs = document.getElementById('strava-panel-client-secret')?.value.trim();
+  if (!cid || !cs) { showStravaError('Please enter Client ID and Secret.'); return; }
+  // Also fill the import page fields so the redirect URL logic picks them up
+  localStorage.setItem(LS_STRAVA_KEY, JSON.stringify({ clientId: cid, clientSecret: cs }));
+  const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
+  const authUrl = `https://www.strava.com/oauth/authorize?client_id=${cid}&redirect_uri=${redirectUri}&response_type=code&scope=activity:read_all&state=strava&approval_prompt=auto`;
+  window.location.href = authUrl;
+}
 
 // ─────────────────────────────────────────────────────────────
 // SERVICE WORKER
