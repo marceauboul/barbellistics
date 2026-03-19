@@ -1080,7 +1080,53 @@ let hevyWorkouts = [];      // all parsed Hevy workouts
 let stravaActivities = [];  // all synced Strava activities
 let allWorkouts = [];       // merged Liftosaur + Hevy + Strava workouts
 let charts   = {};
+
+function upsertChart(id, config) {
+  const existing = charts[id];
+  if (existing) {
+    existing.data.labels   = config.data.labels;
+    existing.data.datasets = config.data.datasets;
+    if (config.options?.scales) {
+      existing.options.scales = existing.options.scales || {};
+      Object.assign(existing.options.scales, config.options.scales);
+    }
+    existing.update('none');
+    return existing;
+  }
+  destroyChart(id);
+  const canvasId = id + 'Chart';
+  const el = document.getElementById(canvasId) || document.getElementById(id);
+  if (!el) return null;
+  charts[id] = new Chart(el, config);
+  return charts[id];
+}
 let activePeriod = null;  // null = all, number = days back, or named string
+
+// ── Workout list pagination (Fix 5) ─────────────────────────
+let _wlFiltered  = [];   // full filtered+sorted list (newest first)
+let _wlPage      = 0;    // next page index to render
+let _wlObserver  = null; // IntersectionObserver for sentinel
+const WL_PAGE_SIZE = 30;
+// ─────────────────────────────────────────────────────────────
+
+// ── Render cache (Fix 1, 2, 3) ───────────────────────────────
+let _fwCache     = null;   // cached getFilteredWorkouts() result
+let _fwCacheKey  = null;   // cache key; null = dirty
+let _statsCache  = {};     // key → { weeklyStats, muscleVol, allPRs }
+let _tabDirty    = {};     // tab name → bool; true = needs re-render
+
+function invalidateRenderCache() {
+  _fwCache = null; _fwCacheKey = null;
+  _statsCache = {};
+  const tabs = ['overview','strength','volume','cardio','workouts','prs','calendar','progress'];
+  for (const t of tabs) _tabDirty[t] = true;
+}
+
+function _fwKey(fw) {
+  if (!fw.length) return 'empty';
+  return fw.length + '|' + fw[0].date.getTime() + '|' + fw[fw.length - 1].date.getTime();
+}
+// ─────────────────────────────────────────────────────────────
 let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
 let activeWorkoutSourceFilter = 'all'; // 'all' | 'liftosaur' | 'hevy'
 let calTypeFilter = 'all'; // 'all' | 'rest' | 'lifting' | 'cardio' | 'hiit' | 'mixed'
@@ -1225,6 +1271,7 @@ function activityIcon(type) {
 // BUILD UNIFIED WORKOUT LIST (merge Liftosaur + Strava)
 // ─────────────────────────────────────────────────────────────
 function buildAllWorkouts() {
+  invalidateRenderCache();
   // Tag Liftosaur and Hevy workouts, then combine them
   const liftWs = [
     ...workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' })),
@@ -1311,6 +1358,7 @@ function buildAllWorkouts() {
 // ─────────────────────────────────────────────────────────────
 function setPeriod(period, btn) {
   activePeriod = period;
+  invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   syncPeriodSelect();
@@ -1326,6 +1374,7 @@ function syncPeriodSelect() {
 function setPeriodFromSelect(val) {
   const period = val === '' ? null : isNaN(val) ? val : Number(val);
   activePeriod = period;
+  invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => {
     const m = b.getAttribute('onclick').match(/setPeriod\(([^,]+)/);
     const raw = m ? m[1].trim() : 'null';
@@ -1403,10 +1452,13 @@ function getPeriodStart() {
 }
 
 function getFilteredWorkouts() {
+  const key = String(activePeriod) + '|' + activeWorkoutTypeFilter + '|' + activeWorkoutSourceFilter;
+  if (_fwCache && _fwCacheKey === key) return _fwCache;
   const { start, end } = getPeriodRange();
   const src = allWorkouts.length ? allWorkouts : workouts;
-  if (!start) return src;
-  return src.filter(w => w.date >= start && (!end || w.date <= end));
+  _fwCache    = (!start) ? src : src.filter(w => w.date >= start && (!end || w.date <= end));
+  _fwCacheKey = key;
+  return _fwCache;
 }
 
 // Returns only Liftosaur (weightlifting) workouts for strength-focused tabs
@@ -1430,23 +1482,32 @@ function updatePeriodInfo() {
   el.textContent = `${summary} · ${fmtDate(fw[0].date)} – ${fmtDate(fw[fw.length-1].date)}`;
 }
 
-function refreshAllCharts() {
-  const fw = getFilteredWorkouts();
-  const activeTab = document.querySelector('.tab.active')?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
-  if (fw.length) {
-    renderStats(fw);
-    renderWeeklyCharts(fw);
-    renderCalendar(fw);
-    renderMuscleChart(fw);
-    renderTopExercises(fw);
-    updatePeriodInfo();
-    if (activeTab === 'progress') renderProgressChart();
-    if (activeTab === 'volume') renderVolumeTab(fw);
-    if (activeTab === 'prs') renderPRTable(fw);
-    if (activeTab === 'workouts') renderWorkoutsList(fw);
+function _getActiveTab() {
+  return document.querySelector('.tab.active')?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1] || 'overview';
+}
+
+function _renderForTab(name, fw) {
+  const lfw = fw.filter(w => w.exercises && w.exercises.length > 0);
+  if (name === 'overview' || name === 'strength') {
+    renderWeeklyCharts(fw); renderMuscleChart(fw); renderTopExercises(fw);
   }
-  if (activeTab === 'cardio') renderCardioTab();
-  if (!fw.length) return; // keep the trailing return to avoid breaking callers that expect nothing below
+  if (name === 'calendar')  renderCalendar(fw);
+  if (name === 'progress')  renderProgressChart();
+  if (name === 'volume')    renderVolumeTab(lfw);
+  if (name === 'prs')       renderPRTable(lfw);
+  if (name === 'workouts')  renderWorkoutsList(fw);
+  if (name === 'cardio')    renderCardioTab();
+}
+
+function refreshAllCharts() {
+  invalidateRenderCache();
+  const fw = getFilteredWorkouts();
+  updatePeriodInfo();
+  if (!fw.length) return;
+  renderStats(fw);                          // always: powers stat cards on every tab
+  const activeTab = _getActiveTab();
+  _tabDirty[activeTab] = false;
+  _renderForTab(activeTab, fw);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1816,6 +1877,8 @@ function getExerciseHistory(exKey) {
 }
 
 function getAllPRs(fw) {
+  const ck = _fwKey(fw || []);
+  if (_statsCache[ck]?.allPRs) return _statsCache[ck].allPRs;
   const prs = {};
   const src = fw || (allWorkouts.length ? allWorkouts.filter(w => w.exercises?.length) : workouts);
   for (const w of src) {
@@ -1833,10 +1896,15 @@ function getAllPRs(fw) {
       }
     }
   }
-  return Object.values(prs).sort((a, b) => b.e1rm - a.e1rm);
+  const result = Object.values(prs).sort((a, b) => b.e1rm - a.e1rm);
+  if (!_statsCache[ck]) _statsCache[ck] = {};
+  _statsCache[ck].allPRs = result;
+  return result;
 }
 
 function getWeeklyStats(fw) {
+  const ck = _fwKey(fw || []);
+  if (_statsCache[ck]?.weeklyStats) return _statsCache[ck].weeklyStats;
   const weeks = {};
   for (const w of (fw || workouts)) {
     const key = getWeekKey(w.date);
@@ -1844,7 +1912,10 @@ function getWeeklyStats(fw) {
     weeks[key].workouts++;
     for (const ex of w.exercises) for (const s of ex.sets) weeks[key].volume += toDisplayWeight(s.weight, s.unit) * s.reps;
   }
-  return Object.values(weeks).sort((a, b) => a.key.localeCompare(b.key));
+  const result = Object.values(weeks).sort((a, b) => a.key.localeCompare(b.key));
+  if (!_statsCache[ck]) _statsCache[ck] = {};
+  _statsCache[ck].weeklyStats = result;
+  return result;
 }
 
 function getWeekKey(date) {
@@ -1856,6 +1927,8 @@ function getWeekKey(date) {
 }
 
 function getMuscleGroupVolume(fw) {
+  const ck = _fwKey(fw || []);
+  if (_statsCache[ck]?.muscleVol) return _statsCache[ck].muscleVol;
   const mg = {};
   for (const w of (fw || workouts)) {
     for (const ex of w.exercises) {
@@ -1864,6 +1937,8 @@ function getMuscleGroupVolume(fw) {
       for (const s of ex.sets) mg[g] += toDisplayWeight(s.weight, s.unit) * s.reps;
     }
   }
+  if (!_statsCache[ck]) _statsCache[ck] = {};
+  _statsCache[ck].muscleVol = mg;
   return mg;
 }
 
@@ -1987,12 +2062,10 @@ function renderWeeklyCharts(fw) {
   const isVol = weeklyVolMetric === 'volume';
   const weekMuscleData = isVol ? weekMuscleVol : weekMuscleSets;
 
-  destroyChart('weeklyVol'); destroyChart('freq');
-
   const weeklyOnClick = (e, elements) => { if (elements.length) gotoWeek(weeks[elements[0].index].key); };
   const weeklyOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
 
-  charts['weeklyVol'] = new Chart(document.getElementById('weeklyVolumeChart'), {
+  upsertChart('weeklyVol', {
     type: 'bar',
     data: {
       labels,
@@ -2018,7 +2091,7 @@ function renderWeeklyCharts(fw) {
   });
 
   const maxCount = Math.max(...counts);
-  charts['freq'] = new Chart(document.getElementById('freqChart'), {
+  upsertChart('freq', {
     type: 'bar',
     data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
     options: {
@@ -2207,8 +2280,7 @@ function renderMuscleChart(fw) {
   const total = values.reduce((a, b) => a + b, 0);
   const unit = muscleMetric === 'sets' ? 'sets' : 'lbs';
   const fmt = muscleMetric === 'sets' ? v => v : v => fmtNum(v) + ' ' + dispUnit();
-  destroyChart('muscle');
-  charts['muscle'] = new Chart(document.getElementById('muscleChart'), {
+  upsertChart('muscle', {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => MUSCLE_COLORS[l] || '#8892b0'), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
@@ -2263,8 +2335,7 @@ function renderTopExercises(fw) {
   const valFn = topExMetric === 'sets' ? e => e.sets : e => Math.round(e.vol);
   const sorted = Object.entries(map).sort((a, b) => valFn(b[1]) - valFn(a[1])).slice(0, 10);
   const isVol = topExMetric === 'volume';
-  destroyChart('topEx');
-  charts['topEx'] = new Chart(document.getElementById('topExChart'), {
+  upsertChart('topEx', {
     type: 'bar',
     data: { labels: sorted.map(e => e[0]), datasets: [{ data: sorted.map(e => valFn(e[1])), backgroundColor: CHART_COLORS, borderRadius: 5 }] },
     options: {
@@ -2350,8 +2421,7 @@ function renderProgressChart() {
   const sessionOnClick = (e, elements) => { if (elements.length) gotoWorkout(labels[elements[0].index]); };
   const progressOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
 
-  destroyChart('progress');
-  charts['progress'] = new Chart(document.getElementById('progressChart'), {
+  upsertChart('progress', {
     type: 'line',
     data: { labels, datasets: [{ data, borderColor: cv('--accent'), backgroundColor: cv('--accent') + '22', fill: true, tension: 0.3, pointRadius: 3, pointHoverRadius: 6 }] },
     options: {
@@ -2369,14 +2439,12 @@ function renderProgressChart() {
   const rpeData = hist.map(h => h.avgRpe);
   const sub = chartOpts();
 
-  destroyChart('sets');
-  charts['sets'] = new Chart(document.getElementById('setsChart'), {
+  upsertChart('sets', {
     type: 'bar', data: { labels, datasets: [{ data: setsData, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
     options: { ...sub, onClick: sessionOnClick, onHover: progressOnHover, plugins: { ...sub.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets` } } } }
   });
 
-  destroyChart('rpe');
-  charts['rpe'] = new Chart(document.getElementById('rpeChart'), {
+  upsertChart('rpe', {
     type: 'line',
     data: { labels, datasets: [{ data: rpeData, borderColor: cv('--yellow'), backgroundColor: cv('--yellow') + '22', fill: true, tension: 0.4, pointRadius: 2 }] },
     options: { ...sub, onClick: sessionOnClick, onHover: progressOnHover, scales: { x: sub.scales.x, y: { ...sub.scales.y, min: 5, max: 10 } } }
@@ -2394,8 +2462,7 @@ function renderProgressChart() {
   }
   const repRangeBounds = [[1,3],[4,6],[7,10],[11,15],[16,Infinity]];
   const repColors = ['#dc2626', '#e85d04', '#2563eb', '#16a34a', '#7c3aed'];
-  destroyChart('repRange');
-  charts['repRange'] = new Chart(document.getElementById('repRangeChart'), {
+  upsertChart('repRange', {
     type: 'doughnut',
     data: { labels: Object.keys(repBuckets), datasets: [{ data: Object.values(repBuckets), backgroundColor: repColors, borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
@@ -2422,8 +2489,7 @@ function renderProgressChart() {
     weightCounts[s.weight] = (weightCounts[s.weight] || 0) + 1;
   }
   const sortedWeights = Object.keys(weightCounts).map(Number).sort((a, b) => a - b);
-  destroyChart('weightFreq');
-  charts['weightFreq'] = new Chart(document.getElementById('weightFreqChart'), {
+  upsertChart('weightFreq', {
     type: 'bar',
     data: { labels: sortedWeights.map(w => w + ' ' + dispUnit()), datasets: [{ data: sortedWeights.map(w => weightCounts[w]), backgroundColor: cv('--purple') + 'bb', borderRadius: 3 }] },
     options: {
@@ -2446,8 +2512,7 @@ function renderProgressChart() {
 
   // Volume per session
   const sessionVols = hist.map(h => Math.round(h.totalVolume));
-  destroyChart('sessionVol');
-  charts['sessionVol'] = new Chart(document.getElementById('sessionVolChart'), {
+  upsertChart('sessionVol', {
     type: 'bar',
     data: { labels, datasets: [{ data: sessionVols, backgroundColor: cv('--green') + 'aa', borderRadius: 4 }] },
     options: {
@@ -2793,8 +2858,7 @@ function renderMevMrvChart(fw) {
   const avgSets = muscles.map(m => +(muscleSetTotals[m] / numWeeks).toFixed(1));
   const barColors = avgSets.map(v => v < 10 ? '#f59e0b' : v > 20 ? '#dc2626' : '#16a34a');
 
-  destroyChart('mevMrv');
-  charts['mevMrv'] = new Chart(document.getElementById('mevMrvChart'), {
+  upsertChart('mevMrv', {
     type: 'bar',
     data: {
       labels: muscles,
@@ -2853,8 +2917,7 @@ function renderFreqMuscleChart(fw) {
   const freqs = muscles.map(m => +(muscleWeeks[m] / numWeeks).toFixed(2));
   const barColors = freqs.map(v => v >= 2 ? '#16a34a' : v >= 1 ? '#f59e0b' : '#dc2626');
 
-  destroyChart('freqMuscle');
-  charts['freqMuscle'] = new Chart(document.getElementById('freqMuscleChart'), {
+  upsertChart('freqMuscle', {
     type: 'bar',
     data: { labels: muscles, datasets: [{ data: freqs, backgroundColor: barColors, borderRadius: 5 }] },
     options: {
@@ -2894,8 +2957,7 @@ function renderVolChangeChart(fw) {
   });
   const colors = changes.map(v => v >= 0 ? cv('--green') + 'cc' : cv('--red') + 'cc');
 
-  destroyChart('volChange');
-  charts['volChange'] = new Chart(document.getElementById('volChangeChart'), {
+  upsertChart('volChange', {
     type: 'bar',
     data: { labels, datasets: [{ data: changes, backgroundColor: colors, borderRadius: 3 }] },
     options: {
@@ -2917,8 +2979,7 @@ function renderDensityChart(fw) {
   const withDur = fw.filter(w => w.duration && workoutVolume(w) > 0);
   const labels = withDur.map(w => w.date.toISOString().slice(0, 10));
   const data = withDur.map(w => +(workoutVolume(w) / (w.duration / 60)).toFixed(0));
-  destroyChart('density');
-  charts['density'] = new Chart(document.getElementById('densityChart'), {
+  upsertChart('density', {
     type: 'scatter',
     data: { datasets: [{ data: data.map((y, i) => ({ x: labels[i], y })), backgroundColor: cv('--accent') + 'aa', pointRadius: 5 }] },
     options: {
@@ -2949,8 +3010,7 @@ function renderPPLChart(fw) {
   const total = values.reduce((a, b) => a + b, 0);
   const pplColors = { Push: '#e85d04', Pull: '#2196f3', Legs: '#4caf50', Core: '#00bcd4', Other: '#8892b0' };
 
-  destroyChart('ppl');
-  charts['ppl'] = new Chart(document.getElementById('pplChart'), {
+  upsertChart('ppl', {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => pplColors[l]), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
@@ -2974,9 +3034,8 @@ function renderMuscleVolumeChart(fw) {
     }
   }
   const sortedWeeks = Object.keys(weekVol).sort();
-  destroyChart('muscleVol');
   const color = MUSCLE_COLORS[muscle] || cv('--accent');
-  charts['muscleVol'] = new Chart(document.getElementById('muscleVolChart'), {
+  upsertChart('muscleVol', {
     type: 'bar',
     data: { labels: sortedWeeks.map(k => k.slice(5)), datasets: [{ data: sortedWeeks.map(k => Math.round(weekVol[k])), backgroundColor: color + 'aa', borderRadius: 4 }] },
     options: { ...chartOpts(), plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() } } } }
@@ -2987,8 +3046,7 @@ function renderDurationChart(fw) {
   const wWithDur = (fw || getFilteredWorkouts()).filter(w => w.duration);
   const labels = wWithDur.map(w => w.date.toISOString().slice(0, 10));
   const data = wWithDur.map(w => Math.round(w.duration / 60));
-  destroyChart('duration');
-  charts['duration'] = new Chart(document.getElementById('durationChart'), {
+  upsertChart('duration', {
     type: 'scatter',
     data: { datasets: [{ data: data.map((y, i) => ({ x: labels[i], y })), backgroundColor: cv('--green') + '99', pointRadius: 5 }] },
     options: {
@@ -3015,8 +3073,7 @@ function renderMonthlyMuscleChart(fw) {
   }
   const allMonths = Object.keys(months).sort();
   const allGroups = [...new Set((fw || getFilteredWorkouts()).flatMap(w => w.exercises.map(e => e.muscleGroup)))];
-  destroyChart('monthlyMuscle');
-  charts['monthlyMuscle'] = new Chart(document.getElementById('monthlyMuscleChart'), {
+  upsertChart('monthlyMuscle', {
     type: 'bar',
     data: {
       labels: allMonths,
@@ -3192,72 +3249,107 @@ function _pillColor(group) {
   return `style="background:${c.bg};border-color:${c.border};color:${c.color}"`;
 }
 
+function _buildWorkoutCard(w, i) {
+  const isStrava = w.source === 'strava' && !w.isMerged;
+  const vol = workoutVolume(w);
+  const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
+  const muscles = _workoutMuscles(w);
+  const day = w.date.toLocaleDateString('en-US', { weekday: 'short' });
+  const dateNum = w.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const year = w.date.getFullYear();
+  const title = w.dayName || w.name || w.program || 'Workout';
+
+  let typeBadgeHtml = '';
+  if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
+  else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel())}</span>`;
+  else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
+
+  const pillsHtml = isStrava
+    ? typeBadgeHtml
+    : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
+
+  let statsHtml = '';
+  if (isStrava) {
+    if (w.distance) statsHtml += `<div class="workout-stat"><div class="ws-val">${(w.distance/1000).toFixed(1)}</div><div class="ws-lbl">km</div></div>`;
+    if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
+    if (w.duration) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>`;
+  } else {
+    if (vol > 0) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtNum(vol)}</div><div class="ws-lbl">${dispUnit()}</div></div>`;
+    if (sets > 0) statsHtml += `<div class="workout-stat"><div class="ws-val">${sets}</div><div class="ws-lbl">sets</div></div>`;
+    if (w.duration) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>`;
+    if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
+  }
+
+  return `<div class="workout-item" id="wi-${i}" data-date="${w.date.toISOString().slice(0,10)}">
+    <div class="workout-header" onclick="toggleWorkout(${i})">
+      <div class="workout-date-col">
+        <div class="workout-date-day">${dateNum}</div>
+        <div class="workout-date-sub">${day} · ${year}</div>
+      </div>
+      <div class="workout-center">
+        <div class="workout-title">${title}</div>
+        <div class="workout-pills">${pillsHtml}</div>
+      </div>
+      <div class="workout-stats-col">${statsHtml}</div>
+      <span class="workout-chevron">▶</span>
+    </div>
+    <div class="workout-body" id="wb-${i}" data-wi="${i}">
+      <!-- body rendered lazily on first expand -->
+    </div>
+  </div>`;
+}
+
+function _appendWorkoutPage(container) {
+  const start = _wlPage * WL_PAGE_SIZE;
+  const slice = _wlFiltered.slice(start, start + WL_PAGE_SIZE);
+  if (!slice.length) return;
+
+  // Remove old sentinel before appending new items
+  const oldSentinel = container.querySelector('.wl-sentinel');
+  if (oldSentinel) oldSentinel.remove();
+
+  const frag = document.createDocumentFragment();
+  slice.forEach((w, idx) => {
+    const i = start + idx;
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = _buildWorkoutCard(w, i);
+    frag.appendChild(wrapper.firstElementChild);
+  });
+
+  _wlPage++;
+
+  if (_wlPage * WL_PAGE_SIZE < _wlFiltered.length) {
+    const sentinel = document.createElement('div');
+    sentinel.className = 'wl-sentinel';
+    sentinel.style.cssText = 'height:1px;margin-top:-1px';
+    frag.appendChild(sentinel);
+    container.appendChild(frag);
+    if (_wlObserver) _wlObserver.disconnect();
+    _wlObserver = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) _appendWorkoutPage(container);
+    }, { rootMargin: '300px' });
+    _wlObserver.observe(sentinel);
+  } else {
+    container.appendChild(frag);
+    if (_wlObserver) { _wlObserver.disconnect(); _wlObserver = null; }
+  }
+}
+
 function _renderFilteredWorkouts(list) {
+  _wlFiltered = list;
+  _wlPage = 0;
+  if (_wlObserver) { _wlObserver.disconnect(); _wlObserver = null; }
+
   const countEl = document.getElementById('workout-count');
   countEl.textContent = `${list.length} activit${list.length !== 1 ? 'ies' : 'y'}`;
+
+  const container = document.getElementById('workouts-list');
   if (!list.length) {
-    document.getElementById('workouts-list').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">No workouts match your search.</div>';
+    container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">No workouts match your search.</div>';
     return;
   }
-  document.getElementById('workouts-list').innerHTML = list.map((w, i) => {
-    const isStrava = w.source === 'strava' && !w.isMerged;
-    const vol = workoutVolume(w);
-    const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
-    const muscles = _workoutMuscles(w);
-    const day = w.date.toLocaleDateString('en-US', { weekday: 'short' });
-    const dateNum = w.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const year = w.date.getFullYear();
-    const title = w.dayName || w.name || w.program || 'Workout';
-
-    // Type badge
-    let typeBadgeHtml = '';
-    if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
-    else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel())}</span>`;
-    else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
-
-    const pillsHtml = isStrava
-      ? typeBadgeHtml
-      : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
-
-    // Stats column
-    let statsHtml = '';
-    if (isStrava) {
-      if (w.distance) statsHtml += `<div class="workout-stat"><div class="ws-val">${(w.distance/1000).toFixed(1)}</div><div class="ws-lbl">km</div></div>`;
-      if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
-      if (w.duration) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>`;
-    } else {
-      if (vol > 0) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtNum(vol)}</div><div class="ws-lbl">${dispUnit()}</div></div>`;
-      if (sets > 0) statsHtml += `<div class="workout-stat"><div class="ws-val">${sets}</div><div class="ws-lbl">sets</div></div>`;
-      if (w.duration) statsHtml += `<div class="workout-stat"><div class="ws-val">${fmtDuration(w.duration)}</div><div class="ws-lbl">time</div></div>`;
-      if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
-    }
-
-    return `<div class="workout-item" id="wi-${i}" data-date="${w.date.toISOString().slice(0,10)}">
-      <div class="workout-header" onclick="toggleWorkout(${i})">
-        <div class="workout-date-col">
-          <div class="workout-date-day">${dateNum}</div>
-          <div class="workout-date-sub">${day} · ${year}</div>
-        </div>
-        <div class="workout-center">
-          <div class="workout-title">${title}</div>
-          <div class="workout-pills">${pillsHtml}</div>
-        </div>
-        <div class="workout-stats-col">${statsHtml}</div>
-        <span class="workout-chevron">▶</span>
-      </div>
-      <div class="workout-body" id="wb-${i}">
-        ${_buildWorkoutBody(w)}
-        ${w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : ''}
-        <div class="workout-source">Data source: ${
-          w.source === 'strava' && !w.isMerged ? 'Strava' :
-          w.isMerged && w.source === 'hevy'    ? 'Hevy + Strava' :
-          w.isMerged                            ? 'Liftosaur + Strava' :
-          w.source === 'hevy'                   ? 'Hevy' :
-                                                  'Liftosaur'
-        }</div>
-      </div>
-    </div>`;
-  }).join('');
+  container.innerHTML = '';
+  _appendWorkoutPage(container);
 }
 
 function _buildWorkoutBody(w) {
@@ -3418,9 +3510,28 @@ function _buildStravaBody(w) {
     ${segsHTML}${splitsHTML}${bestsHTML}`;
 }
 
+function _buildWorkoutFooter(w) {
+  const sourceLabel =
+    w.source === 'strava' && !w.isMerged ? 'Strava' :
+    w.isMerged && w.source === 'hevy'    ? 'Hevy + Strava' :
+    w.isMerged                            ? 'Liftosaur + Strava' :
+    w.source === 'hevy'                   ? 'Hevy' :
+                                            'Liftosaur';
+  return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
+       + `<div class="workout-source">Data source: ${sourceLabel}</div>`;
+}
+
 function toggleWorkout(i) {
   const item = document.getElementById(`wi-${i}`);
   item.classList.toggle('open');
+  const body = document.getElementById(`wb-${i}`);
+  if (item.classList.contains('open') && !body.dataset.rendered) {
+    const w = _wlFiltered[i];
+    if (w) {
+      body.innerHTML = _buildWorkoutBody(w) + _buildWorkoutFooter(w);
+      body.dataset.rendered = '1';
+    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3443,8 +3554,7 @@ function renderSetsPerMuscleChart(fw) {
     }
   }
 
-  destroyChart('setsPerMuscle');
-  charts['setsPerMuscle'] = new Chart(document.getElementById('setsPerMuscleChart'), {
+  upsertChart('setsPerMuscle', {
     type: 'bar',
     data: {
       labels: weekKeys.map(k => k.slice(5)),
@@ -3540,13 +3650,13 @@ function switchTab(name) {
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   document.querySelector(`.tab[onclick="switchTab('${name}')"]`).classList.add('active');
   document.getElementById(`tab-${name}`).classList.add('active');
-  const fw = getFilteredWorkouts();
-  const lfw = getFilteredLiftWorkouts();
-  if (name === 'progress') renderProgressChart();
-  if (name === 'volume') renderVolumeTab(lfw);
-  if (name === 'prs') renderPRTable(lfw);
-  if (name === 'workouts') renderWorkoutsList(fw);
-  if (name === 'cardio') renderCardioTab();
+  if (_tabDirty[name]) {
+    const fw = getFilteredWorkouts();
+    if (fw.length) {
+      _tabDirty[name] = false;
+      _renderForTab(name, fw);
+    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4281,8 +4391,7 @@ function renderCardioCharts() {
   const typeCounts = {};
   acts.forEach(a => { const raw = a.sport_type || a.type || 'Unknown'; const t = raw === 'HighIntensityIntervalTraining' ? getHiitLabel() : raw; typeCounts[t] = (typeCounts[t] || 0) + 1; });
   const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
-  if (charts.stravaTypeChart) charts.stravaTypeChart.destroy();
-  charts.stravaTypeChart = new Chart(document.getElementById('stravaTypeChart'), {
+  charts.stravaTypeChart = upsertChart('stravaTypeChart', {
     type: 'doughnut',
     data: {
       labels: typeLabels,
@@ -4310,8 +4419,7 @@ function renderCardioCharts() {
     weeklyDist[key] = (weeklyDist[key] || 0) + (a.distance || 0);
   });
   const wKeys = Object.keys(weeklyDist).sort();
-  if (charts.stravaDistChart) charts.stravaDistChart.destroy();
-  charts.stravaDistChart = new Chart(document.getElementById('stravaDistChart'), {
+  charts.stravaDistChart = upsertChart('stravaDistChart', {
     type: 'bar',
     data: {
       labels: wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
@@ -4340,8 +4448,7 @@ function renderCardioCharts() {
     weeklyElev[key] = (weeklyElev[key] || 0) + (a.total_elevation_gain || 0);
   });
   const eKeys = Object.keys(weeklyElev).sort();
-  if (charts.stravaElevChart) charts.stravaElevChart.destroy();
-  charts.stravaElevChart = new Chart(document.getElementById('stravaElevChart'), {
+  charts.stravaElevChart = upsertChart('stravaElevChart', {
     type: 'bar',
     data: {
       labels: eKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
@@ -4366,8 +4473,7 @@ function renderCardioCharts() {
   const pacePaceWrap = document.getElementById('strava-pace-wrap');
   if (runs.length > 1) {
     const sorted = [...runs].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
-    if (charts.stravaPaceChart) charts.stravaPaceChart.destroy();
-    charts.stravaPaceChart = new Chart(document.getElementById('stravaPaceChart'), {
+    charts.stravaPaceChart = upsertChart('stravaPaceChart', {
       type: 'line',
       data: {
         labels: sorted.map(a => { const d = new Date(a.start_date); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
