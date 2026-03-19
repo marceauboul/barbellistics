@@ -679,8 +679,9 @@ input, select, textarea { font-size: 16px; }
 
   <!-- PRs TAB -->
   <div class="tab-content" id="tab-prs">
-    <div class="chart-card" style="margin-bottom:16px">
-      <h3>All-Time Records</h3>
+    <div class="filter-row" id="pr-cat-filters" style="margin-bottom:16px"></div>
+    <div class="chart-card" id="pr-strength-section" style="margin-bottom:16px">
+      <h3>All-Time Strength Records</h3>
       <div class="filter-row" id="pr-filters"></div>
       <div class="pr-table-wrap">
         <table>
@@ -689,6 +690,17 @@ input, select, textarea { font-size: 16px; }
             <th>Date</th><th>Improvement</th><th>Trend (period)</th>
           </tr></thead>
           <tbody id="pr-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="chart-card" id="pr-cardio-section" style="margin-bottom:16px;display:none">
+      <h3 id="pr-cardio-title">Distance Records</h3>
+      <div class="pr-table-wrap">
+        <table>
+          <thead><tr>
+            <th>Distance</th><th>Best Time</th><th>Pace / Speed</th><th>Date</th>
+          </tr></thead>
+          <tbody id="pr-cardio-body"></tbody>
         </table>
       </div>
     </div>
@@ -2070,6 +2082,11 @@ function renderProgressChart() {
 function renderPRTable(fw) {
   const prs = getAllPRs(fw);
   const muscles = [...new Set(prs.map(p => p.muscleGroup))].sort();
+  document.getElementById('pr-cat-filters').innerHTML =
+    `<button class="filter-btn active" onclick="filterPRCategory('strength',this)">🏋️ Strength</button>` +
+    `<button class="filter-btn" onclick="filterPRCategory('running',this)">🏃 Running</button>` +
+    `<button class="filter-btn" onclick="filterPRCategory('cycling',this)">🚴 Cycling</button>` +
+    `<button class="filter-btn" onclick="filterPRCategory('rowing',this)">🚣 Rowing</button>`;
   document.getElementById('pr-filters').innerHTML =
     `<button class="filter-btn active" onclick="filterPRs('all',this)">All</button>` +
     muscles.map(m => `<button class="filter-btn" onclick="filterPRs('${m}',this)">${m}</button>`).join('');
@@ -2144,6 +2161,103 @@ function renderPRRows(prs) {
       <td style="padding-top:6px;padding-bottom:6px">${spark}</td>
     </tr>`;
   }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+// CARDIO DISTANCE PRs
+// ─────────────────────────────────────────────────────────────
+const CARDIO_DISTANCES = {
+  running: [
+    { label: '1 km',          meters: 1000,    beNames: ['1k'] },
+    { label: '5 km',          meters: 5000,    beNames: ['5k'] },
+    { label: 'Half Marathon', meters: 21097.5, beNames: ['Half-Marathon'] },
+    { label: 'Marathon',      meters: 42195,   beNames: ['Marathon'] },
+  ],
+  cycling: [
+    { label: '10 km',              meters: 10000  },
+    { label: '50 km',              meters: 50000  },
+    { label: 'Century (100 km)',   meters: 100000 },
+    { label: 'Century (100 mi)',   meters: 160934 },
+  ],
+  rowing: [
+    { label: '500 m',  meters: 500   },
+    { label: '1 km',   meters: 1000  },
+    { label: '2 km',   meters: 2000  },
+    { label: '5 km',   meters: 5000  },
+    { label: '10 km',  meters: 10000 },
+  ],
+};
+const CARDIO_ACTIVITY_TYPES = {
+  running: new Set(['Run','VirtualRun','TrailRun']),
+  cycling: new Set(['Ride','VirtualRide','GravelRide','MountainBikeRide','EBikeRide','EMountainBikeRide']),
+  rowing:  new Set(['Rowing']),
+};
+const CARDIO_TITLES = { running: '🏃 Running Distance Records', cycling: '🚴 Cycling Distance Records', rowing: '🚣 Rowing Distance Records' };
+
+function fmtRowingPace(mps) {
+  if (!mps) return '—';
+  const secPer500 = 500 / mps;
+  const m = Math.floor(secPer500 / 60);
+  const s = Math.round(secPer500 % 60);
+  return `${m}:${String(s).padStart(2,'0')} /500m`;
+}
+
+function getCardioPRs(category) {
+  const typeSet = CARDIO_ACTIVITY_TYPES[category];
+  const relevant = stravaActivities.filter(a => typeSet.has(a.type || a.sport_type));
+  return CARDIO_DISTANCES[category].map(d => {
+    let best = null;
+    if (category === 'running') {
+      for (const a of relevant) {
+        for (const be of (a.best_efforts || [])) {
+          if (d.beNames && d.beNames.includes(be.name)) {
+            if (be.moving_time > 0 && (!best || be.moving_time < best.time)) {
+              best = { time: be.moving_time, speed: d.meters / be.moving_time, date: new Date(a.start_date) };
+            }
+          }
+        }
+      }
+    }
+    if (!best) {
+      for (const a of relevant) {
+        const dist = a.distance || 0;
+        const time = a.moving_time || 0;
+        if (dist >= d.meters && time > 0) {
+          const estTime = time * (d.meters / dist);
+          if (!best || estTime < best.time) {
+            best = { time: estTime, speed: d.meters / estTime, date: new Date(a.start_date) };
+          }
+        }
+      }
+    }
+    return { label: d.label, best };
+  });
+}
+
+function renderCardioPRRows(category) {
+  document.getElementById('pr-cardio-title').textContent = CARDIO_TITLES[category];
+  const prs = getCardioPRs(category);
+  document.getElementById('pr-cardio-body').innerHTML = prs.map(p => {
+    if (!p.best) return `<tr><td><strong>${p.label}</strong></td><td colspan="3" style="color:var(--muted)">No data</td></tr>`;
+    const paceStr = category === 'rowing' ? fmtRowingPace(p.best.speed)
+                  : category === 'cycling' ? fmtSpeed(p.best.speed)
+                  : fmtPace(p.best.speed);
+    return `<tr>
+      <td><strong>${p.label}</strong></td>
+      <td>${fmtDuration(Math.round(p.best.time))}</td>
+      <td>${paceStr}</td>
+      <td>${p.best.date.toLocaleDateString()}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterPRCategory(cat, btn) {
+  document.querySelectorAll('#pr-cat-filters .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const isStrength = cat === 'strength';
+  document.getElementById('pr-strength-section').style.display = isStrength ? '' : 'none';
+  document.getElementById('pr-cardio-section').style.display   = isStrength ? 'none' : '';
+  if (!isStrength) renderCardioPRRows(cat);
 }
 
 // ─────────────────────────────────────────────────────────────
