@@ -798,7 +798,6 @@ input, select, textarea { font-size: 16px; }
           <tbody id="segment-prs-body"></tbody></table>
         </div>
       </div>
-      <div id="strava-activity-list"></div>
     </div>
   </div>
 
@@ -3337,7 +3336,6 @@ function renderCardioTab() {
   renderCardioStats();
   renderCardioCharts();
   renderSegmentPRs();
-  renderStravaActivityList();
 }
 
 function renderCardioStats() {
@@ -3500,119 +3498,6 @@ function renderSegmentPRs() {
     </tr>`).join('');
 }
 
-function renderStravaActivityList() {
-  const acts = getFilteredStravaActivities();
-  const sorted = [...acts].sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
-  const container = document.getElementById('strava-activity-list');
-  if (!sorted.length) {
-    container.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px">No activities in this period</p>';
-    return;
-  }
-  container.innerHTML = sorted.map((a, i) => {
-    const type   = a.sport_type || a.type || 'Workout';
-    const date   = new Date(a.start_date_local || a.start_date);
-    const isRun  = isRunLike(type);
-    const isRide = isRideLike(type);
-    const paceStr = isRun && a.average_speed ? fmtPace(a.average_speed)
-                  : isRide && a.average_speed ? fmtSpeed(a.average_speed) : '';
-    const segs   = a.segment_efforts || [];
-    const prSegs = segs.filter(se => se.pr_rank !== null && se.pr_rank !== undefined && se.pr_rank <= 3);
-    const splits = a.splits_metric || a.splits_standard || [];
-    const bests  = a.best_efforts || [];
-
-    // Segment efforts table
-    const segsHTML = segs.length ? `
-      <div style="padding:16px">
-        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Segments (${segs.length})</h4>
-        <div class="ex-table-wrap"><table class="ex-table">
-          <thead><tr><th>Segment</th><th>Time</th><th>Distance</th><th>Avg HR</th><th>Avg Watts</th><th>PR Rank</th></tr></thead>
-          <tbody>${segs.map(se => `<tr>
-            <td>${se.segment?.name || se.name || '—'}</td>
-            <td>${fmtDuration(se.moving_time)}</td>
-            <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
-            <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
-            <td>${se.average_watts ? Math.round(se.average_watts) + ' W' : '—'}</td>
-            <td>${se.pr_rank !== null && se.pr_rank !== undefined
-              ? (se.pr_rank === 1 ? '🥇 #1' : se.pr_rank === 2 ? '🥈 #2' : se.pr_rank === 3 ? '🥉 #3' : `#${se.pr_rank}`)
-              : '—'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>
-      </div>` : '';
-
-    // Splits table
-    const splitsHTML = splits.length ? `
-      <div style="padding:0 16px 16px">
-        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
-        <div class="ex-table-wrap"><table class="ex-table">
-          <thead><tr><th>Split</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
-          <tbody>${splits.map((sp, si) => `<tr>
-            <td>${si + 1}</td>
-            <td>${fmtDistance(sp.distance)}</td>
-            <td>${fmtDuration(sp.moving_time)}</td>
-            <td>${fmtPace(sp.average_speed)}</td>
-            <td>${sp.elevation_difference !== undefined ? (sp.elevation_difference > 0 ? '+' : '') + Math.round(sp.elevation_difference) + ' m' : '—'}</td>
-            <td>${sp.average_heartrate ? Math.round(sp.average_heartrate) + ' bpm' : '—'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>
-      </div>` : '';
-
-    // Best efforts table
-    const bestsHTML = bests.length ? `
-      <div style="padding:0 16px 16px">
-        <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Best Efforts</h4>
-        <div class="ex-table-wrap"><table class="ex-table">
-          <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
-          <tbody>${bests.map(be => `<tr>
-            <td>${be.name}</td>
-            <td>${fmtDuration(be.moving_time)}</td>
-            <td>${fmtDistance(be.distance)}</td>
-            <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>
-      </div>` : '';
-
-    return `<div class="workout-item" id="strava-act-${i}">
-      <div class="workout-header" onclick="toggleStravaActivity(${i})">
-        <div class="workout-date-col">
-          <div class="workout-date-day">${date.toLocaleDateString('en', { month: 'short', day: 'numeric' })}</div>
-          <div class="workout-date-sub">${date.getFullYear()}</div>
-        </div>
-        <div class="workout-center">
-          <div class="workout-title">${activityTypeIcon(type)} ${a.name || type}</div>
-          <div class="workout-pills">
-            <span class="workout-pill strava-type-pill">${type}</span>
-            ${prSegs.length ? `<span class="workout-pill" style="color:var(--yellow);border-color:var(--yellow)">🏅 ${prSegs.length} PR${prSegs.length !== 1 ? 's' : ''}</span>` : ''}
-            ${a.achievement_count ? `<span class="workout-pill" style="color:var(--blue);border-color:var(--blue)">🏆 ${a.achievement_count}</span>` : ''}
-          </div>
-        </div>
-        <div class="workout-stats-col">
-          ${a.distance ? `<div class="workout-stat"><div class="ws-val">${fmtDistance(a.distance)}</div><div class="ws-lbl">Distance</div></div>` : ''}
-          <div class="workout-stat"><div class="ws-val">${fmtDuration(a.moving_time)}</div><div class="ws-lbl">Time</div></div>
-          ${paceStr ? `<div class="workout-stat"><div class="ws-val">${paceStr}</div><div class="ws-lbl">${isRun ? 'Pace' : 'Speed'}</div></div>` : ''}
-          ${a.total_elevation_gain ? `<div class="workout-stat"><div class="ws-val">${Math.round(a.total_elevation_gain)}m</div><div class="ws-lbl">Elev</div></div>` : ''}
-        </div>
-        <span class="workout-chevron">▶</span>
-      </div>
-      <div class="workout-body">
-        <div class="workout-analysis">
-          ${a.average_heartrate   ? `<div class="analysis-kpi"><div class="ak-lbl">Avg HR</div><div class="ak-val">${Math.round(a.average_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
-          ${a.max_heartrate       ? `<div class="analysis-kpi"><div class="ak-lbl">Max HR</div><div class="ak-val">${Math.round(a.max_heartrate)}</div><div class="ak-sub">bpm</div></div>` : ''}
-          ${a.average_watts       ? `<div class="analysis-kpi"><div class="ak-lbl">Avg Power</div><div class="ak-val">${Math.round(a.average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
-          ${a.weighted_average_watts ? `<div class="analysis-kpi"><div class="ak-lbl">NP</div><div class="ak-val">${Math.round(a.weighted_average_watts)}</div><div class="ak-sub">W</div></div>` : ''}
-          ${a.average_cadence     ? `<div class="analysis-kpi"><div class="ak-lbl">Cadence</div><div class="ak-val">${Math.round(a.average_cadence)}</div><div class="ak-sub">${isRun ? 'spm' : 'rpm'}</div></div>` : ''}
-          ${a.calories            ? `<div class="analysis-kpi"><div class="ak-lbl">Calories</div><div class="ak-val">${Math.round(a.calories)}</div><div class="ak-sub">kcal</div></div>` : ''}
-          ${a.suffer_score        ? `<div class="analysis-kpi"><div class="ak-lbl">Suffer Score</div><div class="ak-val">${a.suffer_score}</div><div class="ak-sub"></div></div>` : ''}
-          ${a.kilojoules          ? `<div class="analysis-kpi"><div class="ak-lbl">Work</div><div class="ak-val">${Math.round(a.kilojoules)}</div><div class="ak-sub">kJ</div></div>` : ''}
-        </div>
-        ${segsHTML}${splitsHTML}${bestsHTML}
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function toggleStravaActivity(i) {
-  document.getElementById(`strava-act-${i}`)?.classList.toggle('open');
-}
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 
