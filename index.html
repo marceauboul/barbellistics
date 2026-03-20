@@ -935,7 +935,7 @@ input, select, textarea { font-size: 16px; }
         <table>
           <thead><tr>
             <th>Exercise</th><th>Best Set</th><th>Est. 1RM</th>
-            <th>Date</th><th>Improvement</th><th>Trend (period)</th>
+            <th>Date</th><th title="First → last session in the selected period">Period Change</th><th title="e1RM trajectory over the selected period">Trend (period)</th>
           </tr></thead>
           <tbody id="pr-table-body"></tbody>
         </table>
@@ -1098,6 +1098,16 @@ function upsertChart(id, config) {
       // Dataset count changed (e.g. muscle groups) — replace the whole array.
       existing.data.datasets = newDs;
     }
+    // Propagate any scalar scale options (e.g. min/max) that must update with data
+    const newScales = config.options?.scales || {};
+    for (const axis of Object.keys(newScales)) {
+      for (const prop of ['min', 'max']) {
+        if (newScales[axis][prop] !== undefined) existing.options.scales[axis][prop] = newScales[axis][prop];
+      }
+    }
+    // Propagate top-level and plugin options that can change between renders
+    if (config.options?.cutout !== undefined) existing.options.cutout = config.options.cutout;
+    if (config.options?.plugins?.legend) Object.assign(existing.options.plugins.legend, config.options.plugins.legend);
     existing.update();
     return existing;
   }
@@ -2103,23 +2113,20 @@ function renderStats(fw, lfw) {
   const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
   const programs = [...new Set(lfw.map(w => w.program).filter(Boolean))];
 
-  const liftCount = lfw.length;
-  // Merged entries (lifting + Strava same day) are ONE fw entry but represent TWO activities.
-  const mergedCount = fw.filter(w => w.isMerged && (w._sources || []).includes('strava')).length;
-  const realTotal   = fw.length + mergedCount;
-  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length + mergedCount;
+  const liftCount   = lfw.length;
+  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
 
-  // Avg over the FULL period span (includes rest weeks, avoids inflating avg with only active-week denominator)
+  // Avg over the FULL period span (denominator = all calendar weeks in the period, not just active ones)
   const { start: pStart, end: pEnd } = getPeriodBounds(fw);
   const totalWeeks = Math.max(1, generateWeekKeys(pStart, pEnd).length);
-  const avgSessionsPerWeek = (realTotal / totalWeeks).toFixed(1);
+  const avgSessionsPerWeek = (total / totalWeeks).toFixed(1);
 
   const dateRange = total > 1
     ? `${fmtDate(fw[0].date)} – ${fmtDate(fw[total-1].date)}`
     : fmtDate(fw[0].date);
 
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${realTotal}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
@@ -2441,11 +2448,11 @@ function renderMuscleChart(fw) {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => MUSCLE_COLORS[l] || '#8892b0'), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
-      layout: { padding: 55 },
+      cutout: '40%',
       plugins: {
-        legend: { display: false },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } },
-        doughnutOuterLabels: { enabled: true }
+        doughnutOuterLabels: { enabled: false }
       }
     }
   });
@@ -2497,9 +2504,9 @@ function renderTopExercises(fw) {
     options: {
       ...chartOpts(),
       indexAxis: 'y',
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => isVol ? ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() : ' ' + ctx.raw + ' sets' } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => topExMetric === 'volume' ? ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() : ' ' + ctx.raw + ' sets' } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
+        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => topExMetric === 'volume' ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
         y: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } }
       }
     }
@@ -2622,7 +2629,7 @@ function renderProgressChart() {
     type: 'doughnut',
     data: { labels: Object.keys(repBuckets), datasets: [{ data: Object.values(repBuckets), backgroundColor: repColors, borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
-      layout: { padding: 55 },
+      cutout: '40%',
       onClick: (e, elements) => {
         if (!elements.length) return;
         const [minR, maxR] = repRangeBounds[elements[0].index];
@@ -2632,9 +2639,9 @@ function renderProgressChart() {
       },
       onHover: progressOnHover,
       plugins: {
-        legend: { display: false },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } },
-        doughnutOuterLabels: { enabled: true }
+        doughnutOuterLabels: { enabled: false }
       }
     }
   });
@@ -2722,16 +2729,11 @@ function sparklineSVG(history, W = 120, H = 38) {
   const areaPts = `${pts[0][0]},${H} ${polyPts} ${pts[pts.length-1][0]},${H}`;
   const last = vals[vals.length - 1], first = vals[0];
   const trend = last > first ? '#16a34a' : last < first ? '#dc2626' : '#6b7590';
-  const lastPct = first ? (((last - first) / first) * 100).toFixed(1) : null;
-  const label = lastPct !== null
-    ? `<tspan x="${pts[pts.length-1][0] + 4}" y="${pts[pts.length-1][1] + 4}" font-size="9" fill="${trend}" font-weight="700">${+lastPct >= 0 ? '+' : ''}${lastPct}%</tspan>`
-    : '';
-  return `<svg width="${W + 40}" height="${H}" style="display:block;overflow:visible" viewBox="0 0 ${W+40} ${H}">
+  return `<svg width="${W}" height="${H}" style="display:block;overflow:visible" viewBox="0 0 ${W} ${H}">
     <polygon points="${areaPts}" fill="${trend}" opacity="0.12"/>
     <polyline points="${polyPts}" fill="none" stroke="${trend}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="2" fill="${trend}" opacity="0.5"/>
     <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="${trend}"/>
-    <text>${label}</text>
   </svg>`;
 }
 
@@ -2742,16 +2744,18 @@ function getFilteredExerciseHistory(exKey) {
 
 function renderPRRows(prs) {
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
-    // Improvement: first-ever session's maxE1RM → all-time best e1RM
-    // (same metric as Trend, just over the full history instead of the period)
-    const allHist = getExerciseHistory(p.key);
-    const firstSessionE1RM = allHist.length ? allHist[0].maxE1RM : null;
-    const pct = firstSessionE1RM ? (((p.e1rm - firstSessionE1RM) / firstSessionE1RM) * 100).toFixed(1) : null;
+    // Improvement: first session in the selected period → last session in the selected period
+    // (matches the sparkline endpoint %, uses the same period baseline)
+    const hist = getFilteredExerciseHistory(p.key);
+    const firstSessionE1RM = hist.length ? hist[0].maxE1RM : null;
+    const lastSessionE1RM  = hist.length ? hist[hist.length - 1].maxE1RM : null;
+    const pct = (firstSessionE1RM && lastSessionE1RM !== null)
+      ? (((lastSessionE1RM - firstSessionE1RM) / firstSessionE1RM) * 100).toFixed(1)
+      : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const badge = pct !== null
       ? `<span class="badge ${+pct >= 0 ? 'badge-pr' : 'badge-neg'}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
       : '—';
-    const hist = getFilteredExerciseHistory(p.key);
     const spark = sparklineSVG(hist);
     return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
       <td><strong>${p.key}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${p.muscleGroup}</span></td>
@@ -3202,8 +3206,9 @@ function renderPPLChart(fw) {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => pplColors[l]), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
+      cutout: '40%',
       plugins: {
-        legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
@@ -4645,7 +4650,8 @@ function renderCardioCharts() {
         backgroundColor: [STRAVA_COLOR,'#e85d04','#2563eb','#16a34a','#7c3aed','#b45309','#dc2626','#0891b2'].slice(0, typeLabels.length) }]
     },
     options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'right', labels: { color: cv('--text'), font: { size: 11 } } } },
+      cutout: '40%',
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } },
       onClick: (e, elements) => {
         if (!elements.length) return;
         const type = typeLabels[elements[0].index];
