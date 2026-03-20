@@ -2119,10 +2119,10 @@ function renderStats(fw, lfw) {
   const liftCount   = lfw.length;
   const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
 
-  // Avg over the FULL period span (denominator = all calendar weeks in the period, not just active ones)
+  // Avg per week = (workouts / days) * 7, giving a true rate regardless of period alignment
   const { start: pStart, end: pEnd } = getPeriodBounds(fw);
-  const totalWeeks = Math.max(1, generateWeekKeys(pStart, pEnd).length);
-  const avgSessionsPerWeek = (total / totalWeeks).toFixed(1);
+  const totalDays = Math.max(1, Math.round((pEnd - pStart) / (1000 * 60 * 60 * 24)) + 1);
+  const avgSessionsPerWeek = ((total / totalDays) * 7).toFixed(1);
 
   const dateRange = total > 1
     ? `${fmtDate(fw[0].date)} – ${fmtDate(fw[total-1].date)}`
