@@ -782,6 +782,9 @@ input, select, textarea { font-size: 16px; }
       <button class="period-pill" onclick="setPeriod(84,this)">Last 12 weeks</button>
       <button class="period-pill" onclick="setPeriod(180,this)">Last 6 months</button>
       <button class="period-pill" onclick="setPeriod(365,this)">1 year</button>
+      <button class="period-pill" onclick="setPeriod(730,this)">2 years</button>
+      <button class="period-pill" onclick="setPeriod(1825,this)">5 years</button>
+      <button class="period-pill" onclick="setPeriod(3650,this)">10 years</button>
       <button class="period-pill active" onclick="setPeriod(null,this)">All time</button>
     </div>
     <select class="period-select" onchange="setPeriodFromSelect(this.value)">
@@ -792,6 +795,9 @@ input, select, textarea { font-size: 16px; }
       <option value="84">Last 12 weeks</option>
       <option value="180">Last 6 months</option>
       <option value="365">1 year</option>
+      <option value="730">2 years</option>
+      <option value="1825">5 years</option>
+      <option value="3650">10 years</option>
     </select>
     <span class="period-info" id="period-info"></span>
   </div>
