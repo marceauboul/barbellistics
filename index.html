@@ -1098,6 +1098,13 @@ function upsertChart(id, config) {
       // Dataset count changed (e.g. muscle groups) — replace the whole array.
       existing.data.datasets = newDs;
     }
+    // Propagate any scalar scale options (e.g. min/max) that must update with data
+    const newScales = config.options?.scales || {};
+    for (const axis of Object.keys(newScales)) {
+      for (const prop of ['min', 'max']) {
+        if (newScales[axis][prop] !== undefined) existing.options.scales[axis][prop] = newScales[axis][prop];
+      }
+    }
     existing.update();
     return existing;
   }
