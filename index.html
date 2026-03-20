@@ -1089,11 +1089,14 @@ function upsertChart(id, config) {
     // Mutate labels in-place (splice avoids replacing the proxy-tracked array reference)
     existing.data.labels.splice(0, existing.data.labels.length, ...config.data.labels);
     if (newDs.length === oldDs.length) {
-      // Same dataset count: update only .data on each dataset object in-place.
-      // This never touches Chart.js _scriptable option proxies, avoiding the
-      // "Recursion detected: _scriptable->_scriptable" error that occurs when
-      // the whole datasets array is replaced.
-      newDs.forEach((ds, i) => { oldDs[i].data = ds.data; });
+      // Same dataset count: update dataset properties in-place.
+      // Avoid replacing the whole array to prevent Chart.js _scriptable proxy recursion errors.
+      newDs.forEach((ds, i) => {
+        oldDs[i].data = ds.data;
+        if (ds.backgroundColor !== undefined) oldDs[i].backgroundColor = ds.backgroundColor;
+        if (ds.borderColor     !== undefined) oldDs[i].borderColor     = ds.borderColor;
+        if (ds.borderRadius    !== undefined) oldDs[i].borderRadius    = ds.borderRadius;
+      });
     } else {
       // Dataset count changed (e.g. muscle groups) — replace the whole array.
       existing.data.datasets = newDs;
@@ -2166,7 +2169,7 @@ function renderWeeklyCharts(fw) {
         if (!mVol[mk][g]) mVol[mk][g] = 0;
         if (!mSets[mk][g]) mSets[mk][g] = 0;
         mSets[mk][g] += ex.sets.length;
-        for (const s of ex.sets) mVol[mk][g] += s.weight * s.reps;
+        for (const s of ex.sets) mVol[mk][g] += toDisplayWeight(s.weight, s.unit) * s.reps;
       }
     }
     const mData = isVol ? mVol : mSets;
@@ -2223,7 +2226,7 @@ function renderWeeklyCharts(fw) {
         if (!weekMuscleVol[wk][g]) weekMuscleVol[wk][g] = 0;
         if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
         weekMuscleSets[wk][g] += ex.sets.length;
-        for (const s of ex.sets) weekMuscleVol[wk][g] += s.weight * s.reps;
+        for (const s of ex.sets) weekMuscleVol[wk][g] += toDisplayWeight(s.weight, s.unit) * s.reps;
       }
     }
     const weekMuscleData = isVol ? weekMuscleVol : weekMuscleSets;
@@ -2492,7 +2495,7 @@ function renderTopExercises(fw) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (!map[key]) map[key] = { vol: 0, sets: 0 };
       map[key].sets += ex.sets.length;
-      for (const s of ex.sets) map[key].vol += s.weight * s.reps;
+      for (const s of ex.sets) map[key].vol += toDisplayWeight(s.weight, s.unit) * s.reps;
     }
   }
   const valFn = topExMetric === 'sets' ? e => e.sets : e => Math.round(e.vol);
@@ -2962,7 +2965,9 @@ function filterPRCategory(cat, btn) {
 function renderVolumeTab(fw) {
   const muscles = Object.keys(getMuscleGroupVolume(fw)).sort();
   const sel = document.getElementById('muscle-select');
+  const prevMuscle = sel.value;
   sel.innerHTML = muscles.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prevMuscle && muscles.includes(prevMuscle)) sel.value = prevMuscle;
   renderVolumeStats(fw);
   renderMuscleVolumeChart(fw);
   renderDurationChart(fw);
@@ -2982,9 +2987,8 @@ function renderVolumeStats(fw) {
   const bestWeek = weeks.reduce((best, w) => w.volume > (best?.volume || 0) ? w : best, null);
 
   // Consistency: % of weeks in range with at least 1 workout
-  const start = fw.length ? new Date(fw[0].date) : new Date();
-  const end = new Date();
-  const totalWeekSpan = Math.max(1, Math.ceil((end - start) / (7 * 86400000)));
+  const { start: pStart, end: pEnd } = getPeriodBounds(fw);
+  const totalWeekSpan = Math.max(1, Math.ceil((pEnd - pStart) / (7 * 86400000)));
   const consistency = Math.round((weeks.length / totalWeekSpan) * 100);
 
   // Avg density (lbs/min)
@@ -3116,7 +3120,7 @@ function renderVolChangeChart(fw) {
     const monthVol = {};
     for (const w of fw) {
       const mk = w.date.toISOString().slice(0, 7);
-      monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + s.weight * s.reps, 0), 0);
+      monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + toDisplayWeight(s.weight, s.unit) * s.reps, 0), 0);
     }
     const dataMonths = monthKeys.filter(mk => monthVol[mk] > 0);
     if (dataMonths.length < 2) { destroyChart('volChange'); return; }
@@ -3230,7 +3234,7 @@ function renderMuscleVolumeChart(fw) {
       if (!mVol[mk]) mVol[mk] = 0;
       for (const ex of w.exercises) {
         if (ex.muscleGroup !== muscle) continue;
-        for (const s of ex.sets) mVol[mk] += s.weight * s.reps;
+        for (const s of ex.sets) mVol[mk] += toDisplayWeight(s.weight, s.unit) * s.reps;
       }
     }
     upsertChart('muscleVol', {
@@ -3246,7 +3250,7 @@ function renderMuscleVolumeChart(fw) {
       if (!weekVol[key]) weekVol[key] = 0;
       for (const ex of w.exercises) {
         if (ex.muscleGroup !== muscle) continue;
-        for (const s of ex.sets) weekVol[key] += s.weight * s.reps;
+        for (const s of ex.sets) weekVol[key] += toDisplayWeight(s.weight, s.unit) * s.reps;
       }
     }
     upsertChart('muscleVol', {
@@ -3284,7 +3288,7 @@ function renderMonthlyMuscleChart(fw) {
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       if (!months[m][g]) months[m][g] = 0;
-      for (const s of ex.sets) months[m][g] += s.weight * s.reps;
+      for (const s of ex.sets) months[m][g] += toDisplayWeight(s.weight, s.unit) * s.reps;
     }
   }
   const { start, end } = getPeriodBounds(fw);
