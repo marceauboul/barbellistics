@@ -243,7 +243,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 .cal-day.workout-mid { background: var(--cal-workout-2); color: #fff; font-weight: 600; cursor: pointer; }
 .cal-day.workout-hi { background: var(--cal-workout-3); color: #fff; font-weight: 700; cursor: pointer; }
 .cal-day .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-.cal-day[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; z-index: 999; pointer-events: none; max-width: 240px; line-height: 1.5; }
+#cal-tip { position: fixed; z-index: 9999; background: var(--text); color: var(--bg); font-size: 11px; padding: 6px 10px; border-radius: 6px; white-space: pre; pointer-events: none; max-width: 280px; line-height: 1.5; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .cal-legend { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
 .cal-legend-item { display: flex; align-items: center; gap: 5px; cursor: pointer; opacity: .65; transition: opacity .15s, color .15s; padding: 3px 6px; border-radius: 6px; border: 1.5px solid transparent; }
 .cal-legend-item:hover { opacity: 1; }
@@ -847,7 +847,7 @@ input, select, textarea { font-size: 16px; }
         <p class="chart-desc">Weekly volume (sets × reps × load) is the primary driver of hypertrophy. Research supports 10–20 working sets per muscle group per week for most lifters.</p>
       </div>
       <div class="chart-card">
-        <h3>Workouts per Week</h3>
+        <h3 id="freq-title">Workouts per Week</h3>
         <div class="chart-wrap"><canvas id="freqChart"></canvas></div>
         <p class="chart-desc">Training frequency affects both volume distribution and recovery. 2–4 sessions per muscle group per week is optimal for hypertrophy.</p>
       </div>
@@ -1084,11 +1084,20 @@ let charts   = {};
 function upsertChart(id, config) {
   const existing = charts[id];
   if (existing) {
-    // Only update data — never mutate existing.options.* because Chart.js wraps
-    // options in _scriptable proxies and assigning proxy→proxy causes
-    // "Recursion detected: _scriptable->_scriptable". Auto-scaling handles axes.
-    existing.data.labels   = config.data.labels;
-    existing.data.datasets = config.data.datasets;
+    const newDs = config.data.datasets;
+    const oldDs = existing.data.datasets;
+    // Mutate labels in-place (splice avoids replacing the proxy-tracked array reference)
+    existing.data.labels.splice(0, existing.data.labels.length, ...config.data.labels);
+    if (newDs.length === oldDs.length) {
+      // Same dataset count: update only .data on each dataset object in-place.
+      // This never touches Chart.js _scriptable option proxies, avoiding the
+      // "Recursion detected: _scriptable->_scriptable" error that occurs when
+      // the whole datasets array is replaced.
+      newDs.forEach((ds, i) => { oldDs[i].data = ds.data; });
+    } else {
+      // Dataset count changed (e.g. muscle groups) — replace the whole array.
+      existing.data.datasets = newDs;
+    }
     existing.update();
     return existing;
   }
@@ -2040,6 +2049,48 @@ Chart.register({
 function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
 
 // ─────────────────────────────────────────────────────────────
+// TIME-RANGE HELPERS  (linear x-axis + monthly mode)
+// ─────────────────────────────────────────────────────────────
+
+// {start, end} covering the full filtered period; falls back to first/last workout.
+function getPeriodBounds(fw) {
+  const { start, end } = getPeriodRange();
+  const now = new Date(); now.setHours(23, 59, 59, 999);
+  return { start: start || (fw.length ? new Date(fw[0].date) : now), end: end || now };
+}
+
+// Every Monday-based week-start key (YYYY-MM-DD) from start → end, inclusive.
+function generateWeekKeys(start, end) {
+  const keys = [], d = new Date(start);
+  const day = d.getDay();
+  d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+  d.setHours(0, 0, 0, 0);
+  while (d <= end) { keys.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); }
+  return keys;
+}
+
+// Every month key (YYYY-MM) from start → end, inclusive.
+function generateMonthKeys(start, end) {
+  const keys = [], d = new Date(start.getFullYear(), start.getMonth(), 1);
+  const lim = new Date(end.getFullYear(), end.getMonth(), 1);
+  while (d <= lim) { keys.push(d.toISOString().slice(0, 7)); d.setMonth(d.getMonth() + 1); }
+  return keys;
+}
+
+// True when the current period spans ≥ 365 days → collapse weekly bars into monthly.
+function isMonthlyMode(fw) {
+  if (!fw.length) return false;
+  const { start, end } = getPeriodBounds(fw);
+  return (end - start) / 86400000 >= 365;
+}
+
+// "Jan '24" label for a YYYY-MM string.
+function fmtMonthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en', { month: 'short' }) + " '" + String(y).slice(2);
+}
+
+// ─────────────────────────────────────────────────────────────
 // RENDER — STATS
 // ─────────────────────────────────────────────────────────────
 function renderStats(fw, lfw) {
@@ -2052,19 +2103,23 @@ function renderStats(fw, lfw) {
   const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
   const programs = [...new Set(lfw.map(w => w.program).filter(Boolean))];
 
-  // Avg sessions per week (within filtered range)
-  const uniqueWeeks = new Set(fw.map(w => getWeekKey(w.date)));
-  const avgSessionsPerWeek = uniqueWeeks.size > 0 ? (total / uniqueWeeks.size).toFixed(1) : '—';
+  const liftCount = lfw.length;
+  // Merged entries (lifting + Strava same day) are ONE fw entry but represent TWO activities.
+  const mergedCount = fw.filter(w => w.isMerged && (w._sources || []).includes('strava')).length;
+  const realTotal   = fw.length + mergedCount;
+  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length + mergedCount;
+
+  // Avg over the FULL period span (includes rest weeks, avoids inflating avg with only active-week denominator)
+  const { start: pStart, end: pEnd } = getPeriodBounds(fw);
+  const totalWeeks = Math.max(1, generateWeekKeys(pStart, pEnd).length);
+  const avgSessionsPerWeek = (realTotal / totalWeeks).toFixed(1);
 
   const dateRange = total > 1
     ? `${fmtDate(fw[0].date)} – ${fmtDate(fw[total-1].date)}`
     : fmtDate(fw[0].date);
 
-  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
-  const liftCount = lfw.length;
-
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${realTotal}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
@@ -2078,74 +2133,134 @@ function renderStats(fw, lfw) {
 // ─────────────────────────────────────────────────────────────
 function renderWeeklyCharts(fw) {
   _lastWeeklyfw = fw;
-  const weeks = getWeeklyStats(fw);
-  const weekKeys = weeks.map(w => w.key);
-  const labels = weekKeys.map(k => k.slice(5));
-  const counts = weeks.map(w => w.workouts);
-
+  const monthly = isMonthlyMode(fw);
+  const { start, end } = getPeriodBounds(fw);
   const muscleGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))];
-
-  // Per-muscle volume and sets per week
-  const weekMuscleVol = {};
-  const weekMuscleSets = {};
-  for (const w of fw) {
-    const wk = getWeekKey(w.date);
-    if (!weekMuscleVol[wk]) weekMuscleVol[wk] = {};
-    if (!weekMuscleSets[wk]) weekMuscleSets[wk] = {};
-    for (const ex of w.exercises) {
-      const g = ex.muscleGroup;
-      if (!weekMuscleVol[wk][g]) weekMuscleVol[wk][g] = 0;
-      if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
-      weekMuscleSets[wk][g] += ex.sets.length;
-      for (const s of ex.sets) weekMuscleVol[wk][g] += s.weight * s.reps;
-    }
-  }
-
   const isVol = weeklyVolMetric === 'volume';
-  const weekMuscleData = isVol ? weekMuscleVol : weekMuscleSets;
+  const onHover = (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
 
-  const weeklyOnClick = (e, elements) => { if (elements.length) gotoWeek(weeks[elements[0].index].key); };
-  const weeklyOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
+  // Update titles to reflect weekly vs monthly mode
+  const titleEl = document.getElementById('weeklyvol-title');
+  if (titleEl) titleEl.textContent = monthly
+    ? (isVol ? `Monthly Volume (${dispUnit()} lifted)` : 'Monthly Sets per Muscle Group')
+    : (isVol ? `Weekly Volume (${dispUnit()} lifted)` : 'Weekly Sets per Muscle Group');
+  const freqEl = document.getElementById('freq-title');
+  if (freqEl) freqEl.textContent = monthly ? 'Workouts per Month' : 'Workouts per Week';
 
-  upsertChart('weeklyVolume', {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: muscleGroups.map(g => ({
-        label: g,
-        data: weekKeys.map(wk => isVol ? Math.round(weekMuscleData[wk]?.[g] || 0) : (weekMuscleData[wk]?.[g] || 0)),
-        backgroundColor: MUSCLE_COLORS[g] || '#8892b0',
-        borderRadius: 2,
-      }))
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      onClick: weeklyOnClick, onHover: weeklyOnHover,
-      plugins: {
-        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+  if (monthly) {
+    const monthKeys = generateMonthKeys(start, end);
+    const mVol = {}, mSets = {}, mCount = {};
+    for (const w of fw) {
+      const mk = w.date.toISOString().slice(0, 7);
+      if (!mVol[mk]) { mVol[mk] = {}; mSets[mk] = {}; mCount[mk] = 0; }
+      mCount[mk]++;
+      for (const ex of w.exercises) {
+        const g = ex.muscleGroup;
+        if (!mVol[mk][g]) mVol[mk][g] = 0;
+        if (!mSets[mk][g]) mSets[mk][g] = 0;
+        mSets[mk][g] += ex.sets.length;
+        for (const s of ex.sets) mVol[mk][g] += s.weight * s.reps;
+      }
+    }
+    const mData = isVol ? mVol : mSets;
+    const labels = monthKeys.map(fmtMonthLabel);
+
+    upsertChart('weeklyVolume', {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: muscleGroups.map(g => ({
+          label: g,
+          data: monthKeys.map(mk => isVol ? Math.round(mData[mk]?.[g] || 0) : (mData[mk]?.[g] || 0)),
+          backgroundColor: MUSCLE_COLORS[g] || '#8892b0', borderRadius: 2,
+        }))
       },
-      scales: {
-        x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+      options: {
+        responsive: true, maintainAspectRatio: false, onHover,
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
+          tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+        },
+        scales: {
+          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+        }
       }
-    }
-  });
+    });
 
-  const maxCount = Math.max(...counts);
-  upsertChart('freq', {
-    type: 'bar',
-    data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      onClick: weeklyOnClick, onHover: weeklyOnHover,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
-      scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { min: 0, max: maxCount + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+    const counts = monthKeys.map(mk => mCount[mk] || 0);
+    upsertChart('freq', {
+      type: 'bar',
+      data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, onHover,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
+        scales: {
+          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+        }
+      }
+    });
+
+  } else {
+    // Weekly mode — full linear range of weeks, fill 0s for empty ones
+    const weekKeys = generateWeekKeys(start, end);
+    const labels = weekKeys.map(k => k.slice(5));
+    const weekMuscleVol = {}, weekMuscleSets = {}, weekCounts = {};
+    for (const w of fw) {
+      const wk = getWeekKey(w.date);
+      if (!weekMuscleVol[wk]) { weekMuscleVol[wk] = {}; weekMuscleSets[wk] = {}; }
+      weekCounts[wk] = (weekCounts[wk] || 0) + 1;
+      for (const ex of w.exercises) {
+        const g = ex.muscleGroup;
+        if (!weekMuscleVol[wk][g]) weekMuscleVol[wk][g] = 0;
+        if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
+        weekMuscleSets[wk][g] += ex.sets.length;
+        for (const s of ex.sets) weekMuscleVol[wk][g] += s.weight * s.reps;
       }
     }
-  });
+    const weekMuscleData = isVol ? weekMuscleVol : weekMuscleSets;
+    const weeklyOnClick = (e, elements) => { if (elements.length) gotoWeek(weekKeys[elements[0].index]); };
+
+    upsertChart('weeklyVolume', {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: muscleGroups.map(g => ({
+          label: g,
+          data: weekKeys.map(wk => isVol ? Math.round(weekMuscleData[wk]?.[g] || 0) : (weekMuscleData[wk]?.[g] || 0)),
+          backgroundColor: MUSCLE_COLORS[g] || '#8892b0', borderRadius: 2,
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        onClick: weeklyOnClick, onHover,
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
+          tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+        },
+        scales: {
+          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+        }
+      }
+    });
+
+    const counts = weekKeys.map(wk => weekCounts[wk] || 0);
+    upsertChart('freq', {
+      type: 'bar',
+      data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        onClick: weeklyOnClick, onHover,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
+        scales: {
+          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+        }
+      }
+    });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2347,8 +2462,7 @@ function setWeeklyVolMetric(metric, btn) {
   weeklyVolMetric = metric;
   btn.closest('.metric-toggle').querySelectorAll('.mtog').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  document.getElementById('weeklyvol-title').textContent =
-    metric === 'volume' ? `Weekly Volume (${dispUnit()} lifted)` : 'Weekly Sets per Muscle Group';
+  // title is updated dynamically inside renderWeeklyCharts based on monthly mode
   renderWeeklyCharts(_lastWeeklyfw || getFilteredWorkouts());
 }
 
@@ -2988,30 +3102,62 @@ function renderFreqMuscleChart(fw) {
   });
 }
 
-// Week-over-week volume change % (progressive overload)
+// Volume change % (week-over-week or month-over-month depending on period span)
 function renderVolChangeChart(fw) {
-  const weeks = getWeeklyStats(fw);
-  if (weeks.length < 2) { destroyChart('volChange'); return; }
-  const labels = weeks.slice(1).map(w => w.key.slice(5));
-  const changes = weeks.slice(1).map((w, i) => {
-    const prev = weeks[i].volume;
-    return prev ? +((( w.volume - prev) / prev) * 100).toFixed(1) : 0;
-  });
-  const colors = changes.map(v => v >= 0 ? cv('--green') + 'cc' : cv('--red') + 'cc');
+  const monthly = isMonthlyMode(fw);
 
-  upsertChart('volChange', {
-    type: 'bar',
-    data: { labels, datasets: [{ data: changes, backgroundColor: colors, borderRadius: 3 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev week` } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
-          title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
-      }
+  if (monthly) {
+    const { start, end } = getPeriodBounds(fw);
+    const monthKeys = generateMonthKeys(start, end);
+    const monthVol = {};
+    for (const w of fw) {
+      const mk = w.date.toISOString().slice(0, 7);
+      monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + s.weight * s.reps, 0), 0);
     }
-  });
+    const dataMonths = monthKeys.filter(mk => monthVol[mk] > 0);
+    if (dataMonths.length < 2) { destroyChart('volChange'); return; }
+    const labels = dataMonths.slice(1).map(fmtMonthLabel);
+    const changes = dataMonths.slice(1).map((mk, i) => {
+      const prev = monthVol[dataMonths[i]] || 0;
+      return prev ? +((monthVol[mk] - prev) / prev * 100).toFixed(1) : 0;
+    });
+    const colors = changes.map(v => v >= 0 ? cv('--green') + 'cc' : cv('--red') + 'cc');
+    upsertChart('volChange', {
+      type: 'bar',
+      data: { labels, datasets: [{ data: changes, backgroundColor: colors, borderRadius: 3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev month` } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
+            title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
+        }
+      }
+    });
+  } else {
+    const weeks = getWeeklyStats(fw);
+    if (weeks.length < 2) { destroyChart('volChange'); return; }
+    const labels = weeks.slice(1).map(w => w.key.slice(5));
+    const changes = weeks.slice(1).map((w, i) => {
+      const prev = weeks[i].volume;
+      return prev ? +(( w.volume - prev) / prev * 100).toFixed(1) : 0;
+    });
+    const colors = changes.map(v => v >= 0 ? cv('--green') + 'cc' : cv('--red') + 'cc');
+    upsertChart('volChange', {
+      type: 'bar',
+      data: { labels, datasets: [{ data: changes, backgroundColor: colors, borderRadius: 3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev week` } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
+            title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
+        }
+      }
+    });
+  }
 }
 
 // Workout density (weight/min)
@@ -3065,23 +3211,45 @@ function renderPPLChart(fw) {
 }
 
 function renderMuscleVolumeChart(fw) {
+  fw = fw || getFilteredWorkouts();
   const muscle = document.getElementById('muscle-select').value;
-  const weekVol = {};
-  for (const w of (fw || getFilteredWorkouts())) {
-    const key = getWeekKey(w.date);
-    if (!weekVol[key]) weekVol[key] = 0;
-    for (const ex of w.exercises) {
-      if (ex.muscleGroup !== muscle) continue;
-      for (const s of ex.sets) weekVol[key] += s.weight * s.reps;
-    }
-  }
-  const sortedWeeks = Object.keys(weekVol).sort();
   const color = MUSCLE_COLORS[muscle] || cv('--accent');
-  upsertChart('muscleVol', {
-    type: 'bar',
-    data: { labels: sortedWeeks.map(k => k.slice(5)), datasets: [{ data: sortedWeeks.map(k => Math.round(weekVol[k])), backgroundColor: color + 'aa', borderRadius: 4 }] },
-    options: { ...chartOpts(), plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() } } } }
-  });
+  const monthly = isMonthlyMode(fw);
+  const { start, end } = getPeriodBounds(fw);
+
+  if (monthly) {
+    const monthKeys = generateMonthKeys(start, end);
+    const mVol = {};
+    for (const w of fw) {
+      const mk = w.date.toISOString().slice(0, 7);
+      if (!mVol[mk]) mVol[mk] = 0;
+      for (const ex of w.exercises) {
+        if (ex.muscleGroup !== muscle) continue;
+        for (const s of ex.sets) mVol[mk] += s.weight * s.reps;
+      }
+    }
+    upsertChart('muscleVol', {
+      type: 'bar',
+      data: { labels: monthKeys.map(fmtMonthLabel), datasets: [{ data: monthKeys.map(mk => Math.round(mVol[mk] || 0)), backgroundColor: color + 'aa', borderRadius: 4 }] },
+      options: { ...chartOpts(), plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() } } } }
+    });
+  } else {
+    const weekKeys = generateWeekKeys(start, end);
+    const weekVol = {};
+    for (const w of fw) {
+      const key = getWeekKey(w.date);
+      if (!weekVol[key]) weekVol[key] = 0;
+      for (const ex of w.exercises) {
+        if (ex.muscleGroup !== muscle) continue;
+        for (const s of ex.sets) weekVol[key] += s.weight * s.reps;
+      }
+    }
+    upsertChart('muscleVol', {
+      type: 'bar',
+      data: { labels: weekKeys.map(k => k.slice(5)), datasets: [{ data: weekKeys.map(k => Math.round(weekVol[k] || 0)), backgroundColor: color + 'aa', borderRadius: 4 }] },
+      options: { ...chartOpts(), plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() } } } }
+    });
+  }
 }
 
 function renderDurationChart(fw) {
@@ -3103,8 +3271,9 @@ function renderDurationChart(fw) {
 }
 
 function renderMonthlyMuscleChart(fw) {
+  fw = fw || getFilteredWorkouts();
   const months = {};
-  for (const w of (fw || getFilteredWorkouts())) {
+  for (const w of fw) {
     const m = w.date.toISOString().slice(0, 7);
     if (!months[m]) months[m] = {};
     for (const ex of w.exercises) {
@@ -3113,12 +3282,13 @@ function renderMonthlyMuscleChart(fw) {
       for (const s of ex.sets) months[m][g] += s.weight * s.reps;
     }
   }
-  const allMonths = Object.keys(months).sort();
-  const allGroups = [...new Set((fw || getFilteredWorkouts()).flatMap(w => w.exercises.map(e => e.muscleGroup)))];
+  const { start, end } = getPeriodBounds(fw);
+  const allMonths = generateMonthKeys(start, end);
+  const allGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))];
   upsertChart('monthlyMuscle', {
     type: 'bar',
     data: {
-      labels: allMonths,
+      labels: allMonths.map(fmtMonthLabel),
       datasets: allGroups.map((g, i) => ({
         label: g, data: allMonths.map(m => Math.round(months[m]?.[g] || 0)),
         backgroundColor: MUSCLE_COLORS[g] || CHART_COLORS[i % CHART_COLORS.length], borderRadius: 2
@@ -3582,44 +3752,77 @@ function toggleWorkout(i) {
 // ─────────────────────────────────────────────────────────────
 function renderSetsPerMuscleChart(fw) {
   const muscleGroups = [...new Set(fw.flatMap(w => (w.exercises||[]).map(e => e.muscleGroup)))];
-  const weekSet = new Set();
-  for (const w of fw) weekSet.add(getWeekKey(w.date));
-  const weekKeys = [...weekSet].sort();
+  const monthly = isMonthlyMode(fw);
+  const { start, end } = getPeriodBounds(fw);
+  const onHover = (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
 
-  const weekMuscleSets = {};
-  for (const w of fw) {
-    const wk = getWeekKey(w.date);
-    if (!weekMuscleSets[wk]) weekMuscleSets[wk] = {};
-    for (const ex of (w.exercises||[])) {
-      const g = ex.muscleGroup;
-      if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
-      weekMuscleSets[wk][g] += ex.sets.length;
-    }
-  }
-
-  upsertChart('setsPerMuscle', {
-    type: 'bar',
-    data: {
-      labels: weekKeys.map(k => k.slice(5)),
-      datasets: muscleGroups.map(g => ({
-        label: g,
-        data: weekKeys.map(wk => weekMuscleSets[wk]?.[g] || 0),
-        backgroundColor: MUSCLE_COLORS[g] || '#8892b0',
-        borderRadius: 2,
-      }))
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
-      },
-      scales: {
-        x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+  if (monthly) {
+    const monthKeys = generateMonthKeys(start, end);
+    const mSets = {};
+    for (const w of fw) {
+      const mk = w.date.toISOString().slice(0, 7);
+      if (!mSets[mk]) mSets[mk] = {};
+      for (const ex of (w.exercises||[])) {
+        const g = ex.muscleGroup;
+        if (!mSets[mk][g]) mSets[mk][g] = 0;
+        mSets[mk][g] += ex.sets.length;
       }
     }
-  });
+    upsertChart('setsPerMuscle', {
+      type: 'bar',
+      data: {
+        labels: monthKeys.map(fmtMonthLabel),
+        datasets: muscleGroups.map(g => ({
+          label: g, data: monthKeys.map(mk => mSets[mk]?.[g] || 0),
+          backgroundColor: MUSCLE_COLORS[g] || '#8892b0', borderRadius: 2,
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, onHover,
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+        },
+        scales: {
+          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+        }
+      }
+    });
+  } else {
+    const weekKeys = generateWeekKeys(start, end);
+    const weekMuscleSets = {};
+    for (const w of fw) {
+      const wk = getWeekKey(w.date);
+      if (!weekMuscleSets[wk]) weekMuscleSets[wk] = {};
+      for (const ex of (w.exercises||[])) {
+        const g = ex.muscleGroup;
+        if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
+        weekMuscleSets[wk][g] += ex.sets.length;
+      }
+    }
+    upsertChart('setsPerMuscle', {
+      type: 'bar',
+      data: {
+        labels: weekKeys.map(k => k.slice(5)),
+        datasets: muscleGroups.map(g => ({
+          label: g, data: weekKeys.map(wk => weekMuscleSets[wk]?.[g] || 0),
+          backgroundColor: MUSCLE_COLORS[g] || '#8892b0', borderRadius: 2,
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, onHover,
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+        },
+        scales: {
+          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+        }
+      }
+    });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4453,63 +4656,111 @@ function renderCardioCharts() {
       onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
   });
 
-  // Weekly distance bar
-  const weeklyDist = {};
-  acts.forEach(a => {
-    const d = new Date(a.start_date);
-    const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const key = mon.toISOString().slice(0, 10);
-    weeklyDist[key] = (weeklyDist[key] || 0) + (a.distance || 0);
-  });
-  const wKeys = Object.keys(weeklyDist).sort();
-  charts.stravaDistChart = upsertChart('stravaDist', {
-    type: 'bar',
-    data: {
-      labels: wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
-      datasets: [{ label: 'km', data: wKeys.map(k => +(weeklyDist[k] / 1000).toFixed(1)),
-        backgroundColor: STRAVA_COLOR + '99', borderColor: STRAVA_COLOR, borderWidth: 1 }]
-    },
-    options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
-      onClick: (e, elements) => {
-        if (!elements.length) return;
-        const weekStart = new Date(wKeys[elements[0].index]);
-        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
-        const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
-        if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
-      },
-      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
-  });
+  // Compute period bounds for Strava charts (linear x-axis + monthly-mode logic)
+  const { start: stravaStart, end: stravaEnd } = getPeriodRange();
+  const stravaNow = new Date(); stravaNow.setHours(23, 59, 59, 999);
+  const sortedActs = [...acts].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+  const sPeriodStart = stravaStart || (sortedActs.length ? new Date(sortedActs[0].start_date) : stravaNow);
+  const sPeriodEnd   = stravaEnd   || stravaNow;
+  const stravaMonthly = (sPeriodEnd - sPeriodStart) / 86400000 >= 365;
 
-  // Weekly elevation bar
-  const weeklyElev = {};
-  acts.forEach(a => {
-    const d = new Date(a.start_date);
-    const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const key = mon.toISOString().slice(0, 10);
-    weeklyElev[key] = (weeklyElev[key] || 0) + (a.total_elevation_gain || 0);
-  });
-  const eKeys = Object.keys(weeklyElev).sort();
-  charts.stravaElevChart = upsertChart('stravaElev', {
-    type: 'bar',
-    data: {
-      labels: eKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
-      datasets: [{ label: 'm', data: eKeys.map(k => Math.round(weeklyElev[k])),
-        backgroundColor: '#16a34a99', borderColor: '#16a34a', borderWidth: 1 }]
-    },
-    options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
-      onClick: (e, elements) => {
-        if (!elements.length) return;
-        const weekStart = new Date(eKeys[elements[0].index]);
-        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
-        const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
-        if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+  if (stravaMonthly) {
+    // ── Monthly distance ───────────────────────────────────────
+    const mKeys = generateMonthKeys(sPeriodStart, sPeriodEnd);
+    const mDist = {}, mElev = {};
+    acts.forEach(a => {
+      const mk = new Date(a.start_date).toISOString().slice(0, 7);
+      mDist[mk] = (mDist[mk] || 0) + (a.distance || 0);
+      mElev[mk] = (mElev[mk] || 0) + (a.total_elevation_gain || 0);
+    });
+    const mLabels = mKeys.map(fmtMonthLabel);
+    charts.stravaDistChart = upsertChart('stravaDist', {
+      type: 'bar',
+      data: {
+        labels: mLabels,
+        datasets: [{ label: 'km', data: mKeys.map(mk => +((mDist[mk] || 0) / 1000).toFixed(1)),
+          backgroundColor: STRAVA_COLOR + '99', borderColor: STRAVA_COLOR, borderWidth: 1 }]
       },
-      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
-  });
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxTicksLimit: 16 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
+        onClick: (e, elements) => {
+          if (!elements.length) return;
+          const mk = mKeys[elements[0].index];
+          const act = acts.find(a => new Date(a.start_date).toISOString().slice(0, 7) === mk);
+          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+        },
+        onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
+    });
+    charts.stravaElevChart = upsertChart('stravaElev', {
+      type: 'bar',
+      data: {
+        labels: mLabels,
+        datasets: [{ label: 'm', data: mKeys.map(mk => Math.round(mElev[mk] || 0)),
+          backgroundColor: '#16a34a99', borderColor: '#16a34a', borderWidth: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxTicksLimit: 16 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
+        onClick: (e, elements) => {
+          if (!elements.length) return;
+          const mk = mKeys[elements[0].index];
+          const act = acts.find(a => new Date(a.start_date).toISOString().slice(0, 7) === mk);
+          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+        },
+        onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
+    });
+  } else {
+    // ── Weekly distance (full linear range) ───────────────────
+    const wKeys = generateWeekKeys(sPeriodStart, sPeriodEnd);
+    const weeklyDist = {}, weeklyElev = {};
+    acts.forEach(a => {
+      const d = new Date(a.start_date);
+      const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      const key = mon.toISOString().slice(0, 10);
+      weeklyDist[key] = (weeklyDist[key] || 0) + (a.distance || 0);
+      weeklyElev[key] = (weeklyElev[key] || 0) + (a.total_elevation_gain || 0);
+    });
+    const wLabels = wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); });
+    charts.stravaDistChart = upsertChart('stravaDist', {
+      type: 'bar',
+      data: {
+        labels: wLabels,
+        datasets: [{ label: 'km', data: wKeys.map(k => +((weeklyDist[k] || 0) / 1000).toFixed(1)),
+          backgroundColor: STRAVA_COLOR + '99', borderColor: STRAVA_COLOR, borderWidth: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
+        onClick: (e, elements) => {
+          if (!elements.length) return;
+          const weekStart = new Date(wKeys[elements[0].index]);
+          const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
+          const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
+          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+        },
+        onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
+    });
+    charts.stravaElevChart = upsertChart('stravaElev', {
+      type: 'bar',
+      data: {
+        labels: wLabels,
+        datasets: [{ label: 'm', data: wKeys.map(k => Math.round(weeklyElev[k] || 0)),
+          backgroundColor: '#16a34a99', borderColor: '#16a34a', borderWidth: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } },
+        onClick: (e, elements) => {
+          if (!elements.length) return;
+          const weekStart = new Date(wKeys[elements[0].index]);
+          const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
+          const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
+          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+        },
+        onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
+    });
+  }
 
   // Run pace trend
   const runs = acts.filter(a => isRunLike(a.sport_type || a.type) && a.average_speed && a.distance > 500);
@@ -4578,6 +4829,41 @@ function renderSegmentPRs() {
 
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+
+// ── Calendar tooltip (JS-positioned so it escapes overflow containers) ──────
+(function() {
+  const tip = document.createElement('div');
+  tip.id = 'cal-tip';
+  document.body.appendChild(tip);
+
+  function show(el) {
+    tip.textContent = el.dataset.tip;
+    tip.style.display = 'block';
+    position(el);
+  }
+  function hide() { tip.style.display = 'none'; }
+
+  function position(el) {
+    const r = el.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = r.left + r.width / 2 - tw / 2;
+    let top  = r.top - th - 8;
+    if (top < 8) top = r.bottom + 8;            // flip below if too close to top
+    if (left < 8) left = 8;
+    if (left + tw > window.innerWidth - 8) left = window.innerWidth - tw - 8;
+    tip.style.left = left + 'px';
+    tip.style.top  = top  + 'px';
+  }
+
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('[data-tip]');
+    el ? show(el) : hide();
+  });
+  document.addEventListener('mouseout', e => {
+    const el = e.target.closest('[data-tip]');
+    if (el && !el.contains(e.relatedTarget)) hide();
+  });
+})();
 
 window.addEventListener('DOMContentLoaded', async () => {
   // Restore theme
