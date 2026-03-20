@@ -1087,7 +1087,7 @@ function upsertChart(id, config) {
     const newDs = config.data.datasets;
     const oldDs = existing.data.datasets;
     // Mutate labels in-place (splice avoids replacing the proxy-tracked array reference)
-    existing.data.labels.splice(0, existing.data.labels.length, ...config.data.labels);
+    existing.data.labels.splice(0, existing.data.labels.length, ...(config.data.labels ?? []));
     if (newDs.length === oldDs.length) {
       // Same dataset count: update dataset properties in-place.
       // Avoid replacing the whole array to prevent Chart.js _scriptable proxy recursion errors.
