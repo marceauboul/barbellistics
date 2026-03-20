@@ -2135,8 +2135,15 @@ function renderStats(fw, lfw) {
   const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
   const programs = [...new Set(lfw.map(w => w.program).filter(Boolean))];
 
-  const liftCount   = lfw.length;
-  const cardioCount = fw.filter(w => w.workoutType !== 'weightlifting').length;
+  const liftCount      = lfw.length;
+  const hiitCount      = fw.filter(w => w.workoutType === 'hiit').length;
+  const cardioOnlyCount = fw.filter(w => w.workoutType === 'cardio').length;
+  const cardioCount    = hiitCount + cardioOnlyCount; // legacy: non-lifting total
+
+  // Ratio percentages
+  const liftPct  = total ? Math.round((liftCount  / total) * 100) : 0;
+  const hiitPct  = total ? Math.round((hiitCount  / total) * 100) : 0;
+  const cardioPct = total ? (100 - liftPct - hiitPct) : 0;
 
   // Avg per week = (workouts / days) * 7, giving a true rate regardless of period alignment
   const { start: pStart, end: pEnd } = getPeriodBounds(fw);
@@ -2148,12 +2155,27 @@ function renderStats(fw, lfw) {
     : fmtDate(fw[0].date);
 
   document.getElementById('stats-grid').innerHTML = `
-    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${cardioCount} cardio/${getHiitLabel()}</div></div>
+    <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${hiitCount} ${getHiitLabel()} · ${cardioOnlyCount} cardio</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
     <div class="stat-card"><div class="label">Avg / Week</div><div class="value">${avgSessionsPerWeek}</div><div class="sub">activities per week</div></div>
-    <div class="stat-card"><div class="label">Programs</div><div class="value">${programs.length || '—'}</div><div class="sub">${programs.slice(0,2).join(', ') || 'No program data'}</div></div>
+    <div class="stat-card">
+      <div class="label">Training Split</div>
+      <div class="value" style="font-size:17px;display:flex;gap:5px;align-items:baseline;margin-top:2px">
+        <span style="color:#e85d04">${liftPct}%</span>
+        <span style="color:var(--muted);font-size:12px;font-weight:400">/</span>
+        <span style="color:#7c3aed">${hiitPct}%</span>
+        <span style="color:var(--muted);font-size:12px;font-weight:400">/</span>
+        <span style="color:#FC4C02">${cardioPct}%</span>
+      </div>
+      <div style="display:flex;gap:1px;border-radius:4px;overflow:hidden;height:5px;margin-top:8px">
+        <div style="width:${liftPct}%;background:#e85d04;transition:width .3s"></div>
+        <div style="width:${hiitPct}%;background:#7c3aed;transition:width .3s"></div>
+        <div style="width:${cardioPct}%;background:#FC4C02;transition:width .3s"></div>
+      </div>
+      <div class="sub" style="margin-top:5px"><span style="color:#e85d04">Lift</span> · <span style="color:#7c3aed">${getHiitLabel()}</span> · <span style="color:#FC4C02">Cardio</span></div>
+    </div>
   `;
 }
 
