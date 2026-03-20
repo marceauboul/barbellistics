@@ -391,6 +391,14 @@ input, select, textarea { font-size: 16px; }
 .cal-day.hiit-mid { background: var(--cal-hiit-2); color: #fff; font-weight: 600; cursor: pointer; }
 .cal-day.hiit-hi { background: var(--cal-hiit-3); color: #fff; font-weight: 700; cursor: pointer; }
 .cal-day.mixed { background: linear-gradient(135deg, var(--cal-workout-3) 50%, var(--cal-cardio-3) 50%); color: #fff; font-weight: 700; cursor: pointer; }
+/* Weekly calendar view */
+.cal-weekly { display: flex; flex-direction: column; gap: 4px; max-width: 760px; }
+.cal-week-row { display: grid; grid-template-columns: 76px repeat(7, 1fr); gap: 4px; align-items: center; }
+.cal-week-row.cal-week-header { margin-bottom: 2px; }
+.cal-week-row.cal-week-header .cal-wk-label { display: none; }
+.cal-week-row.cal-week-header { grid-template-columns: 76px repeat(7, 1fr); }
+.cal-wk-label { font-size: 10px; color: var(--muted); font-weight: 600; text-align: right; padding-right: 8px; line-height: 1.4; white-space: nowrap; }
+.cal-wk-cell { min-height: 54px; font-size: 14px !important; font-weight: 700 !important; padding: 8px 4px !important; border-radius: 8px !important; }
 
 /* ── CARDIO TAB ── */
 .cardio-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 20px; }
@@ -2285,111 +2293,145 @@ function renderCalendar(fw) {
     !activePeriod ||
     ((!periodStartStr || ds >= periodStartStr) && ds <= periodEndStr);
 
-  // Calendar range: always show at least 6 months ending at periodEnd (or today)
-  let calStart;
-  if (!activePeriod) {
-    // All time: start from first workout
-    const first = allSrc.length ? allSrc[0].date : today;
-    calStart = new Date(first.getFullYear(), first.getMonth(), 1);
-  } else {
+  const DAY_NAMES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+  // Helper: render a single day cell (shared between monthly and weekly views)
+  function renderDayCell(ds, displayLabel, extraCls, isInP) {
+    const ws = dayMap[ds];
+    const isFuture = ds > todayStr;
+    const isToday = ds === todayStr;
+    const inPeriod = isInP(ds);
+    if (ws && ws.length) {
+      const hasLift = ws.some(w => w.workoutType === 'weightlifting');
+      const hasCardio = ws.some(w => w.workoutType === 'cardio');
+      const hasHiit = ws.some(w => w.workoutType === 'hiit');
+      const vol = dayVols[ds];
+      const dur = dayDur[ds];
+      let cls;
+      if (hasLift && (hasCardio || hasHiit)) {
+        cls = 'mixed';
+      } else if (hasLift) {
+        const ratio = vol / maxVol;
+        cls = ratio > 0.66 ? 'workout-hi' : ratio > 0.33 ? 'workout-mid' : 'workout-low';
+      } else if (hasHiit) {
+        const ratio = dur / maxDur;
+        cls = ratio > 0.66 ? 'hiit-hi' : ratio > 0.33 ? 'hiit-mid' : 'hiit-low';
+      } else {
+        const ratio = dur / maxDur;
+        cls = ratio > 0.66 ? 'cardio-hi' : ratio > 0.33 ? 'cardio-mid' : 'cardio-low';
+      }
+      const tipLines = ws.map(w => {
+        if (w.workoutType === 'weightlifting') {
+          const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
+          return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${vol>0?'\n   '+fmtNum(vol)+' '+dispUnit():''}`;
+        }
+        const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
+        const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
+        return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}`;
+      }).join('\n');
+      const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed' : hasLift ? 'lifting' : hasHiit ? 'hiit' : 'cardio';
+      const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
+      const oopClass = !inPeriod ? ' cal-oop' : '';
+      const tip = `📅 ${ds}\n${tipLines}`;
+      const clickable = inPeriod && !dimDay;
+      return `<div class="cal-day ${extraCls} ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${tip.replace(/"/g,'&quot;')}"${clickable ? ` onclick="gotoWorkout('${ds}')" style="cursor:pointer"` : ''}>${displayLabel}</div>`;
+    } else {
+      const dimRest = calTypeFilter !== 'all' && calTypeFilter !== 'rest';
+      const oopClass = !inPeriod ? ' cal-oop' : '';
+      return `<div class="cal-day ${extraCls}${isToday ? ' today' : isFuture ? ' future' : ''}${dimRest ? ' cal-dim' : ''}${oopClass}">${displayLabel}</div>`;
+    }
+  }
+
+  // Use weekly view for short periods
+  const useWeekly = activePeriod === 'this-week' || activePeriod === 'last-week' || activePeriod === 28;
+
+  let html;
+
+  if (useWeekly) {
     const range = getPeriodRange();
     const periodEnd = range.end || today;
-    const sixMonthsBefore = new Date(periodEnd);
-    sixMonthsBefore.setMonth(sixMonthsBefore.getMonth() - 6);
-    // Go back further if the period itself starts earlier
-    const rawStart = range.start && range.start < sixMonthsBefore ? range.start : sixMonthsBefore;
-    calStart = new Date(rawStart.getFullYear(), rawStart.getMonth(), 1);
-  }
+    const periodStart = range.start || today;
 
-  const calEnd = activePeriod
-    ? (getPeriodRange().end || today)
-    : today;
+    // Snap to Monday of week containing periodStart
+    const startDow = (periodStart.getDay() + 6) % 7;
+    const weekStart = new Date(periodStart);
+    weekStart.setDate(weekStart.getDate() - startDow);
+    weekStart.setHours(0, 0, 0, 0);
 
-  const DAY_NAMES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-  let html = '<div class="cal-months">';
+    // Snap to Sunday of week containing periodEnd
+    const endDow = (periodEnd.getDay() + 6) % 7;
+    const weekEnd = new Date(periodEnd);
+    weekEnd.setDate(weekEnd.getDate() + (6 - endDow));
+    weekEnd.setHours(23, 59, 59, 999);
 
-  const cur = new Date(calStart);
-  while (cur <= calEnd) {
-    const year = cur.getFullYear();
-    const month = cur.getMonth();
-    const monthLabel = cur.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
-
-    // Check if this entire month is outside the period (for month-name dimming)
-    const monthStart = `${year}-${String(month+1).padStart(2,'0')}-01`;
-    const monthEnd = `${year}-${String(month+1).padStart(2,'0')}-${String(daysInMonth).padStart(2,'0')}`;
-    const monthOutOfPeriod = activePeriod && (
-      (periodEndStr && monthStart > periodEndStr) ||
-      (periodStartStr && monthEnd < periodStartStr)
-    );
-
-    html += `<div class="cal-month${monthOutOfPeriod ? ' cal-oop-month' : ''}"><div class="cal-month-name">${monthLabel}</div><div class="cal-grid">`;
+    html = '<div class="cal-weekly">';
+    // Header row
+    html += '<div class="cal-week-row cal-week-header"><div class="cal-wk-label"></div>';
     for (const d of DAY_NAMES) html += `<div class="cal-dh">${d}</div>`;
-    for (let i = 0; i < firstDow; i++) html += '<div class="cal-day empty"></div>';
+    html += '</div>';
 
-    for (let d = 1; d <= daysInMonth; d++) {
-      const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-      const ws = dayMap[ds];
-      const isFuture = ds > todayStr;
-      const isToday = ds === todayStr;
-      const inPeriod = isInPeriod(ds);
+    const cur = new Date(weekStart);
+    while (cur <= weekEnd) {
+      const wkLabelStart = cur.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const wkEndDate = new Date(cur); wkEndDate.setDate(wkEndDate.getDate() + 6);
+      const wkLabelEnd = wkEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      if (ws && ws.length) {
-        const hasLift = ws.some(w => w.workoutType === 'weightlifting');
-        const hasCardio = ws.some(w => w.workoutType === 'cardio');
-        const hasHiit = ws.some(w => w.workoutType === 'hiit');
-        const vol = dayVols[ds];
-        const dur = dayDur[ds];
-
-        let cls;
-        if (hasLift && (hasCardio || hasHiit)) {
-          cls = 'mixed';
-        } else if (hasLift) {
-          const ratio = vol / maxVol;
-          cls = ratio > 0.66 ? 'workout-hi' : ratio > 0.33 ? 'workout-mid' : 'workout-low';
-        } else if (hasHiit) {
-          const ratio = dur / maxDur;
-          cls = ratio > 0.66 ? 'hiit-hi' : ratio > 0.33 ? 'hiit-mid' : 'hiit-low';
-        } else {
-          const ratio = dur / maxDur;
-          cls = ratio > 0.66 ? 'cardio-hi' : ratio > 0.33 ? 'cardio-mid' : 'cardio-low';
-        }
-
-        const tipLines = ws.map(w => {
-          if (w.workoutType === 'weightlifting') {
-            const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
-            return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${vol>0?'\n   '+fmtNum(vol)+' '+dispUnit():''}`;
-          }
-          const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
-          const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
-          return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}`;
-        }).join('\n');
-
-        const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed'
-          : hasLift ? 'lifting'
-          : hasHiit ? 'hiit'
-          : 'cardio';
-        const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
-        const oopClass = !inPeriod ? ' cal-oop' : '';
-        const tip = `📅 ${ds}\n${tipLines}`;
-        const clickable = inPeriod && !dimDay;
-        html += `<div class="cal-day ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${tip.replace(/"/g,'&quot;')}"${clickable ? ` onclick="gotoWorkout('${ds}')" style="cursor:pointer"` : ''}>${d}</div>`;
-      } else {
-        const dimRest = calTypeFilter !== 'all' && calTypeFilter !== 'rest';
-        const oopClass = !inPeriod ? ' cal-oop' : '';
-        html += `<div class="cal-day${isToday ? ' today' : isFuture ? ' future' : ''}${dimRest ? ' cal-dim' : ''}${oopClass}">${d}</div>`;
+      html += `<div class="cal-week-row"><div class="cal-wk-label">${wkLabelStart}–${wkLabelEnd}</div>`;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(cur); d.setDate(d.getDate() + i);
+        const ds = d.toISOString().slice(0, 10);
+        html += renderDayCell(ds, String(d.getDate()), 'cal-wk-cell', isInPeriod);
       }
+      html += '</div>';
+      cur.setDate(cur.getDate() + 7);
     }
-    html += '</div></div>';
-    cur.setMonth(cur.getMonth() + 1);
-  }
+    html += '</div>';
+  } else {
+    // Monthly grid view
+    let calStart;
+    if (!activePeriod) {
+      const first = allSrc.length ? allSrc[0].date : today;
+      calStart = new Date(first.getFullYear(), first.getMonth(), 1);
+    } else {
+      const range = getPeriodRange();
+      const periodEnd = range.end || today;
+      const sixMonthsBefore = new Date(periodEnd);
+      sixMonthsBefore.setMonth(sixMonthsBefore.getMonth() - 6);
+      const rawStart = range.start && range.start < sixMonthsBefore ? range.start : sixMonthsBefore;
+      calStart = new Date(rawStart.getFullYear(), rawStart.getMonth(), 1);
+    }
+    const calEnd = activePeriod ? (getPeriodRange().end || today) : today;
 
-  html += '</div>';
+    html = '<div class="cal-months">';
+    const cur = new Date(calStart);
+    while (cur <= calEnd) {
+      const year = cur.getFullYear();
+      const month = cur.getMonth();
+      const monthLabel = cur.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
+      const monthStart = `${year}-${String(month+1).padStart(2,'0')}-01`;
+      const monthEnd = `${year}-${String(month+1).padStart(2,'0')}-${String(daysInMonth).padStart(2,'0')}`;
+      const monthOutOfPeriod = activePeriod && (
+        (periodEndStr && monthStart > periodEndStr) ||
+        (periodStartStr && monthEnd < periodStartStr)
+      );
+      html += `<div class="cal-month${monthOutOfPeriod ? ' cal-oop-month' : ''}"><div class="cal-month-name">${monthLabel}</div><div class="cal-grid">`;
+      for (const d of DAY_NAMES) html += `<div class="cal-dh">${d}</div>`;
+      for (let i = 0; i < firstDow; i++) html += '<div class="cal-day empty"></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        html += renderDayCell(ds, String(d), '', isInPeriod);
+      }
+      html += '</div></div>';
+      cur.setMonth(cur.getMonth() + 1);
+    }
+    html += '</div>';
+  }
   const wrap = document.getElementById('calendar-wrap');
   wrap.innerHTML = html;
   const scroller = wrap.closest('.cal-scroll');
-  if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+  if (scroller && !useWeekly) scroller.scrollLeft = scroller.scrollWidth;
 }
 
 // ─────────────────────────────────────────────────────────────
