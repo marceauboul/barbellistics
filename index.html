@@ -815,6 +815,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('progress')">Strength Progress</div>
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
+    <div class="tab" onclick="switchTab('crossfit')">Crossfit</div>
     <div class="tab" onclick="switchTab('cardio')">Cardio</div>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
   </div>
@@ -1048,12 +1049,41 @@ input, select, textarea { font-size: 16px; }
     </div>
   </div>
 
+  <!-- CROSSFIT TAB -->
+  <div class="tab-content" id="tab-crossfit">
+    <div id="crossfit-empty" style="display:none;text-align:center;padding:60px 20px">
+      <p style="color:var(--muted);font-size:15px">No CrossFit/HIIT activities found. Import Strava data with CrossFit, HIIT, Boxing, Kickboxing, or MartialArts activity types.</p>
+    </div>
+    <div id="crossfit-content" style="display:none">
+      <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>Session Frequency</h3><div class="chart-wrap"><canvas id="crossfitFreqChart"></canvas></div></div>
+        <div class="chart-card"><h3>Activity Type Breakdown</h3><div class="chart-wrap"><canvas id="crossfitTypeChart"></canvas></div></div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>Avg Heart Rate Trend</h3><div class="chart-wrap"><canvas id="crossfitHRChart"></canvas></div></div>
+        <div class="chart-card"><h3>Duration per Session (min)</h3><div class="chart-wrap"><canvas id="crossfitDurChart"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
   <!-- CARDIO TAB -->
   <div class="tab-content" id="tab-cardio">
+    <!-- Hybrid Training Overview (always shown if any workout data exists) -->
+    <div id="hybrid-section" style="display:none;margin-bottom:24px">
+      <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Hybrid Training Overview</h3>
+      <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>Training Split</h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
+        <div class="chart-card"><h3>Weekly Modality Distribution</h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
+      </div>
+    </div>
+    <!-- Endurance / Strava section -->
     <div id="cardio-empty" style="display:none;text-align:center;padding:60px 20px">
       <p style="color:var(--muted);font-size:15px">Connect Strava on the import page to see your cardio activities here.</p>
     </div>
     <div id="cardio-content" style="display:none">
+      <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Endurance Activities</h3>
       <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Activity Types</h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
@@ -1143,7 +1173,7 @@ let _tabDirty    = {};     // tab name → bool; true = needs re-render
 function invalidateRenderCache() {
   _fwCache = null; _fwCacheKey = null;
   _statsCache = {};
-  const tabs = ['overview','progress','prs','volume','cardio','workouts'];
+  const tabs = ['overview','progress','prs','volume','crossfit','cardio','workouts'];
   for (const t of tabs) _tabDirty[t] = true;
 }
 
@@ -1265,11 +1295,12 @@ const STRAVA_CARDIO_TYPES = new Set([
   'RollerSki','Windsurf','Kitesurf','Velomobile','StandUpPaddling','Handcycle',
   'EBikeRide','EMountainBikeRide','Sail','IceSkate','InlineSkate','TableTennis',
   'Pickleball','Squash','Racquetball','WaterSport','Snowshoe','RockClimbing',
+  // Gym activities that are not true HIIT
+  'Elliptical','StairStepper','WeightTraining','Yoga','Pilates','Stretching','CoreAndAbs','Dance',
 ]);
 const STRAVA_HIIT_TYPES = new Set([
-  'Workout','CrossFit','Elliptical','StairStepper','WeightTraining',
-  'Yoga','Pilates','HIIT','Stretching','CoreAndAbs','Boxing','Kickboxing',
-  'MartialArts','Dance',
+  // True high-intensity / CrossFit-style activities only
+  'Workout','CrossFit','HIIT','Boxing','Kickboxing','MartialArts',
 ]);
 
 function classifyStravaActivity(type) {
@@ -1542,6 +1573,7 @@ function _renderForTab(name, fw) {
   if (name === 'volume')    renderVolumeTab(lfw);
   if (name === 'prs')       renderPRTable(lfw);
   if (name === 'workouts')  renderWorkoutsList(fw);
+  if (name === 'crossfit')  renderCrossfitTab();
   if (name === 'cardio')    renderCardioTab();
 }
 
@@ -4602,9 +4634,249 @@ function getFilteredStravaActivities() {
   });
 }
 
+// ── CrossFit / HIIT tab ───────────────────────────────────────
+function getFilteredHiitActivities() {
+  const acts = stravaActivities.filter(a => STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
+  if (!activePeriod) return acts;
+  const { start, end } = getPeriodRange();
+  if (!start) return acts;
+  return acts.filter(a => {
+    const d = new Date(a.start_date);
+    return d >= start && (!end || d <= end);
+  });
+}
+
+function renderCrossfitTab() {
+  const acts = getFilteredHiitActivities();
+  if (!acts.length) {
+    document.getElementById('crossfit-empty').style.display = 'block';
+    document.getElementById('crossfit-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('crossfit-empty').style.display = 'none';
+  document.getElementById('crossfit-content').style.display = 'block';
+  renderCrossfitStats(acts);
+  renderCrossfitCharts(acts);
+}
+
+function renderCrossfitStats(acts) {
+  const totalSessions = acts.length;
+  const totalTime  = acts.reduce((s, a) => s + (a.moving_time || a.elapsed_time || 0), 0);
+  const avgDurSec  = totalSessions ? Math.round(totalTime / totalSessions) : 0;
+  const totalCal   = acts.reduce((s, a) => s + (a.calories || 0), 0);
+  const hrActs     = acts.filter(a => a.average_heartrate);
+  const avgHR      = hrActs.length ? Math.round(hrActs.reduce((s, a) => s + a.average_heartrate, 0) / hrActs.length) : null;
+  const typeCounts = {};
+  acts.forEach(a => { const t = a.sport_type || a.type || 'Unknown'; typeCounts[t] = (typeCounts[t] || 0) + 1; });
+  const topType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0];
+
+  const HIIT_COLOR = '#7c3aed';
+  document.getElementById('crossfit-stats').innerHTML = `
+    <div class="stat-card" style="border-color:rgba(124,58,237,.3)">
+      <div class="label">Sessions</div>
+      <div class="value" style="color:${HIIT_COLOR}">${totalSessions}</div>
+      <div class="sub">${topType ? `${topType[0]} ×${topType[1]}` : ''}</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="label">Avg Duration</div>
+      <div class="value">${fmtDuration(avgDurSec)}</div>
+      <div class="sub">${fmtDuration(totalTime)} total</div>
+    </div>
+    ${avgHR ? `<div class="stat-card" style="border-color:rgba(220,38,38,.3)"><div class="label">Avg Heart Rate</div><div class="value" style="color:#dc2626">${avgHR}</div><div class="sub">bpm</div></div>` : ''}
+    ${totalCal ? `<div class="stat-card green"><div class="label">Total Calories</div><div class="value">${(totalCal / 1000).toFixed(1)}k</div><div class="sub">kcal</div></div>` : ''}
+  `;
+}
+
+function renderCrossfitCharts(acts) {
+  const HIIT_COLOR = '#7c3aed';
+  const sorted = [...acts].sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+  const { start: pStart, end: pEnd } = getPeriodRange();
+  const now = new Date(); now.setHours(23, 59, 59, 999);
+  const periodStart = pStart || (sorted.length ? new Date(sorted[0].start_date) : now);
+  const periodEnd   = pEnd   || now;
+  const monthly = (periodEnd - periodStart) / 86400000 >= 365;
+
+  // ── Session Frequency ──────────────────────────────────────
+  if (monthly) {
+    const mKeys = generateMonthKeys(periodStart, periodEnd);
+    const mCount = {};
+    acts.forEach(a => { const mk = new Date(a.start_date).toISOString().slice(0, 7); mCount[mk] = (mCount[mk] || 0) + 1; });
+    charts.crossfitFreqChart = upsertChart('crossfitFreq', {
+      type: 'bar',
+      data: { labels: mKeys.map(fmtMonthLabel), datasets: [{ label: 'Sessions', data: mKeys.map(k => mCount[k] || 0), backgroundColor: HIIT_COLOR + '99', borderColor: HIIT_COLOR, borderWidth: 1 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxTicksLimit: 16 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+    });
+  } else {
+    const wKeys = generateWeekKeys(periodStart, periodEnd);
+    const wCount = {};
+    acts.forEach(a => {
+      const d = new Date(a.start_date);
+      const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      const key = mon.toISOString().slice(0, 10);
+      wCount[key] = (wCount[key] || 0) + 1;
+    });
+    const wLabels = wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); });
+    charts.crossfitFreqChart = upsertChart('crossfitFreq', {
+      type: 'bar',
+      data: { labels: wLabels, datasets: [{ label: 'Sessions', data: wKeys.map(k => wCount[k] || 0), backgroundColor: HIIT_COLOR + '99', borderColor: HIIT_COLOR, borderWidth: 1 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+    });
+  }
+
+  // ── Activity Type Breakdown ────────────────────────────────
+  const typeCounts = {};
+  acts.forEach(a => { const t = a.sport_type || a.type || 'Unknown'; typeCounts[t] = (typeCounts[t] || 0) + 1; });
+  const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
+  charts.crossfitTypeChart = upsertChart('crossfitType', {
+    type: 'doughnut',
+    data: { labels: typeLabels, datasets: [{ data: typeLabels.map(t => typeCounts[t]),
+      backgroundColor: [HIIT_COLOR,'#9333ea','#a855f7','#c084fc','#e85d04','#2563eb'].slice(0, typeLabels.length) }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } } }
+  });
+
+  // ── Avg Heart Rate Trend ──────────────────────────────────
+  const hrActs = sorted.filter(a => a.average_heartrate);
+  if (hrActs.length) {
+    charts.crossfitHRChart = upsertChart('crossfitHR', {
+      type: 'line',
+      data: {
+        labels: hrActs.map(a => new Date(a.start_date).toLocaleDateString('en', { month: 'short', day: 'numeric' })),
+        datasets: [{ label: 'Avg HR (bpm)', data: hrActs.map(a => Math.round(a.average_heartrate)),
+          borderColor: '#dc2626', backgroundColor: '#dc262620', pointRadius: 3, tension: 0.3, fill: true }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: false } } }
+    });
+  } else {
+    // Clear chart area if no HR data
+    const canvas = document.getElementById('crossfitHRChart');
+    if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    const wrap = canvas && canvas.closest('.chart-card');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  // ── Duration per Session ──────────────────────────────────
+  charts.crossfitDurChart = upsertChart('crossfitDur', {
+    type: 'bar',
+    data: {
+      labels: sorted.map(a => new Date(a.start_date).toLocaleDateString('en', { month: 'short', day: 'numeric' })),
+      datasets: [{ label: 'Duration (min)', data: sorted.map(a => Math.round((a.moving_time || a.elapsed_time || 0) / 60)),
+        backgroundColor: HIIT_COLOR + '99', borderColor: HIIT_COLOR, borderWidth: 1 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
+  });
+}
+
+// ── Hybrid Training Overview ───────────────────────────────────
+function renderHybridSection() {
+  const fw = getFilteredWorkouts();
+  if (!fw.length) { document.getElementById('hybrid-section').style.display = 'none'; return; }
+  document.getElementById('hybrid-section').style.display = 'block';
+
+  // Count sessions by modality using the filtered unified workout list
+  let liftCount = 0, hiitCount = 0, cardioCount = 0;
+  fw.forEach(w => {
+    if (w.workoutType === 'weightlifting') liftCount++;
+    else if (w.workoutType === 'hiit') hiitCount++;
+    else cardioCount++;
+  });
+  const total = liftCount + hiitCount + cardioCount || 1;
+
+  const pct = n => Math.round((n / total) * 100);
+
+  document.getElementById('hybrid-stats').innerHTML = `
+    <div class="stat-card" style="border-color:rgba(232,93,4,.3)">
+      <div class="label">Weightlifting</div>
+      <div class="value" style="color:#e85d04">${liftCount}</div>
+      <div class="sub">${pct(liftCount)}% of sessions</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(124,58,237,.3)">
+      <div class="label">CrossFit / HIIT</div>
+      <div class="value" style="color:#7c3aed">${hiitCount}</div>
+      <div class="sub">${pct(hiitCount)}% of sessions</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(252,76,2,.3)">
+      <div class="label">Cardio</div>
+      <div class="value" style="color:var(--strava)">${cardioCount}</div>
+      <div class="sub">${pct(cardioCount)}% of sessions</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="label">Total Sessions</div>
+      <div class="value">${total}</div>
+      <div class="sub">${liftCount}W / ${hiitCount}C / ${cardioCount}E</div>
+    </div>
+  `;
+
+  // ── Training Split doughnut ───────────────────────────────
+  charts.hybridSplitChart = upsertChart('hybridSplit', {
+    type: 'doughnut',
+    data: {
+      labels: ['Weightlifting', 'CrossFit/HIIT', 'Cardio'],
+      datasets: [{ data: [liftCount, hiitCount, cardioCount],
+        backgroundColor: ['#e85d04', '#7c3aed', '#FC4C02'],
+        borderColor: ['#e85d04', '#7c3aed', '#FC4C02'], borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } } }
+  });
+
+  // ── Weekly Modality Distribution stacked bar ──────────────
+  const { start: pStart, end: pEnd } = getPeriodRange();
+  const now = new Date(); now.setHours(23, 59, 59, 999);
+  const allDates = fw.map(w => new Date(w.date));
+  const periodStart = pStart || (allDates.length ? new Date(Math.min(...allDates)) : now);
+  const periodEnd   = pEnd   || now;
+  const monthly = (periodEnd - periodStart) / 86400000 >= 365;
+
+  function weekMonKey(d) {
+    if (monthly) return d.toISOString().slice(0, 7);
+    const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return mon.toISOString().slice(0, 10);
+  }
+
+  const wLift = {}, wHiit = {}, wCardio = {};
+  fw.forEach(w => {
+    const k = weekMonKey(new Date(w.date));
+    if (w.workoutType === 'weightlifting') wLift[k]  = (wLift[k]  || 0) + 1;
+    else if (w.workoutType === 'hiit')     wHiit[k]  = (wHiit[k]  || 0) + 1;
+    else                                   wCardio[k] = (wCardio[k]|| 0) + 1;
+  });
+
+  const keys = monthly
+    ? generateMonthKeys(periodStart, periodEnd)
+    : generateWeekKeys(periodStart, periodEnd);
+  const labels = monthly
+    ? keys.map(fmtMonthLabel)
+    : keys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); });
+
+  charts.hybridWeeklyChart = upsertChart('hybridWeekly', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Weightlifting', data: keys.map(k => wLift[k]  || 0), backgroundColor: '#e85d04cc', stack: 'mod' },
+        { label: 'CrossFit/HIIT', data: keys.map(k => wHiit[k]  || 0), backgroundColor: '#7c3aedcc', stack: 'mod' },
+        { label: 'Cardio',        data: keys.map(k => wCardio[k]|| 0), backgroundColor: '#FC4C02cc', stack: 'mod' },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 8 } } },
+      scales: { x: { stacked: true, ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 16 } },
+                y: { stacked: true, ticks: { color: cv('--muted') }, beginAtZero: true } } }
+  });
+}
+
 // ── Rendering ─────────────────────────────────────────────────
 function renderCardioTab() {
-  if (!stravaActivities.length) {
+  // Hybrid section uses allWorkouts — show regardless of Strava status
+  renderHybridSection();
+
+  const hasEndurance = stravaActivities.some(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
+  if (!hasEndurance) {
     document.getElementById('cardio-empty').style.display = 'block';
     document.getElementById('cardio-content').style.display = 'none';
     return;
@@ -4617,7 +4889,7 @@ function renderCardioTab() {
 }
 
 function renderCardioStats() {
-  const acts = getFilteredStravaActivities();
+  const acts = getFilteredStravaActivities().filter(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
   const totalDist  = acts.reduce((s, a) => s + (a.distance || 0), 0);
   const totalTime  = acts.reduce((s, a) => s + (a.moving_time || 0), 0);
   const totalElev  = acts.reduce((s, a) => s + (a.total_elevation_gain || 0), 0);
@@ -4655,7 +4927,7 @@ function renderCardioStats() {
 }
 
 function renderCardioCharts() {
-  const acts = getFilteredStravaActivities();
+  const acts = getFilteredStravaActivities().filter(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
   const STRAVA_COLOR = '#FC4C02';
 
   // Activity type doughnut
