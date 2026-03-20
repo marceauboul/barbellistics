@@ -778,29 +778,19 @@ input, select, textarea { font-size: 16px; }
     <div class="period-pills">
       <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
       <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
-      <button class="period-pill" onclick="setPeriod('this-month',this)">This month</button>
-      <button class="period-pill" onclick="setPeriod('last-month',this)">Last month</button>
-      <button class="period-pill" onclick="setPeriod('this-quarter',this)">This quarter</button>
-      <button class="period-pill" onclick="setPeriod('last-quarter',this)">Last quarter</button>
-      <button class="period-pill" onclick="setPeriod(7,this)">7d</button>
-      <button class="period-pill" onclick="setPeriod(30,this)">30d</button>
-      <button class="period-pill" onclick="setPeriod(90,this)">90d</button>
-      <button class="period-pill" onclick="setPeriod(180,this)">6m</button>
-      <button class="period-pill" onclick="setPeriod(365,this)">1y</button>
+      <button class="period-pill" onclick="setPeriod(28,this)">Last 4 weeks</button>
+      <button class="period-pill" onclick="setPeriod(84,this)">Last 12 weeks</button>
+      <button class="period-pill" onclick="setPeriod(180,this)">Last 6 months</button>
+      <button class="period-pill" onclick="setPeriod(365,this)">1 year</button>
       <button class="period-pill active" onclick="setPeriod(null,this)">All time</button>
     </div>
     <select class="period-select" onchange="setPeriodFromSelect(this.value)">
       <option value="">All time</option>
       <option value="this-week">This week</option>
       <option value="last-week">Last week</option>
-      <option value="this-month">This month</option>
-      <option value="last-month">Last month</option>
-      <option value="this-quarter">This quarter</option>
-      <option value="last-quarter">Last quarter</option>
-      <option value="7">7 days</option>
-      <option value="30">30 days</option>
-      <option value="90">90 days</option>
-      <option value="180">6 months</option>
+      <option value="28">Last 4 weeks</option>
+      <option value="84">Last 12 weeks</option>
+      <option value="180">Last 6 months</option>
       <option value="365">1 year</option>
     </select>
     <span class="period-info" id="period-info"></span>
@@ -1487,28 +1477,6 @@ function getPeriodRange() {
     prevMonday.setDate(prevMonday.getDate() - 7);
     return { start: prevMonday, end: endOfWeek(prevMonday) };
   }
-  if (activePeriod === 'this-month') {
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { start, end: null };
-  }
-  if (activePeriod === 'last-month') {
-    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-    return { start, end };
-  }
-  if (activePeriod === 'this-quarter') {
-    const q = Math.floor(now.getMonth() / 3);
-    const start = new Date(now.getFullYear(), q * 3, 1);
-    return { start, end: null };
-  }
-  if (activePeriod === 'last-quarter') {
-    const q = Math.floor(now.getMonth() / 3);
-    const startMonth = (q - 1) * 3;
-    const start = new Date(now.getFullYear() + (startMonth < 0 ? -1 : 0), (startMonth + 12) % 12, 1);
-    const end = new Date(now.getFullYear(), q * 3, 0, 23, 59, 59, 999);
-    return { start, end };
-  }
-
   return { start: null, end: null };
 }
 
