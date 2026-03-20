@@ -2494,9 +2494,9 @@ function renderTopExercises(fw) {
     options: {
       ...chartOpts(),
       indexAxis: 'y',
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => isVol ? ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() : ' ' + ctx.raw + ' sets' } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => topExMetric === 'volume' ? ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() : ' ' + ctx.raw + ' sets' } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
+        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => topExMetric === 'volume' ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
         y: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } }
       }
     }
