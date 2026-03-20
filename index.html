@@ -1105,6 +1105,9 @@ function upsertChart(id, config) {
         if (newScales[axis][prop] !== undefined) existing.options.scales[axis][prop] = newScales[axis][prop];
       }
     }
+    // Propagate top-level and plugin options that can change between renders
+    if (config.options?.cutout !== undefined) existing.options.cutout = config.options.cutout;
+    if (config.options?.plugins?.legend) Object.assign(existing.options.plugins.legend, config.options.plugins.legend);
     existing.update();
     return existing;
   }
@@ -2445,11 +2448,11 @@ function renderMuscleChart(fw) {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => MUSCLE_COLORS[l] || '#8892b0'), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
-      layout: { padding: 55 },
+      cutout: '40%',
       plugins: {
-        legend: { display: false },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } },
-        doughnutOuterLabels: { enabled: true }
+        doughnutOuterLabels: { enabled: false }
       }
     }
   });
@@ -2626,7 +2629,7 @@ function renderProgressChart() {
     type: 'doughnut',
     data: { labels: Object.keys(repBuckets), datasets: [{ data: Object.values(repBuckets), backgroundColor: repColors, borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
-      layout: { padding: 55 },
+      cutout: '40%',
       onClick: (e, elements) => {
         if (!elements.length) return;
         const [minR, maxR] = repRangeBounds[elements[0].index];
@@ -2636,9 +2639,9 @@ function renderProgressChart() {
       },
       onHover: progressOnHover,
       plugins: {
-        legend: { display: false },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } },
-        doughnutOuterLabels: { enabled: true }
+        doughnutOuterLabels: { enabled: false }
       }
     }
   });
@@ -3206,8 +3209,9 @@ function renderPPLChart(fw) {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => pplColors[l]), borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false,
+      cutout: '40%',
       plugins: {
-        legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
@@ -4649,7 +4653,8 @@ function renderCardioCharts() {
         backgroundColor: [STRAVA_COLOR,'#e85d04','#2563eb','#16a34a','#7c3aed','#b45309','#dc2626','#0891b2'].slice(0, typeLabels.length) }]
     },
     options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'right', labels: { color: cv('--text'), font: { size: 11 } } } },
+      cutout: '40%',
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } },
       onClick: (e, elements) => {
         if (!elements.length) return;
         const type = typeLabels[elements[0].index];
