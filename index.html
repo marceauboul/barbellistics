@@ -305,19 +305,20 @@ tr:hover td { background: var(--surface2); }
 .chart-desc { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
 
 /* ── WORKOUT LIST ── */
-.workout-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
-.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.muscle-chip { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
+/* Workout filter rows (compact 2-line toolbar) */
+.wk-filter-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
+.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.muscle-chip { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
+.search-wrap { position: relative; flex: 0 1 200px; min-width: 120px; }
 .search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 220px; max-height: 260px; overflow-y: auto; }
 .search-sugg-section { padding: 6px 14px 2px; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
 .search-sugg-item { padding: 7px 14px; cursor: pointer; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 8px; }
 .search-sugg-item:hover { background: var(--surface2); }
 .search-sugg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.workout-search { flex: 1; min-width: 180px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 13px; outline: none; }
+.workout-search { width: 100%; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: 13px; outline: none; }
 .workout-search:focus { border-color: var(--accent); }
 .workout-search::placeholder { color: var(--muted); }
-.workout-count { font-size: 12px; color: var(--muted); }
+.workout-count { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
 .workout-list { display: flex; flex-direction: column; gap: 8px; }
 .workout-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); transition: box-shadow .15s; }
 .workout-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,.1); }
@@ -407,12 +408,11 @@ input, select, textarea { font-size: 16px; }
 .type-btn.cardio.active { background: #2196f3; border-color: #2196f3; }
 .type-btn.src-liftosaur.active { background: var(--accent); border-color: var(--accent); }
 .type-btn.src-hevy.active { background: var(--hevy); border-color: var(--hevy); }
-/* Sort bar */
-.sort-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
-.sort-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
+/* Sort & filter pills */
+.sort-btn { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
 .sort-btn:hover { color: var(--text); border-color: var(--text); }
 .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.sort-dir { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; font-family: inherit; margin-left: 4px; }
+.sort-dir { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; font-family: inherit; }
 .sort-dir:hover { border-color: var(--accent); color: var(--accent); }
 /* Unit toggle */
 .unit-toggle { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; width: fit-content; }
@@ -1075,36 +1075,33 @@ input, select, textarea { font-size: 16px; }
 
   <!-- WORKOUTS TAB -->
   <div class="tab-content" id="tab-workouts">
-    <div class="workout-toolbar">
+    <div class="wk-filter-row" id="type-filter-row">
       <div class="search-wrap">
-        <input type="text" class="workout-search" id="workout-search" placeholder="Search workouts, exercises, or muscle groups…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" style="width:100%;box-sizing:border-box" />
+        <input type="text" class="workout-search" id="workout-search" placeholder="Search…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" />
         <div class="search-suggestions" id="search-suggestions" style="display:none"></div>
       </div>
-      <span class="workout-count" id="workout-count"></span>
-    </div>
-    <div class="type-filter" id="type-filter-row">
-      <span class="type-filter-label">Type</span>
       <button class="type-btn active" onclick="setWorkoutTypeFilter('all',this)">All</button>
-      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Weightlifting</button>
+      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Lifting</button>
       <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ <span class="hiit-label">HIIT</span></button>
       <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
-      <span class="type-filter-sep"></span>
+      <span id="source-filter-inline" style="display:none">
+        <span class="type-filter-sep"></span>
+        <button class="type-btn src-all active" id="src-btn-all" onclick="setWorkoutSourceFilter('all',this)">All Sources</button>
+        <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
+        <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
+      </span>
+      <span class="workout-count" id="workout-count"></span>
+    </div>
+    <div class="wk-filter-row" id="sort-bar">
       <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
-    </div>
-    <div class="type-filter" id="source-filter-row" style="display:none">
-      <span class="type-filter-label">Source</span>
-      <button class="type-btn src-all active" id="src-btn-all" onclick="setWorkoutSourceFilter('all',this)">All</button>
-      <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
-      <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
-    </div>
-    <div class="sort-bar" id="sort-bar">
-      <span class="type-filter-label">Sort by</span>
+      <span class="type-filter-sep"></span>
+      <span class="type-filter-label">Sort</span>
       <button class="sort-btn active" onclick="setWorkoutSort('date',this)">Date</button>
       <button class="sort-btn" onclick="setWorkoutSort('effort',this)">Effort</button>
       <button class="sort-btn" onclick="setWorkoutSort('volume',this)">Volume</button>
       <button class="sort-btn" onclick="setWorkoutSort('sets',this)">Sets</button>
       <button class="sort-btn" onclick="setWorkoutSort('time',this)">Time</button>
-      <button class="sort-btn" onclick="setWorkoutSort('hr',this)">Avg BPM</button>
+      <button class="sort-btn" onclick="setWorkoutSort('hr',this)">BPM</button>
       <button class="sort-dir" id="sort-dir-btn" onclick="toggleSortDir()" title="Toggle ascending/descending">↓</button>
     </div>
     <div class="workout-list" id="workouts-list"></div>
@@ -3907,7 +3904,7 @@ function setWorkoutTypeFilter(type, btn) {
 
 function setWorkoutSourceFilter(source, btn) {
   activeWorkoutSourceFilter = source;
-  document.querySelectorAll('#source-filter-row .type-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#source-filter-inline .type-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   filterWorkoutsList();
 }
@@ -3915,7 +3912,7 @@ function setWorkoutSourceFilter(source, btn) {
 function updateSourceFilterVisibility() {
   const hasHevy = _workoutsListFW.some(w => (w._sources || [w.source]).includes('hevy'));
   const hasLift = _workoutsListFW.some(w => (w._sources || [w.source]).includes('liftosaur'));
-  const row = document.getElementById('source-filter-row');
+  const row = document.getElementById('source-filter-inline');
   if (row) row.style.display = (hasHevy && hasLift) ? '' : 'none';
 }
 
@@ -3930,7 +3927,7 @@ function renderWorkoutsList(fw) {
   // Reset type buttons
   document.querySelectorAll('#type-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   // Reset source buttons
-  document.querySelectorAll('#source-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.querySelectorAll('#source-filter-inline .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   // Reset sort buttons
   document.querySelectorAll('#sort-bar .sort-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   const dirBtn = document.getElementById('sort-dir-btn');
