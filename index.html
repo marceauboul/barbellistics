@@ -339,6 +339,12 @@ tr:hover td { background: var(--surface2); }
 .effort-low .ws-val { color: #2196f3 !important; }
 .effort-mid .ws-val { color: var(--accent) !important; }
 .effort-hi .ws-val { color: var(--red) !important; }
+/* Round effort badge (workouts tab) */
+.effort-badge { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; line-height: 1; flex-shrink: 0; margin-left: 8px; cursor: default; border: 2.5px solid; }
+.effort-badge.eb-min { color: var(--muted); border-color: var(--border); background: var(--surface2); }
+.effort-badge.eb-low { color: #2196f3; border-color: #2196f3; background: rgba(33,150,243,.08); }
+.effort-badge.eb-mid { color: var(--accent); border-color: var(--accent); background: rgba(237,108,2,.08); }
+.effort-badge.eb-hi  { color: var(--red); border-color: var(--red); background: rgba(244,67,54,.08); }
 .effort-info-btn { cursor: pointer; opacity: .6; font-size: 14px; vertical-align: middle; }
 .effort-info-btn:hover { opacity: 1; }
 .workout-chevron { color: var(--muted); font-size: 11px; margin-left: 4px; transition: transform .2s; flex-shrink: 0; }
@@ -2231,6 +2237,36 @@ function computeEffortScores(ws) {
   }
 }
 
+function _effortTooltip(w) {
+  if (!w || w.effortScore == null) return '';
+  const type = w.workoutType || 'cardio';
+  const raw = (w._rawEffort ?? 0).toFixed(1);
+  let parts = [];
+  if (type === 'weightlifting') {
+    const vol = workoutVolume(w);
+    if (vol > 0) {
+      let rSum=0,rN=0;
+      for (const ex of w.exercises) for (const s of ex.sets) if(s.rpe){rSum+=s.rpe;rN++;}
+      const rpe = rN > 0 ? (rSum/rN).toFixed(1) : '7.0 (default)';
+      const rpeMult = rN > 0 ? (rSum/rN/10).toFixed(2) : '0.70';
+      const tSets = w.exercises.reduce((a,e)=>a+e.sets.length,0);
+      const dur = w.duration ? Math.max(w.duration/60,30).toFixed(0) : '-';
+      const density = w.duration ? (1+(tSets/Math.max(w.duration/60,30))*0.1).toFixed(2) : '1.00';
+      parts = [`Vol: ${fmtNum(vol)} ${dispUnit()}`, `RPE: ${rpe} (×${rpeMult})`, `Density: ${tSets} sets/${dur}min (×${density})`];
+    } else {
+      const dur = ((w.movingTime||w.duration||0)/60).toFixed(0);
+      parts = [`Duration: ${dur} min`, w.avgHeartRate ? `HR: ${Math.round(w.avgHeartRate)} bpm` : 'No HR'];
+    }
+  } else if (type === 'hiit') {
+    const dur = ((w.movingTime||w.duration||0)/60).toFixed(0);
+    parts = [`Duration: ${dur} min`, w.avgHeartRate ? `HR: ${Math.round(w.avgHeartRate)} bpm` : '', '×1.2 HIIT'].filter(Boolean);
+  } else {
+    const dur = ((w.movingTime||w.duration||0)/60).toFixed(0);
+    parts = [`Duration: ${dur} min`, w.avgHeartRate ? `HR: ${Math.round(w.avgHeartRate)} bpm` : '', w.elevationGain ? `Elev: ${Math.round(w.elevationGain)}m` : ''].filter(Boolean);
+  }
+  return `Effort: ${w.effortScore}/100 (${type})\nRaw: ${raw}\n${parts.join('\n')}\nPercentile rank among your ${type} workouts`;
+}
+
 // ─────────────────────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────────────────────
@@ -2277,6 +2313,66 @@ Chart.register({
     ctx.restore();
   }
 });
+
+// ── Plugin: percentage labels inside doughnut slices ──
+Chart.register({
+  id: 'doughnutInnerPct',
+  afterDraw(chart) {
+    if (chart.config.type !== 'doughnut' && chart.config.type !== 'pie') return;
+    if (chart.config.options?.plugins?.doughnutInnerPct?.enabled === false) return;
+    const { ctx } = chart;
+    const meta = chart.getDatasetMeta(0);
+    const ds = chart.data.datasets[0].data;
+    const total = ds.reduce((a, b) => a + b, 0);
+    if (!total) return;
+    ctx.save();
+    meta.data.forEach((arc, i) => {
+      if (!chart.getDataVisibility(i)) return;
+      const pct = (ds[i] / total) * 100;
+      if (pct < 5) return;
+      const mid = (arc.startAngle + arc.endAngle) / 2;
+      const r = (arc.innerRadius + arc.outerRadius) / 2;
+      const x = arc.x + Math.cos(mid) * r;
+      const y = arc.y + Math.sin(mid) * r;
+      ctx.font = 'bold 11px system-ui,sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pct.toFixed(0)}%`, x, y);
+    });
+    ctx.restore();
+  }
+});
+
+// ── Legend click-to-isolate: click = show only this series, click again = restore all ──
+Chart.defaults.plugins.legend.onClick = function(e, legendItem, legend) {
+  const chart = legend.chart;
+  const ci = legendItem.datasetIndex ?? legendItem.index;
+  const isDoughnut = chart.config.type === 'doughnut' || chart.config.type === 'pie';
+
+  if (isDoughnut) {
+    const n = chart.data.labels.length;
+    const othersAllHidden = chart.data.labels.every((_, i) => i === ci || !chart.getDataVisibility(i));
+    if (othersAllHidden) {
+      for (let i = 0; i < n; i++) if (!chart.getDataVisibility(i)) chart.toggleDataVisibility(i);
+    } else {
+      for (let i = 0; i < n; i++) {
+        const vis = chart.getDataVisibility(i);
+        if (i === ci && !vis) chart.toggleDataVisibility(i);
+        else if (i !== ci && vis) chart.toggleDataVisibility(i);
+      }
+    }
+  } else {
+    const n = chart.data.datasets.length;
+    const othersAllHidden = chart.data.datasets.every((_, i) => i === ci || chart.getDatasetMeta(i).hidden);
+    if (othersAllHidden) {
+      for (let i = 0; i < n; i++) chart.getDatasetMeta(i).hidden = false;
+    } else {
+      for (let i = 0; i < n; i++) chart.getDatasetMeta(i).hidden = (i !== ci);
+    }
+  }
+  chart.update();
+};
 
 function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
 
@@ -2661,13 +2757,14 @@ function renderCalendar(fw) {
         cls = ratio > 0.66 ? 'cardio-hi' : ratio > 0.33 ? 'cardio-mid' : 'cardio-low';
       }
       const tipLines = ws.map(w => {
+        const eff = w.effortScore != null ? `\n   ⚡ Effort: ${w.effortScore}/100` : '';
         if (w.workoutType === 'weightlifting') {
           const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
-          return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${vol>0?'\n   '+fmtNum(vol)+' '+dispUnit():''}`;
+          return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${vol>0?'\n   '+fmtNum(vol)+' '+dispUnit():''}${eff}`;
         }
         const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
         const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
-        return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}`;
+        return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}${eff}`;
       }).join('\n');
       const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed' : hasLift ? 'lifting' : hasHiit ? 'hiit' : 'cardio';
       const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
@@ -3945,11 +4042,13 @@ function _buildWorkoutCard(w, i) {
     : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
 
   let statsHtml = '';
-  // Effort score badge (first stat)
   const score = w.effortScore;
+  // Build effort badge (rendered separately, after chevron)
+  let effortBadgeHtml = '';
   if (score != null) {
-    const tierCls = score > 75 ? 'effort-hi' : score > 50 ? 'effort-mid' : score > 25 ? 'effort-low' : 'effort-min';
-    statsHtml += `<div class="workout-stat effort-score ${tierCls}"><div class="ws-val">${score}</div><div class="ws-lbl">effort</div></div>`;
+    const ebCls = score > 75 ? 'eb-hi' : score > 50 ? 'eb-mid' : score > 25 ? 'eb-low' : 'eb-min';
+    const tip = _effortTooltip(w).replace(/"/g, '&quot;');
+    effortBadgeHtml = `<div class="effort-badge ${ebCls}" data-tip="${tip}">${score}</div>`;
   }
   if (isStrava) {
     if (w.distance) statsHtml += `<div class="workout-stat"><div class="ws-val">${(w.distance/1000).toFixed(1)}</div><div class="ws-lbl">km</div></div>`;
@@ -3974,6 +4073,7 @@ function _buildWorkoutCard(w, i) {
       </div>
       <div class="workout-stats-col">${statsHtml}</div>
       <span class="workout-chevron">▶</span>
+      ${effortBadgeHtml}
     </div>
     <div class="workout-body" id="wb-${i}" data-wi="${i}">
       <!-- body rendered lazily on first expand -->
