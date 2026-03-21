@@ -257,9 +257,26 @@ details.import-details .drop-zone { margin-top: 10px; }
 .cal-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
 
 /* Progress section */
-.progress-exercise-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; }
+.progress-exercise-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap; }
 .progress-exercise-bar label { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .progress-exercise-bar select { flex: 1; max-width: 400px; }
+/* Searchable combobox */
+.combo-box { position: relative; flex: 0 1 340px; min-width: 180px; }
+.combo-box input { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 7px 30px 7px 12px; border-radius: 8px; font-size: 13px; outline: none; cursor: text; }
+.combo-box input:focus { border-color: var(--accent); }
+.combo-box .combo-arrow { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); font-size: 10px; }
+.combo-list { display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 100; }
+.combo-list.open { display: block; }
+.combo-item { padding: 7px 12px; font-size: 13px; cursor: pointer; color: var(--text); }
+.combo-item:hover, .combo-item.active { background: var(--accent); color: #fff; }
+.combo-item .combo-count { float: right; color: var(--muted); font-size: 11px; }
+.combo-item:hover .combo-count, .combo-item.active .combo-count { color: rgba(255,255,255,.7); }
+/* Quick-pick exercise pills */
+.quick-exercises { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.quick-ex-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.quick-ex-btn:hover { border-color: var(--accent); color: var(--accent); }
+.quick-ex-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 700px) { .quick-exercises { display: none; } }
 .exercise-select-wrap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .exercise-select-wrap label { font-size: 12px; color: var(--muted); font-weight: 600; }
 select { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 13px; outline: none; cursor: pointer; max-width: 300px; }
@@ -961,7 +978,12 @@ input, select, textarea { font-size: 16px; }
     <div class="stats-grid" id="progress-stats" style="margin-bottom:16px"></div>
     <div class="progress-exercise-bar">
       <label>Exercise</label>
-      <select id="progress-exercise" onchange="renderProgressChart()"></select>
+      <div class="combo-box" id="exercise-combo">
+        <input type="text" id="exercise-combo-input" placeholder="Search exercises…" autocomplete="off">
+        <span class="combo-arrow">&#9660;</span>
+        <div class="combo-list" id="exercise-combo-list"></div>
+      </div>
+      <div class="quick-exercises" id="quick-exercises"></div>
     </div>
     <div class="chart-card" style="margin-bottom:16px">
       <h3>Strength Progression</h3>
@@ -2879,8 +2901,10 @@ function renderTopExercises(fw) {
 // ─────────────────────────────────────────────────────────────
 // RENDER — STRENGTH PROGRESS
 // ─────────────────────────────────────────────────────────────
+let _comboExercises = []; // [{key, count}] sorted by freq
+let _selectedExercise = '';
+
 function populateProgressSelect() {
-  // Count sessions per exercise across all workouts, sort by frequency desc
   const counts = {};
   for (const w of workouts) {
     for (const ex of w.exercises) {
@@ -2889,9 +2913,75 @@ function populateProgressSelect() {
     }
   }
   const exercises = getExerciseList().sort((a, b) => (counts[b.key] || 0) - (counts[a.key] || 0));
-  const sel = document.getElementById('progress-exercise');
-  sel.innerHTML = exercises.map(e => `<option value="${e.key}">${e.key} (${counts[e.key] || 0}×)</option>`).join('');
+  _comboExercises = exercises.map(e => ({ key: e.key, count: counts[e.key] || 0 }));
+  if (!_selectedExercise && _comboExercises.length) _selectedExercise = _comboExercises[0].key;
+
+  // Set input display
+  const inp = document.getElementById('exercise-combo-input');
+  const cur = _comboExercises.find(e => e.key === _selectedExercise);
+  if (inp && cur) inp.value = `${cur.key} (${cur.count}×)`;
+
+  // Quick-pick pills (top 5)
+  const qc = document.getElementById('quick-exercises');
+  if (qc) {
+    const top = _comboExercises.slice(0, 5);
+    qc.innerHTML = top.map(e => {
+      const active = e.key === _selectedExercise ? ' active' : '';
+      const short = e.key.length > 20 ? e.key.slice(0, 18) + '…' : e.key;
+      return `<button class="quick-ex-btn${active}" onclick="selectExercise('${e.key.replace(/'/g, "\\'")}')" title="${e.key} (${e.count}×)">${short}</button>`;
+    }).join('');
+  }
+
+  _buildComboList('');
   renderProgressChart();
+}
+
+function _buildComboList(filter) {
+  const list = document.getElementById('exercise-combo-list');
+  if (!list) return;
+  const q = filter.toLowerCase();
+  const matches = q ? _comboExercises.filter(e => e.key.toLowerCase().includes(q)) : _comboExercises;
+  list.innerHTML = matches.slice(0, 40).map((e, i) =>
+    `<div class="combo-item${e.key === _selectedExercise ? ' active' : ''}" data-key="${e.key.replace(/"/g, '&quot;')}" onclick="selectExercise(this.dataset.key)">${e.key}<span class="combo-count">${e.count}×</span></div>`
+  ).join('') || '<div class="combo-item" style="color:var(--muted);pointer-events:none">No matches</div>';
+}
+
+function selectExercise(key) {
+  _selectedExercise = key;
+  const inp = document.getElementById('exercise-combo-input');
+  const cur = _comboExercises.find(e => e.key === key);
+  if (inp && cur) inp.value = `${cur.key} (${cur.count}×)`;
+  // Close dropdown
+  const list = document.getElementById('exercise-combo-list');
+  if (list) list.classList.remove('open');
+  // Update quick-pick active state
+  document.querySelectorAll('.quick-ex-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('title')?.startsWith(key));
+  });
+  renderProgressChart();
+}
+
+// Combobox interaction wiring (called once on init)
+function _initExerciseCombo() {
+  const inp = document.getElementById('exercise-combo-input');
+  const list = document.getElementById('exercise-combo-list');
+  if (!inp || !list) return;
+
+  inp.addEventListener('focus', () => { inp.select(); _buildComboList(''); list.classList.add('open'); });
+  inp.addEventListener('input', () => { _buildComboList(inp.value); list.classList.add('open'); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { list.classList.remove('open'); inp.blur(); }
+    if (e.key === 'Enter') {
+      const first = list.querySelector('.combo-item:not([style])');
+      if (first) selectExercise(first.dataset.key);
+      inp.blur();
+    }
+  });
+
+  // Close on outside click
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#exercise-combo')) list.classList.remove('open');
+  });
 }
 
 function _getExAllSets(exKey) {
@@ -2933,7 +3023,7 @@ function renderProgressStats(exKey, hist) {
 }
 
 function renderProgressChart() {
-  const exKey = document.getElementById('progress-exercise').value;
+  const exKey = _selectedExercise;
   const metric = document.getElementById('progress-metric').value;
   const hist = getFilteredExerciseHistory(exKey);
   const labels = hist.map(h => h.date.toISOString().slice(0, 10));
@@ -4220,10 +4310,7 @@ function gotoWorkout(dateStr) {
 
 function gotoStrengthProgress(exKey) {
   switchTab('progress');
-  const sel = document.getElementById('progress-exercise');
-  if (!sel) return;
-  // Select the exercise
-  if ([...sel.options].some(o => o.value === exKey)) sel.value = exKey;
+  if (_comboExercises.some(e => e.key === exKey)) selectExercise(exKey);
   // Set metric to Max Weight
   const metricSel = document.getElementById('progress-metric');
   if (metricSel) metricSel.value = 'weight';
@@ -4328,6 +4415,7 @@ function showDashboard() {
     renderCalendar(fw);
     renderMuscleChart(fw);
     renderTopExercises(fw);
+    _initExerciseCombo();
     populateProgressSelect();
     renderPRTable(fw);
   }
