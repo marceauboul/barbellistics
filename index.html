@@ -197,10 +197,11 @@ details.import-details .drop-zone { margin-top: 10px; }
 .period-select { display: none; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; min-height: 36px; }
 
 /* Tabs */
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
 .tab { padding: 10px 20px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; transition: all .15s; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-sep { width: 1px; background: var(--border); margin: 6px 8px; flex-shrink: 0; }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
 
@@ -406,6 +407,13 @@ input, select, textarea { font-size: 16px; }
 .type-btn.cardio.active { background: #2196f3; border-color: #2196f3; }
 .type-btn.src-liftosaur.active { background: var(--accent); border-color: var(--accent); }
 .type-btn.src-hevy.active { background: var(--hevy); border-color: var(--hevy); }
+/* Sort bar */
+.sort-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.sort-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
+.sort-btn:hover { color: var(--text); border-color: var(--text); }
+.sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sort-dir { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; font-family: inherit; margin-left: 4px; }
+.sort-dir:hover { border-color: var(--accent); color: var(--accent); }
 /* Unit toggle */
 .unit-toggle { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; width: fit-content; }
 .unit-btn { padding: 8px 20px; border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; transition: all .15s; font-family: inherit; }
@@ -898,11 +906,14 @@ input, select, textarea { font-size: 16px; }
 
   <div class="tabs">
     <div class="tab active" onclick="switchTab('overview')">Overview</div>
+    <span class="tab-sep"></span>
     <div class="tab" onclick="switchTab('progress')">Strength Progress</div>
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
+    <span class="tab-sep"></span>
     <div class="tab" onclick="switchTab('crossfit')">Crossfit</div>
-    <div class="tab" onclick="switchTab('cardio')">Cardio</div>
+    <div class="tab" onclick="switchTab('cardio')">Hybrid Training</div>
+    <span class="tab-sep"></span>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
   </div>
 
@@ -1086,6 +1097,16 @@ input, select, textarea { font-size: 16px; }
       <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
       <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
     </div>
+    <div class="sort-bar" id="sort-bar">
+      <span class="type-filter-label">Sort by</span>
+      <button class="sort-btn active" onclick="setWorkoutSort('date',this)">Date</button>
+      <button class="sort-btn" onclick="setWorkoutSort('effort',this)">Effort</button>
+      <button class="sort-btn" onclick="setWorkoutSort('volume',this)">Volume</button>
+      <button class="sort-btn" onclick="setWorkoutSort('sets',this)">Sets</button>
+      <button class="sort-btn" onclick="setWorkoutSort('time',this)">Time</button>
+      <button class="sort-btn" onclick="setWorkoutSort('hr',this)">Avg BPM</button>
+      <button class="sort-dir" id="sort-dir-btn" onclick="toggleSortDir()" title="Toggle ascending/descending">↓</button>
+    </div>
     <div class="workout-list" id="workouts-list"></div>
   </div>
 
@@ -1161,7 +1182,10 @@ input, select, textarea { font-size: 16px; }
       <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Session Frequency</h3><div class="chart-wrap"><canvas id="crossfitFreqChart"></canvas></div></div>
-        <div class="chart-card"><h3>Activity Type Breakdown</h3><div class="chart-wrap"><canvas id="crossfitTypeChart"></canvas></div></div>
+        <div class="chart-card"><h3>Most Intense Sessions</h3>
+          <div class="pr-table-wrap"><table><thead><tr><th>Name</th><th>Effort</th><th>Duration</th><th>Avg HR</th><th>Calories</th><th>Date</th></tr></thead>
+          <tbody id="crossfit-intense-body"></tbody></table></div>
+        </div>
       </div>
       <div class="charts-row">
         <div class="chart-card"><h3>Avg Heart Rate Trend</h3><div class="chart-wrap"><canvas id="crossfitHRChart"></canvas></div></div>
@@ -2521,6 +2545,8 @@ function renderEffortTrend(fw) {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      onClick: (e, elements) => { if (elements.length) { const pt = elements[0]; const dateStr = config.data.datasets[pt.datasetIndex].data[pt.index].x; gotoWorkout(dateStr); } },
+      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
       plugins: {
         legend: { display: true, position: 'top', labels: { color: cv('--text'), usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
         tooltip: {
@@ -2605,7 +2631,7 @@ function renderWeeklyCharts(fw) {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
           legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
-          tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+          tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
           x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
@@ -2663,7 +2689,7 @@ function renderWeeklyCharts(fw) {
         onClick: weeklyOnClick, onHover,
         plugins: {
           legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8 } },
-          tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} lbs` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
+          tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
           x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
@@ -2924,8 +2950,7 @@ function renderMuscleChart(fw) {
     labels = Object.keys(mg); values = Object.values(mg);
   }
   const total = values.reduce((a, b) => a + b, 0);
-  const unit = muscleMetric === 'sets' ? 'sets' : 'lbs';
-  const fmt = muscleMetric === 'sets' ? v => v : v => fmtNum(v) + ' ' + dispUnit();
+  const fmt = muscleMetric === 'sets' ? v => v + ' sets' : v => fmtNum(v) + ' ' + dispUnit();
   upsertChart('muscle', {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => MUSCLE_COLORS[l] || '#8892b0'), borderWidth: 0 }] },
@@ -3899,11 +3924,17 @@ function renderWorkoutsList(fw) {
   _activeMuscleFilters = new Set();
   activeWorkoutTypeFilter = 'all';
   activeWorkoutSourceFilter = 'all';
+  _sortField = 'date';
+  _sortDesc = true;
   document.getElementById('workout-search').value = '';
   // Reset type buttons
   document.querySelectorAll('#type-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   // Reset source buttons
   document.querySelectorAll('#source-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  // Reset sort buttons
+  document.querySelectorAll('#sort-bar .sort-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  const dirBtn = document.getElementById('sort-dir-btn');
+  if (dirBtn) dirBtn.textContent = '↓';
   const chipsRow = document.getElementById('muscle-filter-chips');
   if (chipsRow) chipsRow.style.display = '';
   updateSourceFilterVisibility();
@@ -3930,6 +3961,33 @@ function toggleMuscleFilter(group) {
   filterWorkoutsList();
 }
 
+let _sortField = 'date';
+let _sortDesc = true;
+
+function _sortValue(w, field) {
+  switch (field) {
+    case 'effort': return w.effortScore ?? -1;
+    case 'volume': return workoutVolume(w);
+    case 'sets': return (w.exercises || []).reduce((a, e) => a + e.sets.length, 0);
+    case 'time': return w.duration || 0;
+    case 'hr': return w.avgHeartRate || 0;
+    default: return w.date.getTime();
+  }
+}
+
+function setWorkoutSort(field, btn) {
+  _sortField = field;
+  document.querySelectorAll('#sort-bar .sort-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterWorkoutsList();
+}
+
+function toggleSortDir() {
+  _sortDesc = !_sortDesc;
+  document.getElementById('sort-dir-btn').textContent = _sortDesc ? '↓' : '↑';
+  filterWorkoutsList();
+}
+
 function filterWorkoutsList() {
   const q = document.getElementById('workout-search').value.trim().toLowerCase();
   let filtered = _workoutsListFW;
@@ -3939,8 +3997,7 @@ function filterWorkoutsList() {
     filtered = filtered.filter(w => w.workoutType === activeWorkoutTypeFilter);
   }
 
-  // Source filter — check _sources array (set by buildAllWorkouts) so that a day
-  // merged from multiple sources (e.g. Liftosaur + Hevy) still appears under either filter
+  // Source filter
   if (activeWorkoutSourceFilter !== 'all') {
     filtered = filtered.filter(w =>
       (w._sources || [w.source]).includes(activeWorkoutSourceFilter)
@@ -3958,6 +4015,13 @@ function filterWorkoutsList() {
   if (_activeMuscleFilters.size > 0) {
     filtered = filtered.filter(w => (w.exercises || []).some(e => _activeMuscleFilters.has(e.muscleGroup)));
   }
+
+  // Sort
+  filtered = [...filtered].sort((a, b) => {
+    const av = _sortValue(a, _sortField), bv = _sortValue(b, _sortField);
+    return _sortDesc ? bv - av : av - bv;
+  });
+
   _renderFilteredWorkouts(filtered);
 }
 
@@ -5287,17 +5351,31 @@ function renderCrossfitCharts(acts) {
     });
   }
 
-  // ── Activity Type Breakdown ────────────────────────────────
-  const typeCounts = {};
-  acts.forEach(a => { const t = a.sport_type || a.type || 'Unknown'; typeCounts[t] = (typeCounts[t] || 0) + 1; });
-  const typeLabels = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
-  charts.crossfitTypeChart = upsertChart('crossfitType', {
-    type: 'doughnut',
-    data: { labels: typeLabels, datasets: [{ data: typeLabels.map(t => typeCounts[t]),
-      backgroundColor: [HIIT_COLOR,'#9333ea','#a855f7','#c084fc','#e85d04','#2563eb'].slice(0, typeLabels.length) }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } } }
-  });
+  // ── Most Intense Sessions ────────────────────────────────
+  {
+    // Find workouts matching these HIIT activities, sort by effort score desc
+    const hiitWorkouts = getFilteredWorkouts().filter(w => w.workoutType === 'hiit' && w.effortScore != null)
+      .sort((a, b) => b.effortScore - a.effortScore).slice(0, 10);
+    const tbody = document.getElementById('crossfit-intense-body');
+    if (!hiitWorkouts.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No scored sessions in this period</td></tr>';
+    } else {
+      const tierCls = s => s > 75 ? 'effort-hi' : s > 50 ? 'effort-mid' : s > 25 ? 'effort-low' : 'effort-min';
+      tbody.innerHTML = hiitWorkouts.map(w => {
+        const dateStr = w.date.toISOString().slice(0, 10);
+        const name = w.name || w.dayName || w.stravaType || 'Session';
+        const dur = w.duration ? fmtDuration(w.duration) : '—';
+        const hr = w.avgHeartRate ? Math.round(w.avgHeartRate) + ' bpm' : '—';
+        const cal = w.calories ? Math.round(w.calories) : '—';
+        return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout">
+          <td><strong>${name}</strong></td>
+          <td><span class="${tierCls(w.effortScore)}" style="font-weight:800"><span class="ws-val">${w.effortScore}</span></span></td>
+          <td>${dur}</td><td>${hr}</td><td>${cal}</td>
+          <td>${w.date.toLocaleDateString()}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
 
   // ── Avg Heart Rate Trend ──────────────────────────────────
   const hrActs = sorted.filter(a => a.average_heartrate);
