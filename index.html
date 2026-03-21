@@ -601,6 +601,14 @@ input, select, textarea { font-size: 16px; }
           <button class="auto-reload-btn" id="strava-auto-yes" onclick="setAutoReload('strava', true)">Yes</button>
           <button class="auto-reload-btn" id="strava-auto-no" onclick="setAutoReload('strava', false)">No</button>
         </div>
+        <div class="auto-reload-row" style="margin-top:6px">
+          <span class="auto-reload-label">Load period:</span>
+          <button class="auto-reload-btn" id="strava-period-90"   onclick="setStravaPeriod(90)">3 mo</button>
+          <button class="auto-reload-btn" id="strava-period-365"  onclick="setStravaPeriod(365)">1 yr</button>
+          <button class="auto-reload-btn" id="strava-period-1095" onclick="setStravaPeriod(1095)">3 yr</button>
+          <button class="auto-reload-btn" id="strava-period-1825" onclick="setStravaPeriod(1825)">5 yr</button>
+          <button class="auto-reload-btn" id="strava-period-null" onclick="setStravaPeriod(null)">All</button>
+        </div>
       </div>
       <div class="fetch-progress" id="strava-progress">
         <div class="bar-bg"><div class="bar-fill" id="strava-bar" style="background:var(--strava)"></div></div>
@@ -1290,6 +1298,7 @@ const STRAVA_API = 'https://www.strava.com/api/v3';
 const LS_STRAVA_KEY = 'liftosaur_strava_credentials'; // { clientId, clientSecret }
 const LS_STRAVA_TOKEN = 'liftosaur_strava_token';    // { access_token, refresh_token, expires_at, athlete }
 const LS_STRAVA_ACTIVITIES = 'liftosaur_strava_activities';
+const LS_STRAVA_PERIOD    = 'strava_fetch_period';        // days: 90|365|1095|1825|null
 
 // Strava activity type → workout classification
 const STRAVA_CARDIO_TYPES = new Set([
@@ -4324,6 +4333,7 @@ async function updateStravaConnectUI() {
     document.getElementById('strava-client-secret').value = client.client_secret || '';
   }
   refreshAllAutoReloadBtns();
+  applyStravaPeriodUI();
 }
 
 function showStravaError(msg) {
@@ -4543,6 +4553,26 @@ async function _waitStravaRateLimit(statusEl) {
   localStorage.removeItem(LS_STRAVA_RL);
 }
 
+// ── Strava period helpers ─────────────────────────────────────
+function getStravaPeriodDays() {
+  const v = localStorage.getItem(LS_STRAVA_PERIOD);
+  if (v === 'null' || v === null) return null;
+  const n = parseInt(v);
+  return isNaN(n) ? 365 : n; // default 1 year
+}
+function setStravaPeriod(days) {
+  localStorage.setItem(LS_STRAVA_PERIOD, String(days));
+  applyStravaPeriodUI();
+}
+function applyStravaPeriodUI() {
+  const days = getStravaPeriodDays();
+  const key = days === null ? 'null' : String(days);
+  ['90','365','1095','1825','null'].forEach(k => {
+    const btn = document.getElementById(`strava-period-${k}`);
+    if (btn) btn.classList.toggle('active', k === key);
+  });
+}
+
 let _stravaIsSyncing = false;
 
 async function syncStravaActivities(forceFullResync = false) {
@@ -4576,16 +4606,26 @@ async function syncStravaActivities(forceFullResync = false) {
     const existing = forceFullResync ? [] : (await idbGet(IDB_STRAVA_ACTS) || []);
     const cachedIds = new Set(existing.map(a => a.id));
 
-    // ── Step 2: paginate full summary list ──
+    // ── Step 2: paginate full summary list (newest-first, period-filtered) ──
+    const periodDays = getStravaPeriodDays();
+    const afterUnix  = periodDays ? Math.floor((Date.now() - periodDays * 86400_000) / 1000) : null;
+    const afterParam = afterUnix ? `&after=${afterUnix}` : '';
+
     const summaries = [];
     let page = 1;
+    let earlyStop = false;
     while (true) {
       const r = await rateAwareFetch(
-        `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`, token, statusEl);
+        `${STRAVA_API}/athlete/activities?per_page=200&page=${page}${afterParam}`, token, statusEl);
       if (!r.ok) throw new Error(`List error: ${r.status} ${r.statusText}`);
       const batch = await r.json();
       if (!batch.length) break;
       summaries.push(...batch);
+      // Incremental sync early-termination: stop when entire page is already cached
+      if (!forceFullResync && batch.every(s => cachedIds.has(s.id))) {
+        earlyStop = true;
+        break;
+      }
       page++;
       bar.style.width = '10%';
       statusEl.textContent = `Found ${summaries.length} activities…`;
@@ -4597,8 +4637,11 @@ async function syncStravaActivities(forceFullResync = false) {
       return;
     }
 
-    // ── Step 3: fetch full detail only for new activities ──
-    const toFetch = summaries.filter(s => !cachedIds.has(s.id));
+    // ── Step 3: fetch full detail only for new activities, newest first ──
+    const toFetch = summaries
+      .filter(s => !cachedIds.has(s.id))
+      .sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
+
     if (!toFetch.length) {
       statusEl.textContent = `All ${summaries.length} activities already synced.`;
       stravaActivities = existing;
