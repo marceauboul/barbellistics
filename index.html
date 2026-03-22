@@ -66,13 +66,16 @@
 body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; transition: background .2s, color .2s; }
 
 /* ── HEADER ── */
-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
 .logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
 .sub { color: var(--muted); font-size: 13px; }
-.header-period { display: none; margin-left: auto; }
+.header-period { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .header-period .period-pills { gap: 1px; padding: 2px; }
 .header-period .period-pill { padding: 3px 7px; font-size: 11px; }
 .header-period .period-select { display: none; }
+.header-period .period-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.header-period .period-info { font-size: 11px; color: var(--muted); }
+.header-period .custom-range input[type="date"] { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 11px; font-family: inherit; }
 .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
 .theme-btn:hover { border-color: var(--accent); }
@@ -477,9 +480,10 @@ input, select, textarea { font-size: 16px; }
 
 @media (max-width: 768px) {
   /* Tabs: horizontal scroll, no wrap */
-  .tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
   .tabs::-webkit-scrollbar { display: none; }
-  .tab { flex-shrink: 0; padding: 10px 14px; font-size: 13px; }
+  .tab { flex-shrink: 0; padding: 8px 12px; font-size: 12px; }
+  .tab-sep { display: none; }
 
   /* Stats */
   .stats-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
@@ -494,14 +498,16 @@ input, select, textarea { font-size: 16px; }
 
   /* Header */
   .sub { display: none; }
-  header { padding-left: 14px; padding-right: 14px; }
+  header { padding: 10px 14px; gap: 8px; }
+  .header-period { width: 100%; order: 10; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; margin-left: 0; }
+  .header-period .period-pills { display: none; }
+  .header-period .period-select { display: block; font-size: 14px; padding: 6px 10px; min-height: auto; flex: 1; }
+  .header-period .period-info { font-size: 12px; }
 
   /* Period & filters */
   .period-pills { display: none; }
   .period-select { display: block; font-size: 16px; }
-  .header-period .period-select { display: block; font-size: 13px; padding: 5px 10px; min-height: auto; }
   .filter-btn { padding: 8px 14px; }
-  .period-bar { gap: 6px; margin-bottom: 12px; }
 
   /* Workout list */
   .workout-header { padding: 12px 14px; gap: 10px; }
@@ -517,6 +523,7 @@ input, select, textarea { font-size: 16px; }
 @media (max-width: 480px) {
   /* 2-col stat grid on small phones */
   .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .stat-card .value { font-size: 20px; }
   .stat-card { padding: 12px; }
 
@@ -531,8 +538,8 @@ input, select, textarea { font-size: 16px; }
 
   /* Header */
   .logo { font-size: 15px; }
-  .header-right { gap: 6px; }
-  .theme-btn { padding: 5px 8px; font-size: 14px; }
+  .header-right { gap: 4px; }
+  .theme-btn { width: 30px; height: 30px; font-size: 14px; }
 }
 
 /* ── LARGE SCREEN: inline title + pills ── */
@@ -562,7 +569,8 @@ input, select, textarea { font-size: 16px; }
 <header>
   <span class="logo">Plate &amp; Plot</span>
   <span class="sub">Your fitness data, beautifully analyzed</span>
-  <div class="header-period" id="header-period" style="display:none">
+  <div class="header-period" id="header-period">
+    <span class="period-label">Period</span>
     <div class="period-pills">
       <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
       <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
@@ -589,6 +597,12 @@ input, select, textarea { font-size: 16px; }
       <option value="3650">10 years</option>
       <option value="custom">Custom…</option>
     </select>
+    <div class="custom-range" id="custom-range" style="display:none">
+      <input type="date" id="custom-start" onchange="applyCustomRange()">
+      <span style="color:var(--muted)">–</span>
+      <input type="date" id="custom-end" onchange="applyCustomRange()">
+    </div>
+    <span class="period-info" id="period-info"></span>
   </div>
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
@@ -922,43 +936,6 @@ input, select, textarea { font-size: 16px; }
       <div class="loading-spinner"></div>
       <div class="loading-text"><strong id="loading-banner-title">Loading data…</strong> <span id="loading-banner-msg">Charts will update once complete — you can browse the app in the meantime.</span></div>
     </div>
-  </div>
-
-  <!-- Period filter -->
-  <div class="period-bar" id="period-bar">
-    <span class="period-label">Period</span>
-    <div class="period-pills">
-      <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
-      <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
-      <button class="period-pill" onclick="setPeriod(28,this)">4 weeks</button>
-      <button class="period-pill" onclick="setPeriod(84,this)">12 weeks</button>
-      <button class="period-pill" onclick="setPeriod(180,this)">6 mo</button>
-      <button class="period-pill" onclick="setPeriod(365,this)">1 yr</button>
-      <button class="period-pill" onclick="setPeriod(730,this)">2 yr</button>
-      <button class="period-pill" onclick="setPeriod(1825,this)">5 yr</button>
-      <button class="period-pill" onclick="setPeriod(3650,this)">10 yr</button>
-      <button class="period-pill active" onclick="setPeriod(null,this)">All</button>
-      <button class="period-pill" onclick="setPeriod('custom',this)">Custom</button>
-    </div>
-    <select class="period-select" onchange="setPeriodFromSelect(this.value)">
-      <option value="">All time</option>
-      <option value="this-week">This week</option>
-      <option value="last-week">Last week</option>
-      <option value="28">Last 4 weeks</option>
-      <option value="84">Last 12 weeks</option>
-      <option value="180">Last 6 months</option>
-      <option value="365">1 year</option>
-      <option value="730">2 years</option>
-      <option value="1825">5 years</option>
-      <option value="3650">10 years</option>
-      <option value="custom">Custom…</option>
-    </select>
-    <div class="custom-range" id="custom-range" style="display:none">
-      <input type="date" id="custom-start" onchange="applyCustomRange()">
-      <span style="color:var(--muted)">–</span>
-      <input type="date" id="custom-end" onchange="applyCustomRange()">
-    </div>
-    <span class="period-info" id="period-info"></span>
   </div>
 
   <div class="tabs">
@@ -6847,18 +6824,6 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
-<!-- ── STICKY HEADER PERIOD ── -->
-<script>
-(function() {
-  const bar = document.getElementById('period-bar');
-  const hp = document.getElementById('header-period');
-  if (!bar || !hp) return;
-  const obs = new IntersectionObserver(entries => {
-    hp.style.display = entries[0].isIntersecting ? 'none' : 'flex';
-  }, { threshold: 0 });
-  obs.observe(bar);
-})();
-</script>
 
 <!-- ── BACK TO TOP ── -->
 <button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
