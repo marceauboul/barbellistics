@@ -67,8 +67,9 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Bl
 
 /* ── HEADER ── */
 header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+.logo-group { display: flex; align-items: baseline; gap: 8px; }
 .logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
-.sub { color: var(--muted); font-size: 13px; }
+.tagline { color: var(--muted); font-size: 11px; }
 .header-period { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .header-period .period-pills { gap: 1px; padding: 2px; }
 .header-period .period-pill { padding: 3px 7px; font-size: 11px; }
@@ -497,7 +498,7 @@ input, select, textarea { font-size: 16px; }
   .chart-hdr { flex-wrap: wrap; gap: 6px; }
 
   /* Header */
-  .sub { display: none; }
+  .tagline { display: none; }
   header { padding: 10px 14px; gap: 8px; }
   .header-period { width: 100%; order: 10; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; margin-left: 0; }
   .header-period .period-pills { display: none; }
@@ -566,8 +567,7 @@ input, select, textarea { font-size: 16px; }
 <body>
 
 <header>
-  <span class="logo">Plate &amp; Plot</span>
-  <span class="sub">Your fitness data, beautifully analyzed</span>
+  <span class="logo-group"><span class="logo">Plate &amp; Plot</span> <span class="tagline">Your fitness data, beautifully analyzed</span></span>
   <div class="header-period" id="header-period">
     <span class="period-label">Period</span>
     <div class="period-pills">
