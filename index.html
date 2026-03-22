@@ -2556,62 +2556,118 @@ function renderEffortTrend(fw) {
   const scored = fw.filter(w => w.effortScore != null).sort((a, b) => a.date - b.date);
   if (!scored.length) return;
 
-  const liftData = [], hiitData = [], cardioData = [];
-  for (const w of scored) {
-    const pt = { x: w.date.toISOString().slice(0, 10), y: w.effortScore };
-    const t = w.workoutType || 'weightlifting';
-    if (t === 'weightlifting') liftData.push(pt);
-    else if (t === 'hiit') hiitData.push(pt);
-    else cardioData.push(pt);
-  }
+  const monthly = isMonthlyMode(fw);
 
-  // 4-week (28-day) rolling average
-  const rollingData = [];
-  for (let i = 0; i < scored.length; i++) {
-    const cutoff = new Date(scored[i].date);
-    cutoff.setDate(cutoff.getDate() - 28);
-    let sum = 0, cnt = 0;
-    for (let j = i; j >= 0 && scored[j].date >= cutoff; j--) {
-      sum += scored[j].effortScore; cnt++;
+  if (monthly) {
+    // ── Monthly average mode (1 yr+) ──
+    const buckets = {}; // { 'YYYY-MM': { lift: [], hiit: [], cardio: [] } }
+    for (const w of scored) {
+      const ym = w.date.toISOString().slice(0, 7);
+      if (!buckets[ym]) buckets[ym] = { lift: [], hiit: [], cardio: [] };
+      const t = w.workoutType || 'weightlifting';
+      if (t === 'weightlifting') buckets[ym].lift.push(w.effortScore);
+      else if (t === 'hiit') buckets[ym].hiit.push(w.effortScore);
+      else buckets[ym].cardio.push(w.effortScore);
     }
-    rollingData.push({ x: scored[i].date.toISOString().slice(0, 10), y: Math.round(sum / cnt) });
-  }
+    const months = Object.keys(buckets).sort();
+    const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+    const liftData = [], hiitData = [], cardioData = [], allData = [];
+    for (const ym of months) {
+      const b = buckets[ym];
+      const label = fmtMonthLabel(ym);
+      if (avg(b.lift) !== null) liftData.push({ x: label, y: avg(b.lift) });
+      if (avg(b.hiit) !== null) hiitData.push({ x: label, y: avg(b.hiit) });
+      if (avg(b.cardio) !== null) cardioData.push({ x: label, y: avg(b.cardio) });
+      const all = [...b.lift, ...b.hiit, ...b.cardio];
+      allData.push({ x: label, y: avg(all) });
+    }
+    const labels = months.map(fmtMonthLabel);
 
-  const config = {
-    type: 'scatter',
-    data: {
-      datasets: [
-        { label: 'Lifting', data: liftData, backgroundColor: '#e85d04', borderColor: '#e85d04', pointRadius: 4, pointHoverRadius: 6, showLine: false },
-        { label: getHiitLabel(), data: hiitData, backgroundColor: '#7c3aed', borderColor: '#7c3aed', pointRadius: 4, pointHoverRadius: 6, showLine: false },
-        { label: 'Cardio', data: cardioData, backgroundColor: '#2196f3', borderColor: '#2196f3', pointRadius: 4, pointHoverRadius: 6, showLine: false },
-        { label: '4-wk avg', data: rollingData, backgroundColor: 'transparent', borderColor: cv('--muted'), borderWidth: 2, borderDash: [6, 3], pointRadius: 0, showLine: true, tension: 0.3, order: 1 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      onClick: (e, elements) => { if (elements.length) { const pt = elements[0]; const dateStr = config.data.datasets[pt.datasetIndex].data[pt.index].x; gotoWorkout(dateStr); } },
-      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
-      plugins: {
-        legend: { display: true, position: 'top', labels: { color: cv('--text'), usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
-        tooltip: {
-          callbacks: {
-            title: (items) => items[0]?.raw?.x || '',
-            label: (item) => `${item.dataset.label}: ${item.raw.y}`
-          }
-        }
+    const config = {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Lifting', data: liftData, backgroundColor: '#e85d04', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
+          { label: getHiitLabel(), data: hiitData, backgroundColor: '#7c3aed', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
+          { label: 'Cardio', data: cardioData, backgroundColor: '#2196f3', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
+          { label: 'Overall avg', data: allData, type: 'line', backgroundColor: 'transparent', borderColor: cv('--muted'), borderWidth: 2, borderDash: [6, 3], pointRadius: 0, tension: 0.3, order: -1 }
+        ]
       },
-      scales: {
-        x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-        y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, position: 'top', labels: { color: cv('--text'), usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: (item) => `${item.dataset.label}: ${item.raw.y}`
+            }
+          }
+        },
+        scales: {
+          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 14, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+        }
       }
+    };
+    upsertChart('effortTrend', config);
+  } else {
+    // ── Per-workout scatter mode (<1 yr) ──
+    const liftData = [], hiitData = [], cardioData = [];
+    for (const w of scored) {
+      const pt = { x: w.date.toISOString().slice(0, 10), y: w.effortScore };
+      const t = w.workoutType || 'weightlifting';
+      if (t === 'weightlifting') liftData.push(pt);
+      else if (t === 'hiit') hiitData.push(pt);
+      else cardioData.push(pt);
     }
-  };
 
-  // Collect all unique dates for x-axis labels in order
-  const allDates = [...new Set(scored.map(w => w.date.toISOString().slice(0, 10)))].sort();
-  config.data.labels = allDates;
+    // 4-week (28-day) rolling average
+    const rollingData = [];
+    for (let i = 0; i < scored.length; i++) {
+      const cutoff = new Date(scored[i].date);
+      cutoff.setDate(cutoff.getDate() - 28);
+      let sum = 0, cnt = 0;
+      for (let j = i; j >= 0 && scored[j].date >= cutoff; j--) {
+        sum += scored[j].effortScore; cnt++;
+      }
+      rollingData.push({ x: scored[i].date.toISOString().slice(0, 10), y: Math.round(sum / cnt) });
+    }
 
-  upsertChart('effortTrend', config);
+    const config = {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Lifting', data: liftData, backgroundColor: '#e85d04', borderColor: '#e85d04', pointRadius: 4, pointHoverRadius: 6, showLine: false },
+          { label: getHiitLabel(), data: hiitData, backgroundColor: '#7c3aed', borderColor: '#7c3aed', pointRadius: 4, pointHoverRadius: 6, showLine: false },
+          { label: 'Cardio', data: cardioData, backgroundColor: '#2196f3', borderColor: '#2196f3', pointRadius: 4, pointHoverRadius: 6, showLine: false },
+          { label: '4-wk avg', data: rollingData, backgroundColor: 'transparent', borderColor: cv('--muted'), borderWidth: 2, borderDash: [6, 3], pointRadius: 0, showLine: true, tension: 0.3, order: 1 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        onClick: (e, elements) => { if (elements.length) { const pt = elements[0]; const dateStr = config.data.datasets[pt.datasetIndex].data[pt.index].x; gotoWorkout(dateStr); } },
+        onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+        plugins: {
+          legend: { display: true, position: 'top', labels: { color: cv('--text'), usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              title: (items) => items[0]?.raw?.x || '',
+              label: (item) => `${item.dataset.label}: ${item.raw.y}`
+            }
+          }
+        },
+        scales: {
+          x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+        }
+      }
+    };
+
+    const allDates = [...new Set(scored.map(w => w.date.toISOString().slice(0, 10)))].sort();
+    config.data.labels = allDates;
+    upsertChart('effortTrend', config);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
