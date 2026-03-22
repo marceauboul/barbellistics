@@ -70,7 +70,9 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
 .sub { color: var(--muted); font-size: 13px; }
 .header-period { display: none; margin-left: auto; }
-.header-period-sel { padding: 5px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.header-period .period-pills { gap: 1px; padding: 2px; }
+.header-period .period-pill { padding: 3px 7px; font-size: 11px; }
+.header-period .period-select { display: none; }
 .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .header-period + .header-right { margin-left: 0; }
 .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
@@ -194,7 +196,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 .period-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .period-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
 .period-pills { display: flex; gap: 2px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px; }
-.period-pill { padding: 5px 10px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.period-pill { padding: 4px 8px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
 .period-pill.active { background: var(--accent); color: #fff; }
 .period-info { margin-left: auto; font-size: 12px; color: var(--muted); }
 .period-select { display: none; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; min-height: 36px; }
@@ -312,8 +314,6 @@ tr:hover td { background: var(--surface2); }
 /* ── WORKOUT LIST ── */
 /* Workout filter rows (compact 2-line toolbar) */
 .wk-filter-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
-.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.muscle-chip { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
 .search-wrap { position: relative; flex: 0 1 200px; min-width: 120px; }
 .search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 220px; max-height: 260px; overflow-y: auto; }
 .search-sugg-section { padding: 6px 14px 2px; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
@@ -500,6 +500,7 @@ input, select, textarea { font-size: 16px; }
   /* Period & filters */
   .period-pills { display: none; }
   .period-select { display: block; font-size: 16px; }
+  .header-period .period-select { display: block; font-size: 13px; padding: 5px 10px; min-height: auto; }
   .filter-btn { padding: 8px 14px; }
   .period-bar { gap: 6px; margin-bottom: 12px; }
 
@@ -563,7 +564,20 @@ input, select, textarea { font-size: 16px; }
   <span class="logo">Plate &amp; Plot</span>
   <span class="sub">Your fitness data, beautifully analyzed</span>
   <div class="header-period" id="header-period" style="display:none">
-    <select class="header-period-sel" id="header-period-sel" onchange="setPeriodFromSelect(this.value)">
+    <div class="period-pills">
+      <button class="period-pill" onclick="setPeriod('this-week',this)">Week</button>
+      <button class="period-pill" onclick="setPeriod('last-week',this)">Last wk</button>
+      <button class="period-pill" onclick="setPeriod(28,this)">4 wk</button>
+      <button class="period-pill" onclick="setPeriod(84,this)">12 wk</button>
+      <button class="period-pill" onclick="setPeriod(180,this)">6 mo</button>
+      <button class="period-pill" onclick="setPeriod(365,this)">1 yr</button>
+      <button class="period-pill" onclick="setPeriod(730,this)">2 yr</button>
+      <button class="period-pill" onclick="setPeriod(1825,this)">5 yr</button>
+      <button class="period-pill" onclick="setPeriod(3650,this)">10 yr</button>
+      <button class="period-pill active" onclick="setPeriod(null,this)">All</button>
+      <button class="period-pill" onclick="setPeriod('custom',this)">Custom</button>
+    </div>
+    <select class="period-select header-period-sel" id="header-period-sel" onchange="setPeriodFromSelect(this.value)">
       <option value="">All time</option>
       <option value="this-week">This week</option>
       <option value="last-week">Last week</option>
@@ -900,16 +914,16 @@ input, select, textarea { font-size: 16px; }
   <div class="period-bar" id="period-bar">
     <span class="period-label">Period</span>
     <div class="period-pills">
-      <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
-      <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
-      <button class="period-pill" onclick="setPeriod(28,this)">Last 4 weeks</button>
-      <button class="period-pill" onclick="setPeriod(84,this)">Last 12 weeks</button>
-      <button class="period-pill" onclick="setPeriod(180,this)">Last 6 months</button>
-      <button class="period-pill" onclick="setPeriod(365,this)">1 year</button>
-      <button class="period-pill" onclick="setPeriod(730,this)">2 years</button>
-      <button class="period-pill" onclick="setPeriod(1825,this)">5 years</button>
-      <button class="period-pill" onclick="setPeriod(3650,this)">10 years</button>
-      <button class="period-pill active" onclick="setPeriod(null,this)">All time</button>
+      <button class="period-pill" onclick="setPeriod('this-week',this)">Week</button>
+      <button class="period-pill" onclick="setPeriod('last-week',this)">Last wk</button>
+      <button class="period-pill" onclick="setPeriod(28,this)">4 wk</button>
+      <button class="period-pill" onclick="setPeriod(84,this)">12 wk</button>
+      <button class="period-pill" onclick="setPeriod(180,this)">6 mo</button>
+      <button class="period-pill" onclick="setPeriod(365,this)">1 yr</button>
+      <button class="period-pill" onclick="setPeriod(730,this)">2 yr</button>
+      <button class="period-pill" onclick="setPeriod(1825,this)">5 yr</button>
+      <button class="period-pill" onclick="setPeriod(3650,this)">10 yr</button>
+      <button class="period-pill active" onclick="setPeriod(null,this)">All</button>
       <button class="period-pill" onclick="setPeriod('custom',this)">Custom</button>
     </div>
     <select class="period-select" onchange="setPeriodFromSelect(this.value)">
@@ -1107,10 +1121,6 @@ input, select, textarea { font-size: 16px; }
         <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
         <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
       </span>
-      <span class="workout-count" id="workout-count"></span>
-    </div>
-    <div class="wk-filter-row" id="sort-bar">
-      <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
       <span class="type-filter-sep"></span>
       <span class="type-filter-label">Sort</span>
       <button class="sort-btn active" onclick="setWorkoutSort('date',this)">Date</button>
@@ -1120,6 +1130,7 @@ input, select, textarea { font-size: 16px; }
       <button class="sort-btn" onclick="setWorkoutSort('time',this)">Time</button>
       <button class="sort-btn" onclick="setWorkoutSort('hr',this)">BPM</button>
       <button class="sort-dir" id="sort-dir-btn" onclick="toggleSortDir()" title="Toggle ascending/descending">↓</button>
+      <span class="workout-count" id="workout-count"></span>
     </div>
     <div class="workout-list" id="workouts-list"></div>
   </div>
@@ -1621,10 +1632,7 @@ function setPeriod(period, btn) {
 
 function syncPeriodSelect() {
   const val = activePeriod === null ? '' : String(activePeriod);
-  const sel = document.querySelector('.period-select');
-  if (sel) sel.value = val;
-  const hSel = document.getElementById('header-period-sel');
-  if (hSel) hSel.value = val;
+  document.querySelectorAll('.period-select').forEach(sel => sel.value = val);
 }
 
 function setPeriodFromSelect(val) {
@@ -3751,9 +3759,6 @@ function setWorkoutTypeFilter(type, btn) {
   // Only deactivate type buttons (not source buttons)
   document.querySelectorAll('#type-filter-row .type-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  // Show muscle chips only when showing weightlifting
-  const chipsRow = document.getElementById('muscle-filter-chips');
-  if (chipsRow) chipsRow.style.display = (type === 'all' || type === 'weightlifting') ? '' : 'none';
   filterWorkoutsList();
 }
 
@@ -3784,32 +3789,16 @@ function renderWorkoutsList(fw) {
   // Reset source buttons
   document.querySelectorAll('#source-filter-inline .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   // Reset sort buttons
-  document.querySelectorAll('#sort-bar .sort-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.querySelectorAll('#type-filter-row .sort-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   const dirBtn = document.getElementById('sort-dir-btn');
   if (dirBtn) dirBtn.textContent = '↓';
-  const chipsRow = document.getElementById('muscle-filter-chips');
-  if (chipsRow) chipsRow.style.display = '';
   updateSourceFilterVisibility();
-  renderMuscleFilterChips();
   _renderFilteredWorkouts(_workoutsListFW);
-}
-
-function renderMuscleFilterChips() {
-  const container = document.getElementById('muscle-filter-chips');
-  if (!container) return;
-  container.innerHTML = Object.entries(MUSCLE_COLORS).map(([g, color]) => {
-    const active = _activeMuscleFilters.has(g);
-    const style = active
-      ? `background:${color};color:#fff;border-color:${color}`
-      : `background:transparent;border-color:${color};color:${color}`;
-    return `<button class="muscle-chip" onclick="toggleMuscleFilter('${g}')" style="${style}">${g}</button>`;
-  }).join('');
 }
 
 function toggleMuscleFilter(group) {
   if (_activeMuscleFilters.has(group)) _activeMuscleFilters.delete(group);
   else _activeMuscleFilters.add(group);
-  renderMuscleFilterChips();
   filterWorkoutsList();
 }
 
@@ -3829,7 +3818,7 @@ function _sortValue(w, field) {
 
 function setWorkoutSort(field, btn) {
   _sortField = field;
-  document.querySelectorAll('#sort-bar .sort-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#type-filter-row .sort-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   filterWorkoutsList();
 }
@@ -4520,7 +4509,7 @@ function resetApp() {
   document.getElementById('paste-input').value = '';
   document.getElementById('api-error').style.display = 'none';
   document.getElementById('fetch-progress').style.display = 'none';
-  document.querySelectorAll('.period-pill').forEach(b => b.classList.toggle('active', b.textContent.trim() === 'All time'));
+  document.querySelectorAll('.period-pill').forEach(b => b.classList.toggle('active', b.textContent.trim() === 'All'));
   const periodSel = document.querySelector('.period-select');
   if (periodSel) periodSel.value = '';
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
