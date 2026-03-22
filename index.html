@@ -1482,7 +1482,7 @@ function activityIcon(type) {
 function buildAllWorkouts() {
   invalidateRenderCache();
 
-  const dayKey = d => d.toISOString().slice(0, 10);
+  const dayKey = d => localDateStr(d);
 
   // 1. Normalize all sources
   const liftosaurWs = workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' }));
@@ -2144,7 +2144,7 @@ function getAllPRs(fw) {
         if (!prs[key] || e1rm > prs[key].e1rm) {
           prs[key] = { key, name: ex.name, equipment: ex.equipment, muscleGroup: ex.muscleGroup,
             e1rm, weight: dw, reps: s.reps, unit: dispUnit(), date: w.date,
-            workoutDate: w.date.toISOString().slice(0, 10) };
+            workoutDate: localDateStr(w.date) };
         }
       }
     }
@@ -2176,7 +2176,7 @@ function getWeekKey(date) {
   const day = d.getDay();
   const diff = d.getDate() - day + (day === 0 ? -6 : 1);
   d.setDate(diff);
-  return d.toISOString().slice(0, 10);
+  return localDateStr(d);
 }
 
 function getMuscleGroupVolume(fw) {
@@ -2339,6 +2339,8 @@ function _effortTooltip(w) {
 // HELPERS
 // ─────────────────────────────────────────────────────────────
 function fmtDate(d) { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function localDateStr(d) { const dt = d instanceof Date ? d : new Date(d); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+function localMonthStr(d) { const dt = d instanceof Date ? d : new Date(d); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); }
 function fmtNum(n) {
   if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
   if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
@@ -2461,7 +2463,7 @@ function generateWeekKeys(start, end) {
   const day = d.getDay();
   d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
   d.setHours(0, 0, 0, 0);
-  while (d <= end) { keys.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); }
+  while (d <= end) { keys.push(localDateStr(d)); d.setDate(d.getDate() + 7); }
   return keys;
 }
 
@@ -2469,7 +2471,7 @@ function generateWeekKeys(start, end) {
 function generateMonthKeys(start, end) {
   const keys = [], d = new Date(start.getFullYear(), start.getMonth(), 1);
   const lim = new Date(end.getFullYear(), end.getMonth(), 1);
-  while (d <= lim) { keys.push(d.toISOString().slice(0, 7)); d.setMonth(d.getMonth() + 1); }
+  while (d <= lim) { keys.push(localMonthStr(d)); d.setMonth(d.getMonth() + 1); }
   return keys;
 }
 
@@ -2562,7 +2564,7 @@ function renderEffortTrend(fw) {
     // ── Monthly average mode (1 yr+) ──
     const buckets = {}; // { 'YYYY-MM': { lift: [], hiit: [], cardio: [] } }
     for (const w of scored) {
-      const ym = w.date.toISOString().slice(0, 7);
+      const ym = localMonthStr(w.date);
       if (!buckets[ym]) buckets[ym] = { lift: [], hiit: [], cardio: [] };
       const t = w.workoutType || 'weightlifting';
       if (t === 'weightlifting') buckets[ym].lift.push(w.effortScore);
@@ -2615,7 +2617,7 @@ function renderEffortTrend(fw) {
     // ── Per-workout scatter mode (<1 yr) ──
     const liftData = [], hiitData = [], cardioData = [];
     for (const w of scored) {
-      const pt = { x: w.date.toISOString().slice(0, 10), y: w.effortScore };
+      const pt = { x: localDateStr(w.date), y: w.effortScore };
       const t = w.workoutType || 'weightlifting';
       if (t === 'weightlifting') liftData.push(pt);
       else if (t === 'hiit') hiitData.push(pt);
@@ -2631,7 +2633,7 @@ function renderEffortTrend(fw) {
       for (let j = i; j >= 0 && scored[j].date >= cutoff; j--) {
         sum += scored[j].effortScore; cnt++;
       }
-      rollingData.push({ x: scored[i].date.toISOString().slice(0, 10), y: Math.round(sum / cnt) });
+      rollingData.push({ x: localDateStr(scored[i].date), y: Math.round(sum / cnt) });
     }
 
     const config = {
@@ -2664,7 +2666,7 @@ function renderEffortTrend(fw) {
       }
     };
 
-    const allDates = [...new Set(scored.map(w => w.date.toISOString().slice(0, 10)))].sort();
+    const allDates = [...new Set(scored.map(w => localDateStr(w.date)))].sort();
     config.data.labels = allDates;
     upsertChart('effortTrend', config);
   }
@@ -2703,7 +2705,7 @@ function renderWeeklyCharts(fw) {
     const monthKeys = generateMonthKeys(start, end);
     const mVol = {}, mSets = {}, mCount = {};
     for (const w of fw) {
-      const mk = w.date.toISOString().slice(0, 7);
+      const mk = localMonthStr(w.date);
       if (!mVol[mk]) { mVol[mk] = {}; mSets[mk] = {}; mCount[mk] = 0; }
       mCount[mk]++;
       for (const ex of w.exercises) {
@@ -2823,7 +2825,7 @@ function renderCalendar(fw) {
   const allSrc = allWorkouts.length ? allWorkouts : fw;
   const dayMap = {};
   for (const w of allSrc) {
-    const key = w.date.toISOString().slice(0, 10);
+    const key = localDateStr(w.date);
     if (!dayMap[key]) dayMap[key] = [];
     dayMap[key].push(w);
   }
@@ -2842,12 +2844,12 @@ function renderCalendar(fw) {
 
   // Compute period bounds as date strings for dimming
   const today = new Date();
-  const todayStr = today.toISOString().slice(0, 10);
+  const todayStr = localDateStr(today);
   let periodStartStr = null, periodEndStr = todayStr;
   if (activePeriod) {
     const range = getPeriodRange();
-    periodStartStr = range.start ? range.start.toISOString().slice(0, 10) : null;
-    periodEndStr = range.end ? range.end.toISOString().slice(0, 10) : todayStr;
+    periodStartStr = range.start ? localDateStr(range.start) : null;
+    periodEndStr = range.end ? localDateStr(range.end) : todayStr;
   }
   const isInPeriod = (ds) =>
     !activePeriod ||
@@ -2968,7 +2970,7 @@ function renderCalendar(fw) {
       if (!noLabel) html += `<div class="cal-wk-label">${wkLabelStart}–${wkLabelEnd}</div>`;
       for (let i = 0; i < 7; i++) {
         const d = new Date(cur); d.setDate(d.getDate() + i);
-        const ds = d.toISOString().slice(0, 10);
+        const ds = localDateStr(d);
         html += renderDayCell(ds, String(d.getDate()), 'cal-wk-cell', isInPeriod, weeklyMode);
       }
       html += '</div>';
@@ -3248,7 +3250,7 @@ function renderProgressChart() {
   const exKey = _selectedExercise;
   const metric = document.getElementById('progress-metric').value;
   const hist = getFilteredExerciseHistory(exKey);
-  const labels = hist.map(h => h.date.toISOString().slice(0, 10));
+  const labels = hist.map(h => localDateStr(h.date));
   const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps, maxRepsInSet: h => h.maxRepsInSet };
   const data = hist.map(metricFn[metric]);
   const yLabel = { e1rm: 'Est. 1RM (lbs)', weight: 'Max Weight (lbs)', volume: 'Volume (lbs)', reps: 'Total Reps', maxRepsInSet: 'Max Reps in One Set' }[metric];
@@ -3308,7 +3310,7 @@ function renderProgressChart() {
       onClick: (e, elements) => {
         if (!elements.length) return;
         const [minR, maxR] = repRangeBounds[elements[0].index];
-        const matchDates = new Set(allSets.filter(s => s.reps >= minR && s.reps <= maxR).map(s => s.date.toISOString().slice(0, 10)));
+        const matchDates = new Set(allSets.filter(s => s.reps >= minR && s.reps <= maxR).map(s => localDateStr(s.date)));
         switchTab('workouts');
         requestAnimationFrame(() => _highlightWorkoutItems(matchDates));
       },
@@ -3335,7 +3337,7 @@ function renderProgressChart() {
       onClick: (e, elements) => {
         if (!elements.length) return;
         const targetWeight = sortedWeights[elements[0].index];
-        const matchDates = new Set(allSets.filter(s => s.weight === targetWeight).map(s => s.date.toISOString().slice(0, 10)));
+        const matchDates = new Set(allSets.filter(s => s.weight === targetWeight).map(s => localDateStr(s.date)));
         switchTab('workouts');
         requestAnimationFrame(() => _highlightWorkoutItems(matchDates));
       },
@@ -3598,7 +3600,7 @@ function renderVolChangeChart(fw) {
     const monthKeys = generateMonthKeys(start, end);
     const monthVol = {};
     for (const w of fw) {
-      const mk = w.date.toISOString().slice(0, 7);
+      const mk = localMonthStr(w.date);
       monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + toDisplayWeight(s.weight, s.unit) * s.reps, 0), 0);
     }
     const dataMonths = monthKeys.filter(mk => monthVol[mk] > 0);
@@ -3652,7 +3654,7 @@ function renderDensityChart(fw) {
   const ul = document.getElementById('density-unit-label');
   if (ul) ul.textContent = `(${dispUnit()}/min)`;
   const withDur = fw.filter(w => w.duration && workoutVolume(w) > 0);
-  const labels = withDur.map(w => w.date.toISOString().slice(0, 10));
+  const labels = withDur.map(w => localDateStr(w.date));
   const data = withDur.map(w => +(workoutVolume(w) / (w.duration / 60)).toFixed(0));
   upsertChart('density', {
     type: 'scatter',
@@ -3709,7 +3711,7 @@ function renderMuscleVolumeChart(fw) {
     const monthKeys = generateMonthKeys(start, end);
     const mVol = {};
     for (const w of fw) {
-      const mk = w.date.toISOString().slice(0, 7);
+      const mk = localMonthStr(w.date);
       if (!mVol[mk]) mVol[mk] = 0;
       for (const ex of w.exercises) {
         if (ex.muscleGroup !== muscle) continue;
@@ -3742,7 +3744,7 @@ function renderMuscleVolumeChart(fw) {
 
 function renderDurationChart(fw) {
   const wWithDur = (fw || getFilteredWorkouts()).filter(w => w.duration);
-  const labels = wWithDur.map(w => w.date.toISOString().slice(0, 10));
+  const labels = wWithDur.map(w => localDateStr(w.date));
   const data = wWithDur.map(w => Math.round(w.duration / 60));
   upsertChart('duration', {
     type: 'scatter',
@@ -3762,7 +3764,7 @@ function renderMonthlyMuscleChart(fw) {
   fw = fw || getFilteredWorkouts();
   const months = {};
   for (const w of fw) {
-    const m = w.date.toISOString().slice(0, 7);
+    const m = localMonthStr(w.date);
     if (!months[m]) months[m] = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
@@ -4013,7 +4015,7 @@ function _buildWorkoutCard(w, i) {
     if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
   }
 
-  return `<div class="workout-item" id="wi-${i}" data-date="${w.date.toISOString().slice(0,10)}">
+  return `<div class="workout-item" id="wi-${i}" data-date="${localDateStr(w.date)}">
     <div class="workout-header" onclick="toggleWorkout(${i})">
       <div class="workout-date-col">
         <div class="workout-date-day">${dateNum}</div>
@@ -4284,7 +4286,7 @@ function renderSetsPerMuscleChart(fw) {
     const monthKeys = generateMonthKeys(start, end);
     const mSets = {};
     for (const w of fw) {
-      const mk = w.date.toISOString().slice(0, 7);
+      const mk = localMonthStr(w.date);
       if (!mSets[mk]) mSets[mk] = {};
       for (const ex of (w.exercises||[])) {
         const g = ex.muscleGroup;
@@ -4355,7 +4357,7 @@ function renderSetsPerMuscleChart(fw) {
 function gotoWorkout(dateStr) {
   switchTab('workouts');
   // Ensure enough pages are loaded so the target workout is in the DOM
-  const targetIdx = _wlFiltered.findIndex(w => w.date.toISOString().slice(0, 10) === dateStr);
+  const targetIdx = _wlFiltered.findIndex(w => localDateStr(w.date) === dateStr);
   if (targetIdx !== -1) {
     const container = document.getElementById('workouts-list');
     const neededPage = Math.floor(targetIdx / WL_PAGE_SIZE);
@@ -4402,7 +4404,7 @@ function gotoWeek(weekKey) {
   switchTab('workouts');
   requestAnimationFrame(() => {
     const matchDates = new Set(
-      _workoutsListFW.filter(w => getWeekKey(w.date) === weekKey).map(w => w.date.toISOString().slice(0, 10))
+      _workoutsListFW.filter(w => getWeekKey(w.date) === weekKey).map(w => localDateStr(w.date))
     );
     _highlightWorkoutItems(matchDates);
   });
@@ -4412,7 +4414,7 @@ function gotoMonth(monthStr) {
   switchTab('workouts');
   requestAnimationFrame(() => {
     const matchDates = new Set(
-      _workoutsListFW.filter(w => w.date.toISOString().slice(0, 7) === monthStr).map(w => w.date.toISOString().slice(0, 10))
+      _workoutsListFW.filter(w => localMonthStr(w.date) === monthStr).map(w => localDateStr(w.date))
     );
     _highlightWorkoutItems(matchDates);
   });
@@ -5226,7 +5228,7 @@ function renderCrossfitCharts(acts) {
   if (monthly) {
     const mKeys = generateMonthKeys(periodStart, periodEnd);
     const mCount = {};
-    acts.forEach(a => { const mk = new Date(a.start_date).toISOString().slice(0, 7); mCount[mk] = (mCount[mk] || 0) + 1; });
+    acts.forEach(a => { const mk = localMonthStr(new Date(a.start_date)); mCount[mk] = (mCount[mk] || 0) + 1; });
     charts.crossfitFreqChart = upsertChart('crossfitFreq', {
       type: 'bar',
       data: { labels: mKeys.map(fmtMonthLabel), datasets: [{ label: 'Sessions', data: mKeys.map(k => mCount[k] || 0), backgroundColor: HIIT_COLOR + '99', borderColor: HIIT_COLOR, borderWidth: 1 }] },
@@ -5239,7 +5241,7 @@ function renderCrossfitCharts(acts) {
     acts.forEach(a => {
       const d = new Date(a.start_date);
       const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-      const key = mon.toISOString().slice(0, 10);
+      const key = localDateStr(mon);
       wCount[key] = (wCount[key] || 0) + 1;
     });
     const wLabels = wKeys.map(k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); });
@@ -5262,7 +5264,7 @@ function renderCrossfitCharts(acts) {
     } else {
       const tierCls = s => s > 75 ? 'effort-hi' : s > 50 ? 'effort-mid' : s > 25 ? 'effort-low' : 'effort-min';
       tbody.innerHTML = hiitWorkouts.map(w => {
-        const dateStr = w.date.toISOString().slice(0, 10);
+        const dateStr = localDateStr(w.date);
         const rawName = w.name || w.dayName || w.stravaType || 'Session';
         const name = rawName.length > 40 ? rawName.slice(0, 38) + '…' : rawName;
         const dur = w.duration ? fmtDuration(w.duration) : '—';
@@ -5374,9 +5376,9 @@ function renderHybridSection() {
   const monthly = (periodEnd - periodStart) / 86400000 >= 365;
 
   function weekMonKey(d) {
-    if (monthly) return d.toISOString().slice(0, 7);
+    if (monthly) return localMonthStr(d);
     const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return mon.toISOString().slice(0, 10);
+    return localDateStr(mon);
   }
 
   const wLift = {}, wHiit = {}, wCardio = {};
@@ -5490,7 +5492,7 @@ function renderCardioCharts() {
         const type = typeLabels[elements[0].index];
         const match = [...acts].sort((a, b) => new Date(b.start_date) - new Date(a.start_date))
           .find(a => { const raw = a.sport_type || a.type || 'Unknown'; return (raw === 'HighIntensityIntervalTraining' ? getHiitLabel() : raw) === type; });
-        if (match) gotoWorkout(new Date(match.start_date).toISOString().slice(0, 10));
+        if (match) gotoWorkout(localDateStr(new Date(match.start_date)));
       },
       onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
   });
@@ -5508,7 +5510,7 @@ function renderCardioCharts() {
     const mKeys = generateMonthKeys(sPeriodStart, sPeriodEnd);
     const mDist = {}, mElev = {};
     acts.forEach(a => {
-      const mk = new Date(a.start_date).toISOString().slice(0, 7);
+      const mk = localMonthStr(new Date(a.start_date));
       mDist[mk] = (mDist[mk] || 0) + (a.distance || 0);
       mElev[mk] = (mElev[mk] || 0) + (a.total_elevation_gain || 0);
     });
@@ -5526,8 +5528,8 @@ function renderCardioCharts() {
         onClick: (e, elements) => {
           if (!elements.length) return;
           const mk = mKeys[elements[0].index];
-          const act = acts.find(a => new Date(a.start_date).toISOString().slice(0, 7) === mk);
-          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+          const act = acts.find(a => localMonthStr(new Date(a.start_date)) === mk);
+          if (act) gotoWorkout(localDateStr(new Date(act.start_date)));
         },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
     });
@@ -5544,8 +5546,8 @@ function renderCardioCharts() {
         onClick: (e, elements) => {
           if (!elements.length) return;
           const mk = mKeys[elements[0].index];
-          const act = acts.find(a => new Date(a.start_date).toISOString().slice(0, 7) === mk);
-          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+          const act = acts.find(a => localMonthStr(new Date(a.start_date)) === mk);
+          if (act) gotoWorkout(localDateStr(new Date(act.start_date)));
         },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
     });
@@ -5556,7 +5558,7 @@ function renderCardioCharts() {
     acts.forEach(a => {
       const d = new Date(a.start_date);
       const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-      const key = mon.toISOString().slice(0, 10);
+      const key = localDateStr(mon);
       weeklyDist[key] = (weeklyDist[key] || 0) + (a.distance || 0);
       weeklyElev[key] = (weeklyElev[key] || 0) + (a.total_elevation_gain || 0);
     });
@@ -5576,7 +5578,7 @@ function renderCardioCharts() {
           const weekStart = new Date(wKeys[elements[0].index]);
           const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
           const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
-          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+          if (act) gotoWorkout(localDateStr(new Date(act.start_date)));
         },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
     });
@@ -5595,7 +5597,7 @@ function renderCardioCharts() {
           const weekStart = new Date(wKeys[elements[0].index]);
           const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
           const act = acts.find(a => { const d = new Date(a.start_date); return d >= weekStart && d < weekEnd; });
-          if (act) gotoWorkout(new Date(act.start_date).toISOString().slice(0, 10));
+          if (act) gotoWorkout(localDateStr(new Date(act.start_date)));
         },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
     });
@@ -5623,7 +5625,7 @@ function renderCardioCharts() {
         onClick: (e, elements) => {
           if (!elements.length) return;
           const run = sorted[elements[0].index];
-          if (run) gotoWorkout(new Date(run.start_date).toISOString().slice(0, 10));
+          if (run) gotoWorkout(localDateStr(new Date(run.start_date)));
         },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; }
       }
@@ -5654,7 +5656,7 @@ function renderSegmentPRs() {
     return;
   }
   tbody.innerHTML = prs.slice(0, 50).map(se => {
-    const dateStr = new Date(se.start_date || se._actDate).toISOString().slice(0, 10);
+    const dateStr = localDateStr(new Date(se.start_date || se._actDate));
     return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout on ${dateStr}">
       <td><strong>${se.segment?.name || se.name || '—'}</strong></td>
       <td>${fmtDuration(se.moving_time)}</td>
