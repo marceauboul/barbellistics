@@ -74,7 +74,6 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .header-period .period-pill { padding: 3px 7px; font-size: 11px; }
 .header-period .period-select { display: none; }
 .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.header-period + .header-right { margin-left: 0; }
 .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
 .theme-btn:hover { border-color: var(--accent); }
 .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity .15s; }
@@ -565,10 +564,10 @@ input, select, textarea { font-size: 16px; }
   <span class="sub">Your fitness data, beautifully analyzed</span>
   <div class="header-period" id="header-period" style="display:none">
     <div class="period-pills">
-      <button class="period-pill" onclick="setPeriod('this-week',this)">Week</button>
-      <button class="period-pill" onclick="setPeriod('last-week',this)">Last wk</button>
-      <button class="period-pill" onclick="setPeriod(28,this)">4 wk</button>
-      <button class="period-pill" onclick="setPeriod(84,this)">12 wk</button>
+      <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
+      <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
+      <button class="period-pill" onclick="setPeriod(28,this)">4 weeks</button>
+      <button class="period-pill" onclick="setPeriod(84,this)">12 weeks</button>
       <button class="period-pill" onclick="setPeriod(180,this)">6 mo</button>
       <button class="period-pill" onclick="setPeriod(365,this)">1 yr</button>
       <button class="period-pill" onclick="setPeriod(730,this)">2 yr</button>
@@ -929,10 +928,10 @@ input, select, textarea { font-size: 16px; }
   <div class="period-bar" id="period-bar">
     <span class="period-label">Period</span>
     <div class="period-pills">
-      <button class="period-pill" onclick="setPeriod('this-week',this)">Week</button>
-      <button class="period-pill" onclick="setPeriod('last-week',this)">Last wk</button>
-      <button class="period-pill" onclick="setPeriod(28,this)">4 wk</button>
-      <button class="period-pill" onclick="setPeriod(84,this)">12 wk</button>
+      <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
+      <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
+      <button class="period-pill" onclick="setPeriod(28,this)">4 weeks</button>
+      <button class="period-pill" onclick="setPeriod(84,this)">12 weeks</button>
       <button class="period-pill" onclick="setPeriod(180,this)">6 mo</button>
       <button class="period-pill" onclick="setPeriod(365,this)">1 yr</button>
       <button class="period-pill" onclick="setPeriod(730,this)">2 yr</button>
