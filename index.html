@@ -69,7 +69,10 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Bl
 header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
 .logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
 .sub { color: var(--muted); font-size: 13px; }
+.header-period { display: none; margin-left: auto; }
+.header-period-sel { padding: 5px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.header-period + .header-right { margin-left: 0; }
 .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
 .theme-btn:hover { border-color: var(--accent); }
 .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity .15s; }
@@ -195,6 +198,8 @@ details.import-details .drop-zone { margin-top: 10px; }
 .period-pill.active { background: var(--accent); color: #fff; }
 .period-info { margin-left: auto; font-size: 12px; color: var(--muted); }
 .period-select { display: none; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; min-height: 36px; }
+.custom-range { display: flex; gap: 6px; align-items: center; }
+.custom-range input[type="date"] { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-family: inherit; }
 
 /* Tabs */
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
@@ -305,19 +310,20 @@ tr:hover td { background: var(--surface2); }
 .chart-desc { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
 
 /* ── WORKOUT LIST ── */
-.workout-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
-.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.muscle-chip { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
-.search-wrap { position: relative; flex: 1; min-width: 180px; }
+/* Workout filter rows (compact 2-line toolbar) */
+.wk-filter-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
+.muscle-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.muscle-chip { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid; background: none; transition: all .15s; font-family: inherit; }
+.search-wrap { position: relative; flex: 0 1 200px; min-width: 120px; }
 .search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 220px; max-height: 260px; overflow-y: auto; }
 .search-sugg-section { padding: 6px 14px 2px; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
 .search-sugg-item { padding: 7px 14px; cursor: pointer; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 8px; }
 .search-sugg-item:hover { background: var(--surface2); }
 .search-sugg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.workout-search { flex: 1; min-width: 180px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 13px; outline: none; }
+.workout-search { width: 100%; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: 13px; outline: none; }
 .workout-search:focus { border-color: var(--accent); }
 .workout-search::placeholder { color: var(--muted); }
-.workout-count { font-size: 12px; color: var(--muted); }
+.workout-count { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
 .workout-list { display: flex; flex-direction: column; gap: 8px; }
 .workout-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); transition: box-shadow .15s; }
 .workout-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,.1); }
@@ -353,6 +359,8 @@ tr:hover td { background: var(--surface2); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
 .workout-item.open .workout-body { display: block; }
 .workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; }
+.source-link { color: var(--accent); text-decoration: none; font-weight: 600; }
+.source-link:hover { text-decoration: underline; }
 .workout-note { font-size: 13px; color: var(--muted); padding: 10px 18px; border-top: 1px solid var(--border); line-height: 1.5; white-space: pre-wrap; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
@@ -407,12 +415,11 @@ input, select, textarea { font-size: 16px; }
 .type-btn.cardio.active { background: #2196f3; border-color: #2196f3; }
 .type-btn.src-liftosaur.active { background: var(--accent); border-color: var(--accent); }
 .type-btn.src-hevy.active { background: var(--hevy); border-color: var(--hevy); }
-/* Sort bar */
-.sort-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
-.sort-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
+/* Sort & filter pills */
+.sort-btn { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
 .sort-btn:hover { color: var(--text); border-color: var(--text); }
 .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.sort-dir { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; font-family: inherit; margin-left: 4px; }
+.sort-dir { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; font-family: inherit; }
 .sort-dir:hover { border-color: var(--accent); color: var(--accent); }
 /* Unit toggle */
 .unit-toggle { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; width: fit-content; }
@@ -555,6 +562,21 @@ input, select, textarea { font-size: 16px; }
 <header>
   <span class="logo">Plate &amp; Plot</span>
   <span class="sub">Your fitness data, beautifully analyzed</span>
+  <div class="header-period" id="header-period" style="display:none">
+    <select class="header-period-sel" id="header-period-sel" onchange="setPeriodFromSelect(this.value)">
+      <option value="">All time</option>
+      <option value="this-week">This week</option>
+      <option value="last-week">Last week</option>
+      <option value="28">4 weeks</option>
+      <option value="84">12 weeks</option>
+      <option value="180">6 months</option>
+      <option value="365">1 year</option>
+      <option value="730">2 years</option>
+      <option value="1825">5 years</option>
+      <option value="3650">10 years</option>
+      <option value="custom">Custom…</option>
+    </select>
+  </div>
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
@@ -875,7 +897,7 @@ input, select, textarea { font-size: 16px; }
   </div>
 
   <!-- Period filter -->
-  <div class="period-bar">
+  <div class="period-bar" id="period-bar">
     <span class="period-label">Period</span>
     <div class="period-pills">
       <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
@@ -888,6 +910,7 @@ input, select, textarea { font-size: 16px; }
       <button class="period-pill" onclick="setPeriod(1825,this)">5 years</button>
       <button class="period-pill" onclick="setPeriod(3650,this)">10 years</button>
       <button class="period-pill active" onclick="setPeriod(null,this)">All time</button>
+      <button class="period-pill" onclick="setPeriod('custom',this)">Custom</button>
     </div>
     <select class="period-select" onchange="setPeriodFromSelect(this.value)">
       <option value="">All time</option>
@@ -900,7 +923,13 @@ input, select, textarea { font-size: 16px; }
       <option value="730">2 years</option>
       <option value="1825">5 years</option>
       <option value="3650">10 years</option>
+      <option value="custom">Custom…</option>
     </select>
+    <div class="custom-range" id="custom-range" style="display:none">
+      <input type="date" id="custom-start" onchange="applyCustomRange()">
+      <span style="color:var(--muted)">–</span>
+      <input type="date" id="custom-end" onchange="applyCustomRange()">
+    </div>
     <span class="period-info" id="period-info"></span>
   </div>
 
@@ -911,7 +940,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <span class="tab-sep"></span>
-    <div class="tab" onclick="switchTab('crossfit')">Crossfit</div>
+    <div class="tab" id="crossfit-tab-btn" onclick="switchTab('crossfit')">Crossfit</div>
     <div class="tab" onclick="switchTab('cardio')">Hybrid Training</div>
     <span class="tab-sep"></span>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
@@ -1046,8 +1075,7 @@ input, select, textarea { font-size: 16px; }
 
   <!-- PRs TAB -->
   <div class="tab-content" id="tab-prs">
-    <div class="filter-row" id="pr-cat-filters" style="margin-bottom:16px"></div>
-    <div class="chart-card" id="pr-strength-section" style="margin-bottom:16px">
+    <div class="chart-card" style="margin-bottom:16px">
       <h3>All-Time Strength Records</h3>
       <div class="filter-row" id="pr-filters"></div>
       <div class="pr-table-wrap">
@@ -1060,51 +1088,37 @@ input, select, textarea { font-size: 16px; }
         </table>
       </div>
     </div>
-    <div class="chart-card" id="pr-cardio-section" style="margin-bottom:16px;display:none">
-      <h3 id="pr-cardio-title">Distance Records</h3>
-      <div class="pr-table-wrap">
-        <table>
-          <thead><tr>
-            <th>Distance</th><th>Best Time</th><th>Pace / Speed</th><th>Date</th><th>Improvement</th><th>Trend (period)</th>
-          </tr></thead>
-          <tbody id="pr-cardio-body"></tbody>
-        </table>
-      </div>
-    </div>
   </div>
 
   <!-- WORKOUTS TAB -->
   <div class="tab-content" id="tab-workouts">
-    <div class="workout-toolbar">
+    <div class="wk-filter-row" id="type-filter-row">
       <div class="search-wrap">
-        <input type="text" class="workout-search" id="workout-search" placeholder="Search workouts, exercises, or muscle groups…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" style="width:100%;box-sizing:border-box" />
+        <input type="text" class="workout-search" id="workout-search" placeholder="Search…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" />
         <div class="search-suggestions" id="search-suggestions" style="display:none"></div>
       </div>
-      <span class="workout-count" id="workout-count"></span>
-    </div>
-    <div class="type-filter" id="type-filter-row">
-      <span class="type-filter-label">Type</span>
       <button class="type-btn active" onclick="setWorkoutTypeFilter('all',this)">All</button>
-      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Weightlifting</button>
+      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Lifting</button>
       <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ <span class="hiit-label">HIIT</span></button>
       <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
-      <span class="type-filter-sep"></span>
+      <span id="source-filter-inline" style="display:none">
+        <span class="type-filter-sep"></span>
+        <button class="type-btn src-all active" id="src-btn-all" onclick="setWorkoutSourceFilter('all',this)">All Sources</button>
+        <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
+        <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
+      </span>
+      <span class="workout-count" id="workout-count"></span>
+    </div>
+    <div class="wk-filter-row" id="sort-bar">
       <div class="muscle-filter-chips" id="muscle-filter-chips"></div>
-    </div>
-    <div class="type-filter" id="source-filter-row" style="display:none">
-      <span class="type-filter-label">Source</span>
-      <button class="type-btn src-all active" id="src-btn-all" onclick="setWorkoutSourceFilter('all',this)">All</button>
-      <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
-      <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
-    </div>
-    <div class="sort-bar" id="sort-bar">
-      <span class="type-filter-label">Sort by</span>
+      <span class="type-filter-sep"></span>
+      <span class="type-filter-label">Sort</span>
       <button class="sort-btn active" onclick="setWorkoutSort('date',this)">Date</button>
       <button class="sort-btn" onclick="setWorkoutSort('effort',this)">Effort</button>
       <button class="sort-btn" onclick="setWorkoutSort('volume',this)">Volume</button>
       <button class="sort-btn" onclick="setWorkoutSort('sets',this)">Sets</button>
       <button class="sort-btn" onclick="setWorkoutSort('time',this)">Time</button>
-      <button class="sort-btn" onclick="setWorkoutSort('hr',this)">Avg BPM</button>
+      <button class="sort-btn" onclick="setWorkoutSort('hr',this)">BPM</button>
       <button class="sort-dir" id="sort-dir-btn" onclick="toggleSortDir()" title="Toggle ascending/descending">↓</button>
     </div>
     <div class="workout-list" id="workouts-list"></div>
@@ -1283,6 +1297,7 @@ function upsertChart(id, config) {
   return charts[id];
 }
 let activePeriod = null;  // null = all, number = days back, or named string
+let _customStart = null, _customEnd = null;  // for 'custom' period
 
 // ── Workout list pagination (Fix 5) ─────────────────────────
 let _wlFiltered  = [];   // full filtered+sorted list (newest first)
@@ -1334,6 +1349,8 @@ function applyHiitLabel() {
   document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
   const inp = document.getElementById('settings-hiit-label');
   if (inp) inp.value = label;
+  const tabBtn = document.getElementById('crossfit-tab-btn');
+  if (tabBtn) tabBtn.textContent = label;
 }
 function saveHiitLabel() {
   const val = (document.getElementById('settings-hiit-label').value || '').trim();
@@ -1535,12 +1552,15 @@ function buildAllWorkouts() {
       srcSet.add('strava');
     }
 
+    // Carry hevyId from Hevy bucket even if Liftosaur is primary
+    const hevyEntry = buckets.hevy[0];
     merged.push({
       ...base,
       exercises,
       source: primarySource,
       _sources: [...srcSet],
       isMerged: srcSet.size > 1,
+      ...(hevyEntry && hevyEntry.hevyId ? { hevyId: hevyEntry.hevyId } : {}),
       ...(stravaMatch ? {
         stravaId:      stravaMatch.stravaId,
         stravaType:    stravaMatch.stravaType,
@@ -1591,19 +1611,24 @@ function setPeriod(period, btn) {
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
+  // Show/hide custom range inputs
+  const cr = document.getElementById('custom-range');
+  if (cr) cr.style.display = period === 'custom' ? 'flex' : 'none';
   syncPeriodSelect();
-  updatePeriodInfo();
-  refreshAllCharts();
+  if (period !== 'custom') { updatePeriodInfo(); refreshAllCharts(); }
 }
 
 function syncPeriodSelect() {
+  const val = activePeriod === null ? '' : String(activePeriod);
   const sel = document.querySelector('.period-select');
-  if (sel) sel.value = activePeriod === null ? '' : String(activePeriod);
+  if (sel) sel.value = val;
+  const hSel = document.getElementById('header-period-sel');
+  if (hSel) hSel.value = val;
 }
 
 function setPeriodFromSelect(val) {
-  const period = val === '' ? null : isNaN(val) ? val : Number(val);
+  const period = val === '' ? null : val === 'custom' ? 'custom' : isNaN(val) ? val : Number(val);
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => {
@@ -1612,6 +1637,22 @@ function setPeriodFromSelect(val) {
     const bVal = raw === 'null' ? null : isNaN(raw) ? raw.replace(/'/g, '') : Number(raw);
     b.classList.toggle('active', bVal == period);
   });
+  // Show/hide custom range inputs
+  const cr = document.getElementById('custom-range');
+  if (cr) cr.style.display = period === 'custom' ? 'flex' : 'none';
+  syncPeriodSelect();
+  if (period !== 'custom') { updatePeriodInfo(); refreshAllCharts(); }
+}
+
+function applyCustomRange() {
+  const s = document.getElementById('custom-start').value;
+  const e = document.getElementById('custom-end').value;
+  if (!s) return;
+  _customStart = new Date(s + 'T00:00:00');
+  _customEnd = e ? new Date(e + 'T23:59:59.999') : null;
+  activePeriod = 'custom';
+  invalidateRenderCache();
+  syncPeriodSelect();
   updatePeriodInfo();
   refreshAllCharts();
 }
@@ -1652,6 +1693,9 @@ function getPeriodRange() {
     const prevMonday = startOfWeek(now);
     prevMonday.setDate(prevMonday.getDate() - 7);
     return { start: prevMonday, end: endOfWeek(prevMonday) };
+  }
+  if (activePeriod === 'custom') {
+    return { start: _customStart || null, end: _customEnd || null };
   }
   return { start: null, end: null };
 }
@@ -2039,6 +2083,7 @@ function parseHevyWorkouts(rawWorkouts) {
       duration:  (startMs && endMs) ? Math.round((endMs - startMs) / 1000) : null,
       note:      hw.description || null,
       source:    'hevy',
+      hevyId:    hw.id || null,
       exercises,
     };
   });
@@ -3271,11 +3316,6 @@ function renderProgressChart() {
 function renderPRTable(fw) {
   const prs = getAllPRs(fw);
   const muscles = [...new Set(prs.map(p => p.muscleGroup))].sort();
-  document.getElementById('pr-cat-filters').innerHTML =
-    `<button class="filter-btn active" onclick="filterPRCategory('strength',this)">🏋️ Strength</button>` +
-    `<button class="filter-btn" onclick="filterPRCategory('running',this)">🏃 Running</button>` +
-    `<button class="filter-btn" onclick="filterPRCategory('cycling',this)">🚴 Cycling</button>` +
-    `<button class="filter-btn" onclick="filterPRCategory('rowing',this)">🚣 Rowing</button>`;
   document.getElementById('pr-filters').innerHTML =
     `<button class="filter-btn active" onclick="filterPRs('all',this)">All</button>` +
     muscles.map(m => `<button class="filter-btn" onclick="filterPRs('${m}',this)">${m}</button>`).join('');
@@ -3341,194 +3381,6 @@ function renderPRRows(prs) {
       <td style="padding-top:6px;padding-bottom:6px">${spark}</td>
     </tr>`;
   }).join('');
-}
-
-// ─────────────────────────────────────────────────────────────
-// CARDIO DISTANCE PRs
-// ─────────────────────────────────────────────────────────────
-const CARDIO_DISTANCES = {
-  running: [
-    { label: '1 km',          meters: 1000,    beNames: ['1k'] },
-    { label: '5 km',          meters: 5000,    beNames: ['5k'] },
-    { label: 'Half Marathon', meters: 21097.5, beNames: ['Half-Marathon'] },
-    { label: 'Marathon',      meters: 42195,   beNames: ['Marathon'] },
-  ],
-  cycling: [
-    { label: '10 km',              meters: 10000  },
-    { label: '50 km',              meters: 50000  },
-    { label: 'Century (100 km)',   meters: 100000 },
-    { label: 'Century (100 mi)',   meters: 160934 },
-  ],
-  rowing: [
-    { label: '500 m',  meters: 500   },
-    { label: '1 km',   meters: 1000  },
-    { label: '2 km',   meters: 2000  },
-    { label: '5 km',   meters: 5000  },
-    { label: '10 km',  meters: 10000 },
-  ],
-};
-const CARDIO_ACTIVITY_TYPES = {
-  running: new Set(['Run','VirtualRun','TrailRun']),
-  cycling: new Set(['Ride','VirtualRide','GravelRide','MountainBikeRide','EBikeRide','EMountainBikeRide']),
-  rowing:  new Set(['Rowing']),
-};
-const CARDIO_TITLES = { running: '🏃 Running Distance Records', cycling: '🚴 Cycling Distance Records', rowing: '🚣 Rowing Distance Records' };
-
-function fmtRowingPace(mps) {
-  if (!mps) return '—';
-  const secPer500 = 500 / mps;
-  const m = Math.floor(secPer500 / 60);
-  const s = Math.round(secPer500 % 60);
-  return `${m}:${String(s).padStart(2,'0')} /500m`;
-}
-
-function getCardioDistanceHistory(category, d) {
-  const { start, end } = getPeriodRange();
-  const typeSet = CARDIO_ACTIVITY_TYPES[category];
-  const relevant = stravaActivities.filter(a => typeSet.has(a.type || a.sport_type));
-  const hist = [];
-  if (category === 'running' && d.beNames) {
-    for (const a of relevant) {
-      for (const be of (a.best_efforts || [])) {
-        if (d.beNames.includes(be.name) && be.moving_time > 0) {
-          const date = new Date(a.start_date);
-          if ((!start || date >= start) && (!end || date <= end))
-            hist.push({ date, time: be.moving_time, speed: d.meters / be.moving_time, dateStr: date.toISOString().slice(0,10) });
-        }
-      }
-    }
-  } else {
-    for (const a of relevant) {
-      const dist = a.distance || 0, time = a.moving_time || 0;
-      if (dist >= d.meters && time > 0) {
-        const date = new Date(a.start_date);
-        if ((!start || date >= start) && (!end || date <= end)) {
-          const estTime = time * (d.meters / dist);
-          hist.push({ date, time: estTime, speed: d.meters / estTime, dateStr: date.toISOString().slice(0,10) });
-        }
-      }
-    }
-  }
-  return hist.sort((a, b) => a.date - b.date);
-}
-
-function getCardioPRs(category) {
-  const typeSet = CARDIO_ACTIVITY_TYPES[category];
-  const relevant = stravaActivities.filter(a => typeSet.has(a.type || a.sport_type));
-  return CARDIO_DISTANCES[category].map(d => {
-    // All-time best (no period filter) for the PR itself
-    let best = null;
-    if (category === 'running' && d.beNames) {
-      for (const a of relevant) {
-        for (const be of (a.best_efforts || [])) {
-          if (d.beNames.includes(be.name) && be.moving_time > 0 && (!best || be.moving_time < best.time)) {
-            const date = new Date(a.start_date);
-            best = { time: be.moving_time, speed: d.meters / be.moving_time, date, dateStr: date.toISOString().slice(0,10) };
-          }
-        }
-      }
-    }
-    if (!best) {
-      for (const a of relevant) {
-        const dist = a.distance || 0, time = a.moving_time || 0;
-        if (dist >= d.meters && time > 0) {
-          const estTime = time * (d.meters / dist);
-          if (!best || estTime < best.time) {
-            const date = new Date(a.start_date);
-            best = { time: estTime, speed: d.meters / estTime, date, dateStr: date.toISOString().slice(0,10) };
-          }
-        }
-      }
-    }
-    // All-time history for improvement baseline (unfiltered)
-    const allHist = getCardioDistanceHistory.__all(category, d, relevant);
-    const periodHist = getCardioDistanceHistory(category, d);
-    return { label: d.label, best, allHist, periodHist, d };
-  });
-}
-// Helper: unfiltered history for first-ever baseline
-getCardioDistanceHistory.__all = function(category, d, relevant) {
-  const hist = [];
-  if (category === 'running' && d.beNames) {
-    for (const a of relevant) {
-      for (const be of (a.best_efforts || [])) {
-        if (d.beNames.includes(be.name) && be.moving_time > 0)
-          hist.push({ date: new Date(a.start_date), time: be.moving_time, speed: d.meters / be.moving_time });
-      }
-    }
-  } else {
-    for (const a of relevant) {
-      const dist = a.distance || 0, time = a.moving_time || 0;
-      if (dist >= d.meters && time > 0) {
-        const estTime = time * (d.meters / dist);
-        hist.push({ date: new Date(a.start_date), time: estTime, speed: d.meters / estTime });
-      }
-    }
-  }
-  return hist.sort((a, b) => a.date - b.date);
-};
-
-function cardioSparklineSVG(hist, W = 120, H = 38) {
-  if (hist.length < 2) return '<span style="color:var(--muted);font-size:11px">not enough data</span>';
-  // Use speed (higher = faster = better) so upward trend = green
-  const vals = hist.map(h => h.speed);
-  const min = Math.min(...vals), max = Math.max(...vals);
-  const range = max - min || 1;
-  const pts = vals.map((v, i) => {
-    const x = (i / (vals.length - 1)) * W;
-    const y = H - 4 - ((v - min) / range) * (H - 8);
-    return [x, y];
-  });
-  const polyPts = pts.map(p => p.join(',')).join(' ');
-  const areaPts = `${pts[0][0]},${H} ${polyPts} ${pts[pts.length-1][0]},${H}`;
-  const last = vals[vals.length-1], first = vals[0];
-  const trend = last > first ? '#16a34a' : last < first ? '#dc2626' : '#6b7590';
-  const lastPct = first ? (((last - first) / first) * 100).toFixed(1) : null;
-  const label = lastPct !== null
-    ? `<tspan x="${pts[pts.length-1][0]+4}" y="${pts[pts.length-1][1]+4}" font-size="9" fill="${trend}" font-weight="700">${+lastPct >= 0 ? '+' : ''}${lastPct}%</tspan>`
-    : '';
-  return `<svg width="${W+40}" height="${H}" style="display:block;overflow:visible" viewBox="0 0 ${W+40} ${H}">
-    <polygon points="${areaPts}" fill="${trend}" opacity="0.12"/>
-    <polyline points="${polyPts}" fill="none" stroke="${trend}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="2" fill="${trend}" opacity="0.5"/>
-    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="${trend}"/>
-    <text>${label}</text>
-  </svg>`;
-}
-
-function renderCardioPRRows(category) {
-  document.getElementById('pr-cardio-title').textContent = CARDIO_TITLES[category];
-  const prs = getCardioPRs(category);
-  document.getElementById('pr-cardio-body').innerHTML = prs.map(p => {
-    if (!p.best) return `<tr><td><strong>${p.label}</strong></td><td colspan="5" style="color:var(--muted)">No data</td></tr>`;
-    const paceStr = category === 'rowing' ? fmtRowingPace(p.best.speed)
-                  : category === 'cycling' ? fmtSpeed(p.best.speed)
-                  : fmtPace(p.best.speed);
-    // Improvement: compare first-ever time to best time (lower = faster = positive improvement)
-    const firstTime = p.allHist.length ? p.allHist[0].time : null;
-    const pct = firstTime ? (((firstTime - p.best.time) / firstTime) * 100).toFixed(1) : null;
-    const badge = pct !== null
-      ? `<span class="badge ${+pct >= 0 ? 'badge-pr' : 'badge-neg'}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
-      : '—';
-    const spark = cardioSparklineSVG(p.periodHist);
-    return `<tr class="pr-row" onclick="gotoWorkout('${p.best.dateStr}')" title="Jump to workout on ${fmtDate(p.best.date)}">
-      <td><strong>${p.label}</strong></td>
-      <td>${fmtDuration(Math.round(p.best.time))}</td>
-      <td>${paceStr}</td>
-      <td>${fmtDate(p.best.date)}</td>
-      <td>${badge}</td>
-      <td style="padding-top:6px;padding-bottom:6px">${spark}</td>
-    </tr>`;
-  }).join('');
-}
-
-function filterPRCategory(cat, btn) {
-  document.querySelectorAll('#pr-cat-filters .filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const isStrength = cat === 'strength';
-  document.getElementById('pr-strength-section').style.display = isStrength ? '' : 'none';
-  document.getElementById('pr-cardio-section').style.display   = isStrength ? 'none' : '';
-  if (!isStrength) renderCardioPRRows(cat);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3907,7 +3759,7 @@ function setWorkoutTypeFilter(type, btn) {
 
 function setWorkoutSourceFilter(source, btn) {
   activeWorkoutSourceFilter = source;
-  document.querySelectorAll('#source-filter-row .type-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#source-filter-inline .type-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   filterWorkoutsList();
 }
@@ -3915,7 +3767,7 @@ function setWorkoutSourceFilter(source, btn) {
 function updateSourceFilterVisibility() {
   const hasHevy = _workoutsListFW.some(w => (w._sources || [w.source]).includes('hevy'));
   const hasLift = _workoutsListFW.some(w => (w._sources || [w.source]).includes('liftosaur'));
-  const row = document.getElementById('source-filter-row');
+  const row = document.getElementById('source-filter-inline');
   if (row) row.style.display = (hasHevy && hasLift) ? '' : 'none';
 }
 
@@ -3930,7 +3782,7 @@ function renderWorkoutsList(fw) {
   // Reset type buttons
   document.querySelectorAll('#type-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   // Reset source buttons
-  document.querySelectorAll('#source-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.querySelectorAll('#source-filter-inline .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   // Reset sort buttons
   document.querySelectorAll('#sort-bar .sort-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   const dirBtn = document.getElementById('sort-dir-btn');
@@ -4359,9 +4211,15 @@ function _buildStravaBody(w) {
 function _buildWorkoutFooter(w) {
   const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strava: 'Strava' };
   const sources = w._sources || [w.source];
-  const sourceLabel = sources.map(s => srcNames[s] || s).join(' + ');
+  // Build source labels with links where available
+  const sourceLinks = sources.map(s => {
+    const name = srcNames[s] || s;
+    if (s === 'strava' && w.stravaId) return `<a href="https://www.strava.com/activities/${w.stravaId}" target="_blank" rel="noopener" class="source-link">${name} ↗</a>`;
+    if (s === 'hevy' && w.hevyId) return `<a href="https://hevy.com/workout/${w.hevyId}" target="_blank" rel="noopener" class="source-link">${name} ↗</a>`;
+    return name;
+  }).join(' + ');
   return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLabel}</div>`;
+       + `<div class="workout-source">Data source: ${sourceLinks}</div>`;
 }
 
 function toggleWorkout(i) {
@@ -4460,7 +4318,13 @@ function renderSetsPerMuscleChart(fw) {
 // ─────────────────────────────────────────────────────────────
 function gotoWorkout(dateStr) {
   switchTab('workouts');
-  // Wait for list to render then scroll to and open the matching workout
+  // Ensure enough pages are loaded so the target workout is in the DOM
+  const targetIdx = _wlFiltered.findIndex(w => w.date.toISOString().slice(0, 10) === dateStr);
+  if (targetIdx !== -1) {
+    const container = document.getElementById('workouts-list');
+    const neededPage = Math.floor(targetIdx / WL_PAGE_SIZE);
+    while (_wlPage <= neededPage && container) _appendWorkoutPage(container);
+  }
   requestAnimationFrame(() => {
     const el = document.querySelector(`#workouts-list .workout-item[data-date="${dateStr}"]`);
     if (!el) return;
@@ -5355,7 +5219,7 @@ function renderCrossfitCharts(acts) {
   {
     // Find workouts matching these HIIT activities, sort by effort score desc
     const hiitWorkouts = getFilteredWorkouts().filter(w => w.workoutType === 'hiit' && w.effortScore != null)
-      .sort((a, b) => b.effortScore - a.effortScore).slice(0, 10);
+      .sort((a, b) => b.effortScore - a.effortScore).slice(0, 5);
     const tbody = document.getElementById('crossfit-intense-body');
     if (!hiitWorkouts.length) {
       tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No scored sessions in this period</td></tr>';
@@ -5363,7 +5227,8 @@ function renderCrossfitCharts(acts) {
       const tierCls = s => s > 75 ? 'effort-hi' : s > 50 ? 'effort-mid' : s > 25 ? 'effort-low' : 'effort-min';
       tbody.innerHTML = hiitWorkouts.map(w => {
         const dateStr = w.date.toISOString().slice(0, 10);
-        const name = w.name || w.dayName || w.stravaType || 'Session';
+        const rawName = w.name || w.dayName || w.stravaType || 'Session';
+        const name = rawName.length > 40 ? rawName.slice(0, 38) + '…' : rawName;
         const dur = w.duration ? fmtDuration(w.duration) : '—';
         const hr = w.avgHeartRate ? Math.round(w.avgHeartRate) + ' bpm' : '—';
         const cal = w.calories ? Math.round(w.calories) : '—';
@@ -6976,6 +6841,19 @@ if ('serviceWorker' in navigator) {
     localStorage.setItem('ios_a2hs_dismissed', '1');
   };
   document.body.appendChild(banner);
+})();
+</script>
+
+<!-- ── STICKY HEADER PERIOD ── -->
+<script>
+(function() {
+  const bar = document.getElementById('period-bar');
+  const hp = document.getElementById('header-period');
+  if (!bar || !hp) return;
+  const obs = new IntersectionObserver(entries => {
+    hp.style.display = entries[0].isIntersecting ? 'none' : 'flex';
+  }, { threshold: 0 });
+  obs.observe(bar);
 })();
 </script>
 
