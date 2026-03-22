@@ -354,6 +354,8 @@ tr:hover td { background: var(--surface2); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
 .workout-item.open .workout-body { display: block; }
 .workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; }
+.source-link { color: var(--accent); text-decoration: none; font-weight: 600; }
+.source-link:hover { text-decoration: underline; }
 .workout-note { font-size: 13px; color: var(--muted); padding: 10px 18px; border-top: 1px solid var(--border); line-height: 1.5; white-space: pre-wrap; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
@@ -911,7 +913,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <span class="tab-sep"></span>
-    <div class="tab" onclick="switchTab('crossfit')">Crossfit</div>
+    <div class="tab" id="crossfit-tab-btn" onclick="switchTab('crossfit')">Crossfit</div>
     <div class="tab" onclick="switchTab('cardio')">Hybrid Training</div>
     <span class="tab-sep"></span>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
@@ -1331,6 +1333,8 @@ function applyHiitLabel() {
   document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
   const inp = document.getElementById('settings-hiit-label');
   if (inp) inp.value = label;
+  const tabBtn = document.getElementById('crossfit-tab-btn');
+  if (tabBtn) tabBtn.textContent = label;
 }
 function saveHiitLabel() {
   const val = (document.getElementById('settings-hiit-label').value || '').trim();
@@ -1532,12 +1536,15 @@ function buildAllWorkouts() {
       srcSet.add('strava');
     }
 
+    // Carry hevyId from Hevy bucket even if Liftosaur is primary
+    const hevyEntry = buckets.hevy[0];
     merged.push({
       ...base,
       exercises,
       source: primarySource,
       _sources: [...srcSet],
       isMerged: srcSet.size > 1,
+      ...(hevyEntry && hevyEntry.hevyId ? { hevyId: hevyEntry.hevyId } : {}),
       ...(stravaMatch ? {
         stravaId:      stravaMatch.stravaId,
         stravaType:    stravaMatch.stravaType,
@@ -2036,6 +2043,7 @@ function parseHevyWorkouts(rawWorkouts) {
       duration:  (startMs && endMs) ? Math.round((endMs - startMs) / 1000) : null,
       note:      hw.description || null,
       source:    'hevy',
+      hevyId:    hw.id || null,
       exercises,
     };
   });
@@ -4356,9 +4364,15 @@ function _buildStravaBody(w) {
 function _buildWorkoutFooter(w) {
   const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strava: 'Strava' };
   const sources = w._sources || [w.source];
-  const sourceLabel = sources.map(s => srcNames[s] || s).join(' + ');
+  // Build source labels with links where available
+  const sourceLinks = sources.map(s => {
+    const name = srcNames[s] || s;
+    if (s === 'strava' && w.stravaId) return `<a href="https://www.strava.com/activities/${w.stravaId}" target="_blank" rel="noopener" class="source-link">${name} ↗</a>`;
+    if (s === 'hevy' && w.hevyId) return `<a href="https://hevy.com/workout/${w.hevyId}" target="_blank" rel="noopener" class="source-link">${name} ↗</a>`;
+    return name;
+  }).join(' + ');
   return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLabel}</div>`;
+       + `<div class="workout-source">Data source: ${sourceLinks}</div>`;
 }
 
 function toggleWorkout(i) {
@@ -4457,7 +4471,13 @@ function renderSetsPerMuscleChart(fw) {
 // ─────────────────────────────────────────────────────────────
 function gotoWorkout(dateStr) {
   switchTab('workouts');
-  // Wait for list to render then scroll to and open the matching workout
+  // Ensure enough pages are loaded so the target workout is in the DOM
+  const targetIdx = _wlFiltered.findIndex(w => w.date.toISOString().slice(0, 10) === dateStr);
+  if (targetIdx !== -1) {
+    const container = document.getElementById('workouts-list');
+    const neededPage = Math.floor(targetIdx / WL_PAGE_SIZE);
+    while (_wlPage <= neededPage && container) _appendWorkoutPage(container);
+  }
   requestAnimationFrame(() => {
     const el = document.querySelector(`#workouts-list .workout-item[data-date="${dateStr}"]`);
     if (!el) return;
@@ -5352,7 +5372,7 @@ function renderCrossfitCharts(acts) {
   {
     // Find workouts matching these HIIT activities, sort by effort score desc
     const hiitWorkouts = getFilteredWorkouts().filter(w => w.workoutType === 'hiit' && w.effortScore != null)
-      .sort((a, b) => b.effortScore - a.effortScore).slice(0, 10);
+      .sort((a, b) => b.effortScore - a.effortScore).slice(0, 5);
     const tbody = document.getElementById('crossfit-intense-body');
     if (!hiitWorkouts.length) {
       tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No scored sessions in this period</td></tr>';
@@ -5360,7 +5380,8 @@ function renderCrossfitCharts(acts) {
       const tierCls = s => s > 75 ? 'effort-hi' : s > 50 ? 'effort-mid' : s > 25 ? 'effort-low' : 'effort-min';
       tbody.innerHTML = hiitWorkouts.map(w => {
         const dateStr = w.date.toISOString().slice(0, 10);
-        const name = w.name || w.dayName || w.stravaType || 'Session';
+        const rawName = w.name || w.dayName || w.stravaType || 'Session';
+        const name = rawName.length > 40 ? rawName.slice(0, 38) + '…' : rawName;
         const dur = w.duration ? fmtDuration(w.duration) : '—';
         const hr = w.avgHeartRate ? Math.round(w.avgHeartRate) + ' bpm' : '—';
         const cal = w.calories ? Math.round(w.calories) : '—';
