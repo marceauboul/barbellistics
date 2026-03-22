@@ -69,7 +69,10 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Bl
 header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
 .logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
 .sub { color: var(--muted); font-size: 13px; }
+.header-period { display: none; margin-left: auto; }
+.header-period-sel { padding: 5px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.header-period + .header-right { margin-left: 0; }
 .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
 .theme-btn:hover { border-color: var(--accent); }
 .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity .15s; }
@@ -195,6 +198,8 @@ details.import-details .drop-zone { margin-top: 10px; }
 .period-pill.active { background: var(--accent); color: #fff; }
 .period-info { margin-left: auto; font-size: 12px; color: var(--muted); }
 .period-select { display: none; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; min-height: 36px; }
+.custom-range { display: flex; gap: 6px; align-items: center; }
+.custom-range input[type="date"] { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-family: inherit; }
 
 /* Tabs */
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
@@ -557,6 +562,21 @@ input, select, textarea { font-size: 16px; }
 <header>
   <span class="logo">Plate &amp; Plot</span>
   <span class="sub">Your fitness data, beautifully analyzed</span>
+  <div class="header-period" id="header-period" style="display:none">
+    <select class="header-period-sel" id="header-period-sel" onchange="setPeriodFromSelect(this.value)">
+      <option value="">All time</option>
+      <option value="this-week">This week</option>
+      <option value="last-week">Last week</option>
+      <option value="28">4 weeks</option>
+      <option value="84">12 weeks</option>
+      <option value="180">6 months</option>
+      <option value="365">1 year</option>
+      <option value="730">2 years</option>
+      <option value="1825">5 years</option>
+      <option value="3650">10 years</option>
+      <option value="custom">Custom…</option>
+    </select>
+  </div>
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
@@ -877,7 +897,7 @@ input, select, textarea { font-size: 16px; }
   </div>
 
   <!-- Period filter -->
-  <div class="period-bar">
+  <div class="period-bar" id="period-bar">
     <span class="period-label">Period</span>
     <div class="period-pills">
       <button class="period-pill" onclick="setPeriod('this-week',this)">This week</button>
@@ -890,6 +910,7 @@ input, select, textarea { font-size: 16px; }
       <button class="period-pill" onclick="setPeriod(1825,this)">5 years</button>
       <button class="period-pill" onclick="setPeriod(3650,this)">10 years</button>
       <button class="period-pill active" onclick="setPeriod(null,this)">All time</button>
+      <button class="period-pill" onclick="setPeriod('custom',this)">Custom</button>
     </div>
     <select class="period-select" onchange="setPeriodFromSelect(this.value)">
       <option value="">All time</option>
@@ -902,7 +923,13 @@ input, select, textarea { font-size: 16px; }
       <option value="730">2 years</option>
       <option value="1825">5 years</option>
       <option value="3650">10 years</option>
+      <option value="custom">Custom…</option>
     </select>
+    <div class="custom-range" id="custom-range" style="display:none">
+      <input type="date" id="custom-start" onchange="applyCustomRange()">
+      <span style="color:var(--muted)">–</span>
+      <input type="date" id="custom-end" onchange="applyCustomRange()">
+    </div>
     <span class="period-info" id="period-info"></span>
   </div>
 
@@ -1270,6 +1297,7 @@ function upsertChart(id, config) {
   return charts[id];
 }
 let activePeriod = null;  // null = all, number = days back, or named string
+let _customStart = null, _customEnd = null;  // for 'custom' period
 
 // ── Workout list pagination (Fix 5) ─────────────────────────
 let _wlFiltered  = [];   // full filtered+sorted list (newest first)
@@ -1583,19 +1611,24 @@ function setPeriod(period, btn) {
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
+  // Show/hide custom range inputs
+  const cr = document.getElementById('custom-range');
+  if (cr) cr.style.display = period === 'custom' ? 'flex' : 'none';
   syncPeriodSelect();
-  updatePeriodInfo();
-  refreshAllCharts();
+  if (period !== 'custom') { updatePeriodInfo(); refreshAllCharts(); }
 }
 
 function syncPeriodSelect() {
+  const val = activePeriod === null ? '' : String(activePeriod);
   const sel = document.querySelector('.period-select');
-  if (sel) sel.value = activePeriod === null ? '' : String(activePeriod);
+  if (sel) sel.value = val;
+  const hSel = document.getElementById('header-period-sel');
+  if (hSel) hSel.value = val;
 }
 
 function setPeriodFromSelect(val) {
-  const period = val === '' ? null : isNaN(val) ? val : Number(val);
+  const period = val === '' ? null : val === 'custom' ? 'custom' : isNaN(val) ? val : Number(val);
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => {
@@ -1604,6 +1637,22 @@ function setPeriodFromSelect(val) {
     const bVal = raw === 'null' ? null : isNaN(raw) ? raw.replace(/'/g, '') : Number(raw);
     b.classList.toggle('active', bVal == period);
   });
+  // Show/hide custom range inputs
+  const cr = document.getElementById('custom-range');
+  if (cr) cr.style.display = period === 'custom' ? 'flex' : 'none';
+  syncPeriodSelect();
+  if (period !== 'custom') { updatePeriodInfo(); refreshAllCharts(); }
+}
+
+function applyCustomRange() {
+  const s = document.getElementById('custom-start').value;
+  const e = document.getElementById('custom-end').value;
+  if (!s) return;
+  _customStart = new Date(s + 'T00:00:00');
+  _customEnd = e ? new Date(e + 'T23:59:59.999') : null;
+  activePeriod = 'custom';
+  invalidateRenderCache();
+  syncPeriodSelect();
   updatePeriodInfo();
   refreshAllCharts();
 }
@@ -1644,6 +1693,9 @@ function getPeriodRange() {
     const prevMonday = startOfWeek(now);
     prevMonday.setDate(prevMonday.getDate() - 7);
     return { start: prevMonday, end: endOfWeek(prevMonday) };
+  }
+  if (activePeriod === 'custom') {
+    return { start: _customStart || null, end: _customEnd || null };
   }
   return { start: null, end: null };
 }
@@ -6789,6 +6841,19 @@ if ('serviceWorker' in navigator) {
     localStorage.setItem('ios_a2hs_dismissed', '1');
   };
   document.body.appendChild(banner);
+})();
+</script>
+
+<!-- ── STICKY HEADER PERIOD ── -->
+<script>
+(function() {
+  const bar = document.getElementById('period-bar');
+  const hp = document.getElementById('header-period');
+  if (!bar || !hp) return;
+  const obs = new IntersectionObserver(entries => {
+    hp.style.display = entries[0].isIntersecting ? 'none' : 'flex';
+  }, { threshold: 0 });
+  obs.observe(bar);
 })();
 </script>
 
