@@ -1238,7 +1238,6 @@ input, select, textarea { font-size: 16px; }
   <div class="tab-content" id="tab-cardio">
     <!-- Hybrid Training Overview (always shown if any workout data exists) -->
     <div id="hybrid-section" style="display:none;margin-bottom:24px">
-      <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Hybrid Training Overview</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Training Split</h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
@@ -2625,7 +2624,7 @@ function renderStats(fw, lfw) {
   const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
   const programs = [...new Set(lfw.map(w => w.program).filter(Boolean))];
 
-  const liftCount      = lfw.length;
+  const liftCount      = fw.filter(w => w.workoutType === 'weightlifting').length;
   const hiitCount      = fw.filter(w => w.workoutType === 'hiit').length;
   const cardioOnlyCount = fw.filter(w => w.workoutType === 'cardio').length;
   const cardioCount    = hiitCount + cardioOnlyCount; // legacy: non-lifting total
@@ -2652,7 +2651,7 @@ function renderStats(fw, lfw) {
   document.getElementById('stats-grid').innerHTML = `
     <div class="stat-card accent" onclick="switchTab('workouts')" style="cursor:pointer" title="View all workouts"><div class="label">Total Activities</div><div class="value">${total}</div><div class="sub">${liftCount} lifting · ${hiitCount} ${getHiitLabel()} · ${cardioOnlyCount} cardio</div></div>
     <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
-    <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${liftCount > 0 ? (totalSets/liftCount).toFixed(1) + ' avg per session' : '—'}</div></div>
+    <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${lfw.length > 0 ? (totalSets/lfw.length).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
     <div class="stat-card"><div class="label">Avg / Week</div><div class="value">${avgSessionsPerWeek}</div><div class="sub">activities per week</div></div>
     <div class="stat-card"><div class="label">Avg Effort <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?">&#8505;&#65039;</span></div><div class="value" style="color:${effortColor}">${avgEffort != null ? avgEffort : '—'}</div><div class="sub">${scoredWs.length} scored activities</div></div>
