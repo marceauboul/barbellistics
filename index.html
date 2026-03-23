@@ -217,10 +217,10 @@ details.import-details .drop-zone { margin-top: 10px; }
 
 /* Stats cards */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
-.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); }
-.stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
-.stat-card .value { font-size: 26px; font-weight: 700; color: var(--text); }
-.stat-card .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+.stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.stat-card .value { font-size: 22px; font-weight: 700; color: var(--text); }
+.stat-card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .stat-card.accent .value { color: var(--accent); }
 .stat-card.green .value { color: var(--green); }
 .stat-card.blue .value { color: var(--blue); }
@@ -1102,6 +1102,7 @@ input, select, textarea { font-size: 16px; }
 
   <!-- PRs TAB -->
   <div class="tab-content" id="tab-prs">
+    <div class="stats-grid" id="pr-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
       <h3>All-Time Strength Records</h3>
       <div class="filter-row" id="pr-filters"></div>
@@ -1119,6 +1120,7 @@ input, select, textarea { font-size: 16px; }
 
   <!-- WORKOUTS TAB -->
   <div class="tab-content" id="tab-workouts">
+    <div class="stats-grid" id="workouts-stats" style="margin-bottom:12px"></div>
     <div class="wk-filter-row" id="type-filter-row">
       <div class="search-wrap">
         <input type="text" class="workout-search" id="workout-search" placeholder="Search…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" />
@@ -3492,7 +3494,42 @@ function renderProgressChart() {
 // ─────────────────────────────────────────────────────────────
 // RENDER — PR TABLE
 // ─────────────────────────────────────────────────────────────
+function renderPRStats(fw) {
+  const prs = getAllPRs(fw);
+  if (!prs.length) { document.getElementById('pr-stats').innerHTML = ''; return; }
+
+  const totalExercises = prs.length;
+  const best = prs[0]; // already sorted by e1rm desc
+  const muscles = [...new Set(prs.map(p => p.muscleGroup))];
+  const top3 = muscles.slice(0, 3).join(', ');
+
+  // Period trend analysis
+  let improving = 0, declining = 0, totalPct = 0, trendCount = 0;
+  for (const p of prs) {
+    const hist = getFilteredExerciseHistory(p.key);
+    if (hist.length < 2) continue;
+    const first = hist[0].maxE1RM, last = hist[hist.length - 1].maxE1RM;
+    if (!first) continue;
+    const pct = ((last - first) / first) * 100;
+    totalPct += pct;
+    trendCount++;
+    if (pct > 0) improving++;
+    if (pct < 0) declining++;
+  }
+  const avgChange = trendCount ? (totalPct / trendCount).toFixed(1) : null;
+  const changeColor = avgChange > 0 ? 'var(--green)' : avgChange < 0 ? 'var(--red)' : 'var(--muted)';
+
+  document.getElementById('pr-stats').innerHTML = `
+    <div class="stat-card accent"><div class="label">Exercises Tracked</div><div class="value">${totalExercises}</div><div class="sub">with records</div></div>
+    <div class="stat-card green"><div class="label">Highest e1RM</div><div class="value">${Math.round(best.e1rm)} ${best.unit}</div><div class="sub">${best.name}</div></div>
+    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining' : 'in current period'}</div></div>
+    <div class="stat-card purple"><div class="label">Avg e1RM Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">across all exercises</div></div>
+    <div class="stat-card"><div class="label">Muscle Groups</div><div class="value">${muscles.length}</div><div class="sub">${top3}</div></div>
+  `;
+}
+
 function renderPRTable(fw) {
+  renderPRStats(fw);
   const prs = getAllPRs(fw);
   const muscles = [...new Set(prs.map(p => p.muscleGroup))].sort();
   document.getElementById('pr-filters').innerHTML =
@@ -3947,7 +3984,51 @@ function updateSourceFilterVisibility() {
   if (row) row.style.display = (hasHevy && hasLift) ? '' : 'none';
 }
 
+function renderWorkoutsStats(fw) {
+  const el = document.getElementById('workouts-stats');
+  if (!el) return;
+  if (!fw.length) { el.innerHTML = ''; return; }
+
+  const lfw = fw.filter(w => w.exercises && w.exercises.length > 0);
+  const total = fw.length;
+  const totalVol = lfw.reduce((a, w) => a + workoutVolume(w), 0);
+  const totalSets = lfw.reduce((a, w) => w.exercises.reduce((b, ex) => b + ex.sets.length, a), 0);
+  const withDur = fw.filter(w => w.duration);
+  const avgDur = withDur.length ? withDur.reduce((a, w) => a + w.duration, 0) / withDur.length : 0;
+
+  // Longest streak (consecutive days with a workout)
+  const daySet = new Set(fw.map(w => localDateStr(w.date)));
+  const sortedDays = [...daySet].sort();
+  let streak = 1, maxStreak = 1;
+  for (let i = 1; i < sortedDays.length; i++) {
+    const prev = new Date(sortedDays[i - 1] + 'T00:00:00');
+    const curr = new Date(sortedDays[i] + 'T00:00:00');
+    const diff = Math.round((curr - prev) / 86400000);
+    if (diff === 1) { streak++; if (streak > maxStreak) maxStreak = streak; }
+    else streak = 1;
+  }
+  if (sortedDays.length <= 1) maxStreak = sortedDays.length;
+
+  // Top exercise by volume
+  const exVols = {};
+  for (const w of lfw) for (const ex of w.exercises) {
+    const key = ex.name;
+    exVols[key] = (exVols[key] || 0) + ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+  }
+  const topEx = Object.entries(exVols).sort((a, b) => b[1] - a[1])[0];
+
+  el.innerHTML = `
+    <div class="stat-card accent"><div class="label">Workouts</div><div class="value">${total}</div><div class="sub">in period</div></div>
+    <div class="stat-card green"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
+    <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${lfw.length ? (totalSets / lfw.length).toFixed(1) + ' avg per session' : '—'}</div></div>
+    <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
+    <div class="stat-card"><div class="label">Longest Streak</div><div class="value">${maxStreak}</div><div class="sub">consecutive day${maxStreak !== 1 ? 's' : ''}</div></div>
+    <div class="stat-card"><div class="label">Top Exercise</div><div class="value" style="font-size:16px">${topEx ? topEx[0] : '—'}</div><div class="sub">${topEx ? fmtNum(Math.round(topEx[1])) + ' ' + dispUnit() + ' volume' : ''}</div></div>
+  `;
+}
+
 function renderWorkoutsList(fw) {
+  renderWorkoutsStats(fw);
   _workoutsListFW = [...fw].reverse(); // newest first
   _activeMuscleFilters = new Set();
   activeWorkoutTypeFilter = 'all';
