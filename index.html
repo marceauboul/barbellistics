@@ -749,6 +749,30 @@ input, select, textarea { font-size: 16px; }
       </div>
     </div>
 
+    <!-- Bodyweight volume -->
+    <div class="settings-section">
+      <h3>🏋️ Bodyweight Volume</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+        Enter your bodyweight so exercises like pull-ups, dips, and push-ups count toward your training volume.
+      </p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+        💡 Pull-ups &amp; dips use 100% of bodyweight. Push-ups use ~64%. The app applies exercise-specific multipliers automatically. Weighted variants (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top.
+      </p>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
+          style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+          onkeydown="if(event.key==='Enter')saveBodyweight()" />
+        <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
+        <button class="btn btn-primary" onclick="saveBodyweight()">Save</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
+        <input id="settings-bw-toggle" type="checkbox" checked onchange="toggleBwVolume()"
+          style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
+        Include bodyweight in volume calculations
+      </label>
+    </div>
+
     <!-- HIIT label -->
     <div class="settings-section">
       <h3>⚡ High-Intensity Label</h3>
@@ -1344,6 +1368,25 @@ function setCalFilter(type) {
 const THEME_KEY = 'liftosaur_theme';
 const LS_UNIT_KEY  = 'liftosaur_unit_pref';   // 'lb' | 'kg'
 const LS_HIIT_LABEL = 'liftosaur_hiit_label';
+const LS_BODYWEIGHT = 'liftosaur_bodyweight'; // stored in kg always
+const LS_BW_VOLUME  = 'liftosaur_bw_volume_enabled'; // 'true' | null
+
+// Fraction of bodyweight used as load for volume calculation.
+// Exercises NOT listed here do NOT include bodyweight in volume.
+const BW_MULTIPLIER = {
+  'Pull Up':1,'Wide Pull Up':1,'Chin Up':1,'Muscle Up':1,
+  'Chest Dip':1,'Triceps Dip':1,'Dip':1,'Dips':1,
+  'Push Up':0.64,'Push Ups':0.64,
+  'Handstand Push Up':1,
+  'Inverted Row':0.65,
+  'Pistol Squat':0.85,
+  'Bench Dip':0.7,
+  'Glute Bridge':0.5,'Single Leg Bridge':0.5,'Glute Bridge March':0.5,
+  'Single Leg Glute Bridge On Bench':0.5,'Single Leg Glute Bridge Straight Leg':0.5,
+  'Single Leg Glute Bridge Bent Knee':0.5,'Single Leg Hip Thrust':0.5,
+  'Pull Ups':1,'Chin Ups':1,'Tricep Dips':1,
+};
+
 const HIIT_LABEL_DEFAULT = 'Crossfit';
 function getHiitLabel() { return localStorage.getItem(LS_HIIT_LABEL) || HIIT_LABEL_DEFAULT; }
 function applyHiitLabel() {
@@ -1389,7 +1432,86 @@ function saveUnitPref(unit) {
   localStorage.setItem(LS_UNIT_KEY, unit);
   // Update toggle UI
   document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === unit));
+  applyBodyweightDisplay(); // reflect new unit on the BW input
   if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
+}
+
+// ─────────────────────────────────────────────────────────────
+// BODYWEIGHT VOLUME TRACKING
+// ─────────────────────────────────────────────────────────────
+
+/** Get stored bodyweight in kg (canonical). Returns 0 if not set. */
+function getBodyweightKg() {
+  const v = parseFloat(localStorage.getItem(LS_BODYWEIGHT));
+  return isFinite(v) && v > 0 ? v : 0;
+}
+
+/** Get stored bodyweight in the user's preferred display unit. */
+function getBodyweightDisplay() {
+  const kg = getBodyweightKg();
+  if (!kg) return 0;
+  return toDisplayWeight(kg, 'kg');
+}
+
+/** Is bodyweight volume tracking enabled? On by default once a bodyweight is set. */
+function isBwVolumeEnabled() {
+  return getBodyweightKg() > 0 && localStorage.getItem(LS_BW_VOLUME) !== 'false';
+}
+
+/** Save bodyweight from the settings input (value is in user's display unit). */
+function saveBodyweight() {
+  const inp = document.getElementById('settings-bodyweight');
+  if (!inp) return;
+  const val = parseFloat(inp.value);
+  if (!isFinite(val) || val <= 0) {
+    localStorage.removeItem(LS_BODYWEIGHT);
+  } else {
+    // Convert to kg for storage
+    const kg = getPrefUnit() === 'lb' ? val / 2.20462 : val;
+    localStorage.setItem(LS_BODYWEIGHT, String(Math.round(kg * 100) / 100));
+  }
+  _statsCache = {}; // clear cached stats
+  if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
+}
+
+/** Toggle BW volume tracking on/off. */
+function toggleBwVolume() {
+  const cb = document.getElementById('settings-bw-toggle');
+  if (cb) localStorage.setItem(LS_BW_VOLUME, cb.checked ? 'true' : 'false');
+  _statsCache = {};
+  if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
+}
+
+/** Sync the bodyweight input display to the current unit. */
+function applyBodyweightDisplay() {
+  const inp = document.getElementById('settings-bodyweight');
+  if (!inp) return;
+  const kg = getBodyweightKg();
+  const unitLabel = document.getElementById('bw-unit-label');
+  if (unitLabel) unitLabel.textContent = getPrefUnit();
+  if (kg > 0) {
+    inp.value = getBodyweightDisplay();
+  } else {
+    inp.value = '';
+  }
+  const cb = document.getElementById('settings-bw-toggle');
+  if (cb) cb.checked = isBwVolumeEnabled();
+}
+
+/**
+ * Returns the effective weight for a single set in the user's display unit,
+ * factoring in bodyweight for exercises in BW_MULTIPLIER.
+ * @param {string} exerciseName - base exercise name (without equipment)
+ * @param {number} weight - stored weight value
+ * @param {string} unit - stored unit
+ * @returns {number} effective weight in display unit
+ */
+function effectiveSetWeight(exerciseName, weight, unit) {
+  const dw = toDisplayWeight(weight, unit);
+  if (!isBwVolumeEnabled()) return dw;
+  const mult = BW_MULTIPLIER[exerciseName];
+  if (mult == null) return dw;
+  return getBodyweightDisplay() * mult + dw;
 }
 
 function applyTheme(theme) {
@@ -2118,7 +2240,7 @@ function getExerciseHistory(exKey) {
       if (!allSets.length) continue;
       const maxE1RM    = Math.max(...allSets.map(s => epley1RM(toDisplayWeight(s.weight, s.unit), s.reps)));
       const maxWeight  = Math.max(...allSets.map(s => toDisplayWeight(s.weight, s.unit)));
-      const totalVolume = allSets.reduce((a, s) => a + toDisplayWeight(s.weight, s.unit) * s.reps, 0);
+      const totalVolume = allSets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
       const totalReps  = allSets.reduce((a, s) => a + s.reps, 0);
       const maxRepsInSet = Math.max(...allSets.map(s => s.reps));
       const withRpe    = allSets.filter(s => s.rpe);
@@ -2163,7 +2285,7 @@ function getWeeklyStats(fw) {
     const key = getWeekKey(w.date);
     if (!weeks[key]) weeks[key] = { key, date: w.date, workouts: 0, volume: 0 };
     weeks[key].workouts++;
-    for (const ex of w.exercises) for (const s of ex.sets) weeks[key].volume += toDisplayWeight(s.weight, s.unit) * s.reps;
+    for (const ex of w.exercises) for (const s of ex.sets) weeks[key].volume += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
   }
   const result = Object.values(weeks).sort((a, b) => a.key.localeCompare(b.key));
   if (!_statsCache[ck]) _statsCache[ck] = {};
@@ -2187,7 +2309,7 @@ function getMuscleGroupVolume(fw) {
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       if (!mg[g]) mg[g] = 0;
-      for (const s of ex.sets) mg[g] += toDisplayWeight(s.weight, s.unit) * s.reps;
+      for (const s of ex.sets) mg[g] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
     }
   }
   if (!_statsCache[ck]) _statsCache[ck] = {};
@@ -2197,7 +2319,7 @@ function getMuscleGroupVolume(fw) {
 
 function workoutVolume(w) {
   let v = 0;
-  for (const ex of w.exercises) for (const s of ex.sets) v += toDisplayWeight(s.weight, s.unit) * s.reps;
+  for (const ex of w.exercises) for (const s of ex.sets) v += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
   return v;
 }
 
@@ -2713,7 +2835,7 @@ function renderWeeklyCharts(fw) {
         if (!mVol[mk][g]) mVol[mk][g] = 0;
         if (!mSets[mk][g]) mSets[mk][g] = 0;
         mSets[mk][g] += ex.sets.length;
-        for (const s of ex.sets) mVol[mk][g] += toDisplayWeight(s.weight, s.unit) * s.reps;
+        for (const s of ex.sets) mVol[mk][g] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
       }
     }
     const mData = isVol ? mVol : mSets;
@@ -2770,7 +2892,7 @@ function renderWeeklyCharts(fw) {
         if (!weekMuscleVol[wk][g]) weekMuscleVol[wk][g] = 0;
         if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
         weekMuscleSets[wk][g] += ex.sets.length;
-        for (const s of ex.sets) weekMuscleVol[wk][g] += toDisplayWeight(s.weight, s.unit) * s.reps;
+        for (const s of ex.sets) weekMuscleVol[wk][g] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
       }
     }
     const weekMuscleData = isVol ? weekMuscleVol : weekMuscleSets;
@@ -3101,7 +3223,7 @@ function renderTopExercises(fw) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (!map[key]) map[key] = { vol: 0, sets: 0 };
       map[key].sets += ex.sets.length;
-      for (const s of ex.sets) map[key].vol += toDisplayWeight(s.weight, s.unit) * s.reps;
+      for (const s of ex.sets) map[key].vol += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
     }
   }
   const valFn = topExMetric === 'sets' ? e => e.sets : e => Math.round(e.vol);
@@ -3601,7 +3723,7 @@ function renderVolChangeChart(fw) {
     const monthVol = {};
     for (const w of fw) {
       const mk = localMonthStr(w.date);
-      monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + toDisplayWeight(s.weight, s.unit) * s.reps, 0), 0);
+      monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0), 0);
     }
     const dataMonths = monthKeys.filter(mk => monthVol[mk] > 0);
     if (dataMonths.length < 2) { destroyChart('volChange'); return; }
@@ -3715,7 +3837,7 @@ function renderMuscleVolumeChart(fw) {
       if (!mVol[mk]) mVol[mk] = 0;
       for (const ex of w.exercises) {
         if (ex.muscleGroup !== muscle) continue;
-        for (const s of ex.sets) mVol[mk] += toDisplayWeight(s.weight, s.unit) * s.reps;
+        for (const s of ex.sets) mVol[mk] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
       }
     }
     upsertChart('muscleVol', {
@@ -3731,7 +3853,7 @@ function renderMuscleVolumeChart(fw) {
       if (!weekVol[key]) weekVol[key] = 0;
       for (const ex of w.exercises) {
         if (ex.muscleGroup !== muscle) continue;
-        for (const s of ex.sets) weekVol[key] += toDisplayWeight(s.weight, s.unit) * s.reps;
+        for (const s of ex.sets) weekVol[key] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
       }
     }
     upsertChart('muscleVol', {
@@ -3769,7 +3891,7 @@ function renderMonthlyMuscleChart(fw) {
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       if (!months[m][g]) months[m][g] = 0;
-      for (const s of ex.sets) months[m][g] += toDisplayWeight(s.weight, s.unit) * s.reps;
+      for (const s of ex.sets) months[m][g] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
     }
   }
   const { start, end } = getPeriodBounds(fw);
@@ -4138,12 +4260,22 @@ function _buildWorkoutBody(w) {
     const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
     const mg = ex.muscleGroup || 'Other';
     const color = (MUSCLE_COLORS[mg] || '#8892b0');
-    const exVol = ex.sets.reduce((a, s) => a + toDisplayWeight(s.weight, s.unit) * s.reps, 0);
+    const exVol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+    const bwDisp = getBodyweightDisplay();
+    const bwMult = BW_MULTIPLIER[ex.name];
+    const bwOn = isBwVolumeEnabled() && bwMult != null;
     const chips = ex.sets.map(s => {
       const dw = toDisplayWeight(s.weight, s.unit);
-      const label = dw > 0
-        ? `${dw}${u} × ${s.reps}${s.amrap ? '+' : ''}${s.rpe ? ` @${s.rpe}` : ''}`
-        : `BW × ${s.reps}${s.amrap ? '+' : ''}`;
+      let label;
+      if (dw > 0 && bwOn) {
+        label = `BW+${dw}${u} × ${s.reps}${s.amrap ? '+' : ''}${s.rpe ? ` @${s.rpe}` : ''}`;
+      } else if (dw > 0) {
+        label = `${dw}${u} × ${s.reps}${s.amrap ? '+' : ''}${s.rpe ? ` @${s.rpe}` : ''}`;
+      } else if (bwOn && bwDisp > 0) {
+        label = `BW(${Math.round(bwDisp * bwMult)}${u}) × ${s.reps}${s.amrap ? '+' : ''}`;
+      } else {
+        label = `BW × ${s.reps}${s.amrap ? '+' : ''}`;
+      }
       return `<span class="set-chip${s.amrap ? ' amrap' : ''}">${label}</span>`;
     }).join('');
     const warmupChips = (ex.warmupSets || []).map(s =>
@@ -6842,6 +6974,7 @@ function toggleSettings() {
   document.body.style.overflow = panel.classList.contains('open') ? 'hidden' : '';
   if (panel.classList.contains('open')) {
     applyHiitLabel();
+    applyBodyweightDisplay();
     updateDataSection();
     document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === getPrefUnit()));
   }
