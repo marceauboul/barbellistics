@@ -700,6 +700,11 @@ input, select, textarea { font-size: 16px; }
           <button class="auto-reload-btn" id="strava-period-1825" onclick="setStravaPeriod(1825)">5 yr</button>
           <button class="auto-reload-btn" id="strava-period-null" onclick="setStravaPeriod(null)">All</button>
         </div>
+        <div class="auto-reload-row" style="margin-top:6px">
+          <span class="auto-reload-label">Sync mode:</span>
+          <button class="auto-reload-btn" id="strava-sync-light" onclick="setStravaSyncMode('light')" title="Summary data only — fast, no rate limits (~10 API calls for 2000 activities)">Light</button>
+          <button class="auto-reload-btn" id="strava-sync-full"  onclick="setStravaSyncMode('full')" title="Full detail with segments, splits & best efforts — slower, may hit rate limits">Full</button>
+        </div>
       </div>
       <div class="fetch-progress" id="strava-progress">
         <div class="bar-bg"><div class="bar-fill" id="strava-bar" style="background:var(--strava)"></div></div>
@@ -1555,6 +1560,7 @@ const LS_STRAVA_KEY = 'liftosaur_strava_credentials'; // { clientId, clientSecre
 const LS_STRAVA_TOKEN = 'liftosaur_strava_token';    // { access_token, refresh_token, expires_at, athlete }
 const LS_STRAVA_ACTIVITIES = 'liftosaur_strava_activities';
 const LS_STRAVA_PERIOD    = 'strava_fetch_period';        // days: 90|365|1095|1825|null
+const LS_STRAVA_SYNC_MODE = 'strava_sync_mode';           // 'light' | 'full' (default: 'light')
 
 // Strava activity type → workout classification
 const STRAVA_CARDIO_TYPES = new Set([
@@ -4976,6 +4982,7 @@ async function updateStravaConnectUI() {
   }
   refreshAllAutoReloadBtns();
   applyStravaPeriodUI();
+  applyStravaSyncModeUI();
 }
 
 function showStravaError(msg) {
@@ -5215,6 +5222,22 @@ function applyStravaPeriodUI() {
   });
 }
 
+// ── Strava sync-mode helpers ─────────────────────────────────
+function getStravaSyncMode() {
+  return localStorage.getItem(LS_STRAVA_SYNC_MODE) || 'light';
+}
+function setStravaSyncMode(mode) {
+  localStorage.setItem(LS_STRAVA_SYNC_MODE, mode);
+  applyStravaSyncModeUI();
+}
+function applyStravaSyncModeUI() {
+  const mode = getStravaSyncMode();
+  ['light','full'].forEach(k => {
+    const btn = document.getElementById(`strava-sync-${k}`);
+    if (btn) btn.classList.toggle('active', k === mode);
+  });
+}
+
 let _stravaIsSyncing = false;
 
 async function syncStravaActivities(forceFullResync = false) {
@@ -5279,7 +5302,8 @@ async function syncStravaActivities(forceFullResync = false) {
       return;
     }
 
-    // ── Step 3: fetch full detail only for new activities, newest first ──
+    // ── Step 3: resolve new activities ──
+    const syncMode = getStravaSyncMode();   // 'light' | 'full'
     const toFetch = summaries
       .filter(s => !cachedIds.has(s.id))
       .sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
@@ -5294,22 +5318,30 @@ async function syncStravaActivities(forceFullResync = false) {
       return;
     }
 
-    statusEl.textContent = `${summaries.length} total · fetching ${toFetch.length} new…`;
-
-    // Sequential fetch: one at a time, 200 ms pause, rate-limit aware
     const allActivities = [...existing];
-    for (let i = 0; i < toFetch.length; i++) {
-      const r = await rateAwareFetch(
-        `${STRAVA_API}/activities/${toFetch[i].id}?include_all_efforts=true`, token, statusEl);
-      if (r.ok) {
-        const detail = stripGPS(await r.json());
-        allActivities.push(detail);
-        await idbSet(IDB_STRAVA_ACTS, allActivities); // incremental save
+
+    if (syncMode === 'light') {
+      // ── Light sync: use summary data directly (no per-activity API calls) ──
+      statusEl.textContent = `${summaries.length} total · saving ${toFetch.length} new (light)…`;
+      for (const s of toFetch) allActivities.push(stripGPS(s));
+      await idbSet(IDB_STRAVA_ACTS, allActivities);
+      bar.style.width = '95%';
+    } else {
+      // ── Full sync: fetch detailed data one-by-one ──
+      statusEl.textContent = `${summaries.length} total · fetching ${toFetch.length} new…`;
+      for (let i = 0; i < toFetch.length; i++) {
+        const r = await rateAwareFetch(
+          `${STRAVA_API}/activities/${toFetch[i].id}?include_all_efforts=true`, token, statusEl);
+        if (r.ok) {
+          const detail = stripGPS(await r.json());
+          allActivities.push(detail);
+          await idbSet(IDB_STRAVA_ACTS, allActivities); // incremental save
+        }
+        const pct = 10 + ((i + 1) / toFetch.length) * 85;
+        bar.style.width = pct + '%';
+        statusEl.textContent = `Synced ${allActivities.length - existing.length} / ${toFetch.length} new activities…`;
+        if (i < toFetch.length - 1) await new Promise(res => setTimeout(res, 200));
       }
-      const pct = 10 + ((i + 1) / toFetch.length) * 85;
-      bar.style.width = pct + '%';
-      statusEl.textContent = `Synced ${allActivities.length - existing.length} / ${toFetch.length} new activities…`;
-      if (i < toFetch.length - 1) await new Promise(res => setTimeout(res, 200));
     }
 
     bar.style.width = '100%';
