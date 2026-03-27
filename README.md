@@ -1,8 +1,8 @@
-# Plate & Plot
+# Barbellistics
 
 **Your fitness data, beautifully analyzed.**
 
-Plate & Plot is a privacy-first, single-file web app that turns your workout history into actionable insights. Import data from Liftosaur, Hevy, or Strava and get 25+ interactive charts, PR tracking, muscle balance analysis, effort scoring, and more — all running entirely in your browser.
+Barbellistics is a privacy-first, single-file web app that turns your workout history into actionable insights. Import data from Liftosaur, Hevy, or Strava and get 25+ interactive charts, PR tracking, muscle balance analysis, effort scoring, and more — all running entirely in your browser.
 
 No accounts. No servers. No tracking. Your data never leaves your device.
 
@@ -69,7 +69,7 @@ The app is installable as a PWA — add it to your home screen on iOS/Android fo
 
 ## Privacy
 
-Plate & Plot is 100% client-side. API keys and workout data are stored locally in your browser's IndexedDB and localStorage. Nothing is sent to any server beyond the direct API calls to Liftosaur, Hevy, or Strava that you explicitly configure.
+Barbellistics is 100% client-side. API keys and workout data are stored locally in your browser's IndexedDB and localStorage. Nothing is sent to any server beyond the direct API calls to Liftosaur, Hevy, or Strava that you explicitly configure.
 
 ## License
 
