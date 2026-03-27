@@ -1,7 +1,7 @@
 {
-  "name": "Liftosaur Analyzer",
-  "short_name": "Liftosaur",
-  "description": "Detailed workout insights for Liftosaur users",
+  "name": "Barbellistics",
+  "short_name": "Barbellistics",
+  "description": "Your fitness data, beautifully analyzed",
   "start_url": "/liftosaur-analyzer/index.html",
   "display": "standalone",
   "orientation": "portrait",
