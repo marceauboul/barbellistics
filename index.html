@@ -715,6 +715,21 @@ input, select, textarea { font-size: 16px; }
           <button class="auto-reload-btn" id="strava-sync-light" onclick="setStravaSyncMode('light')" title="Summary data only — fast, no rate limits (~10 API calls for 2000 activities)">Light</button>
           <button class="auto-reload-btn" id="strava-sync-full"  onclick="setStravaSyncMode('full')" title="Full detail with segments, splits & best efforts — slower, may hit rate limits">Full</button>
         </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)">📋 Bulk push lifting data to Strava notes</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push exercise details (sets, reps, weights) from Hevy/Liftosaur into the description of each linked Strava activity.</div>
+          <div class="auto-reload-row">
+            <span class="auto-reload-label">Push last:</span>
+            <button class="auto-reload-btn" id="strava-bulk-7"   onclick="bulkPushToStrava(7)">7 days</button>
+            <button class="auto-reload-btn" id="strava-bulk-30"  onclick="bulkPushToStrava(30)">30 days</button>
+            <button class="auto-reload-btn" id="strava-bulk-90"  onclick="bulkPushToStrava(90)">90 days</button>
+            <button class="auto-reload-btn" id="strava-bulk-all" onclick="bulkPushToStrava(null)">All</button>
+          </div>
+          <div class="fetch-progress" id="strava-bulk-progress" style="display:none">
+            <div class="bar-bg"><div class="bar-fill" id="strava-bulk-bar" style="background:var(--strava)"></div></div>
+            <div class="status" id="strava-bulk-status">Pushing…</div>
+          </div>
+        </div>
       </div>
       <div class="fetch-progress" id="strava-progress">
         <div class="bar-bg"><div class="bar-fill" id="strava-bar" style="background:var(--strava)"></div></div>
@@ -4495,10 +4510,10 @@ function formatWorkoutForStrava(w) {
         if (nw === dw && n.reps === s.reps && n.rpe === s.rpe && n.amrap === s.amrap) count++;
         else break;
       }
-      const weightPart = dw > 0 ? `${dw}${u}` : 'BW';
-      const repsPart = `${s.reps}${s.amrap ? '+' : ''}`;
+      const weightPart = dw > 0 ? `${dw} ${u}` : 'BW';
+      const repsPart = `${s.reps}${s.amrap ? '+' : ''} reps`;
       const rpePart = s.rpe ? ` @${s.rpe}` : '';
-      lines.push(`  ${count} × ${weightPart} × ${repsPart}${rpePart}`);
+      lines.push(`  ${count} x ${repsPart} x ${weightPart}${rpePart}`);
       i += count;
     }
     lines.push('');
@@ -5351,6 +5366,103 @@ async function reauthorizeStrava() {
   }
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(creds.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}`;
+}
+
+// ── Bulk push lifting data to Strava ──────────────────────────
+async function bulkPushToStrava(days) {
+  const progressEl = document.getElementById('strava-bulk-progress');
+  const barEl = document.getElementById('strava-bulk-bar');
+  const statusEl = document.getElementById('strava-bulk-status');
+  if (!progressEl) return;
+
+  // Build list of eligible workouts
+  const cutoff = days ? new Date(Date.now() - days * 86400000) : null;
+  const eligible = allWorkouts.filter(w =>
+    w.stravaId && (w.exercises || []).length > 0 && (!cutoff || w.date >= cutoff)
+  );
+
+  if (!eligible.length) {
+    progressEl.style.display = '';
+    statusEl.textContent = 'No matching workouts with linked Strava activities.';
+    barEl.style.width = '100%';
+    return;
+  }
+
+  const token = await getValidStravaToken();
+  if (!token) {
+    progressEl.style.display = '';
+    statusEl.textContent = 'Not connected to Strava.';
+    return;
+  }
+
+  progressEl.style.display = '';
+  barEl.style.width = '0%';
+  statusEl.textContent = `Pushing 0 / ${eligible.length}…`;
+
+  let pushed = 0, skipped = 0, failed = 0;
+  for (let i = 0; i < eligible.length; i++) {
+    const w = eligible[i];
+    statusEl.textContent = `Pushing ${i + 1} / ${eligible.length}…`;
+    barEl.style.width = `${((i + 1) / eligible.length * 100).toFixed(1)}%`;
+
+    try {
+      // GET current description
+      const getRes = await fetch(`https://www.strava.com/api/v3/activities/${w.stravaId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (getRes.status === 429) {
+        const wait = parseInt(getRes.headers.get('X-Retry-After') || getRes.headers.get('Retry-After') || '900');
+        statusEl.textContent = `Rate limited — resuming in ${wait}s…`;
+        await new Promise(res => setTimeout(res, wait * 1000));
+        i--; continue; // retry this workout
+      }
+      if (getRes.status === 403 || getRes.status === 401) {
+        statusEl.textContent = 'Strava permissions need updating. Please re-authorize.';
+        failed = eligible.length - i;
+        break;
+      }
+      if (!getRes.ok) { failed++; continue; }
+
+      const activity = await getRes.json();
+      const existing = activity.description || '';
+      const liftText = formatWorkoutForStrava(w);
+
+      // Build new description
+      let newDesc;
+      const markerIdx = existing.indexOf(STRAVA_PUSH_MARKER);
+      if (markerIdx >= 0) {
+        // Already has lifting data — check if identical, skip if so
+        const existingBlock = existing.substring(markerIdx);
+        if (existingBlock.trim() === liftText.trim()) { skipped++; continue; }
+        newDesc = existing.substring(0, markerIdx).trimEnd() + (markerIdx > 0 ? '\n\n' : '') + liftText;
+      } else {
+        newDesc = existing ? existing.trimEnd() + '\n\n' + liftText : liftText;
+      }
+
+      // PUT updated description
+      const putRes = await fetch(`https://www.strava.com/api/v3/activities/${w.stravaId}`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: newDesc })
+      });
+      if (putRes.status === 429) {
+        const wait = parseInt(putRes.headers.get('X-Retry-After') || putRes.headers.get('Retry-After') || '900');
+        statusEl.textContent = `Rate limited — resuming in ${wait}s…`;
+        await new Promise(res => setTimeout(res, wait * 1000));
+        i--; continue;
+      }
+      if (putRes.ok) pushed++;
+      else failed++;
+    } catch {
+      failed++;
+    }
+  }
+
+  barEl.style.width = '100%';
+  const parts = [`✅ ${pushed} pushed`];
+  if (skipped) parts.push(`⏭ ${skipped} already up-to-date`);
+  if (failed) parts.push(`❌ ${failed} failed`);
+  statusEl.textContent = `Done — ${parts.join(', ')}`;
 }
 
 // ── Strava period helpers ─────────────────────────────────────
