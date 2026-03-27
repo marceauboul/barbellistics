@@ -365,6 +365,16 @@ tr:hover td { background: var(--surface2); }
 .source-link { color: var(--accent); text-decoration: none; font-weight: 600; }
 .source-link:hover { text-decoration: underline; }
 .workout-note { font-size: 13px; color: var(--muted); padding: 10px 18px; border-top: 1px solid var(--border); line-height: 1.5; white-space: pre-wrap; }
+/* Strava push button */
+.strava-push-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.strava-push-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border: 1px solid #fc4c02; border-radius: 6px; background: transparent; color: #fc4c02; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.strava-push-btn:hover:not(:disabled) { background: #fc4c02; color: #fff; }
+.strava-push-btn:disabled { opacity: .6; cursor: not-allowed; }
+.strava-push-btn.sp-loading { border-color: var(--muted); color: var(--muted); }
+.strava-push-btn.sp-success { border-color: #4caf50; color: #4caf50; }
+.strava-push-btn.sp-error { border-color: #e53935; color: #e53935; }
+.sp-status { font-size: 12px; color: var(--muted); }
+.sp-reauth-link { color: #fc4c02; text-decoration: underline; font-weight: 600; font-size: 12px; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
 .analysis-kpi { padding: 12px 18px; border-right: 1px solid var(--border); flex-shrink: 0; }
@@ -4464,7 +4474,39 @@ function _buildStravaBody(w) {
     ${segsHTML}${splitsHTML}${bestsHTML}`;
 }
 
-function _buildWorkoutFooter(w) {
+const STRAVA_PUSH_MARKER = '🏋️ Lifting Data (Plate & Plot)';
+
+function formatWorkoutForStrava(w) {
+  const u = dispUnit();
+  const lines = [STRAVA_PUSH_MARKER, ''];
+  for (const ex of (w.exercises || [])) {
+    const exName = ex.equipment ? `${ex.name} (${ex.equipment})` : ex.name;
+    lines.push(exName);
+    // Group consecutive identical sets
+    const sets = ex.sets || [];
+    let i = 0;
+    while (i < sets.length) {
+      const s = sets[i];
+      const dw = toDisplayWeight(s.weight, s.unit);
+      let count = 1;
+      while (i + count < sets.length) {
+        const n = sets[i + count];
+        const nw = toDisplayWeight(n.weight, n.unit);
+        if (nw === dw && n.reps === s.reps && n.rpe === s.rpe && n.amrap === s.amrap) count++;
+        else break;
+      }
+      const weightPart = dw > 0 ? `${dw}${u}` : 'BW';
+      const repsPart = `${s.reps}${s.amrap ? '+' : ''}`;
+      const rpePart = s.rpe ? ` @${s.rpe}` : '';
+      lines.push(`  ${count} × ${weightPart} × ${repsPart}${rpePart}`);
+      i += count;
+    }
+    lines.push('');
+  }
+  return lines.join('\n').trim();
+}
+
+function _buildWorkoutFooter(w, idx) {
   const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strava: 'Strava' };
   const sources = w._sources || [w.source];
   // Build source labels with links where available
@@ -4474,8 +4516,19 @@ function _buildWorkoutFooter(w) {
     if (s === 'hevy' && w.hevyId) return `<a href="https://hevy.com/workout/${w.hevyId}" target="_blank" rel="noopener" class="source-link">${name} ↗</a>`;
     return name;
   }).join(' + ');
+  const hasLifts = (w.exercises || []).length > 0;
+  const showPush = w.stravaId && hasLifts && idx != null;
+  const pushBtn = showPush
+    ? `<div class="strava-push-row">
+         <button class="strava-push-btn" id="strava-push-${idx}" onclick="pushWorkoutToStrava(${idx})">
+           <span class="sp-label">📋 Copy to Strava Notes</span>
+         </button>
+         <span class="sp-status" id="strava-push-status-${idx}"></span>
+       </div>`
+    : '';
   return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLinks}</div>`;
+       + `<div class="workout-source">Data source: ${sourceLinks}</div>`
+       + pushBtn;
 }
 
 function toggleWorkout(i) {
@@ -4485,7 +4538,7 @@ function toggleWorkout(i) {
   if (item.classList.contains('open') && !body.dataset.rendered) {
     const w = _wlFiltered[i];
     if (w) {
-      body.innerHTML = _buildWorkoutBody(w) + _buildWorkoutFooter(w);
+      body.innerHTML = _buildWorkoutBody(w) + _buildWorkoutFooter(w, i);
       body.dataset.rendered = '1';
     }
   }
@@ -4868,7 +4921,7 @@ async function loadWorkoutsFromStorage() {
 // ─────────────────────────────────────────────────────────────
 const STRAVA_AUTH  = 'https://www.strava.com/oauth/authorize';
 const STRAVA_TOKEN = 'https://www.strava.com/oauth/token';
-const STRAVA_SCOPE = 'read,activity:read_all';
+const STRAVA_SCOPE = 'read,activity:read_all,activity:write';
 const IDB_STRAVA_CLIENT = 'strava_client';
 const IDB_STRAVA_TOKENS = 'strava_tokens';
 const IDB_STRAVA_ACTS   = 'strava_activities';
@@ -5200,6 +5253,104 @@ async function _waitStravaRateLimit(statusEl) {
     await new Promise(res => setTimeout(res, 1000));
   }
   localStorage.removeItem(LS_STRAVA_RL);
+}
+
+// ── Push workout to Strava description ────────────────────────
+async function pushWorkoutToStrava(idx) {
+  const btn = document.getElementById(`strava-push-${idx}`);
+  const statusEl = document.getElementById(`strava-push-status-${idx}`);
+  if (!btn) return;
+
+  const w = _wlFiltered[idx];
+  if (!w || !w.stravaId || !(w.exercises || []).length) return;
+
+  // Loading state
+  btn.disabled = true;
+  btn.classList.remove('sp-success', 'sp-error');
+  btn.classList.add('sp-loading');
+  btn.querySelector('.sp-label').textContent = '⏳ Pushing…';
+  if (statusEl) statusEl.textContent = '';
+
+  try {
+    const token = await getValidStravaToken();
+    if (!token) throw new Error('No Strava token — please connect Strava first.');
+
+    // GET current activity to read existing description
+    const getRes = await fetch(`https://www.strava.com/api/v3/activities/${w.stravaId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (getRes.status === 401 || getRes.status === 403) {
+      throw { reauth: true, message: 'Strava permissions need updating. Please re-authorize.' };
+    }
+    if (getRes.status === 429) {
+      throw new Error('Strava rate limit reached. Please try again later.');
+    }
+    if (!getRes.ok) throw new Error(`Failed to read Strava activity (${getRes.status})`);
+
+    const activity = await getRes.json();
+    const existing = activity.description || '';
+
+    // Format lifting data
+    const liftText = formatWorkoutForStrava(w);
+
+    // Build new description: replace if marker exists, otherwise append
+    let newDesc;
+    const markerIdx = existing.indexOf(STRAVA_PUSH_MARKER);
+    if (markerIdx >= 0) {
+      newDesc = existing.substring(0, markerIdx).trimEnd() + (markerIdx > 0 ? '\n\n' : '') + liftText;
+    } else {
+      newDesc = existing ? existing.trimEnd() + '\n\n' + liftText : liftText;
+    }
+
+    // PUT updated description
+    const putRes = await fetch(`https://www.strava.com/api/v3/activities/${w.stravaId}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ description: newDesc })
+    });
+    if (putRes.status === 401 || putRes.status === 403) {
+      throw { reauth: true, message: 'Strava permissions need updating. Please re-authorize.' };
+    }
+    if (putRes.status === 429) {
+      throw new Error('Strava rate limit reached. Please try again later.');
+    }
+    if (!putRes.ok) throw new Error(`Failed to update Strava activity (${putRes.status})`);
+
+    // Success
+    btn.classList.remove('sp-loading');
+    btn.classList.add('sp-success');
+    btn.querySelector('.sp-label').textContent = '✅ Copied to Strava!';
+    setTimeout(() => {
+      btn.classList.remove('sp-success');
+      btn.querySelector('.sp-label').textContent = '📋 Copy to Strava Notes';
+      btn.disabled = false;
+    }, 3000);
+
+  } catch (err) {
+    btn.classList.remove('sp-loading');
+    btn.classList.add('sp-error');
+    if (err && err.reauth) {
+      btn.querySelector('.sp-label').textContent = '⚠️ Re-auth needed';
+      if (statusEl) statusEl.innerHTML = `<a href="#" onclick="reauthorizeStrava();return false" class="sp-reauth-link">Re-authorize Strava ↗</a>`;
+    } else {
+      btn.querySelector('.sp-label').textContent = '❌ Failed';
+      if (statusEl) statusEl.textContent = err.message || 'Unknown error';
+    }
+    btn.disabled = false;
+  }
+}
+
+async function reauthorizeStrava() {
+  const creds = await idbGet(IDB_STRAVA_CLIENT);
+  if (!creds || !creds.client_id) {
+    alert('Strava client credentials not found. Please reconnect Strava in settings.');
+    return;
+  }
+  const redirectUri = window.location.href.split('?')[0].split('#')[0];
+  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(creds.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}`;
 }
 
 // ── Strava period helpers ─────────────────────────────────────
@@ -6946,7 +7097,7 @@ function connectStrava() {
   localStorage.setItem(LS_STRAVA_KEY, JSON.stringify({ clientId, clientSecret }));
   // Redirect to Strava auth
   const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-  const authUrl = `https://www.strava.com/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=activity:read_all&state=strava&approval_prompt=auto`;
+  const authUrl = `https://www.strava.com/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=read,activity:read_all,activity:write&state=strava&approval_prompt=auto`;
   window.location.href = authUrl;
 }
 
