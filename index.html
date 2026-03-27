@@ -111,8 +111,18 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
   .settings-content { max-width: 100%; }
   #settings-panel { padding: 16px; }
 }
+/* ── INFO DRAWER (effort panel etc.) ── */
 #effort-info-panel { display: none; }
 #effort-info-panel.open { display: block; }
+.info-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 400; cursor: pointer; }
+.info-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100vw); background: var(--surface); z-index: 401; display: flex; flex-direction: column; box-shadow: -4px 0 32px rgba(0,0,0,.18); overflow-y: auto; }
+.info-drawer-hdr { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.info-drawer-hdr h2 { font-size: 16px; font-weight: 700; }
+.info-drawer-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+.info-drawer-close:hover { background: var(--surface2); }
+.info-section { padding: 20px; border-bottom: 1px solid var(--border); }
+.info-section:last-child { border-bottom: none; }
+.info-section h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
 
 /* ── IMPORT PAGE ── */
 #import-section { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 61px); padding: 40px 20px; }
@@ -914,30 +924,30 @@ input, select, textarea { font-size: 16px; }
 
 <!-- ═══════════════════════════════ EFFORT INFO PANEL ═══════════════════════════════ -->
 <div id="effort-info-panel">
-  <div class="settings-overlay" onclick="closeEffortInfo()"></div>
-  <div class="settings-drawer">
-    <div class="settings-hdr">
+  <div class="info-overlay" onclick="closeEffortInfo()"></div>
+  <div class="info-drawer">
+    <div class="info-drawer-hdr">
       <h2>Effort Score</h2>
-      <button class="settings-close" onclick="closeEffortInfo()">&times;</button>
+      <button class="info-drawer-close" onclick="closeEffortInfo()">&times;</button>
     </div>
-    <div class="settings-section">
+    <div class="info-section">
       <h3>What is the Effort Score?</h3>
       <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px">A <strong style="color:var(--text)">0&ndash;100</strong> score comparing each workout's intensity to your personal history. A score of 75 means that session was harder than 75% of your workouts of the same type.</p>
       <p style="font-size:13px;color:var(--muted);line-height:1.6">Scores are computed <em>per type</em> (lifting, cardio, HIIT) so a moderate run and a moderate lifting session both score similarly &mdash; making them comparable across disciplines.</p>
     </div>
-    <div class="settings-section">
+    <div class="info-section">
       <h3>&#127947;&#65039; Weightlifting</h3>
       <p style="font-size:13px;color:var(--muted);line-height:1.6">Based on <strong style="color:var(--text)">total volume</strong> (sets &times; reps &times; weight), <strong style="color:var(--text)">RPE</strong> (rate of perceived exertion, if tracked), and <strong style="color:var(--text)">training density</strong> (sets per minute). Higher volume, harder RPE, and denser sessions score higher.</p>
     </div>
-    <div class="settings-section">
+    <div class="info-section">
       <h3>&#127939; Cardio</h3>
       <p style="font-size:13px;color:var(--muted);line-height:1.6">Based on <strong style="color:var(--text)">duration</strong>, <strong style="color:var(--text)">heart rate intensity</strong> (average HR relative to 180 bpm), and <strong style="color:var(--text)">elevation gain</strong>. Longer, harder, and hillier sessions score higher. Falls back to calories or duration if no HR data.</p>
     </div>
-    <div class="settings-section">
+    <div class="info-section">
       <h3>&#9889; HIIT / CrossFit</h3>
       <p style="font-size:13px;color:var(--muted);line-height:1.6">Based on <strong style="color:var(--text)">duration</strong> and <strong style="color:var(--text)">heart rate intensity</strong>, with a 1.2&times; multiplier reflecting higher per-minute effort than steady-state cardio. Falls back to calories if no HR data.</p>
     </div>
-    <div class="settings-section">
+    <div class="info-section">
       <h3>Score Tiers</h3>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
         <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:800;color:var(--muted)">0</span><span style="font-size:13px;color:var(--muted)">Light &mdash; easier than 75% of your sessions</span></div>
