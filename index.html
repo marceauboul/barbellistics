@@ -609,15 +609,41 @@ input, select, textarea { font-size: 16px; }
 .gab-close:hover { color: var(--text); }
 @keyframes gabSlideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-/* ── AUTH SECTION ── */
-#auth-section { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; }
+/* ── AUTH / LANDING SECTION ── */
+#auth-section { min-height: 100vh; }
+
+/* Hero */
+.landing-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 48px; background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+.landing-hero-logo { font-size: 42px; font-weight: 800; color: var(--accent); letter-spacing: -1px; margin-bottom: 8px; }
+.landing-hero-tagline { font-size: 20px; color: var(--text); font-weight: 600; margin-bottom: 12px; line-height: 1.4; max-width: 480px; }
+.landing-hero-sub { font-size: 15px; color: var(--muted); line-height: 1.6; max-width: 520px; margin-bottom: 32px; }
+.landing-hero-cta { display: inline-block; background: var(--accent); color: #fff; padding: 14px 36px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; border: none; transition: opacity .15s, transform .15s; }
+.landing-hero-cta:hover { opacity: .9; transform: translateY(-1px); }
+
+/* Features */
+.landing-features { padding: 48px 24px 56px; display: flex; flex-direction: column; align-items: center; }
+.landing-features-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; text-align: center; }
+.landing-features-sub { font-size: 14px; color: var(--muted); margin-bottom: 32px; text-align: center; max-width: 460px; }
+.landing-features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 760px; width: 100%; }
+.landing-feature { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: border-color .2s; }
+.landing-feature:hover { border-color: var(--accent); }
+.landing-feature-icon { font-size: 24px; margin-bottom: 8px; }
+.landing-feature h3 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.landing-feature p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* Sources bar */
+.landing-sources { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 20px 24px 36px; flex-wrap: wrap; }
+.landing-source { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.landing-source-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* Auth card */
+.landing-auth { display: flex; flex-direction: column; align-items: center; padding: 0 24px 64px; }
 .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; max-width: 420px; width: 100%; box-shadow: var(--shadow); }
 .auth-card h2 { font-size: 20px; margin-bottom: 6px; text-align: center; }
 .auth-card .auth-subtitle { color: var(--muted); font-size: 14px; margin-bottom: 22px; text-align: center; line-height: 1.6; }
-.auth-card .auth-logo { font-size: 24px; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 8px; }
 .auth-field { margin-bottom: 14px; }
 .auth-field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
-.auth-field input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; }
+.auth-field input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; box-sizing: border-box; }
 .auth-field input:focus { border-color: var(--accent); }
 .auth-btn { width: 100%; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity .15s; }
 .auth-btn:hover { opacity: .85; }
@@ -630,38 +656,102 @@ input, select, textarea { font-size: 16px; }
 .auth-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 14px; display: none; }
 .auth-user-info { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 
+/* Landing footer */
+.landing-footer { text-align: center; padding: 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+
 </style>
 </head>
 <body>
 
-<!-- ═══════════════════════════════════════ AUTH ═══════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════ AUTH / LANDING ═══════════════════════════════════════ -->
 <div id="auth-section">
-  <div class="auth-card">
-    <div class="auth-logo">Barbellistics</div>
-    <h2 id="auth-title">Sign in</h2>
-    <p class="auth-subtitle">Your fitness data, beautifully analyzed</p>
-    <div id="auth-error" class="auth-error"></div>
-    <div id="auth-form">
-      <div class="auth-field">
-        <label for="auth-email">Email</label>
-        <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+
+  <!-- Hero -->
+  <section class="landing-hero">
+    <div class="landing-hero-logo">Barbellistics</div>
+    <h1 class="landing-hero-tagline">All your training data, one clear picture</h1>
+    <p class="landing-hero-sub">Connect Strava, Hevy, and Liftosaur to see your lifting volume, cardio trends, effort scores, and progress charts — all in one place.</p>
+    <button class="landing-hero-cta" onclick="document.getElementById('auth-card').scrollIntoView({behavior:'smooth'})">Get Started — Free</button>
+  </section>
+
+  <!-- Feature highlights -->
+  <section class="landing-features">
+    <div class="landing-features-title">Everything you need to track your training</div>
+    <p class="landing-features-sub">Barbellistics merges data from your favorite apps and gives you insights you can't get anywhere else.</p>
+    <div class="landing-features-grid">
+      <div class="landing-feature">
+        <div class="landing-feature-icon">📊</div>
+        <h3>Volume &amp; Frequency Charts</h3>
+        <p>Visualize weekly volume, muscle group distribution, and training frequency over any time range.</p>
       </div>
-      <div class="auth-field">
-        <label for="auth-password">Password</label>
-        <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password">
+      <div class="landing-feature">
+        <div class="landing-feature-icon">🔥</div>
+        <h3>Effort Scoring</h3>
+        <p>A 0-100 effort score for every workout — comparable across lifting, cardio, and HIIT sessions.</p>
       </div>
-      <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign in</button>
-      <div class="auth-divider">or</div>
-      <button class="auth-btn auth-btn-google" onclick="handleGoogleSignIn()">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Continue with Google
-      </button>
-      <div class="auth-toggle">
-        <span id="auth-toggle-text">Don't have an account?</span>
-        <a id="auth-toggle-link" onclick="toggleAuthMode()">Sign up</a>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">🔗</div>
+        <h3>Smart Merging</h3>
+        <p>Lifting and cardio data from different apps are automatically matched and merged by date.</p>
+      </div>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">📋</div>
+        <h3>Push to Strava Notes</h3>
+        <p>Automatically add your sets, reps, and weights to the description of each Strava activity.</p>
+      </div>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">🏃</div>
+        <h3>Cardio &amp; Splits</h3>
+        <p>Track running pace, heart rate, calories, and elevation gain alongside your lifting data.</p>
+      </div>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">☁️</div>
+        <h3>Cloud Synced</h3>
+        <p>Your data is securely stored in the cloud. Access your dashboard from any device, anytime.</p>
       </div>
     </div>
+  </section>
+
+  <!-- Connected sources -->
+  <div class="landing-sources">
+    <div class="landing-source"><span class="landing-source-dot" style="background:#FC4C02"></span> Strava</div>
+    <div class="landing-source"><span class="landing-source-dot" style="background:#7c3aed"></span> Hevy</div>
+    <div class="landing-source"><span class="landing-source-dot" style="background:#e85d04"></span> Liftosaur</div>
   </div>
+
+  <!-- Auth card -->
+  <section class="landing-auth" id="auth-card">
+    <div class="auth-card">
+      <h2 id="auth-title">Create your free account</h2>
+      <p class="auth-subtitle">No credit card required. Connect your apps and start in minutes.</p>
+      <div id="auth-error" class="auth-error"></div>
+      <div id="auth-form">
+        <div class="auth-field">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="auth-field">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password">
+        </div>
+        <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign up</button>
+        <div class="auth-divider">or</div>
+        <button class="auth-btn auth-btn-google" onclick="handleGoogleSignIn()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Continue with Google
+        </button>
+        <div class="auth-toggle">
+          <span id="auth-toggle-text">Already have an account?</span>
+          <a id="auth-toggle-link" onclick="toggleAuthMode()">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    Barbellistics &mdash; Your fitness data, beautifully analyzed
+  </footer>
 </div>
 
 <!-- ═══════════════════════════════════════ MIGRATION BANNER ═══════════════════════════════════════ -->
@@ -1486,15 +1576,17 @@ let _creds = {
 let _stravaRateLimitUntil = 0;
 
 // ── Auth UI ──────────────────────────────────────────────────
-let _authIsSignUp = false;
+let _authIsSignUp = true;
 
 function toggleAuthMode() {
   _authIsSignUp = !_authIsSignUp;
-  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create account' : 'Sign in';
+  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create your free account' : 'Welcome back';
   document.getElementById('auth-submit-btn').textContent = _authIsSignUp ? 'Sign up' : 'Sign in';
   document.getElementById('auth-toggle-text').textContent = _authIsSignUp ? 'Already have an account?' : "Don't have an account?";
   document.getElementById('auth-toggle-link').textContent = _authIsSignUp ? 'Sign in' : 'Sign up';
   document.getElementById('auth-password').setAttribute('autocomplete', _authIsSignUp ? 'new-password' : 'current-password');
+  const sub = document.querySelector('.auth-card .auth-subtitle');
+  if (sub) sub.textContent = _authIsSignUp ? 'No credit card required. Connect your apps and start in minutes.' : 'Sign in to access your dashboard.';
   hideAuthError();
 }
 
