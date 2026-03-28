@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { service, endpoint, method = "GET", body } = await req.json();
+    const { service, endpoint, method = "GET", body, public: isPublic } = await req.json();
 
     if (!service || !ALLOWED_SERVICES[service]) {
       return new Response(
@@ -78,42 +78,48 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Fetch user's API key from connected_services
-    const { data: svc, error: svcError } = await supabase
-      .from("connected_services")
-      .select("credentials")
-      .eq("user_id", user.id)
-      .eq("service", service)
-      .single();
-
-    if (svcError || !svc) {
-      return new Response(
-        JSON.stringify({ error: `${service} not connected. Add your API key first.` }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    const apiKey = svc.credentials.api_key;
-    if (!apiKey) {
-      return new Response(
-        JSON.stringify({ error: `No API key found for ${service}` }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const config = ALLOWED_SERVICES[service];
     const url = `${config.baseUrl}${endpoint}`;
+
+    let authHeaders: Record<string, string> = {};
+
+    if (!isPublic) {
+      // Fetch user's API key from connected_services
+      const { data: svc, error: svcError } = await supabase
+        .from("connected_services")
+        .select("credentials")
+        .eq("user_id", user.id)
+        .eq("service", service)
+        .single();
+
+      if (svcError || !svc) {
+        return new Response(
+          JSON.stringify({ error: `${service} not connected. Add your API key first.` }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      const apiKey = svc.credentials.api_key;
+      if (!apiKey) {
+        return new Response(
+          JSON.stringify({ error: `No API key found for ${service}` }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      authHeaders = config.authHeader(apiKey);
+    }
 
     const fetchOpts: RequestInit = {
       method,
       headers: {
-        ...config.authHeader(apiKey),
+        ...authHeaders,
         "Content-Type": "application/json",
       },
     };
