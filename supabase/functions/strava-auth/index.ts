@@ -37,8 +37,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { code, grant_type, refresh_token, client_id, client_secret, redirect_uri } =
-      await req.json();
+    let reqBody: Record<string, unknown>;
+    try {
+      reqBody = await req.json();
+    } catch (parseErr) {
+      console.error("Failed to parse request body:", parseErr.message);
+      return new Response(
+        JSON.stringify({ error: "Invalid JSON body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const { code, grant_type, refresh_token, client_id, client_secret, redirect_uri } = reqBody;
+    console.log("strava-auth called with grant_type:", grant_type);
 
     // For initial setup, client_id and client_secret are passed to store them
     if (grant_type === "store_credentials") {
@@ -94,18 +104,18 @@ Deno.serve(async (req) => {
     const creds = service.credentials;
 
     // Build token exchange request
-    const body: Record<string, string> = {
+    const tokenBody: Record<string, string> = {
       client_id: creds.client_id,
       client_secret: creds.client_secret,
     };
 
     if (grant_type === "authorization_code") {
-      body.code = code;
-      body.grant_type = "authorization_code";
-      if (redirect_uri) body.redirect_uri = redirect_uri;
+      tokenBody.code = code;
+      tokenBody.grant_type = "authorization_code";
+      if (redirect_uri) tokenBody.redirect_uri = redirect_uri;
     } else if (grant_type === "refresh_token") {
-      body.refresh_token = refresh_token || creds.refresh_token;
-      body.grant_type = "refresh_token";
+      tokenBody.refresh_token = refresh_token || creds.refresh_token;
+      tokenBody.grant_type = "refresh_token";
     } else {
       return new Response(JSON.stringify({ error: "Invalid grant_type" }), {
         status: 400,
@@ -116,7 +126,7 @@ Deno.serve(async (req) => {
     const tokenRes = await fetch("https://www.strava.com/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(tokenBody),
     });
 
     const tokenData = await tokenRes.json();

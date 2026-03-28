@@ -5235,13 +5235,36 @@ async function connectStrava() {
     showStravaError('Strava OAuth requires an HTTP server — open this app via localhost or a hosted URL.');
     return;
   }
+  if (!_sbSession) {
+    showStravaError('You must be signed in to connect Strava.');
+    return;
+  }
+  // Visual feedback while storing credentials
+  const btn = document.querySelector('#strava-auth-form button[onclick="connectStrava()"]');
+  const origText = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'Connecting…'; btn.disabled = true; }
   // Store credentials securely server-side via Edge Function
   try {
-    const { error } = await _sbClient.functions.invoke('strava-auth', {
+    const { data, error } = await _sbClient.functions.invoke('strava-auth', {
       body: { grant_type: 'store_credentials', client_id: clientId, client_secret: clientSecret }
     });
-    if (error) { showStravaError('Failed to store credentials: ' + error.message); return; }
-  } catch (e) { showStravaError('Failed to store credentials: ' + e.message); return; }
+    if (error) {
+      let msg = error.message || 'Unknown error';
+      // Try to extract response body for more detail
+      if (error.context && typeof error.context.json === 'function') {
+        try { const body = await error.context.json(); msg = body.error || msg; } catch {}
+      }
+      console.error('Strava connect error:', error);
+      if (btn) { btn.textContent = origText; btn.disabled = false; }
+      showStravaError('Failed to store credentials: ' + msg);
+      return;
+    }
+  } catch (e) {
+    console.error('Strava connect exception:', e);
+    if (btn) { btn.textContent = origText; btn.disabled = false; }
+    showStravaError('Failed to store credentials: ' + e.message);
+    return;
+  }
   _creds.strava = { ...(_creds.strava || {}), client_id: clientId };
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}`;
@@ -5315,6 +5338,7 @@ function showStravaError(msg) {
   const el = document.getElementById('strava-error');
   if (!el) return;
   el.textContent = msg; el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -7616,10 +7640,7 @@ async function refreshStravaActivities() {
 // Legacy disconnectStrava removed — using the async version defined earlier
 
 
-function showStravaError(msg) {
-  const el = document.getElementById('strava-error');
-  if (el) { el.textContent = msg; el.style.display = 'block'; }
-}
+// showStravaError defined earlier (line ~5337)
 
 let _settingsPreviousView = null; // 'dashboard' or 'import'
 
