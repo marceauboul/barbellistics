@@ -31,6 +31,7 @@
   --red: #dc2626;
   --strava: #FC4C02;
   --hevy: #7c3aed;
+  --chart-grid: #dde1f0;
   --shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px var(--border);
   --cal-empty: #eef1f8;
   --cal-workout-1: #fde8d8;
@@ -44,6 +45,7 @@
   --surface: #1a1d27;
   --surface2: #22263a;
   --border: #2e3348;
+  --chart-grid: rgba(255,255,255,0.06);
   --accent: #e85d04;
   --accent2: #ff8c42;
   --text: #e8eaf6;
@@ -2106,8 +2108,8 @@ function chartOpts(extra = {}) {
     responsive: true, maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-      y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') } }
+      x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+      y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } }
     },
     ...extra
   };
@@ -3371,8 +3373,8 @@ function renderEffortTrend(fw) {
           }
         },
         scales: {
-          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 14, font: { size: 10 } } },
-          y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+          x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 14, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 25 } }
         }
       }
     };
@@ -3424,8 +3426,8 @@ function renderEffortTrend(fw) {
           }
         },
         scales: {
-          x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+          x: { type: 'category', grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 25 } }
         }
       }
     };
@@ -3500,8 +3502,8 @@ function renderWeeklyCharts(fw) {
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
         }
       }
     });
@@ -3514,8 +3516,8 @@ function renderWeeklyCharts(fw) {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
         scales: {
-          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -3558,8 +3560,8 @@ function renderWeeklyCharts(fw) {
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
         }
       }
     });
@@ -3573,8 +3575,8 @@ function renderWeeklyCharts(fw) {
         onClick: weeklyOnClick, onHover,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
         scales: {
-          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -3879,7 +3881,7 @@ function renderTopExercises(fw) {
       indexAxis: 'y',
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => topExMetric === 'volume' ? ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() : ' ' + ctx.raw + ' sets' } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => topExMetric === 'volume' ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
+        x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => topExMetric === 'volume' ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
         y: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } }
       }
     }
@@ -4033,8 +4035,8 @@ function renderProgressChart() {
       onClick: sessionOnClick, onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : 'lbs'}` } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') }, title: { display: true, text: yLabel, color: cv('--muted'), font: { size: 11 } } }
+        x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') }, title: { display: true, text: yLabel, color: cv('--muted'), font: { size: 11 } } }
       }
     }
   });
@@ -4109,7 +4111,7 @@ function renderProgressChart() {
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets at ${ctx.label}` } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--muted'), maxRotation: 45, font: { size: 9 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 }, title: { display: true, text: 'Sets', color: cv('--muted'), font: { size: 10 } } }
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 }, title: { display: true, text: 'Sets', color: cv('--muted'), font: { size: 10 } } }
       }
     }
   });
@@ -4124,8 +4126,8 @@ function renderProgressChart() {
       onClick: sessionOnClick, onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtNum(ctx.raw)} lbs` } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) }, title: { display: true, text: 'Volume (lbs)', color: cv('--muted'), font: { size: 11 } } }
+        x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) }, title: { display: true, text: 'Volume (lbs)', color: cv('--muted'), font: { size: 11 } } }
       }
     }
   });
@@ -4319,7 +4321,7 @@ function renderMevMrvChart(fw) {
       },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') },
           title: { display: true, text: 'Sets / week', color: cv('--muted'), font: { size: 10 } } }
       }
     },
@@ -4369,7 +4371,7 @@ function renderFreqMuscleChart(fw) {
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw}× / week` } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') },
           title: { display: true, text: 'Sessions / week', color: cv('--muted'), font: { size: 10 } } }
       }
     },
@@ -4418,7 +4420,7 @@ function renderVolChangeChart(fw) {
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev month` } } },
         scales: {
           x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
+          y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
             title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
         }
       }
@@ -4440,7 +4442,7 @@ function renderVolChangeChart(fw) {
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev week` } } },
         scales: {
           x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
+          y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
             title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
         }
       }
@@ -4462,8 +4464,8 @@ function renderDensityChart(fw) {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.y} ${dispUnit()}/min on ${ctx.raw.x}` } } },
       scales: {
-        x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' ' + dispUnit() + '/min' },
+        x: { type: 'category', grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + ' ' + dispUnit() + '/min' },
           title: { display: true, text: dispUnit() + ' / min', color: cv('--muted'), font: { size: 10 } } }
       }
     }
@@ -4552,8 +4554,8 @@ function renderDurationChart(fw) {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.y} min on ${ctx.raw.x}` } } },
       scales: {
-        x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + 'm' }, title: { display: true, text: 'Minutes', color: cv('--muted') } }
+        x: { type: 'category', grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + 'm' }, title: { display: true, text: 'Minutes', color: cv('--muted') } }
       }
     }
   });
@@ -4589,8 +4591,8 @@ function renderMonthlyMuscleChart(fw) {
       onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
       plugins: { legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } } },
       scales: {
-        x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted') } },
-        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
+        x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } },
+        y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
       }
     }
   });
@@ -5202,8 +5204,8 @@ function renderSetsPerMuscleChart(fw) {
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -5235,8 +5237,8 @@ function renderSetsPerMuscleChart(fw) {
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
