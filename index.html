@@ -5387,7 +5387,7 @@ async function handleStravaCallback() {
   try {
     // Exchange code via Edge Function (client_secret stays server-side)
     const { data: d, error: fnErr } = await _sbClient.functions.invoke('strava-auth', {
-      body: { code, grant_type: 'authorization_code' }
+      body: { code, grant_type: 'authorization_code', redirect_uri: window.location.href.split('?')[0].split('#')[0] }
     });
     if (fnErr) throw new Error(fnErr.message || 'Token exchange failed');
     if (!d?.access_token) throw new Error('No access token received');
@@ -7767,85 +7767,6 @@ function updateStravaUIState() {
   updateStravaPanel();
 }
 
-function connectStrava() {
-  const clientId = document.getElementById('strava-client-id')?.value.trim();
-  const clientSecret = document.getElementById('strava-client-secret')?.value.trim();
-  if (!clientId || !clientSecret) {
-    showStravaError('Please enter both Client ID and Client Secret.');
-    return;
-  }
-  // Save credentials
-  localStorage.setItem(LS_STRAVA_KEY, JSON.stringify({ clientId, clientSecret }));
-  // Redirect to Strava auth
-  const redirectUri = encodeURIComponent(window.location.origin + window.location.pathname);
-  const authUrl = `https://www.strava.com/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=read,activity:read_all,activity:write&state=strava&approval_prompt=auto`;
-  window.location.href = authUrl;
-}
-
-async function exchangeStravaCode(code) {
-  const creds = (() => { try { return JSON.parse(localStorage.getItem(LS_STRAVA_KEY) || 'null'); } catch(_) { return null; } })();
-  if (!creds) {
-    showStravaError('Strava credentials not found. Please re-enter Client ID and Secret.');
-    return;
-  }
-  // Show import page briefly while fetching
-  document.getElementById('import-section').style.display = '';
-  document.getElementById('dashboard').style.display = 'none';
-  const statusDiv = document.getElementById('strava-connected-status');
-  if (statusDiv) { statusDiv.style.display = 'block'; statusDiv.textContent = 'Connecting to Strava…'; }
-  try {
-    const res = await fetch('https://www.strava.com/oauth/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        client_id: creds.clientId,
-        client_secret: creds.clientSecret,
-        code,
-        grant_type: 'authorization_code',
-      })
-    });
-    if (!res.ok) { showStravaError(`Token exchange failed: ${res.status}`); return; }
-    const token = await res.json();
-    localStorage.setItem(LS_STRAVA_TOKEN, JSON.stringify(token));
-    await fetchStravaActivities(token.access_token);
-    // After fetching, if Liftosaur data exists auto-show dashboard
-    const savedKey = localStorage.getItem(LS_KEY);
-    if (savedKey) {
-      document.getElementById('api-key-input').value = savedKey;
-      connectAPI();
-    } else {
-      const cached = loadWorkoutsFromStorage();
-      if (cached && cached.length) {
-        workouts = cached;
-        showDashboard();
-      }
-    }
-  } catch (e) {
-    showStravaError(`Strava connection error: ${e.message}`);
-  }
-}
-
-async function ensureStravaToken() {
-  const token = getStravaToken();
-  if (!token) return null;
-  if (token.expires_at && Date.now() / 1000 > token.expires_at - 60) {
-    // Refresh token
-    const creds = (() => { try { return JSON.parse(localStorage.getItem(LS_STRAVA_KEY) || 'null'); } catch(_) { return null; } })();
-    if (!creds) return null;
-    try {
-      const res = await fetch('https://www.strava.com/oauth/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_id: creds.clientId, client_secret: creds.clientSecret, refresh_token: token.refresh_token, grant_type: 'refresh_token' })
-      });
-      if (!res.ok) return null;
-      const newToken = await res.json();
-      localStorage.setItem(LS_STRAVA_TOKEN, JSON.stringify(newToken));
-      return newToken.access_token;
-    } catch (_) { return null; }
-  }
-  return token.access_token;
-}
 
 async function fetchStravaActivities(accessToken) {
   const statusDiv = document.getElementById('strava-connected-status');

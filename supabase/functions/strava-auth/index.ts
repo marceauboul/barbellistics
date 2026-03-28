@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { code, grant_type, refresh_token, client_id, client_secret } =
+    const { code, grant_type, refresh_token, client_id, client_secret, redirect_uri } =
       await req.json();
 
     // For initial setup, client_id and client_secret are passed to store them
@@ -102,6 +102,7 @@ Deno.serve(async (req) => {
     if (grant_type === "authorization_code") {
       body.code = code;
       body.grant_type = "authorization_code";
+      if (redirect_uri) body.redirect_uri = redirect_uri;
     } else if (grant_type === "refresh_token") {
       body.refresh_token = refresh_token || creds.refresh_token;
       body.grant_type = "refresh_token";
