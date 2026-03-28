@@ -45,7 +45,7 @@
   --surface: #1a1d27;
   --surface2: #22263a;
   --border: #2e3348;
-  --chart-grid: rgba(255,255,255,0.06);
+  --chart-grid: rgba(255,255,255,0.08);
   --accent: #e85d04;
   --accent2: #ff8c42;
   --text: #e8eaf6;
@@ -778,11 +778,11 @@ input, select, textarea { font-size: 16px; }
       <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
       <button class="period-pill" onclick="setPeriod(28,this)">4 weeks</button>
       <button class="period-pill" onclick="setPeriod(84,this)">12 weeks</button>
-      <button class="period-pill" onclick="setPeriod(365,this)">1 year</button>
+      <button class="period-pill" onclick="setPeriod(180,this)">6 months</button>
+      <button class="period-pill active" onclick="setPeriod(365,this)">1 year</button>
       <div class="period-more-wrap">
-        <button class="period-pill period-more-btn active" id="period-more-btn" onclick="togglePeriodMore(this)">More ▾</button>
+        <button class="period-pill period-more-btn" id="period-more-btn" onclick="togglePeriodMore(this)">More ▾</button>
         <div class="period-more-dropdown" id="period-more-dropdown">
-          <button class="period-more-item" onclick="setPeriodFromMore(180)">6 months</button>
           <button class="period-more-item" onclick="setPeriodFromMore(730)">2 years</button>
           <button class="period-more-item" onclick="setPeriodFromMore(1825)">5 years</button>
           <button class="period-more-item" onclick="setPeriodFromMore(3650)">10 years</button>
@@ -1874,7 +1874,7 @@ function upsertChart(id, config) {
   charts[id] = new Chart(el, config);
   return charts[id];
 }
-let activePeriod = null;  // null = all, number = days back, or named string
+let activePeriod = 365;  // default 1 year; null = all, number = days back, or named string
 let _customStart = null, _customEnd = null;  // for 'custom' period
 
 // ── Workout list pagination (Fix 5) ─────────────────────────
@@ -2087,10 +2087,20 @@ function applyTheme(theme) {
   document.getElementById('theme-btn').textContent = theme === 'dark' ? '🌙' : '☀️';
   _prefs.theme = theme;
   if (_sbSession) savePreferencesToCloud({ theme });
+  // Update Chart.js global defaults for new theme colors
+  updateChartDefaults();
   // Re-render charts with new colors if dashboard visible
   if (document.getElementById('dashboard').style.display !== 'none') {
     refreshAllCharts();
   }
+}
+
+function updateChartDefaults() {
+  if (typeof Chart === 'undefined') return;
+  const g = cv('--chart-grid');
+  Chart.defaults.borderColor = g;
+  Chart.defaults.scale.grid.color = g;
+  Chart.defaults.scale.border.color = g;
 }
 
 function toggleTheme() {
@@ -2108,8 +2118,8 @@ function chartOpts(extra = {}) {
     responsive: true, maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-      y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } }
+      x: { border: { color: cv('--chart-grid') }, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+      y: { border: { color: cv('--chart-grid') }, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } }
     },
     ...extra
   };
@@ -2296,7 +2306,7 @@ function _pickBestStrava(pool, refDuration) {
 // ─────────────────────────────────────────────────────────────
 // PERIOD FILTER
 // ─────────────────────────────────────────────────────────────
-const _morePeriods = [180, 730, 1825, 3650, null, 'custom'];
+const _morePeriods = [730, 1825, 3650, null, 'custom'];
 
 function setPeriod(period, btn) {
   activePeriod = period;
@@ -3181,6 +3191,9 @@ Chart.register({
 });
 
 // ── Legend click-to-isolate: click = show only this series, click again = restore all ──
+// Global chart styling — subtle grid lines in dark mode
+updateChartDefaults();
+
 Chart.defaults.plugins.legend.onClick = function(e, legendItem, legend) {
   const chart = legend.chart;
   const ci = legendItem.datasetIndex ?? legendItem.index;
@@ -5470,7 +5483,7 @@ async function clearHevyData() {
 }
 
 function resetApp() {
-  workouts = []; hevyWorkouts = []; allWorkouts = []; activePeriod = null;
+  workouts = []; hevyWorkouts = []; allWorkouts = []; activePeriod = 365;
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -5478,10 +5491,14 @@ function resetApp() {
   document.getElementById('paste-input').value = '';
   document.getElementById('api-error').style.display = 'none';
   document.getElementById('fetch-progress').style.display = 'none';
-  document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.period-pill').forEach(b => {
+    const onclick = b.getAttribute('onclick') || '';
+    const m = onclick.match(/setPeriod\((\d+)/);
+    b.classList.toggle('active', m && Number(m[1]) === 365);
+  });
   syncMoreBtnHighlight();
   const periodSel = document.querySelector('.period-select');
-  if (periodSel) periodSel.value = '';
+  if (periodSel) periodSel.value = '365';
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
   document.querySelectorAll('.tab-content').forEach((t, i) => t.classList.toggle('active', i === 0));
   // Note: Strava and Hevy credentials/API keys are preserved across resets
