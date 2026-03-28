@@ -45,7 +45,7 @@
   --surface: #1a1d27;
   --surface2: #22263a;
   --border: #2e3348;
-  --chart-grid: rgba(255,255,255,0.06);
+  --chart-grid: rgba(255,255,255,0.08);
   --accent: #e85d04;
   --accent2: #ff8c42;
   --text: #e8eaf6;
@@ -2087,10 +2087,20 @@ function applyTheme(theme) {
   document.getElementById('theme-btn').textContent = theme === 'dark' ? '🌙' : '☀️';
   _prefs.theme = theme;
   if (_sbSession) savePreferencesToCloud({ theme });
+  // Update Chart.js global defaults for new theme colors
+  updateChartDefaults();
   // Re-render charts with new colors if dashboard visible
   if (document.getElementById('dashboard').style.display !== 'none') {
     refreshAllCharts();
   }
+}
+
+function updateChartDefaults() {
+  if (typeof Chart === 'undefined') return;
+  const g = cv('--chart-grid');
+  Chart.defaults.borderColor = g;
+  Chart.defaults.scale.grid.color = g;
+  Chart.defaults.scale.border.color = g;
 }
 
 function toggleTheme() {
@@ -2108,8 +2118,8 @@ function chartOpts(extra = {}) {
     responsive: true, maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-      y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } }
+      x: { border: { color: cv('--chart-grid') }, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+      y: { border: { color: cv('--chart-grid') }, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } }
     },
     ...extra
   };
@@ -3181,6 +3191,9 @@ Chart.register({
 });
 
 // ── Legend click-to-isolate: click = show only this series, click again = restore all ──
+// Global chart styling — subtle grid lines in dark mode
+updateChartDefaults();
+
 Chart.defaults.plugins.legend.onClick = function(e, legendItem, legend) {
   const chart = legend.chart;
   const ci = legendItem.datasetIndex ?? legendItem.index;
