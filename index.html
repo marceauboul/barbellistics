@@ -1603,13 +1603,17 @@ async function deleteCredentialFromCloud(service) {
 
 async function syncWorkoutsToCloud(source, workoutList) {
   if (!_sbSession || !workoutList.length) return;
-  const rows = workoutList.map(w => ({
-    user_id: _sbSession.user.id,
-    source,
-    source_id: w._sourceId || w.date.toISOString(),
-    workout_date: w.date instanceof Date ? w.date.toISOString() : w.date,
-    data: { ...w, date: w.date instanceof Date ? w.date.toISOString() : w.date }
-  }));
+  const rows = workoutList.map(w => {
+    const dt = w.date || w.start_date;
+    const isoDate = dt instanceof Date ? dt.toISOString() : (dt || new Date().toISOString());
+    return {
+      user_id: _sbSession.user.id,
+      source,
+      source_id: w._sourceId || w.id?.toString() || isoDate,
+      workout_date: isoDate,
+      data: { ...w, date: isoDate }
+    };
+  });
   // Batch upsert in chunks of 500
   for (let i = 0; i < rows.length; i += 500) {
     await _sbClient.from('workouts').upsert(rows.slice(i, i + 500), { onConflict: 'user_id,source,source_id' });
