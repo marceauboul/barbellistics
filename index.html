@@ -629,9 +629,7 @@ input, select, textarea { font-size: 16px; }
 .auth-toggle a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
 .auth-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 14px; display: none; }
 .auth-user-info { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-#migration-banner { display: none; background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 16px 20px; margin: 12px 28px; box-shadow: var(--shadow); }
-#migration-banner h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--accent); }
-#migration-banner p { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+
 </style>
 </head>
 <body>
@@ -667,12 +665,6 @@ input, select, textarea { font-size: 16px; }
 </div>
 
 <!-- ═══════════════════════════════════════ MIGRATION BANNER ═══════════════════════════════════════ -->
-<div id="migration-banner">
-  <h3>Existing data found</h3>
-  <p id="migration-text">We found workout data stored locally in this browser. Would you like to upload it to your account for cloud sync?</p>
-  <button class="btn btn-primary" onclick="migrateLocalData()" style="margin-right:8px">Upload to my account</button>
-  <button class="btn btn-secondary" onclick="dismissMigration()">Skip</button>
-</div>
 
 <header style="display:none" id="app-header">
   <span class="logo-group"><span class="logo">Barbellistics</span> <span class="tagline">Your fitness data, beautifully analyzed</span></span>
@@ -1437,6 +1429,30 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let _sbSession = null;
 
+// ── In-memory preferences (loaded from Supabase on init) ────
+let _prefs = {
+  theme: 'light',
+  unit_pref: 'lb',
+  hiit_label: 'Crossfit',
+  bodyweight: null,
+  bw_volume_enabled: false,
+  auto_reload: { liftosaur: true, hevy: false, strava: false },
+  strava_fetch_period: 365,
+  strava_sync_mode: 'light',
+  strava_autopush: false,
+  strava_pushed_ids: [],
+};
+
+// ── In-memory credentials (loaded from Supabase on init) ────
+let _creds = {
+  liftosaur: null,  // { api_key }
+  hevy: null,       // { api_key }
+  strava: null,     // { client_id, access_token, expires_at, athlete }
+};
+
+// ── In-memory Strava rate-limit (session-scoped) ────────────
+let _stravaRateLimitUntil = 0;
+
 // ── Auth UI ──────────────────────────────────────────────────
 let _authIsSignUp = false;
 
@@ -1514,7 +1530,6 @@ function showAuthSection() {
   const dash = document.getElementById('dashboard');
   if (dash) dash.style.display = 'none';
   document.getElementById('settings-panel').classList.remove('open');
-  document.getElementById('migration-banner').style.display = 'none';
 }
 
 function showAppSection() {
@@ -1530,15 +1545,27 @@ async function loadPreferencesFromCloud() {
   const { data } = await _sbClient.from('user_preferences')
     .select('*').eq('user_id', _sbSession.user.id).single();
   if (data) {
-    if (data.theme) { localStorage.setItem('liftosaur_theme', data.theme); applyTheme(data.theme); }
-    if (data.unit_pref) localStorage.setItem('liftosaur_unit_pref', data.unit_pref);
-    if (data.hiit_label) localStorage.setItem('liftosaur_hiit_label', data.hiit_label);
-    if (data.bodyweight) localStorage.setItem('liftosaur_bodyweight', String(data.bodyweight));
-    if (data.bw_volume_enabled !== null) localStorage.setItem('liftosaur_bw_volume_enabled', String(data.bw_volume_enabled));
-    if (data.auto_reload) localStorage.setItem('auto_reload_prefs', JSON.stringify(data.auto_reload));
-    if (data.strava_fetch_period) localStorage.setItem('strava_fetch_period', String(data.strava_fetch_period));
-    if (data.strava_sync_mode) localStorage.setItem('strava_sync_mode', data.strava_sync_mode);
-    if (data.strava_autopush !== null) localStorage.setItem('strava_autopush', String(data.strava_autopush));
+    if (data.theme) _prefs.theme = data.theme;
+    if (data.unit_pref) _prefs.unit_pref = data.unit_pref;
+    if (data.hiit_label) _prefs.hiit_label = data.hiit_label;
+    if (data.bodyweight != null) _prefs.bodyweight = Number(data.bodyweight);
+    if (data.bw_volume_enabled != null) _prefs.bw_volume_enabled = !!data.bw_volume_enabled;
+    if (data.auto_reload) _prefs.auto_reload = data.auto_reload;
+    if (data.strava_fetch_period != null) _prefs.strava_fetch_period = data.strava_fetch_period;
+    if (data.strava_sync_mode) _prefs.strava_sync_mode = data.strava_sync_mode;
+    if (data.strava_autopush != null) _prefs.strava_autopush = !!data.strava_autopush;
+    if (data.strava_pushed_ids) _prefs.strava_pushed_ids = data.strava_pushed_ids;
+  }
+}
+
+async function loadCredentialsFromCloud() {
+  if (!_sbSession) return;
+  const { data } = await _sbClient.from('connected_services')
+    .select('service, credentials').eq('user_id', _sbSession.user.id);
+  if (data) {
+    for (const row of data) {
+      _creds[row.service] = row.credentials;
+    }
   }
 }
 
@@ -1606,59 +1633,6 @@ async function deleteWorkoutsFromCloud(source) {
   if (!_sbSession) return;
   await _sbClient.from('workouts')
     .delete().eq('user_id', _sbSession.user.id).eq('source', source);
-}
-
-// ── Data migration ───────────────────────────────────────────
-async function checkLocalDataForMigration() {
-  const existingLiftosaur = await idbGet('liftosaur_workouts');
-  const existingHevy = await idbGet('hevy_workouts');
-  const existingStrava = await idbGet('strava_activities');
-  const total = (existingLiftosaur?.length || 0) + (existingHevy?.length || 0) + (existingStrava?.length || 0);
-  if (total > 0) {
-    document.getElementById('migration-text').textContent =
-      `We found ${total} workout${total !== 1 ? 's' : ''} stored locally in this browser. Would you like to upload them to your account for cloud sync?`;
-    document.getElementById('migration-banner').style.display = 'block';
-  }
-}
-
-async function migrateLocalData() {
-  const btn = document.querySelector('#migration-banner .btn-primary');
-  btn.textContent = 'Uploading…';
-  btn.disabled = true;
-  try {
-    // Migrate Liftosaur workouts
-    if (workouts.length) await syncWorkoutsToCloud('liftosaur', workouts);
-    // Migrate Hevy workouts
-    if (hevyWorkouts.length) await syncWorkoutsToCloud('hevy', hevyWorkouts);
-    // Migrate Strava activities
-    if (stravaActivities.length) await syncWorkoutsToCloud('strava', stravaActivities);
-    // Migrate API keys
-    const liftKey = localStorage.getItem('liftosaur_api_key');
-    if (liftKey) await saveCredentialToCloud('liftosaur', { api_key: liftKey });
-    const hevyKey = await idbGet('hevy_api_key');
-    if (hevyKey) await saveCredentialToCloud('hevy', { api_key: hevyKey });
-    const stravaCreds = await idbGet('strava_client');
-    const stravaTokens = await idbGet('strava_tokens');
-    if (stravaCreds) {
-      const merged = { ...stravaCreds, ...(stravaTokens || {}) };
-      await saveCredentialToCloud('strava', merged);
-    }
-    // Save preferences
-    await savePreferencesToCloud({
-      theme: localStorage.getItem('liftosaur_theme') || 'light',
-      unit_pref: localStorage.getItem('liftosaur_unit_pref') || 'lb',
-      hiit_label: localStorage.getItem('liftosaur_hiit_label') || 'Crossfit',
-      bodyweight: parseFloat(localStorage.getItem('liftosaur_bodyweight')) || null,
-    });
-    dismissMigration();
-  } catch (e) {
-    btn.textContent = 'Upload failed — try again';
-    btn.disabled = false;
-  }
-}
-
-function dismissMigration() {
-  document.getElementById('migration-banner').style.display = 'none';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1751,13 +1725,8 @@ function setCalFilter(type) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// THEME
+// THEME & PREFERENCES (backed by in-memory _prefs + Supabase)
 // ─────────────────────────────────────────────────────────────
-const THEME_KEY = 'liftosaur_theme';
-const LS_UNIT_KEY  = 'liftosaur_unit_pref';   // 'lb' | 'kg'
-const LS_HIIT_LABEL = 'liftosaur_hiit_label';
-const LS_BODYWEIGHT = 'liftosaur_bodyweight'; // stored in kg always
-const LS_BW_VOLUME  = 'liftosaur_bw_volume_enabled'; // 'true' | null
 
 // Fraction of bodyweight used as load for volume calculation.
 // Exercises NOT listed here do NOT include bodyweight in volume.
@@ -1776,7 +1745,7 @@ const BW_MULTIPLIER = {
 };
 
 const HIIT_LABEL_DEFAULT = 'Crossfit';
-function getHiitLabel() { return localStorage.getItem(LS_HIIT_LABEL) || HIIT_LABEL_DEFAULT; }
+function getHiitLabel() { return _prefs.hiit_label || HIIT_LABEL_DEFAULT; }
 function applyHiitLabel() {
   const label = getHiitLabel();
   document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
@@ -1788,7 +1757,8 @@ function applyHiitLabel() {
 function saveHiitLabel() {
   const val = (document.getElementById('settings-hiit-label').value || '').trim();
   if (!val) return;
-  localStorage.setItem(LS_HIIT_LABEL, val);
+  _prefs.hiit_label = val;
+  savePreferencesToCloud({ hiit_label: val });
   applyHiitLabel();
   // Re-render anything that uses the label in JS-built HTML
   const fw = getFilteredWorkouts();
@@ -1801,7 +1771,7 @@ function saveHiitLabel() {
 // ─────────────────────────────────────────────────────────────
 // WEIGHT UNIT PREFERENCE
 // ─────────────────────────────────────────────────────────────
-function getPrefUnit() { return localStorage.getItem(LS_UNIT_KEY) || 'lb'; }
+function getPrefUnit() { return _prefs.unit_pref || 'lb'; }
 function dispUnit()    { return getPrefUnit(); }
 function normUnit(u)   { return (u || 'lb').toLowerCase().replace(/lbs?/, 'lb').replace(/kgs?/, 'kg'); }
 
@@ -1817,7 +1787,8 @@ function toDisplayWeight(weight, srcUnit) {
 }
 
 function saveUnitPref(unit) {
-  localStorage.setItem(LS_UNIT_KEY, unit);
+  _prefs.unit_pref = unit;
+  savePreferencesToCloud({ unit_pref: unit });
   // Update toggle UI
   document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === unit));
   applyBodyweightDisplay(); // reflect new unit on the BW input
@@ -1830,8 +1801,8 @@ function saveUnitPref(unit) {
 
 /** Get stored bodyweight in kg (canonical). Returns 0 if not set. */
 function getBodyweightKg() {
-  const v = parseFloat(localStorage.getItem(LS_BODYWEIGHT));
-  return isFinite(v) && v > 0 ? v : 0;
+  const v = _prefs.bodyweight;
+  return (v != null && isFinite(v) && v > 0) ? v : 0;
 }
 
 /** Get stored bodyweight in the user's preferred display unit. */
@@ -1843,7 +1814,7 @@ function getBodyweightDisplay() {
 
 /** Is bodyweight volume tracking enabled? On by default once a bodyweight is set. */
 function isBwVolumeEnabled() {
-  return getBodyweightKg() > 0 && localStorage.getItem(LS_BW_VOLUME) !== 'false';
+  return getBodyweightKg() > 0 && _prefs.bw_volume_enabled !== false;
 }
 
 /** Save bodyweight from the settings input (value is in user's display unit). */
@@ -1852,12 +1823,13 @@ function saveBodyweight() {
   if (!inp) return;
   const val = parseFloat(inp.value);
   if (!isFinite(val) || val <= 0) {
-    localStorage.removeItem(LS_BODYWEIGHT);
+    _prefs.bodyweight = null;
   } else {
     // Convert to kg for storage
     const kg = getPrefUnit() === 'lb' ? val / 2.20462 : val;
-    localStorage.setItem(LS_BODYWEIGHT, String(Math.round(kg * 100) / 100));
+    _prefs.bodyweight = Math.round(kg * 100) / 100;
   }
+  savePreferencesToCloud({ bodyweight: _prefs.bodyweight });
   _statsCache = {}; // clear cached stats
   if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
 }
@@ -1865,7 +1837,10 @@ function saveBodyweight() {
 /** Toggle BW volume tracking on/off. */
 function toggleBwVolume() {
   const cb = document.getElementById('settings-bw-toggle');
-  if (cb) localStorage.setItem(LS_BW_VOLUME, cb.checked ? 'true' : 'false');
+  if (cb) {
+    _prefs.bw_volume_enabled = cb.checked;
+    savePreferencesToCloud({ bw_volume_enabled: cb.checked });
+  }
   _statsCache = {};
   if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
 }
@@ -1905,7 +1880,8 @@ function effectiveSetWeight(exerciseName, weight, unit) {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   document.getElementById('theme-btn').textContent = theme === 'dark' ? '🌙' : '☀️';
-  localStorage.setItem(THEME_KEY, theme);
+  _prefs.theme = theme;
+  if (_sbSession) savePreferencesToCloud({ theme });
   // Re-render charts with new colors if dashboard visible
   if (document.getElementById('dashboard').style.display !== 'none') {
     refreshAllCharts();
@@ -1938,11 +1914,6 @@ function chartOpts(extra = {}) {
 // STRAVA CONSTANTS & CLASSIFICATION
 // ─────────────────────────────────────────────────────────────
 const STRAVA_API = 'https://www.strava.com/api/v3';
-const LS_STRAVA_KEY = 'liftosaur_strava_credentials'; // { clientId, clientSecret }
-const LS_STRAVA_TOKEN = 'liftosaur_strava_token';    // { access_token, refresh_token, expires_at, athlete }
-const LS_STRAVA_ACTIVITIES = 'liftosaur_strava_activities';
-const LS_STRAVA_PERIOD    = 'strava_fetch_period';        // days: 90|365|1095|1825|null
-const LS_STRAVA_SYNC_MODE = 'strava_sync_mode';           // 'light' | 'full' (default: 'light')
 
 // Strava activity type → workout classification
 const STRAVA_CARDIO_TYPES = new Set([
@@ -2379,28 +2350,10 @@ const MUSCLE_MAP = {
   'Ab Rollout':'Core','Leg Raise':'Core','Cable Crunch':'Core',
 };
 
-const LS_EXERCISE_DB_KEY = 'liftosaur_exercise_db';
-const EXERCISE_DB_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days
-
 let _exerciseDB = null;
 
-// Runs synchronously at startup — ensures _exerciseDB is always set before any data parsing.
-// Returns true if a valid cached DB was found, false if falling back to built-in.
-function loadExerciseDBSync() {
-  try {
-    const raw = localStorage.getItem(LS_EXERCISE_DB_KEY);
-    if (raw) {
-      const { data, ts } = JSON.parse(raw);
-      if (Date.now() - ts < EXERCISE_DB_TTL) { _exerciseDB = data; return true; }
-    }
-  } catch (_) {}
-  _exerciseDB = BUILTIN_EXERCISE_DB;
-  return false;
-}
-
 // Runs in the background after page load — attempts to fetch live exercise definitions
-// from the Liftosaur API (no auth required). On success, updates the localStorage cache
-// so future sessions benefit from accurate muscle data for any new exercises.
+// from the Liftosaur API (no auth required). On success, updates the in-memory DB.
 async function refreshExerciseDBFromAPI() {
   try {
     const res = await fetch(`${API_BASE}/exercises`, { signal: AbortSignal.timeout(5000) });
@@ -2416,7 +2369,6 @@ async function refreshExerciseDBFromAPI() {
       db[name] = MUSCLE_TO_GROUP[primary] || guessGroup(name);
     }
     _exerciseDB = db;
-    localStorage.setItem(LS_EXERCISE_DB_KEY, JSON.stringify({ data: db, ts: Date.now() }));
   } catch (_) {} // silently keep BUILTIN_EXERCISE_DB already loaded in _exerciseDB
 }
 
@@ -5132,7 +5084,7 @@ async function loadData(text) {
   const parsed = parseLiftoHistory(text);
   if (!parsed.length) { alert('No workout data found. Make sure you pasted valid Liftosaur history.'); return; }
   workouts = parsed;
-  await saveWorkoutsToStorage(workouts);
+  await syncWorkoutsToCloud('liftosaur', workouts);
   showDashboard();
 }
 
@@ -5193,8 +5145,7 @@ function updateDataSection() {
 
 async function clearLiftosaurData() {
   workouts = [];
-  await idbDelete(LS_WORKOUTS);
-  localStorage.removeItem(LS_WORKOUTS);
+  await deleteWorkoutsFromCloud('liftosaur');
   buildAllWorkouts();
   if (hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
   else resetApp();
@@ -5203,7 +5154,7 @@ async function clearLiftosaurData() {
 
 async function clearStravaData() {
   stravaActivities = [];
-  await idbDelete(IDB_STRAVA_ACTS);
+  await deleteWorkoutsFromCloud('strava');
   buildAllWorkouts();
   if (workouts.length || hevyWorkouts.length) refreshAllCharts();
   else resetApp();
@@ -5212,7 +5163,7 @@ async function clearStravaData() {
 
 async function clearHevyData() {
   hevyWorkouts = [];
-  await idbDelete(IDB_HEVY_ACTS);
+  await deleteWorkoutsFromCloud('hevy');
   buildAllWorkouts();
   if (workouts.length || stravaActivities.length) refreshAllCharts();
   else resetApp();
@@ -5221,9 +5172,6 @@ async function clearHevyData() {
 
 function resetApp() {
   workouts = []; hevyWorkouts = []; allWorkouts = []; activePeriod = null;
-  idbDelete(LS_WORKOUTS);
-  idbDelete(IDB_HEVY_ACTS);
-  localStorage.removeItem(LS_WORKOUTS); // clean up legacy
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -5246,107 +5194,29 @@ function resetApp() {
 // API CONNECTION
 // ─────────────────────────────────────────────────────────────
 const API_BASE = 'https://www.liftosaur.com/api/v1';
-const LS_KEY = 'liftosaur_api_key';
-const LS_WORKOUTS = 'liftosaur_workouts';
-const LS_AUTO_RELOAD = 'auto_reload_prefs'; // {liftosaur, hevy, strava} booleans
-const LS_STRAVA_RL   = 'strava_rl_until';   // ms timestamp: when rate limit expires
-
-// ── IndexedDB key-value helpers ───────────────────────────────────────────────
-const IDB_NAME = 'liftosaur-analyzer';
-const IDB_VERSION = 1;
-const IDB_KV_STORE = 'kv';
-
-function _openIDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-    req.onupgradeneeded = e => { e.target.result.createObjectStore(IDB_KV_STORE); };
-    req.onsuccess = e => resolve(e.target.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function idbGet(key) {
-  try {
-    const db = await _openIDB();
-    return new Promise((resolve, reject) => {
-      const req = db.transaction(IDB_KV_STORE, 'readonly').objectStore(IDB_KV_STORE).get(key);
-      req.onsuccess = () => resolve(req.result ?? null);
-      req.onerror = () => reject(req.error);
-    });
-  } catch (e) { return null; }
-}
-async function idbSet(key, value) {
-  try {
-    const db = await _openIDB();
-    return new Promise((resolve, reject) => {
-      const req = db.transaction(IDB_KV_STORE, 'readwrite').objectStore(IDB_KV_STORE).put(value, key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  } catch (e) { /* silently skip */ }
-}
-async function idbDelete(key) {
-  try {
-    const db = await _openIDB();
-    return new Promise((resolve, reject) => {
-      const req = db.transaction(IDB_KV_STORE, 'readwrite').objectStore(IDB_KV_STORE).delete(key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  } catch (e) { /* silently skip */ }
-}
-// ─────────────────────────────────────────────────────────────────────────────
-
-async function saveWorkoutsToStorage(ws) {
-  try {
-    await idbSet(LS_WORKOUTS, ws.map(w => ({ ...w, date: w.date.toISOString() })));
-    localStorage.removeItem(LS_WORKOUTS); // remove any legacy localStorage entry
-  } catch (e) { /* silently skip */ }
-}
-
-async function loadWorkoutsFromStorage() {
-  try {
-    // One-time migration: move legacy localStorage data into IndexedDB
-    const legacy = localStorage.getItem(LS_WORKOUTS);
-    if (legacy) {
-      const parsed = JSON.parse(legacy).map(w => ({ ...w, date: new Date(w.date) }));
-      await saveWorkoutsToStorage(parsed); // writes to IDB and removes localStorage entry
-      return parsed;
-    }
-    const data = await idbGet(LS_WORKOUTS);
-    if (!data) return null;
-    return data.map(w => ({ ...w, date: new Date(w.date) }));
-  } catch (e) { return null; }
-}
-
 // ─────────────────────────────────────────────────────────────
 // STRAVA INTEGRATION
 // ─────────────────────────────────────────────────────────────
 const STRAVA_AUTH  = 'https://www.strava.com/oauth/authorize';
 const STRAVA_TOKEN = 'https://www.strava.com/oauth/token';
 const STRAVA_SCOPE = 'read,activity:read_all,activity:write';
-const IDB_STRAVA_CLIENT = 'strava_client';
-const IDB_STRAVA_TOKENS = 'strava_tokens';
-const IDB_STRAVA_ACTS   = 'strava_activities';
 
 // ── Hevy constants ─────────────────────────────────────────────
 const HEVY_API_BASE   = 'https://api.hevyapp.com';
-const IDB_HEVY_KEY    = 'hevy_api_key';
-const IDB_HEVY_ACTS   = 'hevy_workouts';
 
 // ── Token management ──────────────────────────────────────────
 async function getValidStravaToken() {
-  const tokens = await idbGet(IDB_STRAVA_TOKENS);
-  if (!tokens) return null;
-  if (Date.now() / 1000 < tokens.expires_at - 60) return tokens.access_token;
+  const creds = _creds.strava;
+  if (!creds || !creds.access_token) return null;
+  if (Date.now() / 1000 < creds.expires_at - 60) return creds.access_token;
   // Refresh via Edge Function
   try {
     const { data, error } = await _sbClient.functions.invoke('strava-auth', {
       body: { grant_type: 'refresh_token' }
     });
     if (error || !data?.access_token) return null;
-    const updated = { ...tokens, access_token: data.access_token, expires_at: data.expires_at };
-    await idbSet(IDB_STRAVA_TOKENS, updated);
-    return updated.access_token;
+    _creds.strava = { ...creds, access_token: data.access_token, expires_at: data.expires_at };
+    return data.access_token;
   } catch { return null; }
 }
 
@@ -5369,7 +5239,7 @@ async function connectStrava() {
     });
     if (error) { showStravaError('Failed to store credentials: ' + error.message); return; }
   } catch (e) { showStravaError('Failed to store credentials: ' + e.message); return; }
-  await idbSet(IDB_STRAVA_CLIENT, { client_id: clientId }); // only store client_id locally (for redirect)
+  _creds.strava = { ...(_creds.strava || {}), client_id: clientId };
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}`;
 }
@@ -5391,10 +5261,10 @@ async function handleStravaCallback() {
     });
     if (fnErr) throw new Error(fnErr.message || 'Token exchange failed');
     if (!d?.access_token) throw new Error('No access token received');
-    await idbSet(IDB_STRAVA_TOKENS, {
+    _creds.strava = { ...(_creds.strava || {}),
       access_token: d.access_token, expires_at: d.expires_at,
       athlete: d.athlete
-    });
+    };
     history.replaceState({}, '', window.location.pathname);
     return true;
   } catch (e) {
@@ -5405,8 +5275,7 @@ async function handleStravaCallback() {
 }
 
 async function disconnectStrava() {
-  await idbDelete(IDB_STRAVA_TOKENS);
-  await idbDelete(IDB_STRAVA_ACTS);
+  _creds.strava = null;
   await deleteCredentialFromCloud('strava');
   await deleteWorkoutsFromCloud('strava');
   stravaActivities = [];
@@ -5416,25 +5285,23 @@ async function disconnectStrava() {
 }
 
 async function updateStravaConnectUI() {
-  const tokens = await idbGet(IDB_STRAVA_TOKENS);
-  const client = await idbGet(IDB_STRAVA_CLIENT);
+  const creds = _creds.strava;
   const authForm = document.getElementById('strava-auth-form');
   const connState = document.getElementById('strava-connected-state');
   if (!authForm) return;
-  if (tokens) {
-    const name = tokens.athlete ? `${tokens.athlete.firstname} ${tokens.athlete.lastname}` : 'Connected';
+  if (creds && creds.access_token) {
+    const name = creds.athlete ? `${creds.athlete.firstname} ${creds.athlete.lastname}` : 'Connected';
     const count = stravaActivities.length;
     document.getElementById('strava-connected-info').textContent =
-      `Connected as ${name}${count ? ` · ${count} activities cached` : ''}`;
+      `Connected as ${name}${count ? ` · ${count} activities synced` : ''}`;
     authForm.style.display = 'none';
     connState.style.display = '';
   } else {
     authForm.style.display = '';
     connState.style.display = 'none';
   }
-  if (client) {
-    document.getElementById('strava-client-id').value = client.client_id || '';
-    document.getElementById('strava-client-secret').value = client.client_secret || '';
+  if (creds && creds.client_id) {
+    document.getElementById('strava-client-id').value = creds.client_id || '';
   }
   refreshAllAutoReloadBtns();
   applyStravaPeriodUI();
@@ -5457,13 +5324,13 @@ function showHevyError(msg) {
 }
 
 async function updateHevyUI() {
-  const key = await idbGet(IDB_HEVY_KEY);
+  const key = _creds.hevy?.api_key;
   const authForm   = document.getElementById('hevy-auth-form');
   const connState  = document.getElementById('hevy-connected-state');
   if (!authForm) return;
   if (key) {
     document.getElementById('hevy-connected-info').textContent =
-      `Connected · ${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''} cached`;
+      `Connected · ${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''} synced`;
     authForm.style.display  = 'none';
     connState.style.display = '';
     const inp = document.getElementById('hevy-key-input');
@@ -5477,13 +5344,13 @@ async function updateHevyUI() {
 }
 
 function updateLiftosaurSettingsUI() {
-  const key = localStorage.getItem(LS_KEY);
+  const key = _creds.liftosaur?.api_key;
   const authForm  = document.getElementById('liftosaur-auth-form');
   const connState = document.getElementById('liftosaur-connected-state');
   if (!authForm) return;
   if (key && workouts.length) {
     document.getElementById('liftosaur-connected-info').textContent =
-      `Connected · ${workouts.length} workout${workouts.length !== 1 ? 's' : ''} cached`;
+      `Connected · ${workouts.length} workout${workouts.length !== 1 ? 's' : ''} synced`;
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
@@ -5498,16 +5365,15 @@ function updateLiftosaurSettingsUI() {
 function syncLiftosaur(forceResync = false) {
   if (forceResync) {
     workouts = [];
-    localStorage.removeItem(LS_WORKOUTS);
   }
   connectAPI();
 }
 
 async function disconnectLiftosaur() {
   workouts = [];
-  localStorage.removeItem(LS_KEY);
-  localStorage.removeItem(LS_WORKOUTS);
-  await idbDelete(LS_WORKOUTS);
+  _creds.liftosaur = null;
+  await deleteCredentialFromCloud('liftosaur');
+  await deleteWorkoutsFromCloud('liftosaur');
   updateLiftosaurSettingsUI();
   buildAllWorkouts();
   if (hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
@@ -5516,7 +5382,7 @@ async function disconnectLiftosaur() {
 
 async function connectHevy(fullResync = false) {
   const keyInput = document.getElementById('hevy-key-input');
-  let key = (keyInput && keyInput.value.trim()) || await idbGet(IDB_HEVY_KEY);
+  let key = (keyInput && keyInput.value.trim()) || _creds.hevy?.api_key;
   if (!key) { showHevyError('Please enter your Hevy API key.'); return; }
 
   // Save API key to cloud
@@ -5588,8 +5454,7 @@ async function connectHevy(fullResync = false) {
       hevyWorkouts = [...hevyWorkouts, ...newOnes].sort((a, b) => a.date - b.date);
     }
 
-    await idbSet(IDB_HEVY_KEY, key);
-    await idbSet(IDB_HEVY_ACTS, hevyWorkouts.map(w => ({ ...w, date: w.date.toISOString() })));
+    _creds.hevy = { api_key: key };
     await syncWorkoutsToCloud('hevy', hevyWorkouts);
 
     buildAllWorkouts();
@@ -5610,8 +5475,7 @@ async function connectHevy(fullResync = false) {
 function syncHevy(fullResync = false) { connectHevy(fullResync); }
 
 async function disconnectHevy() {
-  await idbDelete(IDB_HEVY_KEY);
-  await idbDelete(IDB_HEVY_ACTS);
+  _creds.hevy = null;
   await deleteCredentialFromCloud('hevy');
   await deleteWorkoutsFromCloud('hevy');
   hevyWorkouts = [];
@@ -5652,21 +5516,20 @@ async function rateAwareFetch(url, token, statusEl) {
     // Strava sends X-Retry-After (seconds until window resets)
     const wait = parseInt(r.headers.get('X-Retry-After') || r.headers.get('Retry-After') || '900');
     const until = Date.now() + wait * 1000;
-    localStorage.setItem(LS_STRAVA_RL, String(until));
+    _stravaRateLimitUntil = until;
     await _waitStravaRateLimit(statusEl);
   }
 }
 
-// Counts down from the persisted rate-limit expiry timestamp.
+// Counts down from the in-memory rate-limit expiry timestamp.
 async function _waitStravaRateLimit(statusEl) {
   while (true) {
-    const until = parseInt(localStorage.getItem(LS_STRAVA_RL) || '0');
-    const rem = Math.ceil((until - Date.now()) / 1000);
+    const rem = Math.ceil((_stravaRateLimitUntil - Date.now()) / 1000);
     if (rem <= 0) break;
     if (statusEl) statusEl.textContent = `Rate limited — resuming in ${rem}s…`;
     await new Promise(res => setTimeout(res, 1000));
   }
-  localStorage.removeItem(LS_STRAVA_RL);
+  _stravaRateLimitUntil = 0;
 }
 
 // ── Push workout to Strava description ────────────────────────
@@ -5759,7 +5622,7 @@ async function pushWorkoutToStrava(idx) {
 }
 
 async function reauthorizeStrava() {
-  const creds = await idbGet(IDB_STRAVA_CLIENT);
+  const creds = _creds.strava;
   if (!creds || !creds.client_id) {
     alert('Strava client credentials not found. Please reconnect Strava in settings.');
     return;
@@ -5769,20 +5632,19 @@ async function reauthorizeStrava() {
 }
 
 // ── Global Strava push bar ────────────────────────────────────
-const LS_STRAVA_PUSHED = 'strava_pushed_ids'; // JSON array of pushed stravaIds
-const LS_STRAVA_AUTOPUSH = 'strava_autopush'; // 'true' | 'false'
-
 function _getPushedIds() {
-  try { return new Set(JSON.parse(localStorage.getItem(LS_STRAVA_PUSHED) || '[]')); } catch { return new Set(); }
+  return new Set(_prefs.strava_pushed_ids || []);
 }
 function _savePushedIds(set) {
-  localStorage.setItem(LS_STRAVA_PUSHED, JSON.stringify([...set]));
+  _prefs.strava_pushed_ids = [...set];
+  savePreferencesToCloud({ strava_pushed_ids: _prefs.strava_pushed_ids });
 }
 function isStravaAutoPush() {
-  return localStorage.getItem(LS_STRAVA_AUTOPUSH) === 'true';
+  return _prefs.strava_autopush === true;
 }
 function setStravaAutoPush(val) {
-  localStorage.setItem(LS_STRAVA_AUTOPUSH, String(!!val));
+  _prefs.strava_autopush = !!val;
+  savePreferencesToCloud({ strava_autopush: _prefs.strava_autopush });
   _applyAutoPushBtns();
 }
 function _applyAutoPushBtns() {
@@ -5974,13 +5836,13 @@ async function autoPushNewToStrava() {
 
 // ── Strava period helpers ─────────────────────────────────────
 function getStravaPeriodDays() {
-  const v = localStorage.getItem(LS_STRAVA_PERIOD);
-  if (v === 'null' || v === null) return null;
-  const n = parseInt(v);
-  return isNaN(n) ? 365 : n; // default 1 year
+  const v = _prefs.strava_fetch_period;
+  if (v == null) return null;
+  return isNaN(v) ? 365 : v;
 }
 function setStravaPeriod(days) {
-  localStorage.setItem(LS_STRAVA_PERIOD, String(days));
+  _prefs.strava_fetch_period = days === 'null' ? null : Number(days);
+  savePreferencesToCloud({ strava_fetch_period: _prefs.strava_fetch_period });
   applyStravaPeriodUI();
 }
 function applyStravaPeriodUI() {
@@ -5994,10 +5856,11 @@ function applyStravaPeriodUI() {
 
 // ── Strava sync-mode helpers ─────────────────────────────────
 function getStravaSyncMode() {
-  return localStorage.getItem(LS_STRAVA_SYNC_MODE) || 'light';
+  return _prefs.strava_sync_mode || 'light';
 }
 function setStravaSyncMode(mode) {
-  localStorage.setItem(LS_STRAVA_SYNC_MODE, mode);
+  _prefs.strava_sync_mode = mode;
+  savePreferencesToCloud({ strava_sync_mode: mode });
   applyStravaSyncModeUI();
 }
 function applyStravaSyncModeUI() {
@@ -6025,9 +5888,8 @@ async function syncStravaActivities(forceFullResync = false) {
   bar.style.width = '2%';
   showActivityBar('strava-sync', 'Syncing Strava activities…', 2);
 
-  // If there's a persisted rate-limit, wait it out before trying anything
-  const rlUntil = parseInt(localStorage.getItem(LS_STRAVA_RL) || '0');
-  if (rlUntil > Date.now()) {
+  // If there's an active rate-limit, wait it out before trying anything
+  if (_stravaRateLimitUntil > Date.now()) {
     _stravaIsSyncing = true;
     try { await _waitStravaRateLimit(statusEl); } finally { _stravaIsSyncing = false; }
   }
@@ -6038,8 +5900,8 @@ async function syncStravaActivities(forceFullResync = false) {
   updateActivityBar('strava-sync', 'Strava — fetching activity list…', 5);
 
   try {
-    // ── Step 1: load existing cache (for resume / incremental sync) ──
-    const existing = forceFullResync ? [] : (await idbGet(IDB_STRAVA_ACTS) || []);
+    // ── Step 1: use existing in-memory activities (for incremental sync) ──
+    const existing = forceFullResync ? [] : (stravaActivities || []);
     const cachedIds = new Set(existing.map(a => a.id));
 
     // ── Step 2: paginate full summary list (newest-first, period-filtered) ──
@@ -6103,7 +5965,6 @@ async function syncStravaActivities(forceFullResync = false) {
       statusEl.textContent = msg;
       updateActivityBar('strava-sync', `Strava — ${msg}`, 50);
       for (const s of toFetch) allActivities.push(stripGPS(s));
-      await idbSet(IDB_STRAVA_ACTS, allActivities);
       bar.style.width = '95%';
     } else {
       // ── Full sync: fetch detailed data one-by-one ──
@@ -6114,7 +5975,6 @@ async function syncStravaActivities(forceFullResync = false) {
         if (r.ok) {
           const detail = stripGPS(await r.json());
           allActivities.push(detail);
-          await idbSet(IDB_STRAVA_ACTS, allActivities); // incremental save
         }
         const pct = 10 + ((i + 1) / toFetch.length) * 85;
         bar.style.width = pct + '%';
@@ -6738,9 +6598,8 @@ document.addEventListener('keydown', e => {
 })();
 
 window.addEventListener('DOMContentLoaded', async () => {
-  // Restore theme
-  const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
-  applyTheme(savedTheme);
+  // Apply default theme (will be overridden by Supabase prefs after login)
+  applyTheme('light');
   applyHiitLabel();
 
   // ── Auth: check session ──
@@ -6774,47 +6633,20 @@ async function initApp() {
   const domainHint = document.getElementById('strava-domain-hint');
   if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
 
-  // Load exercise DB synchronously from cache (or built-in fallback),
-  // then kick off a background API refresh if the cache was stale/missing.
-  const hasCachedDB = loadExerciseDBSync();
-  if (!hasCachedDB) refreshExerciseDBFromAPI();
+  // Load exercise DB from built-in, then refresh from API in background
+  _exerciseDB = BUILTIN_EXERCISE_DB;
+  refreshExerciseDBFromAPI();
 
-  // Load preferences from cloud
+  // Load preferences and credentials from Supabase
   await loadPreferencesFromCloud();
-  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+  await loadCredentialsFromCloud();
+  applyTheme(_prefs.theme || 'light');
   applyHiitLabel();
 
-  // ── Try loading from cloud first, fall back to local cache ──
-  const cloudLiftosaur = await loadWorkoutsFromCloud('liftosaur');
-  const cloudHevy = await loadWorkoutsFromCloud('hevy');
-  const cloudStrava = await loadWorkoutsFromCloud('strava');
-
-  if (cloudLiftosaur.length) {
-    workouts = cloudLiftosaur;
-    await saveWorkoutsToStorage(workouts); // update local cache
-  }
-  if (cloudHevy.length) {
-    hevyWorkouts = cloudHevy;
-    await idbSet(IDB_HEVY_ACTS, hevyWorkouts.map(w => ({ ...w, date: w.date.toISOString() })));
-  }
-  if (cloudStrava.length) {
-    stravaActivities = cloudStrava;
-    await idbSet(IDB_STRAVA_ACTS, stravaActivities);
-  }
-
-  // Fall back to local cache if cloud had nothing
-  if (!workouts.length) {
-    const cached = await loadWorkoutsFromStorage();
-    if (cached?.length) workouts = cached;
-  }
-  if (!hevyWorkouts.length) {
-    const cachedHevy = await idbGet(IDB_HEVY_ACTS);
-    if (cachedHevy?.length) hevyWorkouts = cachedHevy.map(w => ({ ...w, date: new Date(w.date) }));
-  }
-  if (!stravaActivities.length) {
-    const cachedStrava = await idbGet(IDB_STRAVA_ACTS);
-    if (cachedStrava?.length) stravaActivities = cachedStrava;
-  }
+  // ── Load workouts from Supabase ──
+  workouts = await loadWorkoutsFromCloud('liftosaur');
+  hevyWorkouts = await loadWorkoutsFromCloud('hevy');
+  stravaActivities = await loadWorkoutsFromCloud('strava');
 
   // ── Strava: handle OAuth callback ──
   const stravaJustConnected = await handleStravaCallback();
@@ -6825,18 +6657,12 @@ async function initApp() {
   // ── Hevy UI ──
   await updateHevyUI();
 
-  // ── Restore API keys from cloud to local (for UI display) ──
-  const liftCred = await getCredentialFromCloud('liftosaur');
-  if (liftCred?.api_key) localStorage.setItem(LS_KEY, liftCred.api_key);
-  const hevyCred = await getCredentialFromCloud('hevy');
-  if (hevyCred?.api_key) await idbSet(IDB_HEVY_KEY, hevyCred.api_key);
-
   // ── Show dashboard if we have data ──
   const arPrefs = getAutoReloadPrefs();
   const liftAutoReload = arPrefs.liftosaur !== false;
   const hevyAutoReload = arPrefs.hevy === true;
   const stravaAutoReload = arPrefs.strava === true;
-  const savedKey = localStorage.getItem(LS_KEY);
+  const savedKey = _creds.liftosaur?.api_key;
 
   if (workouts.length || hevyWorkouts.length || stravaActivities.length) {
     buildAllWorkouts();
@@ -6853,16 +6679,13 @@ async function initApp() {
   if (stravaJustConnected) syncStravaActivities();
   else if (stravaAutoReload && stravaActivities.length) syncStravaActivities();
 
-  // Check for local data migration
-  await checkLocalDataForMigration();
-
   // Handle ?tab=settings on page load
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   if (urlTab === 'settings') toggleSettings();
 }
 
 async function connectAPI() {
-  const key = (document.getElementById('api-key-input')?.value || '').trim() || localStorage.getItem(LS_KEY);
+  const key = (document.getElementById('api-key-input')?.value || '').trim() || _creds.liftosaur?.api_key;
   if (!key) { showApiError('Please enter your API key.'); return; }
 
   // Save API key to cloud
@@ -6917,7 +6740,7 @@ async function connectAPI() {
     bar.style.width = '100%';
     status.textContent = `Loaded ${allText.length} workouts. Analyzing…`;
     updateActivityBar('liftosaur', `Liftosaur — loaded ${allText.length} workouts`, 100);
-    localStorage.setItem(LS_KEY, key);
+    _creds.liftosaur = { api_key: key };
 
     setTimeout(async () => {
       const combined = allText.join('\n\n');
@@ -6926,7 +6749,6 @@ async function connectAPI() {
         showApiError(`Fetched ${allText.length} records but couldn't parse them.\n\nFirst record preview:\n${allText[0]?.slice(0, 200) || '(empty)'}`);
         progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
       }
-      await saveWorkoutsToStorage(workouts);
       await syncWorkoutsToCloud('liftosaur', workouts);
       showDashboard();
       updateLiftosaurSettingsUI();
@@ -6951,13 +6773,12 @@ function showApiError(msg) {
 
 // ─── Auto-reload preferences ──────────────────────────────────
 function getAutoReloadPrefs() {
-  try { return JSON.parse(localStorage.getItem(LS_AUTO_RELOAD) || '{}'); } catch { return {}; }
+  return _prefs.auto_reload || { liftosaur: true, hevy: false, strava: false };
 }
 
 function setAutoReload(source, value) {
-  const prefs = getAutoReloadPrefs();
-  prefs[source] = value;
-  localStorage.setItem(LS_AUTO_RELOAD, JSON.stringify(prefs));
+  _prefs.auto_reload = { ..._prefs.auto_reload, [source]: value };
+  savePreferencesToCloud({ auto_reload: _prefs.auto_reload });
   _applyAutoReloadBtns(source, value);
 }
 
@@ -7520,8 +7341,8 @@ function loadSampleData() {
     ])),
   ];
 
-  // Persist Hevy to IndexedDB so it survives page refresh
-  idbSet(IDB_HEVY_ACTS, hevyWorkouts.map(w => ({ ...w, date: w.date.toISOString() })));
+  // Persist Hevy to cloud
+  syncWorkoutsToCloud('hevy', hevyWorkouts);
 
   // ── STRAVA: runs, CrossFit, rides (Sep 2025 – Mar 2026) ────
   // Days marked "merged" share a date with a lifting session → will be merged
@@ -7603,9 +7424,8 @@ function loadSampleData() {
     sAct(168,'CrossFit Thursday','CrossFit','2026-03-19T06:00:00Z',3600,0,172,0,425),
   ];
 
-  // Persist Strava to both storages
-  idbSet(IDB_STRAVA_ACTS, stravaActivities);
-  saveStravaActivitiesToStorage();
+  // Persist Strava to cloud
+  syncWorkoutsToCloud('strava', stravaActivities);
 
   // ── LIFTOSAUR: Custom Sprint 2026 (Dec 15, 2025 – Mar 20, 2026) ──
   // Dec 15-19: same dates as last 3 Hevy sessions → Liftosaur wins (priority merge demo)
@@ -7725,43 +7545,26 @@ document.querySelector('.how-to').insertAdjacentHTML('afterend',
 // ─────────────────────────────────────────────────────────────
 // STRAVA OAUTH & ACTIVITY FETCHING
 // ─────────────────────────────────────────────────────────────
-function loadStravaFromStorage() {
-  try {
-    const raw = localStorage.getItem(LS_STRAVA_ACTIVITIES);
-    if (raw) stravaActivities = JSON.parse(raw);
-  } catch (_) { stravaActivities = []; }
-}
-
-function saveStravaActivitiesToStorage() {
-  try { localStorage.setItem(LS_STRAVA_ACTIVITIES, JSON.stringify(stravaActivities)); } catch (_) {}
-}
-
-function getStravaToken() {
-  try { return JSON.parse(localStorage.getItem(LS_STRAVA_TOKEN) || 'null'); } catch (_) { return null; }
-}
 
 function updateStravaUIState() {
-  const token = getStravaToken();
+  const creds = _creds.strava;
   const setupDiv = document.getElementById('strava-setup');
   const statusDiv = document.getElementById('strava-connected-status');
-  const creds = (() => { try { return JSON.parse(localStorage.getItem(LS_STRAVA_KEY) || 'null'); } catch(_) { return null; } })();
 
-  if (token && token.athlete) {
+  if (creds && creds.access_token && creds.athlete) {
     if (statusDiv) {
       statusDiv.style.display = 'block';
-      statusDiv.textContent = `✓ Connected as ${token.athlete.firstname} ${token.athlete.lastname} · ${stravaActivities.length} activities loaded`;
+      statusDiv.textContent = `Connected as ${creds.athlete.firstname} ${creds.athlete.lastname} · ${stravaActivities.length} activities loaded`;
     }
     if (setupDiv) {
-      setupDiv.innerHTML = `<button class="btn btn-secondary" onclick="refreshStravaActivities()" style="margin-right:8px">🔄 Refresh Activities</button>
+      setupDiv.innerHTML = `<button class="btn btn-secondary" onclick="refreshStravaActivities()" style="margin-right:8px">Refresh Activities</button>
         <button class="btn btn-secondary" onclick="disconnectStrava()" style="background:var(--bg)">Disconnect</button>`;
     }
   } else {
     if (statusDiv) statusDiv.style.display = 'none';
-    if (setupDiv && creds) {
+    if (setupDiv && creds && creds.client_id) {
       const cidEl = document.getElementById('strava-client-id');
-      const csEl = document.getElementById('strava-client-secret');
-      if (cidEl) cidEl.value = creds.clientId || '';
-      if (csEl) csEl.value = creds.clientSecret || '';
+      if (cidEl) cidEl.value = creds.client_id || '';
     }
   }
   updateStravaPanel();
@@ -7786,7 +7589,7 @@ async function fetchStravaActivities(accessToken) {
       page++;
     }
     stravaActivities = all;
-    saveStravaActivitiesToStorage();
+    await syncWorkoutsToCloud('strava', stravaActivities);
     updateStravaUIState();
 
     // If Liftosaur is already loaded, rebuild merged list and refresh
@@ -7800,32 +7603,12 @@ async function fetchStravaActivities(accessToken) {
 }
 
 async function refreshStravaActivities() {
-  const token = await ensureStravaToken();
+  const token = await getValidStravaToken();
   if (!token) { showStravaError('Not connected to Strava.'); return; }
   await fetchStravaActivities(token);
 }
 
-function disconnectStrava() {
-  localStorage.removeItem(LS_STRAVA_TOKEN);
-  localStorage.removeItem(LS_STRAVA_KEY);
-  localStorage.removeItem(LS_STRAVA_ACTIVITIES);
-  stravaActivities = [];
-  // Restore original import UI
-  const setupDiv = document.getElementById('strava-setup');
-  if (setupDiv) setupDiv.innerHTML = `
-    <div class="strava-fields">
-      <input type="text" id="strava-client-id" placeholder="Client ID (e.g. 12345)" autocomplete="off" />
-      <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
-    </div>
-    <button class="btn btn-primary" onclick="connectStrava()" style="background:#fc4c02;width:100%;padding:10px">Connect Strava</button>
-    <p class="api-hint" style="margin-top:8px">
-      Create a free Strava app at <strong>strava.com/settings/api</strong>. Set the <strong>Authorization Callback Domain</strong> to <code>${window.location.hostname}</code>
-    </p>`;
-  const statusDiv = document.getElementById('strava-connected-status');
-  if (statusDiv) statusDiv.style.display = 'none';
-  updateStravaUIState();
-  if (workouts.length) { buildAllWorkouts(); refreshAllCharts(); }
-}
+// Legacy disconnectStrava removed — using the async version defined earlier
 
 
 function showStravaError(msg) {
