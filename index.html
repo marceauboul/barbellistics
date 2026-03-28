@@ -381,18 +381,18 @@ tr:hover td { background: var(--surface2); }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
 .workout-item.open .workout-body { display: block; }
-.workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; }
+.workout-source { font-size: 10px; color: var(--muted); padding: 6px 16px 10px; opacity: .6; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .source-link { color: var(--accent); text-decoration: none; font-weight: 600; }
 .source-link:hover { text-decoration: underline; }
 .workout-note { font-size: 13px; color: var(--muted); padding: 10px 18px; border-top: 1px solid var(--border); line-height: 1.5; white-space: pre-wrap; }
 /* Strava push button */
-.strava-push-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); }
 .strava-push-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border: 1px solid #fc4c02; border-radius: 6px; background: transparent; color: #fc4c02; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
 .strava-push-btn:hover:not(:disabled) { background: #fc4c02; color: #fff; }
 .strava-push-btn:disabled { opacity: .6; cursor: not-allowed; }
 .strava-push-btn.sp-loading { border-color: var(--muted); color: var(--muted); }
 .strava-push-btn.sp-success { border-color: #4caf50; color: #4caf50; }
 .strava-push-btn.sp-error { border-color: #e53935; color: #e53935; }
+.strava-push-btn-sm { font-size: 10px; padding: 2px 8px; border-radius: 4px; margin-left: 2px; }
 .sp-status { font-size: 12px; color: var(--muted); }
 .sp-reauth-link { color: #fc4c02; text-decoration: underline; font-weight: 600; font-size: 12px; }
 /* Analysis bar */
@@ -609,15 +609,41 @@ input, select, textarea { font-size: 16px; }
 .gab-close:hover { color: var(--text); }
 @keyframes gabSlideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-/* ── AUTH SECTION ── */
-#auth-section { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; }
+/* ── AUTH / LANDING SECTION ── */
+#auth-section { min-height: 100vh; }
+
+/* Hero */
+.landing-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 48px; background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+.landing-hero-logo { font-size: 42px; font-weight: 800; color: var(--accent); letter-spacing: -1px; margin-bottom: 8px; }
+.landing-hero-tagline { font-size: 20px; color: var(--text); font-weight: 600; margin-bottom: 12px; line-height: 1.4; max-width: 480px; }
+.landing-hero-sub { font-size: 15px; color: var(--muted); line-height: 1.6; max-width: 520px; margin-bottom: 32px; }
+.landing-hero-cta { display: inline-block; background: var(--accent); color: #fff; padding: 14px 36px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; border: none; transition: opacity .15s, transform .15s; }
+.landing-hero-cta:hover { opacity: .9; transform: translateY(-1px); }
+
+/* Features */
+.landing-features { padding: 48px 24px 56px; display: flex; flex-direction: column; align-items: center; }
+.landing-features-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; text-align: center; }
+.landing-features-sub { font-size: 14px; color: var(--muted); margin-bottom: 32px; text-align: center; max-width: 460px; }
+.landing-features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 760px; width: 100%; }
+.landing-feature { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: border-color .2s; }
+.landing-feature:hover { border-color: var(--accent); }
+.landing-feature-icon { font-size: 24px; margin-bottom: 8px; }
+.landing-feature h3 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.landing-feature p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* Sources bar */
+.landing-sources { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 20px 24px 36px; flex-wrap: wrap; }
+.landing-source { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.landing-source-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* Auth card */
+.landing-auth { display: flex; flex-direction: column; align-items: center; padding: 0 24px 64px; }
 .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; max-width: 420px; width: 100%; box-shadow: var(--shadow); }
 .auth-card h2 { font-size: 20px; margin-bottom: 6px; text-align: center; }
 .auth-card .auth-subtitle { color: var(--muted); font-size: 14px; margin-bottom: 22px; text-align: center; line-height: 1.6; }
-.auth-card .auth-logo { font-size: 24px; font-weight: 700; color: var(--accent); text-align: center; margin-bottom: 8px; }
 .auth-field { margin-bottom: 14px; }
 .auth-field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
-.auth-field input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; }
+.auth-field input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; box-sizing: border-box; }
 .auth-field input:focus { border-color: var(--accent); }
 .auth-btn { width: 100%; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity .15s; }
 .auth-btn:hover { opacity: .85; }
@@ -630,38 +656,102 @@ input, select, textarea { font-size: 16px; }
 .auth-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 14px; display: none; }
 .auth-user-info { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 
+/* Landing footer */
+.landing-footer { text-align: center; padding: 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+
 </style>
 </head>
 <body>
 
-<!-- ═══════════════════════════════════════ AUTH ═══════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════ AUTH / LANDING ═══════════════════════════════════════ -->
 <div id="auth-section">
-  <div class="auth-card">
-    <div class="auth-logo">Barbellistics</div>
-    <h2 id="auth-title">Sign in</h2>
-    <p class="auth-subtitle">Your fitness data, beautifully analyzed</p>
-    <div id="auth-error" class="auth-error"></div>
-    <div id="auth-form">
-      <div class="auth-field">
-        <label for="auth-email">Email</label>
-        <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+
+  <!-- Hero -->
+  <section class="landing-hero">
+    <div class="landing-hero-logo">Barbellistics</div>
+    <h1 class="landing-hero-tagline">All your training data, one clear picture</h1>
+    <p class="landing-hero-sub">Connect Strava, Hevy, and Liftosaur to see your lifting volume, cardio trends, effort scores, and progress charts — all in one place.</p>
+    <button class="landing-hero-cta" onclick="document.getElementById('auth-card').scrollIntoView({behavior:'smooth'})">Get Started — Free</button>
+  </section>
+
+  <!-- Feature highlights -->
+  <section class="landing-features">
+    <div class="landing-features-title">Everything you need to track your training</div>
+    <p class="landing-features-sub">Barbellistics merges data from your favorite apps and gives you insights you can't get anywhere else.</p>
+    <div class="landing-features-grid">
+      <div class="landing-feature">
+        <div class="landing-feature-icon">📊</div>
+        <h3>Volume &amp; Frequency Charts</h3>
+        <p>Visualize weekly volume, muscle group distribution, and training frequency over any time range.</p>
       </div>
-      <div class="auth-field">
-        <label for="auth-password">Password</label>
-        <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password">
+      <div class="landing-feature">
+        <div class="landing-feature-icon">🔥</div>
+        <h3>Effort Scoring</h3>
+        <p>A 0-100 effort score for every workout — comparable across lifting, cardio, and HIIT sessions.</p>
       </div>
-      <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign in</button>
-      <div class="auth-divider">or</div>
-      <button class="auth-btn auth-btn-google" onclick="handleGoogleSignIn()">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Continue with Google
-      </button>
-      <div class="auth-toggle">
-        <span id="auth-toggle-text">Don't have an account?</span>
-        <a id="auth-toggle-link" onclick="toggleAuthMode()">Sign up</a>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">🔗</div>
+        <h3>Smart Merging</h3>
+        <p>Lifting and cardio data from different apps are automatically matched and merged by date.</p>
+      </div>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">📋</div>
+        <h3>Push to Strava Notes</h3>
+        <p>Automatically add your sets, reps, and weights to the description of each Strava activity.</p>
+      </div>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">🏃</div>
+        <h3>Cardio &amp; Splits</h3>
+        <p>Track running pace, heart rate, calories, and elevation gain alongside your lifting data.</p>
+      </div>
+      <div class="landing-feature">
+        <div class="landing-feature-icon">☁️</div>
+        <h3>Cloud Synced</h3>
+        <p>Your data is securely stored in the cloud. Access your dashboard from any device, anytime.</p>
       </div>
     </div>
+  </section>
+
+  <!-- Connected sources -->
+  <div class="landing-sources">
+    <div class="landing-source"><span class="landing-source-dot" style="background:#FC4C02"></span> Strava</div>
+    <div class="landing-source"><span class="landing-source-dot" style="background:#7c3aed"></span> Hevy</div>
+    <div class="landing-source"><span class="landing-source-dot" style="background:#e85d04"></span> Liftosaur</div>
   </div>
+
+  <!-- Auth card -->
+  <section class="landing-auth" id="auth-card">
+    <div class="auth-card">
+      <h2 id="auth-title">Create your free account</h2>
+      <p class="auth-subtitle">No credit card required. Connect your apps and start in minutes.</p>
+      <div id="auth-error" class="auth-error"></div>
+      <div id="auth-form">
+        <div class="auth-field">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="auth-field">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password">
+        </div>
+        <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign up</button>
+        <div class="auth-divider">or</div>
+        <button class="auth-btn auth-btn-google" onclick="handleGoogleSignIn()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Continue with Google
+        </button>
+        <div class="auth-toggle">
+          <span id="auth-toggle-text">Already have an account?</span>
+          <a id="auth-toggle-link" onclick="toggleAuthMode()">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    Barbellistics &mdash; Your fitness data, beautifully analyzed
+  </footer>
 </div>
 
 <!-- ═══════════════════════════════════════ MIGRATION BANNER ═══════════════════════════════════════ -->
@@ -737,7 +827,7 @@ input, select, textarea { font-size: 16px; }
         <!-- Liftosaur API -->
         <div class="settings-section" id="liftosaur-box">
           <h3 style="color:var(--accent)">🔗 Liftosaur API</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your API key to fetch &amp; re-sync your full workout history.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
           <div id="liftosaur-auth-form">
             <div class="api-key-row">
               <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
@@ -784,7 +874,7 @@ input, select, textarea { font-size: 16px; }
         <!-- Strava -->
         <div class="settings-section" id="strava-box">
           <h3 style="color:var(--strava)">🟠 Strava</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Import cardio activities with splits, HR, power &amp; segment PRs — no GPS stored.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>segment PRs</strong>. No GPS data is stored.</p>
           <div id="strava-auth-form">
             <p class="api-hint" style="margin-bottom:10px">
               Create a free app at <strong>strava.com/settings/api</strong>. Set the redirect URI to:<br>
@@ -816,26 +906,19 @@ input, select, textarea { font-size: 16px; }
               <button class="auto-reload-btn" id="strava-period-1825" onclick="setStravaPeriod(1825)">5 yr</button>
               <button class="auto-reload-btn" id="strava-period-null" onclick="setStravaPeriod(null)">All</button>
             </div>
-            <div class="auto-reload-row" style="margin-top:6px">
-              <span class="auto-reload-label">Sync mode:</span>
-              <button class="auto-reload-btn" id="strava-sync-light" onclick="setStravaSyncMode('light')" title="Summary data only — fast, no rate limits (~10 API calls for 2000 activities)">Light</button>
-              <button class="auto-reload-btn" id="strava-sync-full"  onclick="setStravaSyncMode('full')" title="Full detail with segments, splits & best efforts — slower, may hit rate limits">Full</button>
-            </div>
             <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
               <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)">📋 Push lifting data to Strava notes</div>
-              <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push exercise details (sets, reps, weights) from Hevy/Liftosaur into the description of each linked Strava activity.</div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push <strong>exercise details</strong> (sets, reps, weights) from Hevy or Liftosaur into the <strong>description</strong> of each linked Strava activity. You can also push individual workouts from the workout card.</div>
               <div class="auto-reload-row">
                 <span class="auto-reload-label">Auto-push new:</span>
                 <button class="auto-reload-btn" id="strava-autopush-yes" onclick="setStravaAutoPush(true)">Yes</button>
                 <button class="auto-reload-btn" id="strava-autopush-no"  onclick="setStravaAutoPush(false)">No</button>
               </div>
-              <div style="font-size:10px;color:var(--muted);margin-top:2px;margin-bottom:8px">When enabled, new merged workouts are automatically pushed to Strava on load.</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:2px;margin-bottom:8px">When enabled, <strong>recent workouts</strong> (last 7 days) are automatically pushed to Strava on load.</div>
               <div class="auto-reload-row">
                 <span class="auto-reload-label">Push last:</span>
                 <button class="auto-reload-btn" id="strava-bulk-7"   onclick="bulkPushToStrava(7)">7 days</button>
                 <button class="auto-reload-btn" id="strava-bulk-30"  onclick="bulkPushToStrava(30)">30 days</button>
-                <button class="auto-reload-btn" id="strava-bulk-90"  onclick="bulkPushToStrava(90)">90 days</button>
-                <button class="auto-reload-btn" id="strava-bulk-all" onclick="bulkPushToStrava(null)">All</button>
               </div>
               <div class="fetch-progress" id="strava-bulk-progress" style="display:none">
                 <div class="bar-bg"><div class="bar-fill" id="strava-bulk-bar" style="background:var(--strava)"></div></div>
@@ -853,7 +936,7 @@ input, select, textarea { font-size: 16px; }
         <!-- Hevy -->
         <div class="settings-section" id="hevy-box">
           <h3 style="color:var(--hevy)">🟣 Hevy</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your Hevy API key to fetch &amp; sync your full workout history.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
           <div id="hevy-auth-form">
             <div class="api-key-row">
               <input type="password" id="hevy-key-input" placeholder="Hevy API key" autocomplete="off" />
@@ -889,7 +972,7 @@ input, select, textarea { font-size: 16px; }
         <!-- Weight unit -->
         <div class="settings-section">
           <h3>⚖️ Weight Unit</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">All weights are displayed and converted to this unit. Hevy data is stored in kg and will be converted automatically.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
           <div class="unit-toggle" id="unit-toggle">
             <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
             <button class="unit-btn" data-unit="kg" onclick="saveUnitPref('kg')">kg</button>
@@ -900,10 +983,10 @@ input, select, textarea { font-size: 16px; }
         <div class="settings-section">
           <h3>🏋️ Bodyweight Volume</h3>
           <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
-            Enter your bodyweight so exercises like pull-ups, dips, and push-ups count toward your training volume.
+            Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
           </p>
           <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-            💡 Pull-ups &amp; dips use 100% of bodyweight. Push-ups use ~64%. The app applies exercise-specific multipliers automatically. Weighted variants (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top.
+            💡 <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
           </p>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
             <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
@@ -924,10 +1007,10 @@ input, select, textarea { font-size: 16px; }
         <div class="settings-section">
           <h3>⚡ High-Intensity Label</h3>
           <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
-            Rename the <strong>HIIT</strong> category to match your sport. Defaults to <em>Crossfit</em>.
+            Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
           </p>
           <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-            💡 If you do <strong>Hyrox</strong>, type "Hyrox". If you do general <strong>HIIT</strong> classes, type "HIIT". Any Strava activity classified as <em>HighIntensityIntervalTraining</em> will appear under this name everywhere in the app.
+            💡 Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
           </p>
           <div style="display:flex;gap:8px">
             <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
@@ -944,8 +1027,8 @@ input, select, textarea { font-size: 16px; }
       <div class="settings-tab-content" id="settings-data">
 
         <div class="settings-section">
-          <h3>🗂️ Data</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Clear cached data per source, or wipe everything and return to the welcome screen.</p>
+          <h3>🗂️ Cloud Data</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
 
           <div id="data-source-list" style="margin-bottom:14px">
             <div class="data-source-row" id="data-row-liftosaur" style="display:none">
@@ -972,11 +1055,46 @@ input, select, textarea { font-size: 16px; }
             <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
           </div>
 
-          <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="resetApp();closeSettings()">Clear all data</button>
+          <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
+        </div>
+
+        <div class="settings-section" style="border-top:2px solid var(--red);margin-top:8px">
+          <h3 style="color:var(--red)">⚠️ Danger Zone</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
+          </p>
+          <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:600" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
         </div>
 
       </div>
 
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DELETE ACCOUNT MODAL ═══════════════════════════════ -->
+<div id="delete-account-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);align-items:center;justify-content:center">
+  <div style="background:var(--surface);border-radius:12px;padding:24px;max-width:420px;width:90%;margin:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">
+    <h3 style="color:var(--red);margin-bottom:12px;font-size:18px">⚠️ Delete Account Permanently</h3>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px">
+      This will <strong style="color:var(--red)">permanently delete</strong> the following:
+    </p>
+    <ul style="font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 16px 18px;padding:0">
+      <li>Your <strong>Barbellistics account</strong></li>
+      <li>All <strong>workout data</strong> (Strava, Hevy, Liftosaur)</li>
+      <li>All <strong>preferences</strong> and <strong>connected services</strong></li>
+    </ul>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:4px">
+      This action <strong style="color:var(--red)">cannot be undone</strong>. Type <strong>DELETE</strong> below to confirm:
+    </p>
+    <input type="text" id="delete-confirm-input" oninput="toggleDeleteConfirmBtn()" placeholder="Type DELETE to confirm"
+      style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px;outline:none;margin-bottom:16px;letter-spacing:1px"
+      onfocus="this.style.borderColor='var(--red)'" onblur="this.style.borderColor='var(--border)'" autocomplete="off" />
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="hideDeleteAccountModal()" style="font-size:13px">Cancel</button>
+      <button class="btn btn-secondary" id="delete-confirm-btn" disabled
+        style="color:#fff;background:var(--red);border-color:var(--red);font-size:13px;font-weight:600;opacity:0.5;cursor:not-allowed"
+        onclick="executeAccountDeletion()">Delete Forever</button>
     </div>
   </div>
 </div>
@@ -1443,7 +1561,6 @@ let _prefs = {
   bw_volume_enabled: false,
   auto_reload: { liftosaur: true, hevy: false, strava: false },
   strava_fetch_period: 365,
-  strava_sync_mode: 'light',
   strava_autopush: false,
   strava_pushed_ids: [],
 };
@@ -1459,15 +1576,17 @@ let _creds = {
 let _stravaRateLimitUntil = 0;
 
 // ── Auth UI ──────────────────────────────────────────────────
-let _authIsSignUp = false;
+let _authIsSignUp = true;
 
 function toggleAuthMode() {
   _authIsSignUp = !_authIsSignUp;
-  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create account' : 'Sign in';
+  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create your free account' : 'Welcome back';
   document.getElementById('auth-submit-btn').textContent = _authIsSignUp ? 'Sign up' : 'Sign in';
   document.getElementById('auth-toggle-text').textContent = _authIsSignUp ? 'Already have an account?' : "Don't have an account?";
   document.getElementById('auth-toggle-link').textContent = _authIsSignUp ? 'Sign in' : 'Sign up';
   document.getElementById('auth-password').setAttribute('autocomplete', _authIsSignUp ? 'new-password' : 'current-password');
+  const sub = document.querySelector('.auth-card .auth-subtitle');
+  if (sub) sub.textContent = _authIsSignUp ? 'No credit card required. Connect your apps and start in minutes.' : 'Sign in to access your dashboard.';
   hideAuthError();
 }
 
@@ -1557,7 +1676,6 @@ async function loadPreferencesFromCloud() {
     if (data.bw_volume_enabled != null) _prefs.bw_volume_enabled = !!data.bw_volume_enabled;
     if (data.auto_reload) _prefs.auto_reload = data.auto_reload;
     if (data.strava_fetch_period != null) _prefs.strava_fetch_period = data.strava_fetch_period;
-    if (data.strava_sync_mode) _prefs.strava_sync_mode = data.strava_sync_mode;
     if (data.strava_autopush != null) _prefs.strava_autopush = !!data.strava_autopush;
     if (data.strava_pushed_ids) _prefs.strava_pushed_ids = data.strava_pushed_ids;
   }
@@ -4865,16 +4983,12 @@ function _buildWorkoutFooter(w, idx) {
   const hasLifts = (w.exercises || []).length > 0;
   const showPush = w.stravaId && hasLifts && idx != null;
   const pushBtn = showPush
-    ? `<div class="strava-push-row">
-         <button class="strava-push-btn" id="strava-push-${idx}" onclick="pushWorkoutToStrava(${idx})">
-           <span class="sp-label">📋 Copy to Strava Notes</span>
-         </button>
-         <span class="sp-status" id="strava-push-status-${idx}"></span>
-       </div>`
+    ? ` <button class="strava-push-btn strava-push-btn-sm" id="strava-push-${idx}" onclick="event.stopPropagation();pushWorkoutToStrava(${idx})">
+           <span class="sp-label">📋 Push to Strava</span>
+         </button><span class="sp-status" id="strava-push-status-${idx}"></span>`
     : '';
   return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLinks}</div>`
-       + pushBtn;
+       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}</div>`;
 }
 
 function toggleWorkout(i) {
@@ -5212,6 +5326,65 @@ function resetApp() {
   updateDataSection();
 }
 
+// ── Clear all cloud data (without deleting account) ──────────
+async function clearAllCloudData() {
+  await clearLiftosaurData();
+  await clearStravaData();
+  await clearHevyData();
+  closeSettings();
+}
+
+// ── Account deletion ─────────────────────────────────────────
+function showDeleteAccountModal() {
+  const modal = document.getElementById('delete-account-modal');
+  modal.style.display = 'flex';
+  document.getElementById('delete-confirm-input').value = '';
+  document.getElementById('delete-confirm-btn').disabled = true;
+  document.getElementById('delete-confirm-btn').style.opacity = '0.5';
+  document.getElementById('delete-confirm-btn').style.cursor = 'not-allowed';
+}
+
+function hideDeleteAccountModal() {
+  document.getElementById('delete-account-modal').style.display = 'none';
+}
+
+function toggleDeleteConfirmBtn() {
+  const input = document.getElementById('delete-confirm-input');
+  const btn = document.getElementById('delete-confirm-btn');
+  const match = input.value.trim() === 'DELETE';
+  btn.disabled = !match;
+  btn.style.opacity = match ? '1' : '0.5';
+  btn.style.cursor = match ? 'pointer' : 'not-allowed';
+}
+
+async function executeAccountDeletion() {
+  const btn = document.getElementById('delete-confirm-btn');
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  btn.style.opacity = '0.7';
+
+  try {
+    const { data, error } = await _sbClient.functions.invoke('delete-account');
+    if (error) throw error;
+
+    // Clear local state and sign out
+    _sbSession = null;
+    workouts = []; hevyWorkouts = []; stravaActivities = []; allWorkouts = [];
+    _creds = { liftosaur: null, hevy: null, strava: null };
+    hideDeleteAccountModal();
+    closeSettings();
+    await _sbClient.auth.signOut();
+    showAuthSection();
+  } catch (err) {
+    console.error('Account deletion failed:', err);
+    btn.textContent = 'Delete Forever';
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    alert('Failed to delete account. Please try again.');
+  }
+}
+
 // ─────────────────────────────────────────────────────────────
 // API CONNECTION
 // ─────────────────────────────────────────────────────────────
@@ -5350,7 +5523,6 @@ async function updateStravaConnectUI() {
   }
   refreshAllAutoReloadBtns();
   applyStravaPeriodUI();
-  applyStravaSyncModeUI();
 }
 
 function showStravaError(msg) {
@@ -5873,8 +6045,9 @@ async function bulkPushToStrava(days) {
 async function autoPushNewToStrava() {
   if (!isStravaAutoPush()) return;
   const pushedIds = _getPushedIds();
+  const cutoff = new Date(Date.now() - 7 * 86400000); // only last 7 days
   const eligible = allWorkouts.filter(w =>
-    w.stravaId && (w.exercises || []).length > 0 && !pushedIds.has(w.stravaId)
+    w.stravaId && (w.exercises || []).length > 0 && !pushedIds.has(w.stravaId) && w.date >= cutoff
   );
   if (!eligible.length) return; // nothing new, stay silent
   await _pushWorkoutsToStrava(eligible, 'Auto-push');
@@ -5897,23 +6070,6 @@ function applyStravaPeriodUI() {
   ['90','365','1095','1825','null'].forEach(k => {
     const btn = document.getElementById(`strava-period-${k}`);
     if (btn) btn.classList.toggle('active', k === key);
-  });
-}
-
-// ── Strava sync-mode helpers ─────────────────────────────────
-function getStravaSyncMode() {
-  return _prefs.strava_sync_mode || 'light';
-}
-function setStravaSyncMode(mode) {
-  _prefs.strava_sync_mode = mode;
-  savePreferencesToCloud({ strava_sync_mode: mode });
-  applyStravaSyncModeUI();
-}
-function applyStravaSyncModeUI() {
-  const mode = getStravaSyncMode();
-  ['light','full'].forEach(k => {
-    const btn = document.getElementById(`strava-sync-${k}`);
-    if (btn) btn.classList.toggle('active', k === mode);
   });
 }
 
@@ -5986,7 +6142,6 @@ async function syncStravaActivities(forceFullResync = false) {
     }
 
     // ── Step 3: resolve new activities ──
-    const syncMode = getStravaSyncMode();   // 'light' | 'full'
     const toFetch = summaries
       .filter(s => !cachedIds.has(s.id))
       .sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
@@ -6005,31 +6160,12 @@ async function syncStravaActivities(forceFullResync = false) {
 
     const allActivities = [...existing];
 
-    if (syncMode === 'light') {
-      // ── Light sync: use summary data directly (no per-activity API calls) ──
-      const msg = `${summaries.length} total · saving ${toFetch.length} new (light)…`;
-      statusEl.textContent = msg;
-      updateActivityBar('strava-sync', `Strava — ${msg}`, 50);
-      for (const s of toFetch) allActivities.push(stripGPS(s));
-      bar.style.width = '95%';
-    } else {
-      // ── Full sync: fetch detailed data one-by-one ──
-      statusEl.textContent = `${summaries.length} total · fetching ${toFetch.length} new…`;
-      for (let i = 0; i < toFetch.length; i++) {
-        const r = await rateAwareFetch(
-          `${STRAVA_API}/activities/${toFetch[i].id}?include_all_efforts=true`, token, statusEl);
-        if (r.ok) {
-          const detail = stripGPS(await r.json());
-          allActivities.push(detail);
-        }
-        const pct = 10 + ((i + 1) / toFetch.length) * 85;
-        bar.style.width = pct + '%';
-        const msg = `Synced ${allActivities.length - existing.length} / ${toFetch.length} new activities…`;
-        statusEl.textContent = msg;
-        updateActivityBar('strava-sync', `Strava — ${msg}`, pct);
-        if (i < toFetch.length - 1) await new Promise(res => setTimeout(res, 200));
-      }
-    }
+    // Light sync: use summary data directly (no per-activity API calls)
+    const msg = `${summaries.length} total · saving ${toFetch.length} new…`;
+    statusEl.textContent = msg;
+    updateActivityBar('strava-sync', `Strava — ${msg}`, 50);
+    for (const s of toFetch) allActivities.push(stripGPS(s));
+    bar.style.width = '95%';
 
     bar.style.width = '100%';
     statusEl.textContent = `Done — ${allActivities.length} activities total.`;
