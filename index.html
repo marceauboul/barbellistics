@@ -1429,6 +1429,11 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let _sbSession = null;
 
+// HTML escaping to prevent XSS when inserting external data into innerHTML
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
 // ── In-memory preferences (loaded from Supabase on init) ────
 let _prefs = {
   theme: 'light',
@@ -3632,7 +3637,7 @@ function populateProgressSelect() {
     qc.innerHTML = top.map(e => {
       const active = e.key === _selectedExercise ? ' active' : '';
       const short = e.key.length > 20 ? e.key.slice(0, 18) + '…' : e.key;
-      return `<button class="quick-ex-btn${active}" onclick="selectExercise('${e.key.replace(/'/g, "\\'")}')" title="${e.key} (${e.count}×)">${short}</button>`;
+      return `<button class="quick-ex-btn${active}" onclick="selectExercise('${e.key.replace(/'/g, "\\'")}')" title="${escapeHtml(e.key)} (${e.count}×)">${escapeHtml(short)}</button>`;
     }).join('');
   }
 
@@ -3646,7 +3651,7 @@ function _buildComboList(filter) {
   const q = filter.toLowerCase();
   const matches = q ? _comboExercises.filter(e => e.key.toLowerCase().includes(q)) : _comboExercises;
   list.innerHTML = matches.slice(0, 40).map((e, i) =>
-    `<div class="combo-item${e.key === _selectedExercise ? ' active' : ''}" data-key="${e.key.replace(/"/g, '&quot;')}" onclick="selectExercise(this.dataset.key)">${e.key}<span class="combo-count">${e.count}×</span></div>`
+    `<div class="combo-item${e.key === _selectedExercise ? ' active' : ''}" data-key="${escapeHtml(e.key)}" onclick="selectExercise(this.dataset.key)">${escapeHtml(e.key)}<span class="combo-count">${e.count}×</span></div>`
   ).join('') || '<div class="combo-item" style="color:var(--muted);pointer-events:none">No matches</div>';
 }
 
@@ -3877,7 +3882,7 @@ function renderPRStats(fw) {
 
   document.getElementById('pr-stats').innerHTML = `
     <div class="stat-card accent"><div class="label">Exercises Tracked</div><div class="value">${totalExercises}</div><div class="sub">with records</div></div>
-    <div class="stat-card green"><div class="label">Highest e1RM</div><div class="value">${Math.round(best.e1rm)} ${best.unit}</div><div class="sub">${best.name}</div></div>
+    <div class="stat-card green"><div class="label">Highest e1RM</div><div class="value">${Math.round(best.e1rm)} ${best.unit}</div><div class="sub">${escapeHtml(best.name)}</div></div>
     <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining' : 'in current period'}</div></div>
     <div class="stat-card purple"><div class="label">Avg e1RM Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">across all exercises</div></div>
     <div class="stat-card"><div class="label">Muscle Groups</div><div class="value">${muscles.length}</div><div class="sub">${top3}</div></div>
@@ -3890,7 +3895,7 @@ function renderPRTable(fw) {
   const muscles = [...new Set(prs.map(p => p.muscleGroup))].sort();
   document.getElementById('pr-filters').innerHTML =
     `<button class="filter-btn active" onclick="filterPRs('all',this)">All</button>` +
-    muscles.map(m => `<button class="filter-btn" onclick="filterPRs('${m}',this)">${m}</button>`).join('');
+    muscles.map(m => `<button class="filter-btn" onclick="filterPRs('${escapeHtml(m)}',this)">${escapeHtml(m)}</button>`).join('');
   window._allPRs = prs;
   renderPRRows(prs);
 }
@@ -3945,7 +3950,7 @@ function renderPRRows(prs) {
       : '—';
     const spark = sparklineSVG(hist);
     return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
-      <td><strong>${p.key}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${p.muscleGroup}</span></td>
+      <td><strong>${escapeHtml(p.key)}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${escapeHtml(p.muscleGroup)}</span></td>
       <td>${p.weight}${p.unit} × ${p.reps} rep${p.reps !== 1 ? 's' : ''}</td>
       <td><strong>${p.e1rm.toFixed(1)} ${p.unit}</strong></td>
       <td>${fmtDate(p.date)}</td>
@@ -3962,7 +3967,7 @@ function renderVolumeTab(fw) {
   const muscles = Object.keys(getMuscleGroupVolume(fw)).sort();
   const sel = document.getElementById('muscle-select');
   const prevMuscle = sel.value;
-  sel.innerHTML = muscles.map(m => `<option value="${m}">${m}</option>`).join('');
+  sel.innerHTML = muscles.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
   if (prevMuscle && muscles.includes(prevMuscle)) sel.value = prevMuscle;
   renderVolumeStats(fw);
   renderMuscleVolumeChart(fw);
@@ -4379,7 +4384,7 @@ function renderWorkoutsStats(fw) {
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${lfw.length ? (totalSets / lfw.length).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
     <div class="stat-card"><div class="label">Longest Streak</div><div class="value">${maxStreak}</div><div class="sub">consecutive day${maxStreak !== 1 ? 's' : ''}</div></div>
-    <div class="stat-card"><div class="label">Top Exercise</div><div class="value" style="font-size:16px">${topEx ? topEx[0] : '—'}</div><div class="sub">${topEx ? fmtNum(Math.round(topEx[1])) + ' ' + dispUnit() + ' volume' : ''}</div></div>
+    <div class="stat-card"><div class="label">Top Exercise</div><div class="value" style="font-size:16px">${topEx ? escapeHtml(topEx[0]) : '—'}</div><div class="sub">${topEx ? fmtNum(Math.round(topEx[1])) + ' ' + dispUnit() + ' volume' : ''}</div></div>
   `;
 }
 
@@ -4541,18 +4546,18 @@ function _buildWorkoutCard(w, i) {
   const day = w.date.toLocaleDateString('en-US', { weekday: 'short' });
   const dateNum = w.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const year = w.date.getFullYear();
-  const title = w.dayName || w.name || w.program || 'Workout';
+  const title = escapeHtml(w.dayName || w.name || w.program || 'Workout');
 
   let typeBadgeHtml = '';
-  if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${w.stravaType || 'Cardio'}</span>`;
-  else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel())}</span>`;
-  else if (w.workoutType === 'weightlifting' && isStrava) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ ${w.stravaType || 'Weight Training'}</span>`;
+  if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${escapeHtml(w.stravaType || 'Cardio')}</span>`;
+  else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${escapeHtml(w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel()))}</span>`;
+  else if (w.workoutType === 'weightlifting' && isStrava) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ ${escapeHtml(w.stravaType || 'Weight Training')}</span>`;
   else if (w.isMerged && (w._sources || []).includes('strava')) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
   else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️</span>`;
 
   const pillsHtml = isStrava
     ? typeBadgeHtml
-    : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${m}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
+    : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${escapeHtml(m)}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
 
   let statsHtml = '';
   const score = w.effortScore;
@@ -4694,9 +4699,9 @@ function _buildWorkoutBody(w) {
     </div>`).join('');
 
   const exRows = (w.exercises || []).map(ex => {
-    const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
-    const mg = ex.muscleGroup || 'Other';
-    const color = (MUSCLE_COLORS[mg] || '#8892b0');
+    const exKey = escapeHtml(ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name);
+    const mg = escapeHtml(ex.muscleGroup || 'Other');
+    const color = (MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0');
     const exVol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
     const bwDisp = getBodyweightDisplay();
     const bwMult = BW_MULTIPLIER[ex.name];
@@ -4729,7 +4734,7 @@ function _buildWorkoutBody(w) {
   // Strava HR section for merged workouts
   const stravaHtml = w.isMerged && w.stravaData ? `
     <div style="padding:12px 18px;border-top:1px solid var(--border);background:var(--surface2);font-size:12px;color:var(--muted)">
-      📡 Strava data merged: <strong>${w.stravaType || 'Activity'}</strong>
+      📡 Strava data merged: <strong>${escapeHtml(w.stravaType || 'Activity')}</strong>
       ${w.avgHeartRate ? ` · avg HR <strong>${Math.round(w.avgHeartRate)} bpm</strong>` : ''}
       ${w.maxHeartRate ? ` · max <strong>${Math.round(w.maxHeartRate)} bpm</strong>` : ''}
       ${w.calories ? ` · <strong>${Math.round(w.calories)} kcal</strong>` : ''}
@@ -6201,7 +6206,7 @@ function renderCrossfitCharts(acts) {
         const hr = w.avgHeartRate ? Math.round(w.avgHeartRate) + ' bpm' : '—';
         const cal = w.calories ? Math.round(w.calories) : '—';
         return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout">
-          <td><strong>${name}</strong></td>
+          <td><strong>${escapeHtml(name)}</strong></td>
           <td><span class="${tierCls(w.effortScore)}" style="font-weight:800"><span class="ws-val">${w.effortScore}</span></span></td>
           <td>${dur}</td><td>${hr}</td><td>${cal}</td>
           <td>${w.date.toLocaleDateString()}</td>
@@ -6588,7 +6593,7 @@ function renderSegmentPRs() {
   tbody.innerHTML = prs.slice(0, 50).map(se => {
     const dateStr = localDateStr(new Date(se.start_date || se._actDate));
     return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout on ${dateStr}">
-      <td><strong>${se.segment?.name || se.name || '—'}</strong></td>
+      <td><strong>${escapeHtml(se.segment?.name || se.name || '—')}</strong></td>
       <td>${fmtDuration(se.moving_time)}</td>
       <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
       <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
