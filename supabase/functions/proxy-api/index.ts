@@ -28,7 +28,7 @@ const ALLOWED_SERVICES: Record<string, { baseUrl: string; authHeader: (key: stri
 
 // Only these endpoints are allowed without an API key when public: true
 const PUBLIC_ENDPOINTS: Record<string, string[]> = {
-  liftosaur: ["/programs"],
+  liftosaur: ["/exercises"],
   hevy: [],
 };
 
