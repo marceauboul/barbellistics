@@ -31,6 +31,7 @@
   --red: #dc2626;
   --strava: #FC4C02;
   --hevy: #7c3aed;
+  --chart-grid: #dde1f0;
   --shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px var(--border);
   --cal-empty: #eef1f8;
   --cal-workout-1: #fde8d8;
@@ -44,6 +45,7 @@
   --surface: #1a1d27;
   --surface2: #22263a;
   --border: #2e3348;
+  --chart-grid: rgba(255,255,255,0.06);
   --accent: #e85d04;
   --accent2: #ff8c42;
   --text: #e8eaf6;
@@ -73,10 +75,21 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .tagline { color: var(--muted); font-size: 11px; }
 .header-period { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .header-period .period-pills { gap: 1px; padding: 2px; }
-.header-period .period-pill { padding: 4px 9px; font-size: 12px; }
+.header-period .period-pill { padding: 5px 10px; font-size: 13px; }
 .header-period .period-select { display: none; }
 .header-period .period-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
 .header-period .custom-range input[type="date"] { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 11px; font-family: inherit; }
+.period-more-wrap { position: relative; display: inline-flex; }
+.period-more-btn { position: relative; }
+.period-more-btn.active { background: var(--accent); color: #fff; }
+.period-more-dropdown { display: none; position: absolute; top: calc(100% + 6px); right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); padding: 6px; min-width: 180px; z-index: 200; }
+.period-more-dropdown.open { display: flex; flex-direction: column; }
+.period-more-item { padding: 8px 14px; border: none; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; border-radius: 6px; text-align: left; white-space: nowrap; transition: background .1s; }
+.period-more-item:hover { background: var(--surface2); }
+.period-more-item.active { background: var(--accent); color: #fff; }
+.period-more-divider { height: 1px; background: var(--border); margin: 4px 8px; }
+.period-custom-inline { display: flex; gap: 6px; align-items: center; padding: 8px 14px; }
+.period-custom-inline input[type="date"] { padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; font-family: inherit; }
 .header-right { margin-left: 12px; display: flex; gap: 8px; align-items: center; }
 .theme-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
 .theme-btn:hover { border-color: var(--accent); }
@@ -219,7 +232,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 .period-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .period-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
 .period-pills { display: flex; gap: 2px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px; }
-.period-pill { padding: 4px 8px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.period-pill { padding: 5px 10px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap; }
 .period-pill.active { background: var(--accent); color: #fff; }
 .period-info { margin-left: auto; font-size: 12px; color: var(--muted); }
 .period-select { display: none; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; min-height: 36px; }
@@ -765,13 +778,24 @@ input, select, textarea { font-size: 16px; }
       <button class="period-pill" onclick="setPeriod('last-week',this)">Last week</button>
       <button class="period-pill" onclick="setPeriod(28,this)">4 weeks</button>
       <button class="period-pill" onclick="setPeriod(84,this)">12 weeks</button>
-      <button class="period-pill" onclick="setPeriod(180,this)">6 mo</button>
-      <button class="period-pill" onclick="setPeriod(365,this)">1 yr</button>
-      <button class="period-pill" onclick="setPeriod(730,this)">2 yr</button>
-      <button class="period-pill" onclick="setPeriod(1825,this)">5 yr</button>
-      <button class="period-pill" onclick="setPeriod(3650,this)">10 yr</button>
-      <button class="period-pill active" onclick="setPeriod(null,this)">All</button>
-      <button class="period-pill" onclick="setPeriod('custom',this)">Custom</button>
+      <button class="period-pill" onclick="setPeriod(365,this)">1 year</button>
+      <div class="period-more-wrap">
+        <button class="period-pill period-more-btn active" id="period-more-btn" onclick="togglePeriodMore(this)">More ▾</button>
+        <div class="period-more-dropdown" id="period-more-dropdown">
+          <button class="period-more-item" onclick="setPeriodFromMore(180)">6 months</button>
+          <button class="period-more-item" onclick="setPeriodFromMore(730)">2 years</button>
+          <button class="period-more-item" onclick="setPeriodFromMore(1825)">5 years</button>
+          <button class="period-more-item" onclick="setPeriodFromMore(3650)">10 years</button>
+          <button class="period-more-item" onclick="setPeriodFromMore(null)">All time</button>
+          <div class="period-more-divider"></div>
+          <button class="period-more-item" onclick="setPeriodFromMore('custom')">Custom range…</button>
+          <div class="period-custom-inline" id="period-custom-inline" style="display:none">
+            <input type="date" id="custom-start" onchange="applyCustomRange()">
+            <span style="color:var(--muted);font-size:12px">–</span>
+            <input type="date" id="custom-end" onchange="applyCustomRange()">
+          </div>
+        </div>
+      </div>
     </div>
     <select class="period-select header-period-sel" id="header-period-sel" onchange="setPeriodFromSelect(this.value)">
       <option value="">All time</option>
@@ -787,16 +811,15 @@ input, select, textarea { font-size: 16px; }
       <option value="custom">Custom…</option>
     </select>
     <div class="custom-range" id="custom-range" style="display:none">
-      <input type="date" id="custom-start" onchange="applyCustomRange()">
+      <input type="date" id="custom-start-mobile" onchange="applyCustomRange()">
       <span style="color:var(--muted)">–</span>
-      <input type="date" id="custom-end" onchange="applyCustomRange()">
+      <input type="date" id="custom-end-mobile" onchange="applyCustomRange()">
     </div>
   </div>
   <div class="header-right">
     <span class="auth-user-info" id="header-user-email"></span>
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
-    <button class="theme-btn" onclick="handleLogout()" title="Log out">↩</button>
     <div id="header-actions"></div>
   </div>
 </header>
@@ -1019,6 +1042,34 @@ input, select, textarea { font-size: 16px; }
               onkeydown="if(event.key==='Enter')saveHiitLabel()" />
             <button class="btn btn-primary" onclick="saveHiitLabel()">Save</button>
           </div>
+        </div>
+
+        <!-- 1RM Formula -->
+        <div class="settings-section">
+          <h3>📐 1RM Estimation Formula</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+            Choose the formula used to estimate your <strong>one-rep max (1RM)</strong> from multi-rep sets. This applies everywhere in the app — charts, PRs, and stats.
+          </p>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+            💡 <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
+          </p>
+          <select id="settings-1rm-formula" onchange="save1RMFormula(this.value)"
+            style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+            <option value="epley">Epley — weight × (1 + reps / 30)</option>
+            <option value="brzycki">Brzycki — weight × 36 / (37 − reps)</option>
+            <option value="lombardi">Lombardi — weight × reps ^ 0.10</option>
+            <option value="oconner">O'Conner — weight × (1 + reps / 40)</option>
+            <option value="mayhew">Mayhew — 100 × weight / (52.2 + 41.9 × e^(−0.055 × reps))</option>
+          </select>
+        </div>
+
+        <!-- Log Out -->
+        <div class="settings-section" style="border-top:2px solid var(--border);margin-top:8px">
+          <h3>🚪 Log Out</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            Sign out of your Barbellistics account. Your data remains safely stored in the cloud.
+          </p>
+          <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
         </div>
 
       </div>
@@ -1328,7 +1379,7 @@ input, select, textarea { font-size: 16px; }
       <div class="exercise-select-wrap">
         <label>Metric</label>
         <select id="progress-metric" onchange="renderProgressChart()">
-          <option value="e1rm">Est. 1RM (Epley)</option>
+          <option value="e1rm">Est. 1RM</option>
           <option value="weight">Max Weight</option>
           <option value="volume">Session Volume</option>
           <option value="reps">Total Reps</option>
@@ -1336,7 +1387,7 @@ input, select, textarea { font-size: 16px; }
         </select>
       </div>
       <div class="chart-wrap tall"><canvas id="progressChart"></canvas></div>
-      <p class="chart-desc">Estimated 1RM (Epley formula: weight × (1 + reps/30)) tracks strength progress across varying rep schemes.</p>
+      <p class="chart-desc">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</p>
     </div>
     <div class="charts-row">
       <div class="chart-card">
@@ -1563,6 +1614,7 @@ let _prefs = {
   strava_fetch_period: 365,
   strava_autopush: false,
   strava_pushed_ids: [],
+  orm_formula: 'epley',
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -1678,6 +1730,7 @@ async function loadPreferencesFromCloud() {
     if (data.strava_fetch_period != null) _prefs.strava_fetch_period = data.strava_fetch_period;
     if (data.strava_autopush != null) _prefs.strava_autopush = !!data.strava_autopush;
     if (data.strava_pushed_ids) _prefs.strava_pushed_ids = data.strava_pushed_ids;
+    if (data.orm_formula) _prefs.orm_formula = data.orm_formula;
   }
 }
 
@@ -1906,6 +1959,21 @@ function saveHiitLabel() {
 }
 
 // ─────────────────────────────────────────────────────────────
+// 1RM FORMULA PREFERENCE
+// ─────────────────────────────────────────────────────────────
+function save1RMFormula(val) {
+  _prefs.orm_formula = val;
+  savePreferencesToCloud({ orm_formula: val });
+  invalidateRenderCache();
+  refreshAllCharts();
+}
+
+function apply1RMFormulaSetting() {
+  const sel = document.getElementById('settings-1rm-formula');
+  if (sel) sel.value = _prefs.orm_formula || 'epley';
+}
+
+// ─────────────────────────────────────────────────────────────
 // WEIGHT UNIT PREFERENCE
 // ─────────────────────────────────────────────────────────────
 function getPrefUnit() { return _prefs.unit_pref || 'lb'; }
@@ -2040,8 +2108,8 @@ function chartOpts(extra = {}) {
     responsive: true, maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-      y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') } }
+      x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+      y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } }
     },
     ...extra
   };
@@ -2228,16 +2296,88 @@ function _pickBestStrava(pool, refDuration) {
 // ─────────────────────────────────────────────────────────────
 // PERIOD FILTER
 // ─────────────────────────────────────────────────────────────
+const _morePeriods = [180, 730, 1825, 3650, null, 'custom'];
+
 function setPeriod(period, btn) {
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  // Show/hide custom range inputs
+  // Close the "More" dropdown and clear its active states
+  closePeriodMore();
+  // Update "More" button highlight if period lives inside it
+  syncMoreBtnHighlight();
+  // Show/hide custom range inputs (mobile)
   const cr = document.getElementById('custom-range');
   if (cr) cr.style.display = period === 'custom' ? 'flex' : 'none';
   syncPeriodSelect();
   if (period !== 'custom') { updatePeriodInfo(); refreshAllCharts(); }
+}
+
+function togglePeriodMore(btn) {
+  const dd = document.getElementById('period-more-dropdown');
+  const isOpen = dd.classList.contains('open');
+  if (isOpen) { closePeriodMore(); return; }
+  dd.classList.add('open');
+  btn.classList.add('active');
+  // Close on outside click
+  setTimeout(() => document.addEventListener('click', _closePeriodMoreOutside, { once: true }), 0);
+}
+
+function _closePeriodMoreOutside(e) {
+  const wrap = document.querySelector('.period-more-wrap');
+  if (wrap && !wrap.contains(e.target)) closePeriodMore();
+  else setTimeout(() => document.addEventListener('click', _closePeriodMoreOutside, { once: true }), 0);
+}
+
+function closePeriodMore() {
+  const dd = document.getElementById('period-more-dropdown');
+  if (dd) dd.classList.remove('open');
+  const ci = document.getElementById('period-custom-inline');
+  if (ci) ci.style.display = 'none';
+  syncMoreBtnHighlight();
+}
+
+function syncMoreBtnHighlight() {
+  const btn = document.getElementById('period-more-btn');
+  if (!btn) return;
+  const inMore = _morePeriods.includes(activePeriod);
+  btn.classList.toggle('active', inMore);
+  // Also highlight the correct item in the dropdown
+  document.querySelectorAll('.period-more-item').forEach(item => {
+    const onclick = item.getAttribute('onclick') || '';
+    const m = onclick.match(/setPeriodFromMore\(([^)]+)\)/);
+    if (!m) return;
+    const raw = m[1].trim();
+    const val = raw === 'null' ? null : raw === "'custom'" ? 'custom' : isNaN(raw) ? raw.replace(/'/g, '') : Number(raw);
+    item.classList.toggle('active', val === activePeriod || (val == activePeriod && val !== null));
+  });
+}
+
+function setPeriodFromMore(period) {
+  if (period === 'custom') {
+    // Show custom date inputs inside the dropdown
+    const ci = document.getElementById('period-custom-inline');
+    if (ci) ci.style.display = 'flex';
+    activePeriod = 'custom';
+    // Highlight pills
+    document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
+    syncMoreBtnHighlight();
+    syncPeriodSelect();
+    return;
+  }
+  activePeriod = period;
+  invalidateRenderCache();
+  // Clear main pills
+  document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
+  closePeriodMore();
+  syncMoreBtnHighlight();
+  syncPeriodSelect();
+  // Hide mobile custom range
+  const cr = document.getElementById('custom-range');
+  if (cr) cr.style.display = 'none';
+  updatePeriodInfo();
+  refreshAllCharts();
 }
 
 function syncPeriodSelect() {
@@ -2250,12 +2390,14 @@ function setPeriodFromSelect(val) {
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => {
-    const m = b.getAttribute('onclick').match(/setPeriod\(([^,]+)/);
+    const onclick = b.getAttribute('onclick') || '';
+    const m = onclick.match(/setPeriod\(([^,]+)/);
     const raw = m ? m[1].trim() : 'null';
     const bVal = raw === 'null' ? null : isNaN(raw) ? raw.replace(/'/g, '') : Number(raw);
     b.classList.toggle('active', bVal == period);
   });
-  // Show/hide custom range inputs
+  syncMoreBtnHighlight();
+  // Show/hide custom range inputs (mobile)
   const cr = document.getElementById('custom-range');
   if (cr) cr.style.display = period === 'custom' ? 'flex' : 'none';
   syncPeriodSelect();
@@ -2263,11 +2405,22 @@ function setPeriodFromSelect(val) {
 }
 
 function applyCustomRange() {
-  const s = document.getElementById('custom-start').value;
-  const e = document.getElementById('custom-end').value;
+  // Desktop inputs
+  const sd = document.getElementById('custom-start');
+  const ed = document.getElementById('custom-end');
+  // Mobile inputs
+  const sm = document.getElementById('custom-start-mobile');
+  const em = document.getElementById('custom-end-mobile');
+  const s = (sd && sd.value) || (sm && sm.value);
+  const e = (ed && ed.value) || (em && em.value);
   if (!s) return;
   _customStart = new Date(s + 'T00:00:00');
   _customEnd = e ? new Date(e + 'T23:59:59.999') : null;
+  // Sync both sets of inputs
+  if (sd) sd.value = s;
+  if (sm) sm.value = s;
+  if (ed && e) ed.value = e;
+  if (em && e) em.value = e;
   activePeriod = 'custom';
   invalidateRenderCache();
   syncPeriodSelect();
@@ -2694,7 +2847,17 @@ function parseHevyWorkouts(rawWorkouts) {
 // ─────────────────────────────────────────────────────────────
 // CALCULATIONS
 // ─────────────────────────────────────────────────────────────
-function epley1RM(weight, reps) { return reps === 1 ? weight : weight * (1 + reps / 30); }
+function calc1RM(weight, reps) {
+  if (reps === 1) return weight;
+  switch (_prefs.orm_formula) {
+    case 'brzycki':   return weight * 36 / (37 - reps);
+    case 'lombardi':  return weight * Math.pow(reps, 0.10);
+    case 'oconner':   return weight * (1 + reps / 40);
+    case 'mayhew':    return 100 * weight / (52.2 + 41.9 * Math.exp(-0.055 * reps));
+    default:          return weight * (1 + reps / 30); // epley
+  }
+}
+function epley1RM(weight, reps) { return calc1RM(weight, reps); }
 
 function getExerciseList(fw) {
   const map = {};
@@ -3210,8 +3373,8 @@ function renderEffortTrend(fw) {
           }
         },
         scales: {
-          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 14, font: { size: 10 } } },
-          y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+          x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 14, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 25 } }
         }
       }
     };
@@ -3263,8 +3426,8 @@ function renderEffortTrend(fw) {
           }
         },
         scales: {
-          x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { min: 0, max: 100, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 25 } }
+          x: { type: 'category', grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 25 } }
         }
       }
     };
@@ -3339,8 +3502,8 @@ function renderWeeklyCharts(fw) {
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
         }
       }
     });
@@ -3353,8 +3516,8 @@ function renderWeeklyCharts(fw) {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
         scales: {
-          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -3397,8 +3560,8 @@ function renderWeeklyCharts(fw) {
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => isVol ? fmtNum(v) : v } }
         }
       }
     });
@@ -3412,8 +3575,8 @@ function renderWeeklyCharts(fw) {
         onClick: weeklyOnClick, onHover,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
         scales: {
-          x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -3718,7 +3881,7 @@ function renderTopExercises(fw) {
       indexAxis: 'y',
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => topExMetric === 'volume' ? ' ' + fmtNum(ctx.raw) + ' ' + dispUnit() : ' ' + ctx.raw + ' sets' } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => topExMetric === 'volume' ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
+        x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => topExMetric === 'volume' ? fmtNum(v) + ' ' + dispUnit() : v + ' sets' } },
         y: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } }
       }
     }
@@ -3872,8 +4035,8 @@ function renderProgressChart() {
       onClick: sessionOnClick, onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : 'lbs'}` } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') }, title: { display: true, text: yLabel, color: cv('--muted'), font: { size: 11 } } }
+        x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') }, title: { display: true, text: yLabel, color: cv('--muted'), font: { size: 11 } } }
       }
     }
   });
@@ -3948,7 +4111,7 @@ function renderProgressChart() {
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets at ${ctx.label}` } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--muted'), maxRotation: 45, font: { size: 9 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 }, title: { display: true, text: 'Sets', color: cv('--muted'), font: { size: 10 } } }
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 }, title: { display: true, text: 'Sets', color: cv('--muted'), font: { size: 10 } } }
       }
     }
   });
@@ -3963,8 +4126,8 @@ function renderProgressChart() {
       onClick: sessionOnClick, onHover: progressOnHover,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtNum(ctx.raw)} lbs` } } },
       scales: {
-        x: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) }, title: { display: true, text: 'Volume (lbs)', color: cv('--muted'), font: { size: 11 } } }
+        x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) }, title: { display: true, text: 'Volume (lbs)', color: cv('--muted'), font: { size: 11 } } }
       }
     }
   });
@@ -4158,7 +4321,7 @@ function renderMevMrvChart(fw) {
       },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') },
           title: { display: true, text: 'Sets / week', color: cv('--muted'), font: { size: 10 } } }
       }
     },
@@ -4208,7 +4371,7 @@ function renderFreqMuscleChart(fw) {
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw}× / week` } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted') },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') },
           title: { display: true, text: 'Sessions / week', color: cv('--muted'), font: { size: 10 } } }
       }
     },
@@ -4257,7 +4420,7 @@ function renderVolChangeChart(fw) {
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev month` } } },
         scales: {
           x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
+          y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
             title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
         }
       }
@@ -4279,7 +4442,7 @@ function renderVolChangeChart(fw) {
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev week` } } },
         scales: {
           x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
+          y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
             title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
         }
       }
@@ -4301,8 +4464,8 @@ function renderDensityChart(fw) {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.y} ${dispUnit()}/min on ${ctx.raw.x}` } } },
       scales: {
-        x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + ' ' + dispUnit() + '/min' },
+        x: { type: 'category', grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + ' ' + dispUnit() + '/min' },
           title: { display: true, text: dispUnit() + ' / min', color: cv('--muted'), font: { size: 10 } } }
       }
     }
@@ -4391,8 +4554,8 @@ function renderDurationChart(fw) {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.y} min on ${ctx.raw.x}` } } },
       scales: {
-        x: { type: 'category', grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
-        y: { grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => v + 'm' }, title: { display: true, text: 'Minutes', color: cv('--muted') } }
+        x: { type: 'category', grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 8, font: { size: 10 } } },
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + 'm' }, title: { display: true, text: 'Minutes', color: cv('--muted') } }
       }
     }
   });
@@ -4428,8 +4591,8 @@ function renderMonthlyMuscleChart(fw) {
       onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
       plugins: { legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10 } } },
       scales: {
-        x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted') } },
-        y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
+        x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } },
+        y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
       }
     }
   });
@@ -5041,8 +5204,8 @@ function renderSetsPerMuscleChart(fw) {
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -5074,8 +5237,8 @@ function renderSetsPerMuscleChart(fw) {
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
-          x: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { stacked: true, grid: { color: cv('--border') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
+          y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -5315,7 +5478,8 @@ function resetApp() {
   document.getElementById('paste-input').value = '';
   document.getElementById('api-error').style.display = 'none';
   document.getElementById('fetch-progress').style.display = 'none';
-  document.querySelectorAll('.period-pill').forEach(b => b.classList.toggle('active', b.textContent.trim() === 'All'));
+  document.querySelectorAll('.period-pill').forEach(b => b.classList.remove('active'));
+  syncMoreBtnHighlight();
   const periodSel = document.querySelector('.period-select');
   if (periodSel) periodSel.value = '';
   document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
@@ -6826,6 +6990,8 @@ async function initApp() {
   refreshExerciseDBFromAPI();
   applyTheme(_prefs.theme || 'light');
   applyHiitLabel();
+  apply1RMFormulaSetting();
+  syncMoreBtnHighlight();
 
   // ── Load workouts from Supabase ──
   workouts = await loadWorkoutsFromCloud('liftosaur');
@@ -7819,6 +7985,7 @@ function toggleSettings() {
   // Initialize settings UI
   applyHiitLabel();
   applyBodyweightDisplay();
+  apply1RMFormulaSetting();
   updateDataSection();
   document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === getPrefUnit()));
   // URL state
