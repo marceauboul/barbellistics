@@ -23,6 +23,9 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  // Skip non-GET requests (Cache API only supports GET)
+  if (e.request.method !== 'GET') return;
+
   const url = e.request.url;
 
   // Network-first for HTML pages and API calls (always serve fresh)

@@ -6636,13 +6636,15 @@ async function initApp() {
   const domainHint = document.getElementById('strava-domain-hint');
   if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
 
-  // Load exercise DB from built-in, then refresh from API in background
+  // Load exercise DB from built-in (refreshed from API after credentials load)
   _exerciseDB = BUILTIN_EXERCISE_DB;
-  refreshExerciseDBFromAPI();
 
   // Load preferences and credentials from Supabase
   await loadPreferencesFromCloud();
   await loadCredentialsFromCloud();
+
+  // Now that session is established, refresh exercise DB in background
+  refreshExerciseDBFromAPI();
   applyTheme(_prefs.theme || 'light');
   applyHiitLabel();
 
