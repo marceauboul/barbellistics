@@ -5387,7 +5387,7 @@ async function handleStravaCallback() {
   try {
     // Exchange code via Edge Function (client_secret stays server-side)
     const { data: d, error: fnErr } = await _sbClient.functions.invoke('strava-auth', {
-      body: { code, grant_type: 'authorization_code' }
+      body: { code, grant_type: 'authorization_code', redirect_uri: window.location.href.split('?')[0].split('#')[0] }
     });
     if (fnErr) throw new Error(fnErr.message || 'Token exchange failed');
     if (!d?.access_token) throw new Error('No access token received');
