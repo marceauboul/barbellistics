@@ -155,9 +155,22 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   - Service worker cache strategy verified (sw.js)
   - Cloudflare config assessed (wrangler.jsonc)
   - Security headers validated (_headers with CSP)
+- **Key Legacy Code Findings**:
+  - **Duplicate `fmtDuration` function** (lines 3166 & 6424) — second definition overwrites the first with different behavior
+  - **Dead `activityTypeIcon` function** — duplicate of `activityIcon`, never called anywhere in codebase
+  - **Stubbed-out `showLoadingBanner`/`hideLoadingBanner`** — legacy loading UI functions, completely unused
+  - **Abandoned `handleGoogleSignIn`** — legacy authentication path, superseded by Supabase auth
+  - **Thin wrapper functions** — several utility functions that add minimal value and could be inlined
+  - **Commented-out debug code** — scattered throughout file from development iterations
+- **Remediation Pattern**: When removing legacy code, prioritize:
+  1. Functions with duplicate definitions (the second one always wins—check both implementations before deletion)
+  2. Functions with zero call sites (use grep/search across entire file)
+  3. Orphaned HTML elements or CSS classes with no associated JS
+  4. Debug logging and commented code (safe to delete if no production use)
 - **Key Pattern Discovered**: For large single-file codebases, parallel audit agents scale better than sequential review; each agent can focus deeply on their dimension without blocking others
 - **Architectural Decision**: Before refactoring, conduct this 3-dimensional audit to baseline the codebase and prevent introducing regressions during modernization
 - **Gotcha Pattern**: Evaluating scalability requires understanding both client-side data processing (JS functions) AND server-side query patterns (edge functions, migrations)—single-dimensional reviews miss critical bottlenecks
+- **Critical Discovery**: Duplicate function definitions in large files silently overwrite earlier definitions. Always search for exact function names (including `function fmtDuration`, `const fmtDuration =`, `fmtDuration:`) to catch all variants before cleanup
 
 ### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
