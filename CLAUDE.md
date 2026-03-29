@@ -719,6 +719,83 @@ Comprehensive analysis covering single-file maintainability, client-side bottlen
 
 ---
 
+### Landing Page Separation & Dual-File Deployment Architecture (Session 3/31/26 - Architecture Refactor)
+- **Goal**: Separate marketing-focused landing page from the PWA dashboard application to enable independent design iteration and improve UX for both audiences
+- **Changes Delivered**: Refactored monolithic HTML into two dedicated files with auth-aware routing and deployment strategy
+- **Status**: ✅ COMPLETED AND COMMITTED
+- **Branch**: `claude/landing-page-separation-DxNvo` | **Commit**: `3aa0c8a`
+
+#### The Architecture Refactor
+**File Organization**:
+1. **`index.html`** (NEW) — Marketing landing page (~488 lines)
+   - Responsive grid-based layout with fixed navigation
+   - Hero section with gradient headline and dual CTAs
+   - 8-feature cards highlighting key capabilities
+   - 5 audience sections with persona-specific messaging
+   - Comparison table (7 competitors × 10 feature rows)
+   - Auth form integrated (sign up/sign in with Supabase)
+   - Dark mode support via CSS variables
+   - Sources bar showing supported platforms (Liftosaur, Strava, Hevy)
+
+2. **`app.html`** (RENAMED from old `index.html`) — PWA dashboard (~7910 lines)
+   - Removed ~220 lines of landing page HTML/CSS
+   - Auth section now redirects to `/` instead of toggling visibility
+   - Logout also redirects to `/`
+
+**Auth Flow Architecture**:
+- Landing page (`/`) → Auto-redirects to `/app.html` if already logged in
+- App (`/app.html`) → Redirects to `/` if no active session
+- Supabase session cookies work transparently across both paths on the same domain
+
+**Service Worker & Caching**:
+- Bumped cache version from `v2` to `v3` in `sw.js`
+- Precaches both `index.html` and `app.html`
+- Network-first strategy for HTML (marketing pages should reflect latest content)
+- Cache-first for static assets (CSS, JS, icons unchanged across deploys)
+
+#### Key Architectural Patterns Discovered
+1. **Two-tier routing for single-domain SaaS**: Landing + app on same domain (no subdomain needed) improves SEO, simplifies deployment, and unifies auth cookies. The conditional redirect pattern (based on Supabase session) is cleaner than separate subdomains.
+
+2. **Landing page auto-redirect improves UX**: Logged-in users never see marketing content; they're immediately presented with their dashboard. This eliminates the "already sold" problem where existing users must navigate past sales copy to reach the product.
+
+3. **Monolithic HTML still viable**: Even split into two files, the PWA dashboard remains a single-file HTML+CSS+JS. The landing page is isolated, allowing independent design/content iteration without touching app logic.
+
+4. **CSS-only screenshot placeholders are production-ready**: Using `<div class="screenshot">` boxes instead of broken image tags keeps the landing page lightweight and avoids 404s during development. Real images can be swapped in via CSS `background-image` without HTML changes.
+
+5. **Auth form duplication vs. sharing**: Chose to duplicate auth form HTML on landing page rather than iframe/componentize. Rationale:
+   - Landing page should be independently crawlable (SEO)
+   - Avoid iframe complexity and CORS issues
+   - Supabase SDK works client-side on both pages with same credentials
+   - Duplication is acceptable at 2 copies; componentization adds build step overhead
+
+#### Critical Deployment Callout: OAuth Redirect URIs
+⚠️ **IMPORTANT for deployment**: When this code goes live, update both Strava API and Supabase auth settings to add the new `/app.html` callback path:
+- **Strava OAuth**: If your current redirect URI is `barbellistics.com/`, you **must** add `barbellistics.com/app.html` as an additional allowed redirect (Strava requires exact URL match)
+- **Supabase Auth**: Similarly, ensure `app.html` is added to the allowed redirect URLs in your Supabase dashboard under **Authentication → Redirect URLs**
+- **Gotcha**: Many deployments fail silently because the OAuth provider rejects the callback URL. The browser tab will hang with no error message. If users can't log in after this change, verify both redirect URIs are whitelisted.
+
+#### Learnings & Gotchas
+- **Session persistence across pages**: Supabase session cookies (`sb-` prefixed) automatically work across both pages—no extra setup needed. However, manually verify cookie domain in `supabase.auth.signOut()` to ensure both pages are logged out.
+- **Service worker must precache both files**: If only one page is precached, users on the other page will get outdated content on refresh. Bump cache version when updating either page.
+- **Dark mode state must sync**: Theme toggle on landing page writes to `localStorage`, and app page reads the same key. Both pages must reference identical CSS variable names (`[data-theme="dark"]` selector).
+- **Responsive design across two different layouts**: Landing page (hero-driven, marketing-heavy) and app (dashboard-driven, data-heavy) have different breakpoint needs. Test both at 320px, 768px, 1024px+ to ensure coherent experience.
+
+#### Technical Implementation Notes
+- **No build step**: Both files remain inline HTML/CSS/JS. Supabase SDK loaded via CDN (`supabase@latest`).
+- **Conditional rendering**: Auth state checked via `supabase.auth.getSession()` on page load. Redirect happens before DOM paint (in `<script>` block early in `<head>`).
+- **Mobile-first CSS**: Both pages use same viewport meta and safe-area-inset handling for iOS PWA compatibility.
+- **Form handling**: Auth form on landing page uses same Supabase functions as app (signUp, signIn, resetPasswordForEmail).
+
+#### Next Steps (For Future Sessions)
+- **Verify OAuth redirect URIs**: Before deploying live, add `app.html` to both Strava and Supabase allowed redirects
+- **Replace CSS-only screenshot boxes** with actual app screenshots (in `/public/screenshots/`)
+- **A/B test messaging** on landing page (hero copy, feature order, audience labels)
+- **Implement analytics tracking** on landing page (track signups, feature page views, comparison table clicks)
+- **Add FAQ section** to landing page (common questions about data privacy, integrations, pricing)
+- **Consider blog/docs link** in nav (for onboarding guides, feature announcements)
+
+---
+
 ### Hero Section Gradient Scoping & Import-Section Flash Prevention (Session Latest - UI Refinement)
 - **Goal**: Refine hero gradient styling to prevent visual inconsistencies across landing pages and ensure import-section hero doesn't inherit unintended gradients
 - **Status**: ✅ COMPLETED AND COMMITTED
