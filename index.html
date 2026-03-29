@@ -71,8 +71,8 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Bl
 /* ── HEADER ── */
 header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
 .logo-group { display: flex; align-items: baseline; gap: 8px; }
-.logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
-.tagline { color: var(--muted); font-size: 11px; }
+.logo { font-size: 26px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
+.tagline { color: var(--muted); font-size: 13px; }
 .header-period { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .header-period .period-pills { gap: 1px; padding: 2px; }
 .header-period .period-pill { padding: 5px 10px; font-size: 13px; }
@@ -301,12 +301,12 @@ details.import-details .drop-zone { margin-top: 10px; }
 .cal-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
 
 /* Progress section */
-.progress-exercise-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap; }
-.progress-exercise-bar label { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.progress-exercise-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 14px 20px; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(232,93,4,0.1); }
+.progress-exercise-bar label { font-size: 14px; color: var(--accent); font-weight: 700; white-space: nowrap; }
 .progress-exercise-bar select { flex: 1; max-width: 400px; }
 /* Searchable combobox */
 .combo-box { position: relative; flex: 0 1 340px; min-width: 180px; }
-.combo-box input { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 7px 30px 7px 12px; border-radius: 8px; font-size: 13px; outline: none; cursor: text; }
+.combo-box input { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 30px 9px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; outline: none; cursor: text; }
 .combo-box input:focus { border-color: var(--accent); }
 .combo-box .combo-arrow { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); font-size: 10px; }
 .combo-list { display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 100; }
@@ -495,8 +495,8 @@ input, select, textarea { font-size: 16px; }
 .cal-week-row.cal-week-header { margin-bottom: 0; }
 .cal-week-row.cal-week-header .cal-wk-label { display: none; }
 .cal-wk-label { font-size: 10px; color: var(--muted); font-weight: 600; text-align: right; padding-right: 8px; line-height: 1.4; white-space: nowrap; display: flex; align-items: center; justify-content: flex-end; }
-.cal-wk-cell { min-height: 80px; font-size: 15px !important; font-weight: 700 !important; padding: 10px 6px !important; border-radius: 10px !important; flex-direction: column !important; gap: 3px !important; align-items: center !important; justify-content: flex-start !important; }
-.cal-wk-cell.single-week { min-height: 110px; }
+.cal-wk-cell { min-height: 36px; font-size: 14px !important; font-weight: 700 !important; padding: 8px 6px !important; border-radius: 10px !important; flex-direction: column !important; gap: 2px !important; align-items: center !important; justify-content: flex-start !important; }
+.cal-wk-cell.single-week { min-height: 80px; }
 .cwk-num { font-size: 18px; font-weight: 700; line-height: 1; }
 .cwk-ico { font-size: 16px; line-height: 1; margin-top: 2px; }
 .cwk-txt { font-size: 10px; font-weight: 500; text-align: center; line-height: 1.3; opacity: .85; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding: 0 2px; }
@@ -667,7 +667,6 @@ input, select, textarea { font-size: 16px; }
 .auth-toggle { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
 .auth-toggle a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
 .auth-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 14px; display: none; }
-.auth-user-info { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 
 /* Landing footer */
 .landing-footer { text-align: center; padding: 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
@@ -817,7 +816,6 @@ input, select, textarea { font-size: 16px; }
     </div>
   </div>
   <div class="header-right">
-    <span class="auth-user-info" id="header-user-email"></span>
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
     <div id="header-actions"></div>
@@ -832,11 +830,11 @@ input, select, textarea { font-size: 16px; }
   </div>
   <div class="settings-body">
     <nav class="settings-sidebar">
-      <button class="settings-sidebar-item active" onclick="switchSettingsTab('sources')">
-        <span class="sidebar-icon">🔗</span> Data Sources
-      </button>
-      <button class="settings-sidebar-item" onclick="switchSettingsTab('preferences')">
+      <button class="settings-sidebar-item active" onclick="switchSettingsTab('preferences')">
         <span class="sidebar-icon">⚙️</span> Preferences
+      </button>
+      <button class="settings-sidebar-item" onclick="switchSettingsTab('sources')">
+        <span class="sidebar-icon">🔗</span> Data Sources
       </button>
       <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
         <span class="sidebar-icon">🗂️</span> Data Management
@@ -845,7 +843,7 @@ input, select, textarea { font-size: 16px; }
     <div class="settings-content">
 
       <!-- ── DATA SOURCES TAB ── -->
-      <div class="settings-tab-content active" id="settings-sources">
+      <div class="settings-tab-content" id="settings-sources">
 
         <!-- Liftosaur API -->
         <div class="settings-section" id="liftosaur-box">
@@ -990,7 +988,16 @@ input, select, textarea { font-size: 16px; }
       </div>
 
       <!-- ── PREFERENCES TAB ── -->
-      <div class="settings-tab-content" id="settings-preferences">
+      <div class="settings-tab-content active" id="settings-preferences">
+
+        <!-- Account -->
+        <div class="settings-section">
+          <h3>👤 Account</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            You are logged in as <strong id="settings-user-email"></strong>
+          </p>
+          <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
+        </div>
 
         <!-- Weight unit -->
         <div class="settings-section">
@@ -1061,15 +1068,6 @@ input, select, textarea { font-size: 16px; }
             <option value="oconner">O'Conner — weight × (1 + reps / 40)</option>
             <option value="mayhew">Mayhew — 100 × weight / (52.2 + 41.9 × e^(−0.055 × reps))</option>
           </select>
-        </div>
-
-        <!-- Log Out -->
-        <div class="settings-section" style="border-top:2px solid var(--border);margin-top:8px">
-          <h3>🚪 Log Out</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
-            Sign out of your Barbellistics account. Your data remains safely stored in the cloud.
-          </p>
-          <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
         </div>
 
       </div>
@@ -1278,14 +1276,11 @@ input, select, textarea { font-size: 16px; }
 
   <div class="tabs">
     <div class="tab active" onclick="switchTab('overview')">Overview</div>
-    <span class="tab-sep"></span>
-    <div class="tab" onclick="switchTab('progress')">Strength Progress</div>
-    <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
-    <span class="tab-sep"></span>
+    <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
+    <div class="tab" onclick="switchTab('progress')">Strength Progress</div>
     <div class="tab" onclick="switchTab('cardio')">Hybrid Training</div>
-    <span class="tab-sep"></span>
-    <div class="tab" onclick="switchTab('workouts')">Workouts</div>
+    <div class="tab" onclick="switchTab('workouts')">All Workouts</div>
   </div>
 
   <!-- OVERVIEW TAB -->
@@ -1705,7 +1700,7 @@ function showAuthSection() {
 function showAppSection() {
   document.getElementById('auth-section').style.display = 'none';
   document.getElementById('app-header').style.display = '';
-  const emailEl = document.getElementById('header-user-email');
+  const emailEl = document.getElementById('settings-user-email');
   if (emailEl && _sbSession?.user) emailEl.textContent = _sbSession.user.email;
 }
 
@@ -5096,7 +5091,25 @@ const STRAVA_PUSH_MARKER = '🏋️ Lifting Data (Barbellistics)';
 function formatWorkoutForStrava(w) {
   const u = dispUnit();
   const lines = [STRAVA_PUSH_MARKER, ''];
-  for (const ex of (w.exercises || [])) {
+
+  // ── Summary stats ──
+  const exercises = w.exercises || [];
+  const totalSets = exercises.reduce((a, ex) => a + (ex.sets || []).length, 0);
+  const totalExercises = exercises.length;
+  const vol = workoutVolume(w);
+  const muscleSet = new Set();
+  for (const ex of exercises) { if (ex.muscleGroup) muscleSet.add(ex.muscleGroup); }
+  const muscles = [...muscleSet].sort();
+
+  const statParts = [];
+  statParts.push(`${totalExercises} exercises, ${totalSets} sets`);
+  if (vol > 0) statParts.push(`Volume: ${vol >= 1000 ? (vol / 1000).toFixed(1) + 'k' : Math.round(vol)} ${u}`);
+  if (muscles.length) statParts.push(`Muscles: ${muscles.join(', ')}`);
+  if (w.effortScore != null) statParts.push(`Effort: ${w.effortScore}/100`);
+  lines.push(statParts.join(' · '));
+  lines.push('');
+
+  for (const ex of exercises) {
     const exName = ex.equipment ? `${ex.name} (${ex.equipment})` : ex.name;
     lines.push(exName);
     // Group consecutive identical sets
@@ -6548,9 +6561,9 @@ function renderHybridSection() {
       <div class="value" style="color:#7c3aed">${hiitCount}</div>
       <div class="sub">${pct(hiitCount)}% of sessions</div>
     </div>
-    <div class="stat-card" style="border-color:rgba(252,76,2,.3)">
+    <div class="stat-card" style="border-color:rgba(6,182,212,.3)">
       <div class="label">Cardio</div>
-      <div class="value" style="color:var(--strava)">${cardioCount}</div>
+      <div class="value" style="color:#06b6d4">${cardioCount}</div>
       <div class="sub">${pct(cardioCount)}% of sessions</div>
     </div>
     <div class="stat-card blue">
@@ -6566,8 +6579,8 @@ function renderHybridSection() {
     data: {
       labels: ['Weightlifting', 'CrossFit/HIIT', 'Cardio'],
       datasets: [{ data: [liftCount, hiitCount, cardioCount],
-        backgroundColor: ['#e85d04', '#7c3aed', '#FC4C02'],
-        borderColor: ['#e85d04', '#7c3aed', '#FC4C02'], borderWidth: 2 }]
+        backgroundColor: ['#e85d04', '#7c3aed', '#06b6d4'],
+        borderColor: ['#e85d04', '#7c3aed', '#06b6d4'], borderWidth: 2 }]
     },
     options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
       plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } } }
@@ -6609,7 +6622,7 @@ function renderHybridSection() {
       datasets: [
         { label: 'Weightlifting', data: keys.map(k => wLift[k]  || 0), backgroundColor: '#e85d04cc', stack: 'mod' },
         { label: 'CrossFit/HIIT', data: keys.map(k => wHiit[k]  || 0), backgroundColor: '#7c3aedcc', stack: 'mod' },
-        { label: 'Cardio',        data: keys.map(k => wCardio[k]|| 0), backgroundColor: '#FC4C02cc', stack: 'mod' },
+        { label: 'Cardio',        data: keys.map(k => wCardio[k]|| 0), backgroundColor: '#06b6d4cc', stack: 'mod' },
       ]
     },
     options: { responsive: true, maintainAspectRatio: false,
