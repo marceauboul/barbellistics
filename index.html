@@ -1234,7 +1234,7 @@ input, select, textarea { font-size: 16px; }
 </div>
 
 <!-- ═══════════════════════════════════════ LANDING ═══════════════════════════════════════ -->
-<div id="import-section">
+<div id="import-section" style="display:none">
   <div class="landing-wrap">
 
     <!-- Hero -->
@@ -7098,6 +7098,8 @@ async function initApp() {
     buildAllWorkouts();
     showDashboard();
     updateLiftosaurSettingsUI();
+  } else {
+    document.getElementById('import-section').style.display = '';
   }
 
   // Auto-reload from APIs if enabled
