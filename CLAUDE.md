@@ -143,8 +143,8 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
-### Comprehensive Codebase Audit & Refactor Planning (Current Session)
-- **Goal**: Evaluate the ~8000-line single-file PWA for legacy code, scalability bottlenecks, and security issues before undertaking major refactoring
+### Comprehensive Codebase Audit & Refactor Planning (Session 3/29/26)
+- **Goal**: Evaluate the ~8000-line single-file PWA for legacy code, scalability bottlenecks, and security issues before undertaking major refactoring. This was the end-of-project evaluation to determine readiness for SaaS scaling.
 - **Methodology**: Launched **3 parallel deep-dive audit agents** to comprehensively assess different dimensions:
   1. **Legacy/Redundant Code Audit** — Scanned for dead CSS, unused JS functions, duplicated logic, orphaned HTML, debug statements, commented-out code
   2. **Scalability & Architecture Assessment** — Evaluated single-file pain points, client-side data processing bottlenecks, DB query patterns, caching, memory management, migration paths
@@ -155,22 +155,24 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   - Service worker cache strategy verified (sw.js)
   - Cloudflare config assessed (wrangler.jsonc)
   - Security headers validated (_headers with CSP)
-- **Key Legacy Code Findings**:
-  - **Duplicate `fmtDuration` function** (lines 3166 & 6424) — second definition overwrites the first with different behavior
-  - **Dead `activityTypeIcon` function** — duplicate of `activityIcon`, never called anywhere in codebase
-  - **Stubbed-out `showLoadingBanner`/`hideLoadingBanner`** — legacy loading UI functions, completely unused
-  - **Abandoned `handleGoogleSignIn`** — legacy authentication path, superseded by Supabase auth
-  - **Thin wrapper functions** — several utility functions that add minimal value and could be inlined
-  - **Commented-out debug code** — scattered throughout file from development iterations
-- **Remediation Pattern**: When removing legacy code, prioritize:
-  1. Functions with duplicate definitions (the second one always wins—check both implementations before deletion)
-  2. Functions with zero call sites (use grep/search across entire file)
-  3. Orphaned HTML elements or CSS classes with no associated JS
-  4. Debug logging and commented code (safe to delete if no production use)
-- **Key Pattern Discovered**: For large single-file codebases, parallel audit agents scale better than sequential review; each agent can focus deeply on their dimension without blocking others
-- **Architectural Decision**: Before refactoring, conduct this 3-dimensional audit to baseline the codebase and prevent introducing regressions during modernization
-- **Gotcha Pattern**: Evaluating scalability requires understanding both client-side data processing (JS functions) AND server-side query patterns (edge functions, migrations)—single-dimensional reviews miss critical bottlenecks
-- **Critical Discovery**: Duplicate function definitions in large files silently overwrite earlier definitions. Always search for exact function names (including `function fmtDuration`, `const fmtDuration =`, `fmtDuration:`) to catch all variants before cleanup
+- **Key Legacy Code Findings** (HIGH/MEDIUM Priority):
+  - **Duplicate `fmtDuration` function** (lines 3166 & 6424) — **CRITICAL**: Second definition silently overwrites first with different behavior (first: ceiling ceil to minutes, second: HH:MM:SS format). Both are called in different places, creating inconsistent output formatting.
+  - **Dead `activityTypeIcon` function** (line 6445) — Complete duplicate of `activityIcon`, never called anywhere in codebase. Suggests incomplete refactoring.
+  - **Stubbed-out `showLoadingBanner`/`hideLoadingBanner`** (lines 6176-6177) — Legacy loading UI functions, completely unused. Comments indicate migration to `showActivityBar`/`hideActivityBar` was incomplete.
+  - **Abandoned `handleGoogleSignIn`** (line 1729) — Legacy authentication path, superseded by Supabase auth. HTML onclick still references it (line 804) but function is dead.
+  - **Incomplete feature `refreshExerciseDBFromAPI`** (line 2698) — Called only once on app load, never dynamically. Suggests planned feature was scaffolded but never finished.
+  - **Thin wrapper functions** — `epley1RM` (line 2911) just delegates to `calc1RM`; `dispUnit()` (line 2022) just wraps `getPrefUnit()`. Add minimal value.
+  - **Unused variables**: `_autoPushTimer`, `_stravaIsSyncing`, `_settingsPreviousView` have minimal usage with questionable effect
+- **Cleanup Strategy**: When removing legacy code, prioritize in this order:
+  1. **Functions with duplicate definitions** (the second one always wins—ALWAYS check both implementations before deletion to understand full behavior)
+  2. **Functions with zero call sites** (use grep/search for exact function name variants: `function name`, `const name =`, `name:`)
+  3. **Orphaned HTML elements or CSS classes** with no associated JS references
+  4. **Debug logging and commented code** (safe to delete if no production use case)
+  5. **Stub functions** that are documented as "replaced by X" or "legacy" with zero callers
+- **Key Pattern Discovered**: For large single-file codebases, **parallel audit agents scale better than sequential review**. Each agent can focus deeply on their dimension without blocking others. Recommended for future architecture reviews.
+- **Architectural Decision**: Before undertaking major refactoring, conduct a 3-dimensional audit (legacy/scalability/security) to baseline the codebase and prevent introducing regressions during modernization.
+- **Gotcha Pattern**: Evaluating scalability requires understanding **both client-side data processing** (JS functions, DOM manipulation, rendering performance) **AND server-side query patterns** (edge functions, Supabase query performance, migration schema efficiency). Single-dimensional reviews miss critical bottlenecks.
+- **Critical Discovery**: **Duplicate function definitions in large files silently overwrite earlier definitions.** The second definition becomes the active one, but old call sites may still expect the first behavior. Always search for exact function name variants (including `function fmtDuration`, `const fmtDuration =`, `fmtDuration:`) to catch all definitions before cleanup.
 
 ### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
