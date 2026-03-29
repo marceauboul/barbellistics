@@ -5091,7 +5091,25 @@ const STRAVA_PUSH_MARKER = '🏋️ Lifting Data (Barbellistics)';
 function formatWorkoutForStrava(w) {
   const u = dispUnit();
   const lines = [STRAVA_PUSH_MARKER, ''];
-  for (const ex of (w.exercises || [])) {
+
+  // ── Summary stats ──
+  const exercises = w.exercises || [];
+  const totalSets = exercises.reduce((a, ex) => a + (ex.sets || []).length, 0);
+  const totalExercises = exercises.length;
+  const vol = workoutVolume(w);
+  const muscleSet = new Set();
+  for (const ex of exercises) { if (ex.muscleGroup) muscleSet.add(ex.muscleGroup); }
+  const muscles = [...muscleSet].sort();
+
+  const statParts = [];
+  statParts.push(`${totalExercises} exercises, ${totalSets} sets`);
+  if (vol > 0) statParts.push(`Volume: ${vol >= 1000 ? (vol / 1000).toFixed(1) + 'k' : Math.round(vol)} ${u}`);
+  if (muscles.length) statParts.push(`Muscles: ${muscles.join(', ')}`);
+  if (w.effortScore != null) statParts.push(`Effort: ${w.effortScore}/100`);
+  lines.push(statParts.join(' · '));
+  lines.push('');
+
+  for (const ex of exercises) {
     const exName = ex.equipment ? `${ex.name} (${ex.equipment})` : ex.name;
     lines.push(exName);
     // Group consecutive identical sets
