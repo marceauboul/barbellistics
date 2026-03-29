@@ -1500,13 +1500,20 @@ async function startCheckout(planType) {
     const { data, error } = await _sbClient.functions.invoke('stripe-checkout', {
       body: { action: 'create_checkout', price_id: priceId }
     });
-    if (error || !data?.url) {
-      alert('Failed to start checkout. Please try again.');
+    if (error) {
+      console.error('Checkout error:', error);
+      alert('Checkout error: ' + (error.message || error.context?.body || JSON.stringify(error)));
+      return;
+    }
+    if (!data?.url) {
+      console.error('Checkout response missing url:', data);
+      alert('Checkout error: ' + JSON.stringify(data));
       return;
     }
     window.location.href = data.url;
-  } catch {
-    alert('Failed to start checkout. Please try again.');
+  } catch (e) {
+    console.error('Checkout exception:', e);
+    alert('Checkout error: ' + e.message);
   }
 }
 
