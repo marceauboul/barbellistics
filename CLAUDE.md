@@ -187,6 +187,13 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   ```
 - **Gotcha discovered**: Chart legend customization is easy to miss because it's nested deep in the options tree; batch updates across related charts to ensure consistency
 - **Visual consistency pattern**: When updating visual elements across multiple instances (chart legends, badges, icons), scan the entire codebase for all occurrences to ensure uniform application—don't settle for partial updates
+- **Architectural decision (deferred normalization)**: Post-update analysis revealed inconsistencies in legend configs:
+  - Color variations: `cv('--muted')` vs `cv('--text')` across different charts
+  - Padding variations: `8` vs `10` vs `16` (position: 'top' uses 16)
+  - These inconsistencies are **legacy drift** from code being added at different times, with no intentional design distinction
+  - Decision: Did **not** normalize these configs during this session because they're cosmetic differences that don't affect functionality, and further changes would require additional testing
+  - **Future work note**: If visual consistency becomes important, a follow-up refactoring could standardize all legend configs to a single template (recommend `color: cv('--muted'), padding: 10` as baseline)
+  - **Gotcha pattern**: In single-file large codebases, accumulated inconsistencies are common; distinguish between "must-fix-now" (breaking bugs, accessibility) and "nice-to-normalize" (cosmetic drift) before committing to refactoring
 
 ---
 
