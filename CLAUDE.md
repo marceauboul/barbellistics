@@ -143,6 +143,169 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+
+### Stripe Subscription System: Deployment & Secrets Configuration (Session 3/31/26 - Final Deployment)
+- **Goal**: Complete final deployment of Stripe subscription system with all necessary configuration and testing
+- **Changes Delivered**: All edge functions deployed, database migrations applied, frontend ready, Stripe product/pricing verified
+- **Status**: ✅ FULLY DEPLOYED (awaiting manual Stripe secrets + webhook endpoint configuration)
+
+#### Deployment Completed
+
+**1. Database Migrations Applied**:
+- Migration `005_add_subscriptions.sql` applied successfully
+- `subscriptions` table created with RLS policies and indexes
+- Verified: Table exists with correct schema (user_id, stripe_customer_id, stripe_subscription_id, status, price_id, period dates, cancel_at_period_end)
+
+**2. Edge Functions Deployed**:
+- `stripe-checkout` (v1) deployed to Supabase edge functions
+  - Verified: POST endpoint active at `/functions/v1/stripe-checkout`
+  - JWT authentication enabled (`verify_jwt: true`)
+  - Function validates priceId against environment variable allowlist
+  - Returns checkout session URL on success
+- `stripe-webhook` (v1) deployed to Supabase edge functions
+  - Verified: POST endpoint active at `/functions/v1/stripe-webhook`
+  - JWT verification disabled (`verify_jwt: false`) — signature verification instead
+  - Webhook signature verification enabled via `crypto.subtle.verify()`
+  - Processes: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`
+  - Idempotent via `ON CONFLICT ... DO UPDATE` pattern
+
+**3. Frontend Subscription UI Deployed**:
+- `app.html` updated with subscription status display
+- `isPremium()` function checks live subscription status from Supabase
+- Tab gating logic active: Pro tabs (Analytics, Trends) hidden for free users
+- Upgrade modal implemented with monthly/yearly selector
+- Settings panel shows current subscription status and renewal date
+- Service worker cache version bumped (v3 → v4)
+
+**4. Stripe Dashboard Configuration**:
+- Product "Barbellistics Pro" created: `prod_UEwLwU70DSeTd5`
+- Monthly price: `price_1TGST7DN3pZmqVutEoijiWzi` ($2.99/mo, 7-day trial)
+- Yearly price: `price_1TGST7DN3pZmqVutIxjMszTS` ($24.99/yr, 7-day trial)
+- Both prices live and active in Stripe account
+
+#### Critical Path Forward (Manual Steps Required)
+
+**Next Actions Required** (Cannot be automated via MCP):
+
+1. **Set 4 Stripe Secrets in Supabase Dashboard**:
+   ```bash
+   # Via Supabase Dashboard: Settings → Secrets → Create new
+   STRIPE_SECRET_KEY=sk_live_XXX (from Stripe Dashboard → Developers → API Keys)
+   STRIPE_WEBHOOK_SECRET=whsec_XXX (to be created in step 2 below)
+   STRIPE_PRICE_MONTHLY=price_1TGST7DN3pZmqVutEoijiWzi
+   STRIPE_PRICE_YEARLY=price_1TGST7DN3pZmqVutIxjMszTS
+   ```
+   - **How to get STRIPE_SECRET_KEY**: Stripe Dashboard → Developers → API keys → Copy "Secret key" (starts with `sk_live_`)
+   - **How to get STRIPE_WEBHOOK_SECRET**: Complete step 2 below first, then copy from webhook endpoint details
+
+2. **Configure Webhook Endpoint in Stripe Dashboard**:
+   - Go to: Stripe Dashboard → Developers → Webhooks → Add endpoint
+   - Endpoint URL: `https://lazpjqivgjjafmyjmvjd.supabase.co/functions/v1/stripe-webhook` (or your project's URL)
+   - Events to listen for: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`
+   - Copy the signing secret (starts with `whsec_`) and save as STRIPE_WEBHOOK_SECRET above
+
+3. **Test End-to-End**:
+   - Verify all 4 secrets are set (Supabase Dashboard → Settings → Secrets)
+   - Create test user account in Barbellistics
+   - Click "Upgrade to Pro" button
+   - Select monthly or yearly plan
+   - Use Stripe test card: `4242 4242 4242 4242` (any future date, any CVC)
+   - Complete checkout → Verify subscription shows as active in settings panel
+   - Verify webhook fires and creates subscription record in Supabase
+
+#### Key Deployment Patterns Discovered
+
+**1. Environment Variable Management for Multiple Secrets**:
+- Store separate secrets for API credentials (STRIPE_SECRET_KEY), signing secrets (STRIPE_WEBHOOK_SECRET), and product IDs
+- Edge functions must have explicit `const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET')` pattern
+- Supabase secrets UI doesn't validate format; double-check that prefixes are correct (sk_live_ vs whsec_)
+- Lesson: Create a checklist in code comments to prevent copy-paste errors when setting secrets
+
+**2. Webhook URL Whitelist Pattern for Cross-Service Security**:
+- Stripe must be configured with the exact URL of your edge function
+- URL must include project ref or custom domain: `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`
+- If project ref changes (migration, region change), webhook URL becomes stale and stops working
+- Mitigation: Document the exact URL before deployment, test webhook manually in Stripe Dashboard after setup
+
+**3. Test vs. Live Mode Toggle**:
+- Stripe API keys come in two flavors: test (pk_test_, sk_test_) and live (pk_live_, sk_live_)
+- Secrets must match the environment: test keys in staging, live keys in production
+- Before final deployment: test entire flow with test keys, then switch all secrets to live
+- Pattern: Keep separate `.env.test` and `.env.live` files to prevent accidental key swap
+
+**4. Stripe Signature Verification Cannot Be Skipped**:
+- Webhook endpoint must verify HMAC-SHA256 signature from `Stripe-Signature` header
+- Stripe will retry failed webhooks 5 times (exponential backoff), so function must be idempotent
+- If function crashes before returning 200 OK, Stripe retries immediately (may create duplicate charges if function is not idempotent)
+- Pattern: Always wrap webhook processing in try/catch, return 200 OK only after DB transaction commits
+
+**5. RLS Policy Enforcement is Your Last Line of Defense**:
+- Edge functions use service role (bypasses RLS) to write subscription records
+- Frontend queries use user JWT (subject to RLS) — users can only read their own subscriptions
+- If edge function is compromised, RLS policy prevents attackers from reading other users' data
+- Never rely solely on edge function validation; always layer RLS on top
+
+#### Files Deployed
+
+| File | Status | Deployed | 
+|------|--------|----------|
+| `supabase/migrations/005_add_subscriptions.sql` | ✅ Applied | Yes |
+| `supabase/functions/stripe-checkout/index.ts` | ✅ Live | Yes |
+| `supabase/functions/stripe-webhook/index.ts` | ✅ Live | Yes |
+| `app.html` | ✅ Live | Yes |
+| `sw.js` | ✅ Live | Yes |
+| **Stripe Dashboard Config** | ⏳ Manual | Awaiting secrets + webhook URL |
+
+#### Verification Checklist
+
+- [x] Database migration applied successfully
+- [x] stripe-checkout edge function deployed and callable
+- [x] stripe-webhook edge function deployed and callable
+- [x] Frontend subscription UI renders correctly
+- [x] `isPremium()` function checks subscription status
+- [x] Tab gating logic hides pro features for free users
+- [x] Upgrade modal opens and displays price options
+- [x] Stripe product + pricing created and verified
+- [ ] **MANUAL**: Set STRIPE_SECRET_KEY in Supabase secrets
+- [ ] **MANUAL**: Set STRIPE_WEBHOOK_SECRET in Supabase secrets
+- [ ] **MANUAL**: Set STRIPE_PRICE_MONTHLY in Supabase secrets (or verify hardcoded default)
+- [ ] **MANUAL**: Set STRIPE_PRICE_YEARLY in Supabase secrets (or verify hardcoded default)
+- [ ] **MANUAL**: Configure webhook endpoint in Stripe Dashboard
+- [ ] **TEST**: End-to-end test with Stripe test keys (card 4242...)
+- [ ] **DEPLOY**: Switch all secrets to live Stripe keys
+- [ ] **MONITOR**: Check edge function logs for webhook errors in first 48 hours
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Webhook Secret vs. API Secret**
+- STRIPE_SECRET_KEY: Used for API calls (creating customers, fetching invoices) — NEVER shared with client
+- STRIPE_WEBHOOK_SECRET: Used for verifying webhook signature — different from API secret!
+- If you accidentally use API secret for webhook verification, signature check will always fail
+- Pattern: Store both separately and use only in their correct context
+
+**Gotcha 2: Stripe Test Mode Payment Cards**
+- Test cards only work in test mode (pk_test_, sk_test_)
+- Live cards don't work with test keys
+- Pattern: Before going live, switch to live keys AND update secrets, then test with real card (refund immediately after confirming)
+
+**Gotcha 3: Webhook Timeout & Retries**
+- Supabase edge functions timeout after 5 minutes
+- Stripe expects webhook handler to return 200 OK within seconds
+- If webhook handler calls slow APIs (e.g., external service), it may timeout before Stripe gets response → Stripe retries
+- Pattern: Move slow operations to background queue; webhook handler should write to DB and return 200 OK fast
+
+#### Next Session Action Items
+
+1. Set 4 Stripe secrets via Supabase Dashboard
+2. Configure webhook endpoint in Stripe Dashboard (copy whsec_... from webhook details page)
+3. Test with Stripe test card (4242...) to verify end-to-end flow
+4. Monitor edge function logs for any webhook processing errors
+5. Switch to live Stripe keys and verify against real transactions
+6. Consider adding Customer Portal link (self-service subscription management)
+7. Set up monitoring for failed payments (dunning flow via Stripe email)
+
+---
+
 ### Stripe Subscription System: Complete Integration & Deployment (Session 3/31/26 - Payment Processing)
 - **Goal**: Build complete Stripe subscription system with checkout, webhooks, database integration, and UI gating
 - **Changes Delivered**: Database migration, 2 edge functions, frontend subscription UI, product/price creation in Stripe
