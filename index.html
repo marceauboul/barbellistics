@@ -426,6 +426,7 @@ tr:hover td { background: var(--surface2); }
 .ex-table tr:hover td { background: var(--surface2); }
 .set-chip { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 10px; margin: 1px 2px 1px 0; font-family: 'SF Mono', monospace; color: var(--text); }
 .set-chip.amrap { border-color: var(--accent); color: var(--accent); }
+.warmup-label { font-size: 10px; color: var(--muted); margin: 0 4px 0 8px; white-space: nowrap; }
 .strava-type-pill { color: var(--strava); border-color: var(--strava); }
 
 /* ── TOUCH & SAFE AREA GLOBALS ── */
@@ -521,7 +522,7 @@ input, select, textarea { font-size: 16px; }
 @media (max-width: 900px) {
   .charts-row, .charts-row.thirds { grid-template-columns: 1fr; }
   #dashboard { padding: 14px; }
-  header { padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-left: 16px; padding-right: 16px; }
+  header { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 }
 
 @media (max-width: 768px) {
@@ -544,7 +545,7 @@ input, select, textarea { font-size: 16px; }
 
   /* Header */
   .tagline { display: none; }
-  header { padding: 10px 14px; gap: 8px; }
+  header { padding: 10px 14px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); gap: 8px; }
   .header-period { width: 100%; order: 10; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; margin-left: 0; }
   .header-right { margin-left: auto; }
   .header-period .period-pills { display: none; }
@@ -555,8 +556,39 @@ input, select, textarea { font-size: 16px; }
   .period-select { display: block; font-size: 16px; }
   .filter-btn { padding: 8px 14px; }
 
-  /* Workout list */
-  .workout-header { padding: 12px 14px; gap: 10px; }
+  /* ── Workout filter row: stacked layout ── */
+  .wk-filter-row { gap: 8px; }
+  .search-wrap { flex: none; width: 100%; order: -1; }
+  .type-filter-sep { display: none; }
+  .type-filter-label { display: none; }
+  .wk-filter-row .sort-btn { font-size: 10px; padding: 3px 8px; }
+  .wk-filter-row .type-btn { font-size: 11px; padding: 4px 10px; }
+  .workout-count { font-size: 10px; }
+
+  /* ── Workout card: two-row mobile layout ── */
+  .workout-header { padding: 12px 14px; gap: 8px; flex-wrap: wrap; }
+  .workout-date-col { min-width: auto; }
+  .workout-center { flex: 1; min-width: 0; }
+  .workout-stats-col { width: 100%; order: 10; gap: 12px; text-align: left; justify-content: flex-start; padding-top: 8px; margin-top: 4px; border-top: 1px solid var(--border); }
+  .workout-stat .ws-val { font-size: 13px; }
+  .workout-stat .ws-lbl { font-size: 9px; }
+  .workout-chevron { display: none; }
+  .effort-badge { width: 38px; height: 38px; font-size: 14px; margin-left: auto; }
+
+  /* ── Workout detail: KPI grid ── */
+  .workout-analysis { display: grid; grid-template-columns: 1fr 1fr; }
+  .analysis-kpi { border-right: none; border-bottom: 1px solid var(--border); padding: 10px 14px; }
+  .analysis-kpi:nth-child(odd) { border-right: 1px solid var(--border); }
+  .analysis-kpi:last-child, .analysis-kpi:nth-last-child(1):nth-child(odd) { border-bottom: none; }
+  .analysis-kpi:nth-last-child(2):nth-child(odd), .analysis-kpi:nth-last-child(2):nth-child(odd) + .analysis-kpi { border-bottom: none; }
+  .analysis-kpi .ak-val { font-size: 16px; }
+  .analysis-kpi .ak-sub { font-size: 10px; }
+
+  /* ── Exercise table: compact mobile ── */
+  .ex-table th, .ex-table td { padding: 8px 10px; }
+  .ex-table th:nth-child(2), .ex-table td:nth-child(2) { display: none; }
+  .ex-table th:nth-child(4), .ex-table td:nth-child(4) { display: none; }
+  .set-chip { font-size: 9px; padding: 1px 5px; }
 
   /* Dashboard */
   #dashboard { padding: 12px; }
@@ -580,7 +612,26 @@ input, select, textarea { font-size: 16px; }
   /* Dashboard */
   #dashboard { padding: 10px; }
   .period-bar { margin-bottom: 10px; }
-  .workout-stats-col { gap: 8px; }
+
+  /* Workout cards: even more compact */
+  .workout-header { padding: 10px 12px; gap: 6px; }
+  .workout-date-col { min-width: auto; }
+  .workout-date-day { font-size: 14px; }
+  .workout-date-sub { font-size: 10px; }
+  .workout-title { font-size: 12px; }
+  .workout-pill { font-size: 9px; padding: 1px 6px; }
+  .workout-stats-col { gap: 10px; padding-top: 6px; margin-top: 2px; }
+  .workout-stat .ws-val { font-size: 12px; }
+  .effort-badge { width: 34px; height: 34px; font-size: 13px; border-width: 2px; }
+  .workout-item { border-radius: 10px; }
+
+  /* Detail view: even more compact */
+  .workout-analysis { grid-template-columns: 1fr 1fr; }
+  .analysis-kpi { padding: 8px 12px; }
+  .analysis-kpi .ak-val { font-size: 15px; }
+  .ex-table { font-size: 11px; }
+  .ex-table th, .ex-table td { padding: 7px 8px; }
+  .set-chip { font-size: 9px; padding: 1px 4px; margin: 1px 1px 1px 0; }
 
   /* Header */
   .logo { font-size: 20px; }
@@ -5011,7 +5062,7 @@ function _buildWorkoutBody(w) {
     return `<tr>
       <td><strong>${exKey}</strong> <span style="color:${color};font-size:10px;margin-left:4px">${mg}</span></td>
       <td>${ex.sets.length}</td>
-      <td>${chips}${warmupChips ? `<span style="font-size:10px;color:var(--muted);margin:0 4px 0 8px;white-space:nowrap">Warmup:</span>${warmupChips}` : ''}</td>
+      <td>${chips}${warmupChips ? `<span class="warmup-label">Warmup:</span>${warmupChips}` : ''}</td>
       <td style="text-align:right;font-size:12px;color:var(--muted)">${exVol > 0 ? fmtNum(exVol) + ' ' + u : '—'}</td>
     </tr>`;
   }).join('');
