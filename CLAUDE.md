@@ -143,6 +143,22 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Comprehensive Codebase Audit & Refactor Planning (Current Session)
+- **Goal**: Evaluate the ~8000-line single-file PWA for legacy code, scalability bottlenecks, and security issues before undertaking major refactoring
+- **Methodology**: Launched **3 parallel deep-dive audit agents** to comprehensively assess different dimensions:
+  1. **Legacy/Redundant Code Audit** — Scanned for dead CSS, unused JS functions, duplicated logic, orphaned HTML, debug statements, commented-out code
+  2. **Scalability & Architecture Assessment** — Evaluated single-file pain points, client-side data processing bottlenecks, DB query patterns, caching, memory management, migration paths
+  3. **Security & SaaS Readiness** — Checked XSS, credential exposure, OAuth flows, CORS, input validation, CSP, GDPR readiness, dependency vulnerabilities
+- **Infrastructure Review Completed**:
+  - All 3 edge functions audited (proxy-api, strava-auth, delete-account)
+  - All 3 DB migrations reviewed (schema, strava tracking, ORM formula)
+  - Service worker cache strategy verified (sw.js)
+  - Cloudflare config assessed (wrangler.jsonc)
+  - Security headers validated (_headers with CSP)
+- **Key Pattern Discovered**: For large single-file codebases, parallel audit agents scale better than sequential review; each agent can focus deeply on their dimension without blocking others
+- **Architectural Decision**: Before refactoring, conduct this 3-dimensional audit to baseline the codebase and prevent introducing regressions during modernization
+- **Gotcha Pattern**: Evaluating scalability requires understanding both client-side data processing (JS functions) AND server-side query patterns (edge functions, migrations)—single-dimensional reviews miss critical bottlenecks
+
 ### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
 - **Mobile filter row**: Search full-width on top, hidden separators/labels, smaller buttons
@@ -173,7 +189,7 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Gotcha pattern**: Multi-chart UI state needs explicit sync points; don't assume individual toggle handlers will cooperate without coordination
 - **Pattern discovered**: When multiple interactive elements control the same data dimension (e.g., volume vs. sets), consider a shared state variable with broadcast updates rather than individual element handlers
 
-### Chart Legend Style Update & Normalization (Current Session)
+### Chart Legend Style Update & Normalization (Earlier Session)
 - **Phase 1 — Initial Legend Styling**: Added round dot markers to chart legends
   - Added `usePointStyle: true` to enable point-based legend markers instead of rectangles
   - Added `pointStyle: 'circle'` to render round dots as legend indicators
