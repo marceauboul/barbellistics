@@ -178,12 +178,15 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Content Security Policy (CSP) misconfiguration** — CSP exists in `_headers` but uses `'unsafe-inline'` for scripts. Since all JS is inline, CSP provides zero XSS protection. Recommend: either extract all JS to external files or remove unsafe-inline and properly hash inline blocks.
 - **No client-side rate limiting** on API calls — Pagination loops and sync functions can hammer Supabase/Strava APIs. No backoff, no detection of rate-limit headers. User can inadvertently trigger 429s.
 - **No operation timeouts** on pagination loops — Infinite activity sync could hang indefinitely if API responds slowly. Recommend: 30s timeout per batch fetch, abort stale requests.
+- **Error message information leakage** (LOW) — Some error handlers display raw API error messages to users. Recommend sanitization layer for user-facing error messages.
 - **Positive security patterns**:
   - `escapeHtml()` used consistently for all user-facing data (workouts, exercise names, etc.)
   - Credentials stored server-side only (OAuth secrets in edge functions, never exposed to client)
   - Row-Level Security (RLS) enabled on all Supabase tables
   - No eval/injection patterns detected
   - Supabase SDK parameterized queries throughout
+  - Chart.js (4.4.0) and Supabase SDK (v2) both current and secure
+  - Service worker cache strategy sound (network-first for HTML/APIs, cache-first for assets)
 
 #### Architectural Patterns & Gotchas
 - **Parallel audit agents scale better than sequential** — Each deep-dive agent can focus independently without blocking others. Recommended for large codebase evaluations.
@@ -192,8 +195,9 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Before major refactoring, baseline with 3D audit** — Conduct legacy/scalability/security assessment to prevent regressions during modernization. Provides objective prioritization (e.g., fix OAuth CSRF before optimization).
 - **Thin wrapper functions accumulate debt** — Functions like `epley1RM` and `dispUnit()` that merely delegate add no value and complicate grep-based refactoring. Remove them when refactoring their targets.
 - **Unused state variables are red flags** — `_autoPushTimer` and `_stravaIsSyncing` suggest incomplete feature rollbacks. Investigate why they're declared before deleting (might be leftover from feature flag removal).
+- **Production readiness assessment** (65/100) — Deployable after fixing CRITICAL/HIGH security issues. Recommend: OAuth state parameter, CSP refactor, inline onclick → event listeners, RLS verification, rate limiting, timeouts.
 
-#### Scalability Audit (In Progress)
+#### Scalability Audit (In Progress at Session End)
 - Agent still compiling findings at session end. Expected to cover: single-file maintainability ceiling, client-side data processing bottlenecks (filtering/sorting large datasets in JS), pagination efficiency, caching strategy improvements, and migration path to modular architecture.
 
 #### Next Steps (Priority Order)
