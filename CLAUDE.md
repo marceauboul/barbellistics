@@ -145,8 +145,8 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ### Stripe Checkout Error Debugging & Diagnostics Improvements (Session 4/1/26 - Error Visibility & Subscription Fixes)
 - **Goal**: Fix critical Stripe checkout flow issues and improve error diagnostics for troubleshooting
-- **Changes Delivered**: Fixed 406 error on subscriptions table, improved raw fetch error reporting, redeployed edge function with better diagnostics
-- **Status**: ✅ COMPLETED & AWAITING TESTING (user to deploy to Cloudflare and test)
+- **Changes Delivered**: Fixed 406 error on subscriptions table, improved raw fetch error reporting, redeployed edge function with better diagnostics, verified correct price IDs
+- **Status**: ✅ COMPLETED & PUSHED (checkout fixes ready for deployment to main → auto-deploys to Cloudflare)
 
 #### What Was Fixed
 
@@ -231,14 +231,21 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - Updated app.html with subscription query fix and raw fetch error diagnostics (ready to deploy)
 - stripe-checkout redeployed as v6
 
-#### Next Steps for User Testing
+#### Deployment & Testing Next Steps
 
-1. **Deploy to Cloudflare**: Run `npx wrangler deploy` to push the updated `app.html` to the live site
-2. **Hard refresh**: Clear service worker cache (Ctrl+Shift+Delete) or use incognito mode to bypass cache
-3. **Test checkout flow**: Click "Upgrade to Pro" and report the exact error message shown in the alert
-   - If error shows (e.g., `Checkout error (401): ...`), that's the real issue from the edge function
-   - The status code and message will clarify whether it's auth, Stripe validation, or another problem
-4. **Subscribe if successful**: Complete checkout with a valid card and verify subscription status updates
+1. **Merge to main**: Create PR from `claude/stripe-recurring-integration-fhmnC` to `main`
+   - Cloudflare is configured to auto-deploy when code is pushed to `main`
+   - Once merged, live site updates automatically (no manual `wrangler deploy` needed)
+2. **Service worker cache**: SW v4 is precached with updated checkout code
+   - No manual cache clear needed — SW activates automatically on deploy
+   - Browser will use new code once page is reloaded after deployment
+3. **Test checkout flow** (after merge to main and deployment):
+   - Click "Upgrade to Pro" → should show "Upgrade to Pro" modal with payment options
+   - Error messages now display actual HTTP status + response body (e.g., `Checkout error (401): ...`)
+   - This transparency makes debugging trivial
+4. **Subscribe if successful**: Complete checkout with a valid test card and verify subscription status updates
+   - Check that `loadSubscriptionStatus()` now correctly sets `isPremium` based on subscription status
+   - Verify no more 406 errors on page load for premium users
 
 #### Gotchas & Lessons
 
@@ -251,6 +258,22 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - Supabase SDK makes error handling convenient but hides details by default
 - For mission-critical flows (payments, auth, data sync), consider raw fetch + manual error handling
 - **Pattern**: Use SDK for CRUD operations, raw fetch for error-sensitive flows
+
+**Gotcha 3: Cloudflare Auto-Deploy Only Watches Main Branch**:
+- Cloudflare is configured to deploy automatically when code is pushed to `main` (or production branch)
+- Feature branches (like `claude/stripe-recurring-integration-fhmnC`) do NOT auto-deploy to live site
+- **Pattern**: For testing edge function updates on Cloudflare, either:
+  1. Merge feature branch to `main` (triggers auto-deploy)
+  2. Or manually run `npx wrangler deploy` to force deploy from current branch
+- **Lesson**: Always check which branch Cloudflare watches before assuming your code is live
+- **Current setup**: `main` → auto-deploys; feature branches require manual deployment
+
+**Gotcha 4: Service Worker Cache Versioning**:
+- SW precaches static assets (HTML, JS, CSS) under a cache name (currently `barbellistics-v4`)
+- Bumping the version number (v3 → v4) tells SW to clear old cache on activation
+- **Pattern**: Always bump SW version when deploying code changes
+- **Current**: v4 includes Stripe checkout fixes, will activate automatically on deploy
+- **Lesson**: No need to manually clear browser cache if SW version is bumped correctly
 
 ---
 
