@@ -143,6 +143,38 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Strava Sync Tab Auto-Switch Bug Fix (Session 3/29/26 - Navigation Refinement)
+- **Goal**: Fix unwanted tab auto-switching behavior after Strava sync completes
+- **Changes Delivered**: Removed redundant tab-switching calls from sync logic
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Issue
+- **Problem**: When users initiated a Strava sync (via "Sync with Strava" button), the app would automatically switch them to the Cardio tab after the sync completed, regardless of which tab they were viewing before the sync started. This was disruptive to workflow — if a user was viewing the Overview or Workouts tab, they'd be unexpectedly switched away mid-session.
+- **Root Cause**: The `syncStravaActivities()` function had **two** `switchTab('cardio')` calls:
+  1. One in the "already synced" path (when no new data was found)
+  2. One in the "new data synced" path (when fresh activities were fetched)
+  - This meant both code paths resulted in forced tab switching
+- **Solution**: Removed both `switchTab('cardio')` calls from `syncStravaActivities()`. The sync now completes silently in the background, leaving the user on whatever tab they were viewing.
+- **Result**: Users can now perform Strava sync without losing their place in the app's navigation. They remain on their current tab, and the newly synced data integrates seamlessly (visible immediately on the Cardio tab if they navigate to it, or on the Overview tab if that's where they are).
+
+#### Key Insights & Patterns
+- **Silent background operations improve UX**: API calls that fetch and integrate data don't need to announce themselves with tab switches. Let data updates flow transparently; only switch tabs when the user explicitly requests it.
+- **Beware of duplicate operation calls**: When refactoring or adding error-handling paths, double-check that critical operations (like tab switching) aren't duplicated across conditional branches. This can lead to unexpected behavior when different code paths execute.
+- **Tab switching should be intentional**: Navigation state should only change in response to explicit user actions (clicks, form submissions) or critical errors. Background data sync should never steal focus or rearrange the UI.
+- **Testing pattern**: After modifying sync flows, test at least these scenarios:
+  1. Already-synced case (user syncs again, no new data)
+  2. New data case (user syncs and new activities are fetched)
+  3. Tab position preservation (verify user stays on their current tab in both cases)
+
+#### Commit Details
+- **Branch**: `claude/audit-legacy-code-qyMxI`
+- **Commit**: `5003b6e`
+- **Message**: "Stop auto-switching to cardio tab after Strava sync"
+- **File modified**: `index.html` (removed 2 lines from `syncStravaActivities()` function)
+- **Verification**: Function now returns silently; any tab switching must be initiated by user action
+
+---
+
 ### Landing Page Flash Fix & Gradient UI Consistency (Session 3/29/26 - UI Polish)
 - **Goal**: Fix visual flash of auth section on page load and improve UI consistency with gradient styling
 - **Changes Delivered**: 2 targeted CSS fixes to improve perceived performance and visual coherence
