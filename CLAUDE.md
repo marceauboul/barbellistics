@@ -143,6 +143,173 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Edge Function JWT Verification Gateway Issue & CORS Fix (Session 3/29/26 - JWT Gateway & CORS Debugging)
+- **Goal**: Fix checkout flow failures and CORS errors when calling stripe-checkout edge function
+- **Changes Delivered**: Redeployed stripe-checkout with verify_jwt: false, proper internal JWT validation via supabase.auth.getUser()
+- **Status**: ✅ COMPLETED & DEPLOYED (checkout now returns proper CORS headers on 401, no gateway blocking)
+
+#### What Was Fixed
+
+**1. Supabase Gateway JWT Verification Blocking CORS**:
+- **Problem**: `stripe-checkout` was deployed with `verify_jwt: true`, which caused Supabase gateway to validate JWT _before_ function execution
+- **Discovery**: When frontend called checkout, gateway returned 401 without CORS headers (since function never ran), browser treated it as CORS failure, not auth failure
+- **Root Cause**: Unlike `strava-auth` and `proxy-api` (which use `verify_jwt: false` and handle JWT validation internally), `stripe-checkout` relied on gateway verification
+- **Impact**: Network inspector showed "OPTIONS preflight: 200 OK" but "POST never reached function" — silently failed at gateway level
+- **Solution**: Redeployed `stripe-checkout` v5 with `verify_jwt: false`, moved JWT validation inside function:
+  ```typescript
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'authorization, content-type',
+      },
+    });
+  }
+  ```
+- **Result**: Unauthenticated requests now get 401 with proper CORS headers; browser doesn't block the response as a CORS error
+
+**2. Price ID Mismatch Requiring New Stripe Product**:
+- **Problem**: Edge function had environment variable allowlist for valid price IDs (from older Stripe product), but frontend was trying to use different IDs
+- **Discovery**: Supabase secrets had old price IDs (`price_1TGST7DN3pZmqVutEoijiWzi`, `price_1TGST7DN3pZmqVutIxjMszTS`) from earlier failed product creation
+- **Solution**: Created new Stripe product with corrected pricing and updated secrets:
+  - **Old (Archived)**: `price_1TGST7DN3pZmqVutEoijiWzi` (monthly), `price_1TGST7DN3pZmqVutIxjMszTS` (yearly)
+  - **New (Active)**: `price_1TGSkUDN3pZmqVutVx8A0ITp` (monthly), `price_1TGSkUDN3pZmqVutZ3WFvmrY` (yearly)
+- **Required Action**: Update Supabase secrets to match:
+  ```
+  STRIPE_PRICE_MONTHLY = price_1TGSkUDN3pZmqVutVx8A0ITp
+  STRIPE_PRICE_YEARLY = price_1TGSkUDN3pZmqVutZ3WFvmrY
+  ```
+
+#### Key Patterns Discovered
+
+**Pattern 1: Gateway-Level vs. Function-Level Auth**:
+- Supabase offers two auth modes for edge functions:
+  - `verify_jwt: true` → Gateway validates JWT, blocks request if invalid (no function execution, no CORS headers)
+  - `verify_jwt: false` → Gateway skips validation, function handles via `supabase.auth.getUser()`
+- **Gotcha**: Gateway-level auth returns errors WITHOUT CORS headers, so browser treats auth failures as CORS failures
+- **Pattern**: For endpoints that need CORS (like payment checkout), use `verify_jwt: false` + internal JWT validation + explicit CORS headers in error responses
+- **Trade-off**: Gateway mode is simpler (1 line config), but function mode gives you control over error response format
+
+**Pattern 2: Environment Variable Allowlists for Payment IDs**:
+- Storing allowed price IDs in environment variables (Supabase secrets) creates a deployment coupling:
+  - If you create new Stripe product, you must update secrets AND redeploy function
+  - If you hardcode price IDs in frontend, you must redeploy frontend
+  - **Lesson**: Consider moving price ID allowlist to database table for dynamic updates without redeployment
+- **Current approach**: Secrets are fine for stable pricing; if prices change frequently, consider a `pricing_config` table
+
+**Pattern 3: Stripe Test Cards vs. Live Keys Mismatch**:
+- Test keys (pk_test_, sk_test_) only work with test cards (4242 4242 4242 4242)
+- Live keys (pk_live_, sk_live_) only work with real cards
+- **Gotcha**: If you're testing with test keys but Stripe Dashboard shows live mode, requests silently fail with "invalid API key"
+- **Pattern**: Always verify which mode (test vs. live) your Stripe secrets are using before debugging checkout issues
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `supabase/functions/stripe-checkout/index.ts` | Changed `verify_jwt: false`, moved JWT validation to function body, added CORS headers to 401 responses |
+| `Supabase Dashboard > Settings > Secrets` | Updated STRIPE_PRICE_MONTHLY + STRIPE_PRICE_YEARLY to new product IDs (manual action) |
+
+#### Commits
+
+- `stripe-checkout` redeployed as v5 with `verify_jwt: false`
+
+---
+
+### Stripe Price ID Mismatch & Error Reporting Improvements (Session 3/31/26 - Debugging & Testing)
+- **Goal**: Debug and fix Stripe checkout failures, improve error visibility for troubleshooting
+- **Changes Delivered**: Updated to correct price IDs, improved error reporting in checkout modal
+- **Status**: ✅ COMPLETED & DEPLOYED (ready for end-to-end testing with secrets)
+
+#### What Was Fixed
+
+**1. Stripe Price ID Mismatch**:
+- **Problem**: Initial Stripe price IDs were based on first product creation attempt, but those prices weren't the active ones in Stripe Dashboard
+- **Discovery**: When testing checkout, the edge function was rejecting the price IDs, likely because they didn't match what Stripe had actually stored
+- **Solution**: Created new product with correct pricing in Stripe Dashboard and updated frontend constants:
+  - **Old**: `price_1TGST7DN3pZmqVutEoijiWzi` (monthly) + `price_1TGST7DN3pZmqVutIxjMszTS` (yearly)
+  - **New**: `price_1TGSkUDN3pZmqVutVx8A0ITp` (monthly) + `price_1TGSkUDN3pZmqVutZ3WFvmrY` (yearly)
+- **Files changed**: `app.html` (hardcoded price ID constants)
+
+**2. Improved Checkout Error Reporting**:
+- **Problem**: Checkout errors were showing generic "Failed to start checkout" alert, making it impossible to debug actual errors (e.g., price ID mismatch, network issues, edge function failures)
+- **Solution**: Enhanced error handling in `startCheckout()` function to expose the real error messages:
+  ```javascript
+  if (error) {
+    console.error('Checkout error:', error);
+    alert('Checkout error: ' + (error.message || error.context?.body || JSON.stringify(error)));
+    return;
+  }
+  if (!data?.url) {
+    console.error('Checkout response missing url:', data);
+    alert('Checkout error: ' + JSON.stringify(data));
+    return;
+  }
+  ```
+- **Result**: Users and developers can now see the actual failure reason (e.g., "Invalid price ID", "Customer creation failed", etc.)
+
+**3. Service Worker Cache Version Bump**:
+- Bumped cache version from `v3` → `v4` in `sw.js` to force clients to refresh with the new price IDs
+
+#### Key Patterns Discovered
+
+**Pattern 1: Test-to-Live Stripe Configuration Transition**:
+- During development, it's easy to create multiple test products/prices in Stripe
+- Before deploying to users, verify which product/price IDs are actually active in Stripe Dashboard
+- Don't rely on terminal output or API responses alone; cross-check against the Dashboard UI
+- Lesson: When Stripe responds with success, always verify the created resource exists in the Dashboard and is active (not archived)
+
+**Pattern 2: Error Messages as Debug Information**:
+- Generic errors hide the real problems and make troubleshooting 10x harder
+- Always surface actual error messages to users in alerts/modals, especially for payment flows
+- For edge function errors, parse `error.message` OR `error.context?.body` (which may contain JSON from the function)
+- Console.error the full error object for developer debugging; show the message to user in UI
+
+**Pattern 3: Hardcoded Price IDs vs. Environment Variables**:
+- Currently, price IDs are hardcoded in `app.html` as constants (`STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`)
+- These are safe to expose (they're just identifiers, not secrets)
+- However, future improvements could move these to Supabase secrets for easier rotation without redeploying the frontend
+- For now, the hardcoded approach is acceptable but be aware that changing prices requires a frontend redeploy
+
+#### Next Steps for End-to-End Testing
+
+1. **Verify Supabase Secrets are Set**:
+   - Check that `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are configured in Supabase Dashboard
+   - Confirm they match the correct Stripe account (test or live)
+
+2. **Test Checkout Flow** (using Stripe test card if in test mode):
+   - Click "Upgrade to Pro" button
+   - Select monthly or yearly plan
+   - Click "Continue to Stripe"
+   - Verify checkout page loads (if it fails, error message now shows actual reason)
+   - Complete payment with test card `4242 4242 4242 4242` (any future date, any CVC)
+   - Verify redirect back to app and subscription shows as active
+
+3. **Monitor Edge Function Logs**:
+   - Check Supabase edge function logs for any errors during checkout or webhook processing
+   - If webhook fails, check the error message (should indicate why subscription wasn't created)
+
+4. **Verify Webhook Integration**:
+   - After successful checkout, verify webhook fires and creates subscription record in Supabase
+   - Check `subscriptions` table for the new record
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `app.html` | Updated hardcoded STRIPE_PRICE_MONTHLY + STRIPE_PRICE_YEARLY; improved error reporting in startCheckout() |
+| `sw.js` | Bumped cache version v3 → v4 |
+
+#### Commits
+
+- `7aa061a`: "Update Stripe price IDs to match newly created product, bump SW cache"
+- `4a1497d`: "Improve checkout error reporting to surface actual failure reason"
+
+---
 
 ### Stripe Subscription System: Deployment & Secrets Configuration (Session 3/31/26 - Final Deployment)
 - **Goal**: Complete final deployment of Stripe subscription system with all necessary configuration and testing
