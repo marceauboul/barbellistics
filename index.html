@@ -897,7 +897,7 @@ input, select, textarea { font-size: 16px; }
         <!-- Strava -->
         <div class="settings-section" id="strava-box">
           <h3 style="color:var(--strava)">🟠 Strava</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>segment PRs</strong>. No GPS data is stored.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
           <div id="strava-auth-form">
             <p class="api-hint" style="margin-bottom:10px">
               Create a free app at <strong>strava.com/settings/api</strong>. Set the redirect URI to:<br>
@@ -1283,7 +1283,6 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <span class="tab-sep"></span>
-    <div class="tab" id="crossfit-tab-btn" onclick="switchTab('crossfit')">Crossfit</div>
     <div class="tab" onclick="switchTab('cardio')">Hybrid Training</div>
     <span class="tab-sep"></span>
     <div class="tab" onclick="switchTab('workouts')">Workouts</div>
@@ -1530,39 +1529,41 @@ input, select, textarea { font-size: 16px; }
   </div>
 
   <!-- CROSSFIT TAB -->
-  <div class="tab-content" id="tab-crossfit">
-    <div id="crossfit-empty" style="display:none;text-align:center;padding:60px 20px">
-      <p style="color:var(--muted);font-size:15px">No CrossFit/HIIT activities found. Import Strava data with CrossFit, HIIT, Boxing, Kickboxing, or MartialArts activity types.</p>
-    </div>
-    <div id="crossfit-content" style="display:none">
-      <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
-      <div class="charts-row">
-        <div class="chart-card"><h3>Session Frequency</h3><div class="chart-wrap"><canvas id="crossfitFreqChart"></canvas></div></div>
-        <div class="chart-card"><h3>Most Intense Sessions</h3>
-          <div class="pr-table-wrap"><table><thead><tr><th>Name</th><th>Effort</th><th>Duration</th><th>Avg HR</th><th>Calories</th><th>Date</th></tr></thead>
-          <tbody id="crossfit-intense-body"></tbody></table></div>
-        </div>
-      </div>
-      <div class="charts-row">
-        <div class="chart-card"><h3>Avg Heart Rate Trend</h3><div class="chart-wrap"><canvas id="crossfitHRChart"></canvas></div></div>
-        <div class="chart-card"><h3>Duration per Session (min)</h3><div class="chart-wrap"><canvas id="crossfitDurChart"></canvas></div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- CARDIO TAB -->
+  <!-- HYBRID TRAINING TAB (Overview + CrossFit/HIIT + Endurance) -->
   <div class="tab-content" id="tab-cardio">
-    <!-- Hybrid Training Overview (always shown if any workout data exists) -->
+    <!-- Overall section -->
     <div id="hybrid-section" style="display:none;margin-bottom:24px">
+      <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Overall</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Training Split</h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
         <div class="chart-card"><h3>Weekly Modality Distribution</h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
       </div>
     </div>
+    <!-- CrossFit / HIIT section -->
+    <div id="crossfit-section" style="display:none;margin-bottom:24px">
+      <h3 id="crossfit-section-title" style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Crossfit</h3>
+      <div id="crossfit-content" style="display:none">
+        <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
+        <div class="charts-row">
+          <div class="chart-card"><h3>Session Frequency</h3><div class="chart-wrap"><canvas id="crossfitFreqChart"></canvas></div></div>
+          <div class="chart-card"><h3>Most Intense Sessions</h3>
+            <div class="pr-table-wrap"><table><thead><tr><th>Name</th><th>Effort</th><th>Duration</th><th>Avg HR</th><th>Calories</th><th>Date</th></tr></thead>
+            <tbody id="crossfit-intense-body"></tbody></table></div>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-card"><h3>Avg Heart Rate Trend</h3><div class="chart-wrap"><canvas id="crossfitHRChart"></canvas></div></div>
+          <div class="chart-card"><h3>Duration per Session (min)</h3><div class="chart-wrap"><canvas id="crossfitDurChart"></canvas></div></div>
+        </div>
+      </div>
+      <div id="crossfit-empty" style="display:none;text-align:center;padding:40px 20px">
+        <p style="color:var(--muted);font-size:14px">No CrossFit/HIIT activities found. Import Strava data with CrossFit, HIIT, Boxing, Kickboxing, or MartialArts activity types.</p>
+      </div>
+    </div>
     <!-- Endurance / Strava section -->
-    <div id="cardio-empty" style="display:none;text-align:center;padding:60px 20px">
-      <p style="color:var(--muted);font-size:15px">Connect Strava on the import page to see your cardio activities here.</p>
+    <div id="cardio-empty" style="display:none;text-align:center;padding:40px 20px">
+      <p style="color:var(--muted);font-size:14px">Connect Strava on the import page to see your cardio activities here.</p>
     </div>
     <div id="cardio-content" style="display:none">
       <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Endurance Activities</h3>
@@ -1574,13 +1575,6 @@ input, select, textarea { font-size: 16px; }
       <div class="charts-row">
         <div class="chart-card"><h3>Weekly Elevation Gain</h3><div class="chart-wrap"><canvas id="stravaElevChart"></canvas></div></div>
         <div class="chart-card" id="strava-pace-wrap"><h3>Run Pace Trend</h3><div class="chart-wrap"><canvas id="stravaPaceChart"></canvas></div></div>
-      </div>
-      <div class="chart-card" style="margin-bottom:16px">
-        <h3>Segment PRs <span style="font-size:11px;font-weight:400;color:var(--muted)">(top-3 rankings)</span></h3>
-        <div class="pr-table-wrap">
-          <table><thead><tr><th>Segment</th><th>Best Time</th><th>Distance</th><th>Avg HR</th><th>Rank</th><th>Date</th></tr></thead>
-          <tbody id="segment-prs-body"></tbody></table>
-        </div>
       </div>
     </div>
   </div>
@@ -1893,7 +1887,7 @@ let _tabDirty    = {};     // tab name → bool; true = needs re-render
 function invalidateRenderCache() {
   _fwCache = null; _fwCacheKey = null;
   _statsCache = {};
-  const tabs = ['overview','progress','prs','volume','crossfit','cardio','workouts'];
+  const tabs = ['overview','progress','prs','volume','cardio','workouts'];
   for (const t of tabs) _tabDirty[t] = true;
 }
 
@@ -1941,8 +1935,8 @@ function applyHiitLabel() {
   document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
   const inp = document.getElementById('settings-hiit-label');
   if (inp) inp.value = label;
-  const tabBtn = document.getElementById('crossfit-tab-btn');
-  if (tabBtn) tabBtn.textContent = label;
+  const sectionTitle = document.getElementById('crossfit-section-title');
+  if (sectionTitle) sectionTitle.textContent = label;
 }
 function saveHiitLabel() {
   const val = (document.getElementById('settings-hiit-label').value || '').trim();
@@ -2529,7 +2523,6 @@ function _renderForTab(name, fw) {
   if (name === 'volume')    renderVolumeTab(lfw);
   if (name === 'prs')       renderPRTable(lfw);
   if (name === 'workouts')  renderWorkoutsList(fw);
-  if (name === 'crossfit')  renderCrossfitTab();
   if (name === 'cardio')    renderCardioTab();
 }
 
@@ -5050,25 +5043,9 @@ function _buildStravaBody(w) {
   const type = w.stravaType || a.sport_type || a.type || 'Workout';
   const isRun = isRunLike(type);
 
-  const segs   = a.segment_efforts || [];
   const splits = a.splits_metric || a.splits_standard || [];
   const bests  = a.best_efforts || [];
 
-  const segsHTML = segs.length ? `
-    <div style="padding:16px">
-      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Segments (${segs.length})</h4>
-      <div class="ex-table-wrap"><table class="ex-table">
-        <thead><tr><th>Segment</th><th>Time</th><th>Distance</th><th>Avg HR</th><th>Avg Watts</th><th>PR Rank</th></tr></thead>
-        <tbody>${segs.map(se => `<tr>
-          <td>${se.segment?.name || se.name || '—'}</td>
-          <td>${fmtDuration(se.moving_time)}</td>
-          <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
-          <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
-          <td>${se.average_watts ? Math.round(se.average_watts) + ' W' : '—'}</td>
-          <td>${se.pr_rank != null ? (se.pr_rank === 1 ? '🥇 #1' : se.pr_rank === 2 ? '🥈 #2' : se.pr_rank === 3 ? '🥉 #3' : `#${se.pr_rank}`) : '—'}</td>
-        </tr>`).join('')}</tbody>
-      </table></div>
-    </div>` : '';
 
   const splitsHTML = splits.length ? `
     <div style="padding:0 16px 16px">
@@ -5111,7 +5088,7 @@ function _buildStravaBody(w) {
       ${a.suffer_score           ? `<div class="analysis-kpi"><div class="ak-lbl">Suffer Score</div><div class="ak-val">${a.suffer_score}</div><div class="ak-sub"></div></div>` : ''}
       ${a.kilojoules             ? `<div class="analysis-kpi"><div class="ak-lbl">Work</div><div class="ak-val">${Math.round(a.kilojoules)}</div><div class="ak-sub">kJ</div></div>` : ''}
     </div>
-    ${segsHTML}${splitsHTML}${bestsHTML}`;
+    ${splitsHTML}${bestsHTML}`;
 }
 
 const STRAVA_PUSH_MARKER = '🏋️ Lifting Data (Barbellistics)';
@@ -5327,9 +5304,10 @@ function gotoMonth(monthStr) {
   });
 }
 
-const _validTabs = new Set(['overview','progress','prs','volume','crossfit','cardio','workouts']);
+const _validTabs = new Set(['overview','progress','prs','volume','cardio','workouts']);
 
 function switchTab(name, pushState = true) {
+  if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -5888,18 +5866,7 @@ async function disconnectHevy() {
 function stripGPS(act) {
   const a = { ...act };
   delete a.map; delete a.start_latlng; delete a.end_latlng;
-  if (a.segment_efforts) {
-    a.segment_efforts = a.segment_efforts.map(se => {
-      const s = { ...se };
-      delete s.start_latlng; delete s.end_latlng;
-      if (s.segment) {
-        s.segment = { ...s.segment };
-        delete s.segment.map; delete s.segment.start_latlng;
-        delete s.segment.end_latlng; delete s.segment.polyline;
-      }
-      return s;
-    });
-  }
+  delete a.segment_efforts;
   if (a.laps) {
     a.laps = a.laps.map(l => { const ll = { ...l }; delete ll.start_latlng; delete ll.end_latlng; return ll; });
   }
@@ -6426,19 +6393,6 @@ function getFilteredHiitActivities() {
   });
 }
 
-function renderCrossfitTab() {
-  const acts = getFilteredHiitActivities();
-  if (!acts.length) {
-    document.getElementById('crossfit-empty').style.display = 'block';
-    document.getElementById('crossfit-content').style.display = 'none';
-    return;
-  }
-  document.getElementById('crossfit-empty').style.display = 'none';
-  document.getElementById('crossfit-content').style.display = 'block';
-  renderCrossfitStats(acts);
-  renderCrossfitCharts(acts);
-}
-
 function renderCrossfitStats(acts) {
   const totalSessions = acts.length;
   const totalTime  = acts.reduce((s, a) => s + (a.moving_time || a.elapsed_time || 0), 0);
@@ -6667,9 +6621,13 @@ function renderHybridSection() {
 
 // ── Rendering ─────────────────────────────────────────────────
 function renderCardioTab() {
-  // Hybrid section uses allWorkouts — show regardless of Strava status
+  // Overall hybrid section
   renderHybridSection();
 
+  // CrossFit / HIIT section
+  renderCrossfitSection();
+
+  // Endurance section
   const hasEndurance = stravaActivities.some(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
   if (!hasEndurance) {
     document.getElementById('cardio-empty').style.display = 'block';
@@ -6680,7 +6638,25 @@ function renderCardioTab() {
   document.getElementById('cardio-content').style.display = 'block';
   renderCardioStats();
   renderCardioCharts();
-  renderSegmentPRs();
+}
+
+function renderCrossfitSection() {
+  const acts = getFilteredHiitActivities();
+  const section = document.getElementById('crossfit-section');
+  // Update section title with HIIT label
+  const titleEl = document.getElementById('crossfit-section-title');
+  if (titleEl) titleEl.textContent = getHiitLabel();
+  if (!acts.length) {
+    section.style.display = 'block';
+    document.getElementById('crossfit-empty').style.display = 'block';
+    document.getElementById('crossfit-content').style.display = 'none';
+    return;
+  }
+  section.style.display = 'block';
+  document.getElementById('crossfit-empty').style.display = 'none';
+  document.getElementById('crossfit-content').style.display = 'block';
+  renderCrossfitStats(acts);
+  renderCrossfitCharts(acts);
 }
 
 function renderCardioStats() {
@@ -6889,36 +6865,6 @@ function renderCardioCharts() {
   }
 }
 
-function renderSegmentPRs() {
-  const acts = getFilteredStravaActivities();
-  // Collect best effort per segment (by pr_rank)
-  const best = {};
-  acts.forEach(a => {
-    (a.segment_efforts || []).forEach(se => {
-      if (se.pr_rank === null || se.pr_rank === undefined || se.pr_rank > 3) return;
-      const sid = (se.segment && se.segment.id) ? se.segment.id : se.id;
-      if (!best[sid] || se.pr_rank < best[sid].pr_rank) best[sid] = { ...se, _actDate: a.start_date };
-    });
-  });
-  const prs = Object.values(best).sort((a, b) => a.pr_rank - b.pr_rank);
-  const rankLabel = ['', '🥇 #1', '🥈 #2', '🥉 #3'];
-  const tbody = document.getElementById('segment-prs-body');
-  if (!prs.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No segment PRs in this period</td></tr>';
-    return;
-  }
-  tbody.innerHTML = prs.slice(0, 50).map(se => {
-    const dateStr = localDateStr(new Date(se.start_date || se._actDate));
-    return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout on ${dateStr}">
-      <td><strong>${escapeHtml(se.segment?.name || se.name || '—')}</strong></td>
-      <td>${fmtDuration(se.moving_time)}</td>
-      <td>${se.segment?.distance ? fmtDistance(se.segment.distance) : '—'}</td>
-      <td>${se.average_heartrate ? Math.round(se.average_heartrate) + ' bpm' : '—'}</td>
-      <td>${rankLabel[se.pr_rank] || `#${se.pr_rank}`}</td>
-      <td>${new Date(se.start_date || se._actDate).toLocaleDateString()}</td>
-    </tr>`;
-  }).join('');
-}
 
 
 document.addEventListener('keydown', e => {
