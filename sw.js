@@ -1,7 +1,8 @@
-const CACHE = 'barbellistics-v2';
+const CACHE = 'barbellistics-v3';
 const STATIC = [
   '/',
   '/index.html',
+  '/app.html',
   '/icon.svg',
   '/manifest.json',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
