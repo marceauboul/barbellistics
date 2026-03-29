@@ -74,9 +74,14 @@ a:hover { text-decoration: underline; }
 .btn-secondary:hover { border-color: var(--accent); text-decoration: none; }
 
 /* ── SOURCES BAR ── */
-.sources-bar { display: flex; align-items: center; justify-content: center; gap: 32px; padding: 32px 24px; flex-wrap: wrap; }
-.source-pill { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
-.source-dot { width: 12px; height: 12px; border-radius: 50%; }
+.sources-bar { display: flex; flex-direction: column; align-items: center; padding: 40px 24px 32px; gap: 16px; }
+.sources-label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+.sources-logos { display: flex; align-items: center; justify-content: center; gap: 40px; flex-wrap: wrap; }
+.source-logo { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; transition: opacity .15s; opacity: .65; }
+.source-logo:hover { opacity: 1; }
+.source-logo.strava { color: #FC4C02; }
+.source-logo.hevy { color: #7c3aed; }
+.source-logo.liftosaur { color: #e85d04; }
 
 /* ── SECTION LAYOUT ── */
 .section { padding: 80px 24px; }
@@ -85,28 +90,49 @@ a:hover { text-decoration: underline; }
 .section-header h2 { font-size: clamp(24px, 3.5vw, 36px); font-weight: 800; letter-spacing: -0.5px; margin-bottom: 12px; }
 .section-header p { font-size: 16px; color: var(--muted); max-width: 520px; margin: 0 auto; }
 
-/* ── SCREENSHOT PLACEHOLDERS ── */
-.screenshot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 960px; margin: 0 auto; }
-.screenshot-placeholder { background: var(--surface2); border: 2px dashed var(--border); border-radius: 16px; aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; padding: 24px; }
-.screenshot-placeholder.wide { grid-column: 1 / -1; aspect-ratio: 21/10; }
-.screenshot-label { font-size: 14px; font-weight: 600; color: var(--muted); }
-.screenshot-sub { font-size: 12px; color: var(--muted); opacity: .7; }
+/* ── CAROUSEL ── */
+.carousel { position: relative; max-width: 960px; margin: 0 auto; overflow: hidden; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); }
+.carousel-track { display: flex; transition: transform .5s ease; }
+.carousel-slide { min-width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; padding: 32px; background: var(--surface2); border: 2px dashed var(--border); }
+.carousel-slide-label { font-size: 18px; font-weight: 700; color: var(--text); }
+.carousel-slide-sub { font-size: 14px; color: var(--muted); text-align: center; max-width: 400px; }
+.carousel-dots { display: flex; justify-content: center; gap: 8px; padding: 16px 0; }
+.carousel-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); border: none; cursor: pointer; transition: background .2s, transform .2s; padding: 0; }
+.carousel-dot.active { background: var(--accent); transform: scale(1.2); }
+.carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--text); width: 40px; height: 40px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: .8; transition: opacity .15s; }
+.carousel-arrow:hover { opacity: 1; }
+.carousel-arrow.prev { left: 12px; }
+.carousel-arrow.next { right: 12px; }
 
 /* ── FEATURES GRID ── */
-.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; max-width: 960px; margin: 0 auto; }
-.feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: border-color .2s, transform .2s; }
-.feature-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; max-width: 960px; margin: 0 auto; }
+.feature-card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: border-color .2s, transform .2s; cursor: pointer; text-decoration: none; color: inherit; }
+.feature-card:hover { border-color: var(--accent); transform: translateY(-2px); text-decoration: none; }
 .feature-icon { font-size: 28px; margin-bottom: 12px; }
 .feature-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
 .feature-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+.feature-card .feature-link { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--accent); }
+
+/* ── FEATURE DETAIL SECTIONS ── */
+.feature-detail { max-width: 800px; margin: 0 auto; padding: 48px 0; border-bottom: 1px solid var(--border); }
+.feature-detail:last-child { border-bottom: none; }
+.feature-detail-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.feature-detail-icon { font-size: 32px; }
+.feature-detail h3 { font-size: 22px; font-weight: 800; }
+.feature-detail p { font-size: 15px; color: var(--muted); line-height: 1.7; }
+.feature-detail ul { margin-top: 12px; padding-left: 20px; }
+.feature-detail li { font-size: 14px; color: var(--muted); line-height: 1.8; }
 
 /* ── WHO IS IT FOR ── */
-.audience-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; max-width: 960px; margin: 0 auto; }
-.audience-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; text-align: center; transition: border-color .2s; }
+.audience-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 960px; margin: 0 auto; }
+.audience-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: border-color .2s; }
 .audience-card:hover { border-color: var(--accent); }
-.audience-icon { font-size: 36px; margin-bottom: 10px; }
-.audience-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-.audience-card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.audience-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.audience-icon { font-size: 32px; flex-shrink: 0; }
+.audience-card h3 { font-size: 17px; font-weight: 700; }
+.audience-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+.audience-card ul { margin-top: 10px; padding-left: 18px; }
+.audience-card li { font-size: 13px; color: var(--muted); line-height: 1.7; }
 
 /* ── COMPARISON TABLE ── */
 .comparison-wrap { max-width: 1040px; margin: 0 auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -152,16 +178,15 @@ a:hover { text-decoration: underline; }
   .nav-links a:not(.nav-cta) { display: none; }
   .hero { padding: 120px 20px 60px; }
   .section { padding: 56px 20px; }
-  .screenshot-grid { grid-template-columns: 1fr; }
-  .screenshot-placeholder.wide { aspect-ratio: 16/10; }
   .features-grid { grid-template-columns: 1fr; }
-  .audience-grid { grid-template-columns: 1fr 1fr; }
+  .audience-grid { grid-template-columns: 1fr; }
   .comparison-wrap { margin: 0 -20px; padding: 0 20px; }
   .steps { flex-direction: column; align-items: center; }
   .step { min-width: unset; max-width: 300px; }
+  .sources-logos { gap: 24px; }
+  .carousel-arrow { display: none; }
 }
 @media (max-width: 480px) {
-  .audience-grid { grid-template-columns: 1fr; }
   .hero-cta-row { flex-direction: column; align-items: center; }
 }
 </style>
@@ -182,41 +207,66 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ HERO ═══ -->
 <section class="hero">
-  <div class="hero-badge">Free forever &middot; No credit card required</div>
+  <div class="hero-badge">Try free with sample data &middot; No credit card required</div>
   <h1>All your training data, <span>one clear picture</span></h1>
   <p class="hero-sub">Connect Strava, Hevy, and Liftosaur to see your lifting volume, cardio trends, effort scores, and progress charts &mdash; all in one place.</p>
   <div class="hero-cta-row">
-    <a href="#auth" class="btn-primary">Get Started &mdash; Free</a>
+    <a href="#auth" class="btn-primary">Try It Free</a>
     <a href="#features" class="btn-secondary">See Features</a>
   </div>
 </section>
 
 <!-- ═══ SOURCES BAR ═══ -->
 <div class="sources-bar">
-  <div class="source-pill"><span class="source-dot" style="background:#FC4C02"></span> Strava</div>
-  <div class="source-pill"><span class="source-dot" style="background:#7c3aed"></span> Hevy</div>
-  <div class="source-pill"><span class="source-dot" style="background:#e85d04"></span> Liftosaur</div>
+  <div class="sources-label">Works with</div>
+  <div class="sources-logos">
+    <div class="source-logo strava">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+      Strava
+    </div>
+    <div class="source-logo hevy">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 2C5.67 2 5 2.67 5 3.5v17C5 21.33 5.67 22 6.5 22S8 21.33 8 20.5v-17C8 2.67 7.33 2 6.5 2zm5.5 4c-.83 0-1.5.67-1.5 1.5v13c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-13c0-.83-.67-1.5-1.5-1.5zm5.5 4c-.83 0-1.5.67-1.5 1.5v9c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-9c0-.83-.67-1.5-1.5-1.5z"/></svg>
+      Hevy
+    </div>
+    <div class="source-logo liftosaur">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10h2v4H3v3h3v-3h2v-4H6V7H3v3zm18-3h-3v3h-2v4h2v3h3v-3h-2v-4h2V7zm-7-4h-4v18h4V3z"/></svg>
+      Liftosaur
+    </div>
+  </div>
 </div>
 
-<!-- ═══ SCREENSHOTS ═══ -->
-<section class="section">
+<!-- ═══ CAROUSEL ═══ -->
+<section class="section" id="preview">
   <div class="section-header">
-    <h2>See your training like never before</h2>
-    <p>A beautiful dashboard that brings all your fitness data together.</p>
+    <h2>Your training dashboard, reimagined</h2>
+    <p>A beautiful interface that brings all your fitness data together.</p>
   </div>
-  <div class="screenshot-grid">
-    <div class="screenshot-placeholder wide">
-      <div class="screenshot-label">Dashboard Overview</div>
-      <div class="screenshot-sub">Weekly stats, calendar heatmap, volume charts &mdash; all at a glance</div>
+  <div class="carousel" id="carousel">
+    <button class="carousel-arrow prev" onclick="carouselPrev()" aria-label="Previous">&#8249;</button>
+    <div class="carousel-track" id="carousel-track">
+      <div class="carousel-slide">
+        <div class="carousel-slide-label">Dashboard Overview</div>
+        <div class="carousel-slide-sub">Weekly stats, calendar heatmap, volume charts &mdash; all at a glance</div>
+      </div>
+      <div class="carousel-slide">
+        <div class="carousel-slide-label">Workout Detail</div>
+        <div class="carousel-slide-sub">Exercise breakdown with sets, reps, weights, and effort score</div>
+      </div>
+      <div class="carousel-slide">
+        <div class="carousel-slide-label">Strength Progress</div>
+        <div class="carousel-slide-sub">Track 1RM estimates and volume trends for every exercise</div>
+      </div>
+      <div class="carousel-slide">
+        <div class="carousel-slide-label">Muscle Group Volume</div>
+        <div class="carousel-slide-sub">See weekly volume distribution across all muscle groups</div>
+      </div>
+      <div class="carousel-slide">
+        <div class="carousel-slide-label">Cardio &amp; Heart Rate</div>
+        <div class="carousel-slide-sub">Pace, elevation, heart rate zones from your Strava activities</div>
+      </div>
     </div>
-    <div class="screenshot-placeholder">
-      <div class="screenshot-label">Workout Detail</div>
-      <div class="screenshot-sub">Exercise breakdown, sets, reps, effort score</div>
-    </div>
-    <div class="screenshot-placeholder">
-      <div class="screenshot-label">Progress Charts</div>
-      <div class="screenshot-sub">Track strength gains and volume over time</div>
-    </div>
+    <button class="carousel-arrow next" onclick="carouselNext()" aria-label="Next">&#8250;</button>
+    <div class="carousel-dots" id="carousel-dots"></div>
   </div>
 </section>
 
@@ -227,46 +277,129 @@ a:hover { text-decoration: underline; }
     <p>Barbellistics merges data from your favorite apps and gives you insights you can't get anywhere else.</p>
   </div>
   <div class="features-grid">
-    <div class="feature-card">
-      <div class="feature-icon">&#128202;</div>
-      <h3>Volume &amp; Frequency Charts</h3>
-      <p>Visualize weekly volume, muscle group distribution, and training frequency over any time range.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">&#128293;</div>
-      <h3>Effort Scoring</h3>
-      <p>A 0&ndash;100 effort score for every workout &mdash; comparable across lifting, cardio, and HIIT sessions.</p>
-    </div>
-    <div class="feature-card">
+    <a class="feature-card" href="#feat-merging">
       <div class="feature-icon">&#128279;</div>
       <h3>Multi-Source Merging</h3>
       <p>Lifting and cardio data from different apps are automatically matched and merged by date.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">&#128203;</div>
-      <h3>Push to Strava Notes</h3>
-      <p>Automatically add your sets, reps, and weights to the description of each Strava activity.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">&#127939;</div>
-      <h3>Cardio &amp; Splits</h3>
-      <p>Track running pace, heart rate, calories, and elevation gain alongside your lifting data.</p>
-    </div>
-    <div class="feature-card">
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+    <a class="feature-card" href="#feat-effort">
+      <div class="feature-icon">&#128293;</div>
+      <h3>Effort Scoring</h3>
+      <p>A 0&ndash;100 effort score for every workout &mdash; comparable across lifting, cardio, and HIIT.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+    <a class="feature-card" href="#feat-volume">
+      <div class="feature-icon">&#128202;</div>
+      <h3>Volume &amp; Muscle Analytics</h3>
+      <p>Weekly volume charts, muscle group breakdowns, and training frequency across any time range.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+    <a class="feature-card" href="#feat-prs">
       <div class="feature-icon">&#127942;</div>
-      <h3>PR Tracking</h3>
-      <p>Automatically detect personal records for every exercise. See your all-time bests and recent improvements.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon">&#128170;</div>
-      <h3>Muscle Group Breakdown</h3>
-      <p>See exactly which muscles you're hitting each week with detailed volume breakdowns by group.</p>
-    </div>
-    <div class="feature-card">
+      <h3>PR &amp; Strength Tracking</h3>
+      <p>Automatic personal record detection for every exercise. See your all-time bests and recent improvements.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+    <a class="feature-card" href="#feat-strava">
+      <div class="feature-icon">&#128203;</div>
+      <h3>Strava Integration</h3>
+      <p>Import cardio data and push your lifting sets, reps, and weights to Strava activity descriptions.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+    <a class="feature-card" href="#feat-cloud">
       <div class="feature-icon">&#9729;&#65039;</div>
-      <h3>Cloud Synced</h3>
+      <h3>Cloud Synced &amp; Secure</h3>
       <p>Your data is securely stored in the cloud. Access your dashboard from any device, anytime.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+  </div>
+</section>
+
+<!-- ═══ FEATURE DETAILS ═══ -->
+<section class="section" id="feature-details">
+  <div id="feat-merging" class="feature-detail">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon">&#128279;</div>
+      <h3>Multi-Source Merging</h3>
     </div>
+    <p>Barbellistics is the only dashboard that pulls data from multiple fitness apps and merges them into a single, unified timeline. Your morning run from Strava and your evening lifting session from Hevy appear side by side on the same day.</p>
+    <ul>
+      <li>Automatic date-based matching across Strava, Hevy, and Liftosaur</li>
+      <li>Combined daily view: see cardio and lifting together</li>
+      <li>Unified effort scoring across all workout types</li>
+      <li>No manual data entry &mdash; everything syncs automatically</li>
+    </ul>
+  </div>
+
+  <div id="feat-effort" class="feature-detail">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon">&#128293;</div>
+      <h3>Effort Scoring</h3>
+    </div>
+    <p>Every workout gets a 0&ndash;100 effort score based on its type, so you can finally compare a heavy squat session with a tempo run or a HIIT class. The score uses volume, RPE, density, heart rate, and duration to produce a single, meaningful number.</p>
+    <ul>
+      <li>Percentile-based scoring within each workout type</li>
+      <li>Weightlifting: factors in volume, RPE multiplier, and training density</li>
+      <li>Cardio: accounts for duration, heart rate intensity, and terrain</li>
+      <li>HIIT: combines duration and heart rate with an intensity multiplier</li>
+    </ul>
+  </div>
+
+  <div id="feat-volume" class="feature-detail">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon">&#128202;</div>
+      <h3>Volume &amp; Muscle Analytics</h3>
+    </div>
+    <p>Go beyond simple rep counting. Barbellistics tracks weekly volume load (weight x reps), breaks it down by muscle group, and shows your training frequency patterns. Spot imbalances, track progressive overload, and ensure you're hitting every muscle group enough.</p>
+    <ul>
+      <li>Weekly volume charts with sets or weight-based views</li>
+      <li>Muscle group distribution across 7 major groups</li>
+      <li>Push / Pull / Legs balance analysis</li>
+      <li>Bodyweight exercise support with configurable multipliers</li>
+    </ul>
+  </div>
+
+  <div id="feat-prs" class="feature-detail">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon">&#127942;</div>
+      <h3>PR &amp; Strength Tracking</h3>
+    </div>
+    <p>Automatically detect personal records across every exercise in your history. See estimated 1RM progression over time using multiple formulas (Epley, Brzycki, Lombardi, and more). Know exactly when you hit PRs and how your strength is trending.</p>
+    <ul>
+      <li>Automatic PR detection for all exercises</li>
+      <li>Configurable 1RM formula (Epley, Brzycki, Lombardi, etc.)</li>
+      <li>Strength progress charts per exercise over time</li>
+      <li>Volume and rep PR tracking alongside 1RM records</li>
+    </ul>
+  </div>
+
+  <div id="feat-strava" class="feature-detail">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon">&#128203;</div>
+      <h3>Strava Integration</h3>
+    </div>
+    <p>Barbellistics connects deeply with Strava. Import all your cardio activities with pace, heart rate, elevation, and splits. Then go the other direction: push your lifting data (sets, reps, weights) directly into your Strava activity descriptions, so everything lives in one place.</p>
+    <ul>
+      <li>Full Strava activity import with HR, pace, distance, elevation</li>
+      <li>Push lifting summaries to Strava activity descriptions</li>
+      <li>Incremental sync with smart rate-limit handling</li>
+      <li>Heart rate zone analysis and best effort tracking</li>
+    </ul>
+  </div>
+
+  <div id="feat-cloud" class="feature-detail">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon">&#9729;&#65039;</div>
+      <h3>Cloud Synced &amp; Secure</h3>
+    </div>
+    <p>Your data is stored securely in the cloud with row-level security. Access your dashboard from any device &mdash; phone, tablet, or desktop. API keys and OAuth tokens are stored server-side only, never exposed to the browser.</p>
+    <ul>
+      <li>Cross-device access &mdash; your data follows you</li>
+      <li>Row-level security: your data is visible only to you</li>
+      <li>Credentials stored server-side in secure edge functions</li>
+      <li>Installable as a PWA for native app-like experience</li>
+    </ul>
   </div>
 </section>
 
@@ -274,33 +407,56 @@ a:hover { text-decoration: underline; }
 <section class="section" id="audience">
   <div class="section-header">
     <h2>Built for every type of athlete</h2>
-    <p>Whether you lift, run, or do both &mdash; Barbellistics works for you.</p>
+    <p>Whether you train for strength, aesthetics, performance, or all three &mdash; Barbellistics gives you the insights your current app can't.</p>
   </div>
   <div class="audience-grid">
     <div class="audience-card">
-      <div class="audience-icon">&#127947;&#65039;</div>
-      <h3>Powerlifters</h3>
-      <p>Track 1RM PRs, volume load, and strength progress across your big lifts.</p>
+      <div class="audience-card-header">
+        <div class="audience-icon">&#127947;&#65039;</div>
+        <h3>Powerlifters</h3>
+      </div>
+      <p>Your training revolves around the big three, and you need to see exactly how your squat, bench, and deadlift are progressing over time. Barbellistics gives you estimated 1RM tracking with multiple formulas, volume load trends per exercise, and PR detection so you always know where you stand.</p>
+      <ul>
+        <li>1RM progression charts for every compound lift</li>
+        <li>Volume load tracking (sets x reps x weight) per session</li>
+        <li>Automatic PR alerts when you hit new bests</li>
+      </ul>
     </div>
     <div class="audience-card">
-      <div class="audience-icon">&#127939;</div>
-      <h3>Runners</h3>
-      <p>See pace, distance, heart rate, and elevation from Strava alongside your strength work.</p>
+      <div class="audience-card-header">
+        <div class="audience-icon">&#9889;</div>
+        <h3>CrossFitters &amp; Functional Fitness</h3>
+      </div>
+      <p>Your training mixes everything &mdash; heavy lifting, gymnastics, running, rowing. Most apps only understand one modality. Barbellistics scores every session on a 0&ndash;100 effort scale that works across all workout types, so you can compare a Fran PR with a heavy deadlift day and a 5K run.</p>
+      <ul>
+        <li>Cross-modality effort scoring that's actually fair</li>
+        <li>Track both strength PRs and cardio metrics in one view</li>
+        <li>Session frequency and consistency trends</li>
+      </ul>
     </div>
     <div class="audience-card">
-      <div class="audience-icon">&#9889;</div>
-      <h3>CrossFitters</h3>
-      <p>Effort scores that fairly compare WODs, lifting days, and cardio sessions.</p>
+      <div class="audience-card-header">
+        <div class="audience-icon">&#128170;</div>
+        <h3>Bodybuilders</h3>
+      </div>
+      <p>Volume is king, and muscle balance is everything. Barbellistics breaks down your weekly volume by muscle group so you can see exactly where you're overtraining and where you're lagging. Track push/pull/legs balance, spot imbalances before they become injuries, and ensure progressive overload across your entire split.</p>
+      <ul>
+        <li>Muscle group volume breakdown across 7 major groups</li>
+        <li>Push / Pull / Legs balance analysis</li>
+        <li>Weekly frequency tracking per muscle group</li>
+      </ul>
     </div>
     <div class="audience-card">
-      <div class="audience-icon">&#128170;</div>
-      <h3>Bodybuilders</h3>
-      <p>Detailed muscle group volume tracking to ensure balanced development across all splits.</p>
-    </div>
-    <div class="audience-card">
-      <div class="audience-icon">&#129336;</div>
-      <h3>Hybrid Athletes</h3>
-      <p>The only dashboard that merges lifting and cardio data into one unified view.</p>
+      <div class="audience-card-header">
+        <div class="audience-icon">&#129336;</div>
+        <h3>Hybrid Athletes</h3>
+      </div>
+      <p>You lift and do cardio, but no single app shows both. Strava doesn't understand your deadlifts; Hevy doesn't know about your runs. Barbellistics is the missing layer that merges everything into one unified timeline, so you finally see your complete training picture &mdash; lifting and cardio, side by side, on the same day.</p>
+      <ul>
+        <li>Unified daily view: morning run + evening lifting together</li>
+        <li>Combined effort scoring across modalities</li>
+        <li>Push lifting data to Strava activity descriptions</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -308,14 +464,14 @@ a:hover { text-decoration: underline; }
 <!-- ═══ COMPARISON TABLE ═══ -->
 <section class="section section-alt" id="compare">
   <div class="section-header">
-    <h2>How Barbellistics compares</h2>
-    <p>See what makes Barbellistics different from other platforms.</p>
+    <h2>The analytics layer your apps are missing</h2>
+    <p>Barbellistics doesn't replace Strava, Hevy, or your tracking app &mdash; it connects to them and adds the deeper analysis they don't provide. Keep logging workouts where you already do; we'll handle the insights.</p>
   </div>
   <div class="comparison-wrap">
     <table class="comparison-table">
       <thead>
         <tr>
-          <th>Feature</th>
+          <th>What you get</th>
           <th class="highlight">Barbellistics</th>
           <th>Strava</th>
           <th>Garmin Connect</th>
@@ -328,7 +484,7 @@ a:hover { text-decoration: underline; }
       </thead>
       <tbody>
         <tr>
-          <td>Multi-source data merging</td>
+          <td>Merge data from multiple apps</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="cross">&mdash;</span></td>
           <td><span class="cross">&mdash;</span></td>
@@ -339,7 +495,7 @@ a:hover { text-decoration: underline; }
           <td><span class="cross">&mdash;</span></td>
         </tr>
         <tr>
-          <td>Effort scoring (cross-modality)</td>
+          <td>Effort score across all modalities</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="partial">Cardio only</span></td>
           <td><span class="partial">Cardio only</span></td>
@@ -350,18 +506,7 @@ a:hover { text-decoration: underline; }
           <td><span class="cross">&mdash;</span></td>
         </tr>
         <tr>
-          <td>Volume analytics &amp; charts</td>
-          <td class="highlight"><span class="check">&#10003;</span></td>
-          <td><span class="cross">&mdash;</span></td>
-          <td><span class="partial">Basic</span></td>
-          <td><span class="partial">Basic</span></td>
-          <td><span class="cross">&mdash;</span></td>
-          <td><span class="check">&#10003;</span></td>
-          <td><span class="check">&#10003;</span></td>
-          <td><span class="check">&#10003;</span></td>
-        </tr>
-        <tr>
-          <td>Cardio + lifting in one view</td>
+          <td>See cardio + lifting on the same day</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="cross">&mdash;</span></td>
           <td><span class="partial">Separate</span></td>
@@ -372,7 +517,18 @@ a:hover { text-decoration: underline; }
           <td><span class="cross">&mdash;</span></td>
         </tr>
         <tr>
-          <td>Push lifting to Strava</td>
+          <td>Deep volume &amp; muscle analytics</td>
+          <td class="highlight"><span class="check">&#10003;</span></td>
+          <td><span class="cross">&mdash;</span></td>
+          <td><span class="partial">Basic</span></td>
+          <td><span class="partial">Basic</span></td>
+          <td><span class="cross">&mdash;</span></td>
+          <td><span class="check">&#10003;</span></td>
+          <td><span class="check">&#10003;</span></td>
+          <td><span class="check">&#10003;</span></td>
+        </tr>
+        <tr>
+          <td>Push lifting data to Strava</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="cross">&mdash;</span></td>
           <td><span class="cross">&mdash;</span></td>
@@ -383,7 +539,7 @@ a:hover { text-decoration: underline; }
           <td><span class="cross">&mdash;</span></td>
         </tr>
         <tr>
-          <td>PR tracking</td>
+          <td>Strength PR tracking &amp; 1RM charts</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="partial">Running only</span></td>
           <td><span class="partial">Running only</span></td>
@@ -394,7 +550,7 @@ a:hover { text-decoration: underline; }
           <td><span class="check">&#10003;</span></td>
         </tr>
         <tr>
-          <td>Muscle group breakdown</td>
+          <td>Muscle group volume breakdown</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="cross">&mdash;</span></td>
           <td><span class="cross">&mdash;</span></td>
@@ -405,8 +561,8 @@ a:hover { text-decoration: underline; }
           <td><span class="check">&#10003;</span></td>
         </tr>
         <tr>
-          <td>Free tier</td>
-          <td class="highlight"><span class="check">Free forever</span></td>
+          <td>Free trial</td>
+          <td class="highlight"><span class="check">Free to try</span></td>
           <td><span class="partial">Limited</span></td>
           <td><span class="check">&#10003;</span></td>
           <td><span class="partial">Trial</span></td>
@@ -448,8 +604,8 @@ a:hover { text-decoration: underline; }
 <!-- ═══ AUTH ═══ -->
 <section class="auth-section" id="auth">
   <div class="auth-card">
-    <h2 id="auth-title">Create your free account</h2>
-    <p class="auth-subtitle">No credit card required. Connect your apps and start in minutes.</p>
+    <h2 id="auth-title">Create your account</h2>
+    <p class="auth-subtitle">Try free with sample data. No credit card required to get started.</p>
     <div id="auth-error" class="auth-error"></div>
     <div id="auth-form">
       <div class="auth-field">
@@ -513,7 +669,7 @@ let _authIsSignUp = true;
 
 function toggleAuthMode() {
   _authIsSignUp = !_authIsSignUp;
-  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create your free account' : 'Welcome back';
+  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create your account' : 'Welcome back';
   document.getElementById('auth-submit-btn').textContent = _authIsSignUp ? 'Sign up' : 'Sign in';
   document.getElementById('auth-toggle-text').textContent = _authIsSignUp ? 'Already have an account?' : "Don't have an account?";
   document.getElementById('auth-toggle-link').textContent = _authIsSignUp ? 'Sign in' : 'Sign up';
@@ -521,7 +677,7 @@ function toggleAuthMode() {
   const forgotRow = document.getElementById('auth-forgot-row');
   if (forgotRow) forgotRow.style.display = _authIsSignUp ? 'none' : '';
   document.querySelector('.auth-subtitle').textContent = _authIsSignUp
-    ? 'No credit card required. Connect your apps and start in minutes.'
+    ? 'Try free with sample data. No credit card required to get started.'
     : 'Sign in to access your dashboard.';
   hideAuthError();
 }
@@ -582,6 +738,51 @@ async function handlePasswordReset() {
     showAuthError(e.message || 'Failed to send reset email.');
   }
 }
+
+// ── Carousel ──
+let _carouselIdx = 0;
+let _carouselTimer = null;
+
+function initCarousel() {
+  const track = document.getElementById('carousel-track');
+  const dots = document.getElementById('carousel-dots');
+  if (!track || !dots) return;
+  const slides = track.children;
+  for (let i = 0; i < slides.length; i++) {
+    const dot = document.createElement('button');
+    dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+    dot.onclick = () => goToSlide(i);
+    dots.appendChild(dot);
+  }
+  startCarouselAuto();
+}
+
+function goToSlide(idx) {
+  const track = document.getElementById('carousel-track');
+  const dots = document.getElementById('carousel-dots');
+  if (!track) return;
+  const count = track.children.length;
+  _carouselIdx = ((idx % count) + count) % count;
+  track.style.transform = 'translateX(-' + (_carouselIdx * 100) + '%)';
+  if (dots) {
+    Array.from(dots.children).forEach((d, i) => d.classList.toggle('active', i === _carouselIdx));
+  }
+  resetCarouselAuto();
+}
+
+function carouselNext() { goToSlide(_carouselIdx + 1); }
+function carouselPrev() { goToSlide(_carouselIdx - 1); }
+
+function startCarouselAuto() {
+  _carouselTimer = setInterval(() => goToSlide(_carouselIdx + 1), 5000);
+}
+function resetCarouselAuto() {
+  clearInterval(_carouselTimer);
+  startCarouselAuto();
+}
+
+document.addEventListener('DOMContentLoaded', initCarousel);
 
 // ── Theme toggle ──
 function toggleTheme() {
