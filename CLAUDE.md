@@ -151,12 +151,27 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Dynamic Island fix**: All media query header overrides now use `calc(env(safe-area-inset-top) + Npx)`
 - **Warmup label**: Extracted inline style to `.warmup-label` class
 
-### CSS Scrolling Overflow Fix (Current Session)
+### CSS Scrolling Overflow Fix (Prior Session)
 - **Issue**: Desktop vertical scrolling was blocked after commit `d1fafe5` added `overflow-x: hidden` to both `html` and `body` to prevent mobile horizontal scroll
 - **Root cause**: When both elements have `overflow-x: hidden`, browsers treat `html` as the scroll container with effective `overflow: hidden`, blocking vertical scrolling on desktop
 - **Solution**: Removed `overflow-x: hidden` from `html` element, keeping it only on `body`. This prevents horizontal scroll on mobile while preserving vertical scroll on desktop
 - **Gotcha pattern**: Overflow properties on parent and child elements interact in non-obvious ways. Always test overflow fixes across desktop and mobile viewports before shipping
 - **Architectural note**: When fixing cross-browser scrolling issues, prefer the narrowest scope (child element) over broad selectors (root element)
+
+### Chart Volume/Sets Toggle Sync (Current Session)
+- **Issue**: Three charts on overview page (Weekly Volume, Top 10 Exercises, Muscle Group Distribution) each had independent volume/sets toggle buttons, causing UX confusion
+- **Scope**: All three charts showed toggle buttons (`.btn-toggle`) allowing users to switch between volume (lbs/kg) and sets count display modes
+- **Problem**: Toggling one chart didn't sync the others — clicking "Sets" on the Weekly Volume chart left the others still showing "Volume"
+- **Solution implemented**:
+  - Created unified state variable to track active display mode across all charts
+  - Modified toggle click handlers to update all three chart buttons simultaneously
+  - Button highlighting (`.active` class) now syncs across all toggles
+  - Charts re-render with appropriate data (volume units or set counts) on toggle
+- **Units confirmed correct**:
+  - **Volume mode**: Displays user's preferred unit (lbs/kg) via `dispUnit()` function reading `user_preferences.unit`
+  - **Sets mode**: Displays count-based labels (e.g., "12 sets", "45 sets")
+- **Gotcha pattern**: Multi-chart UI state needs explicit sync points; don't assume individual toggle handlers will cooperate without coordination
+- **Pattern discovered**: When multiple interactive elements control the same data dimension (e.g., volume vs. sets), consider a shared state variable with broadcast updates rather than individual element handlers
 
 ---
 
