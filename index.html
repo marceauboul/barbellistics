@@ -187,19 +187,6 @@ textarea#paste-input:focus { border-color: var(--accent); }
 .landing-tagline { font-size: clamp(15px, 2.5vw, 19px); color: var(--text); font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
 .landing-sub { font-size: 13px; color: var(--muted); }
 
-/* Feature cards */
-.landing-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
-.landing-feature { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px; }
-.lf-icon { font-size: 26px; margin-bottom: 10px; }
-.lf-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
-.lf-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
-
-/* Privacy badge */
-.landing-privacy { display: flex; align-items: flex-start; gap: 14px; background: var(--surface); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
-.lp-icon { font-size: 24px; flex-shrink: 0; margin-top: 1px; }
-.lp-title { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 3px; }
-.lp-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
-
 /* Sources */
 .landing-sources { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
 .welcome-source-pill { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1.5px solid; }
@@ -211,7 +198,6 @@ textarea#paste-input:focus { border-color: var(--accent); }
 
 /* Responsive */
 @media (max-width: 600px) {
-  .landing-features { grid-template-columns: 1fr 1fr; }
   .landing-ctas { flex-direction: column; }
   #import-section { padding: 20px 16px; align-items: flex-start; }
 }
@@ -659,9 +645,8 @@ input, select, textarea { font-size: 16px; }
 #back-to-top.visible { opacity: 1; pointer-events: auto; }
 #back-to-top:hover { transform: translateY(-2px); }
 /* Global activity bar (bottom fixed, stacked operations) */
-.global-activity-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 500; display: flex; flex-direction: column; pointer-events: none; }
-.gab-item { background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -2px 12px rgba(0,0,0,.12); padding: 10px 16px; pointer-events: auto; animation: gabSlideUp .25s ease-out; }
-.gab-item:first-child { box-shadow: 0 -4px 16px rgba(0,0,0,.15); }
+.global-activity-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 500; pointer-events: none; }
+.gab-item { background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(0,0,0,.15); padding: 10px 16px; pointer-events: auto; animation: gabSlideUp .25s ease-out; }
 .gab-item.gab-done { opacity: .85; }
 .gab-inner { display: flex; align-items: center; gap: 10px; max-width: 900px; margin: 0 auto; }
 .gab-icon { font-size: 15px; flex-shrink: 0; }
@@ -679,7 +664,8 @@ input, select, textarea { font-size: 16px; }
 #auth-section { min-height: 100vh; }
 
 /* Hero */
-.landing-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 48px; background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+.landing-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 48px; }
+#auth-section .landing-hero { background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
 .landing-hero-logo { font-size: 42px; font-weight: 800; color: var(--accent); letter-spacing: -1px; margin-bottom: 8px; }
 .landing-hero-tagline { font-size: 20px; color: var(--text); font-weight: 600; margin-bottom: 12px; line-height: 1.4; max-width: 480px; }
 .landing-hero-sub { font-size: 15px; color: var(--muted); line-height: 1.6; max-width: 520px; margin-bottom: 32px; }
@@ -1234,7 +1220,7 @@ input, select, textarea { font-size: 16px; }
 </div>
 
 <!-- ═══════════════════════════════════════ LANDING ═══════════════════════════════════════ -->
-<div id="import-section">
+<div id="import-section" style="display:none">
   <div class="landing-wrap">
 
     <!-- Hero -->
@@ -1242,64 +1228,6 @@ input, select, textarea { font-size: 16px; }
       <div class="landing-logo">Barbellistics</div>
       <p class="landing-tagline">Your complete training dashboard — strength, cardio,<br>hybrid &amp; CrossFit, all beautifully analyzed.</p>
       <p class="landing-sub">Connect Liftosaur, Hevy, or Strava. Merge your data, track PRs, and sync lifting details back to Strava — all in seconds.</p>
-    </div>
-
-    <!-- Feature cards -->
-    <div class="landing-features">
-      <div class="landing-feature">
-        <div class="lf-icon">🔥</div>
-        <div class="lf-title">Effort Scoring</div>
-        <div class="lf-desc">Every workout gets a percentile-based effort score combining volume, intensity, duration, and heart rate.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🏆</div>
-        <div class="lf-title">PRs &amp; Records</div>
-        <div class="lf-desc">Track personal records across all your lifts with estimated 1RM history and progress charts.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">📊</div>
-        <div class="lf-title">Volume &amp; Frequency</div>
-        <div class="lf-desc">Weekly volume by muscle group, set density, MEV/MRV guidelines, and workout consistency heatmaps.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">📈</div>
-        <div class="lf-title">Strength Progress</div>
-        <div class="lf-desc">Track estimated 1RM and top sets over time for every exercise with interactive progress charts.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🏃</div>
-        <div class="lf-title">Hybrid Training</div>
-        <div class="lf-desc">Strava imports with lap splits, heart rate zones, elevation, power, and pace trends over time.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">⚡</div>
-        <div class="lf-title">CrossFit &amp; HIIT</div>
-        <div class="lf-desc">Dedicated tab for high-intensity sessions with top workouts, activity breakdowns, and effort trends.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🔁</div>
-        <div class="lf-title">Smart Merge &amp; Sync</div>
-        <div class="lf-desc">Lifting and Strava workouts on the same day auto-merge into one view with heart rate, calories, and cardio data. Then push your sets, reps, and weights back into Strava notes — automatically or with one click.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🗂️</div>
-        <div class="lf-title">Smart Workout Log</div>
-        <div class="lf-desc">Search, filter by type or muscle group, sort by effort, volume, or duration, and click through to source apps.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🌙</div>
-        <div class="lf-title">Private &amp; Offline</div>
-        <div class="lf-desc">Installable PWA with dark mode and unit preferences. Your data never leaves your device.</div>
-      </div>
-    </div>
-
-    <!-- Privacy badge -->
-    <div class="landing-privacy">
-      <div class="lp-icon">🔒</div>
-      <div>
-        <div class="lp-title">100% private — everything runs in your browser</div>
-        <div class="lp-desc">Barbellistics has no server and no database. Your workout data is fetched directly from Liftosaur, Hevy, or Strava into your browser and stored only in your device's local storage. Nothing is ever uploaded, tracked, or shared. Close the tab and it's gone from the internet entirely.</div>
-      </div>
     </div>
 
     <!-- Sources -->
@@ -6119,65 +6047,119 @@ function _applyAutoPushBtns() {
 }
 
 // ── Global Activity Bar ─────────────────────────────────────
-// Supports multiple concurrent operations stacked at the bottom.
-// Each operation identified by a unique key (e.g. 'liftosaur', 'strava-sync').
-// Minimum display time ensures fast ops are still visible.
-const _gabItems = {};          // key → { el, shownAt, hideTimer }
-const GAB_MIN_SHOW_MS = 2500;  // minimum visible time
+// Single unified banner at the bottom. Multiple concurrent sources
+// share one bar — progress is averaged, status shown per source.
+const _gabSources = {};        // key → { text, pct, done, shownAt, hideTimer }
+let _gabEl = null;             // single DOM element
+const GAB_MIN_SHOW_MS = 2500;
 const GAB_COLORS = { liftosaur: 'var(--accent)', strava: '#fc4c02', 'strava-sync': '#fc4c02', 'strava-push': '#fc4c02', hevy: '#7c3aed' };
 const GAB_ICONS  = { liftosaur: '🔗', strava: '🟠', 'strava-sync': '🟠', 'strava-push': '📋', hevy: '🟣' };
+const GAB_LABELS = { liftosaur: 'Liftosaur', hevy: 'Hevy', 'strava-sync': 'Strava', 'strava-push': 'Strava Push', strava: 'Strava' };
+
+function _gabEnsureEl() {
+  if (_gabEl) return _gabEl;
+  const container = document.getElementById('global-activity-bar');
+  if (!container) return null;
+  const el = document.createElement('div');
+  el.className = 'gab-item';
+  el.id = 'gab-unified';
+  el.innerHTML = `<div class="gab-inner">
+    <div class="gab-spinner"></div>
+    <div class="gab-track"><div class="gab-fill" style="background:var(--accent)"></div></div>
+    <span class="gab-text"></span>
+    <button class="gab-close" onclick="dismissActivityBar()" title="Dismiss">✕</button>
+  </div>`;
+  container.appendChild(el);
+  _gabEl = el;
+  return el;
+}
+
+function _gabRender() {
+  const keys = Object.keys(_gabSources);
+  if (!keys.length) {
+    if (_gabEl && _gabEl.parentNode) { _gabEl.parentNode.removeChild(_gabEl); _gabEl = null; }
+    return;
+  }
+  const el = _gabEnsureEl();
+  if (!el) return;
+  const activeKeys = keys.filter(k => !_gabSources[k].done);
+  const allDone = activeKeys.length === 0;
+  // Combined progress: average of all sources (done ones count as 100)
+  const totalPct = keys.reduce((s, k) => s + (_gabSources[k].pct || 0), 0);
+  const avgPct = Math.round(totalPct / keys.length);
+  el.querySelector('.gab-fill').style.width = Math.min(100, avgPct) + '%';
+  // Pick fill color: single source → that source's color, multi → accent
+  if (keys.length === 1) {
+    el.querySelector('.gab-fill').style.background = GAB_COLORS[keys[0]] || 'var(--accent)';
+  } else {
+    el.querySelector('.gab-fill').style.background = 'var(--accent)';
+  }
+  // Build status text
+  let statusText;
+  if (keys.length === 1) {
+    statusText = _gabSources[keys[0]].text;
+  } else {
+    const parts = keys.map(k => {
+      const s = _gabSources[k];
+      const label = GAB_LABELS[k] || k;
+      if (s.done) return `${label} ✅`;
+      return `${label} ${Math.round(s.pct || 0)}%`;
+    });
+    statusText = `Syncing — ${parts.join(' · ')}`;
+  }
+  el.querySelector('.gab-text').textContent = statusText;
+  // Spinner / done state
+  if (allDone) {
+    el.classList.add('gab-done');
+  } else {
+    el.classList.remove('gab-done');
+  }
+}
 
 function showActivityBar(key, text, pct) {
-  const container = document.getElementById('global-activity-bar');
-  if (!container) return;
-  let item = _gabItems[key];
-  if (!item) {
-    const color = GAB_COLORS[key] || 'var(--accent)';
-    const icon  = GAB_ICONS[key]  || '🔄';
-    const el = document.createElement('div');
-    el.className = 'gab-item';
-    el.id = `gab-${key}`;
-    el.innerHTML = `<div class="gab-inner">
-      <span class="gab-icon">${icon}</span>
-      <div class="gab-spinner"></div>
-      <div class="gab-track"><div class="gab-fill" style="background:${color}"></div></div>
-      <span class="gab-text"></span>
-      <button class="gab-close" onclick="dismissActivityBar('${key}')" title="Dismiss">✕</button>
-    </div>`;
-    container.appendChild(el);
-    item = { el, shownAt: Date.now(), hideTimer: null };
-    _gabItems[key] = item;
+  let src = _gabSources[key];
+  if (!src) {
+    src = { text: '', pct: 0, done: false, shownAt: Date.now(), hideTimer: null };
+    _gabSources[key] = src;
   }
-  if (item.hideTimer) { clearTimeout(item.hideTimer); item.hideTimer = null; }
-  item.el.classList.remove('gab-done');
-  const fill = item.el.querySelector('.gab-fill');
-  const txt  = item.el.querySelector('.gab-text');
-  if (pct != null) fill.style.width = Math.min(100, pct) + '%';
-  if (text != null) txt.textContent = text;
+  if (src.hideTimer) { clearTimeout(src.hideTimer); src.hideTimer = null; }
+  src.done = false;
+  if (text != null) src.text = text;
+  if (pct != null) src.pct = pct;
+  _gabRender();
 }
 
 function updateActivityBar(key, text, pct) { showActivityBar(key, text, pct); }
 
 function hideActivityBar(key, delay) {
-  const item = _gabItems[key];
-  if (!item) return;
-  const elapsed = Date.now() - item.shownAt;
+  const src = _gabSources[key];
+  if (!src) return;
+  const elapsed = Date.now() - src.shownAt;
   const minWait = Math.max(0, GAB_MIN_SHOW_MS - elapsed);
   const totalDelay = minWait + (delay || 0);
-  item.el.classList.add('gab-done');
-  if (item.hideTimer) clearTimeout(item.hideTimer);
-  item.hideTimer = setTimeout(() => {
-    if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
-    delete _gabItems[key];
+  src.done = true;
+  src.pct = 100;
+  if (src.hideTimer) clearTimeout(src.hideTimer);
+  src.hideTimer = setTimeout(() => {
+    delete _gabSources[key];
+    _gabRender();
   }, totalDelay);
+  _gabRender();
 }
 
 function dismissActivityBar(key) {
-  const item = _gabItems[key];
-  if (!item) return;
-  if (item.hideTimer) clearTimeout(item.hideTimer);
-  if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
-  delete _gabItems[key];
+  if (key) {
+    const src = _gabSources[key];
+    if (src && src.hideTimer) clearTimeout(src.hideTimer);
+    delete _gabSources[key];
+  } else {
+    // Dismiss all
+    Object.keys(_gabSources).forEach(k => {
+      if (_gabSources[k].hideTimer) clearTimeout(_gabSources[k].hideTimer);
+      delete _gabSources[k];
+    });
+  }
+  _gabRender();
 }
 
 // Legacy compat wrappers (used by _pushWorkoutsToStrava)
@@ -6397,7 +6379,6 @@ async function syncStravaActivities(forceFullResync = false) {
       setTimeout(() => { progress.style.display = 'none'; }, 2000);
       hideActivityBar('strava-sync', 2000);
       showDashboard();
-      switchTab('cardio');
       return;
     }
 
@@ -6419,7 +6400,6 @@ async function syncStravaActivities(forceFullResync = false) {
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
     hideActivityBar('strava-sync', 2000);
     showDashboard();
-    switchTab('cardio');
 
   } catch (e) {
     showStravaError(`Sync error: ${e.message}`);
@@ -7098,6 +7078,8 @@ async function initApp() {
     buildAllWorkouts();
     showDashboard();
     updateLiftosaurSettingsUI();
+  } else {
+    document.getElementById('import-section').style.display = '';
   }
 
   // Auto-reload from APIs if enabled
