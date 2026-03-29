@@ -143,6 +143,80 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Final Audit & Roadmap Documentation (Session 3/29/26 - COMPLETED)
+- **Goal**: Complete end-of-project evaluation and create actionable remediation plan for scalability, security, and legacy code
+- **Methodology**: Comprehensive 3-dimensional audit (Legacy, Security, Scalability) followed by documented roadmap creation
+- **Deliverable**: `docs/audit-plan.md` — Full Phase 0-3 remediation plan with priority matrix, effort estimates, and verification strategies
+- **Status**: ✅ AUDIT COMPLETE, ROADMAP DOCUMENTED, COMMITTED
+
+#### Audit Completion
+- **3 parallel deep-dive agents** executed independently:
+  1. Legacy/Redundant Code Audit — Identified 7 deletable items (duplicate fmtDuration, dead functions, stubs, thin wrappers)
+  2. Security & SaaS Readiness — Found 4 critical/high vulnerabilities (OAuth CSRF, XSS, CSP misconfiguration, rate limiting)
+  3. Scalability & Architecture Assessment — Comprehensive 2D analysis (client-side + server-side bottlenecks)
+
+#### Audit Findings Summary
+**Legacy Code** (7 items prioritized for cleanup):
+- Duplicate `fmtDuration` (lines 3166 & 6424) with incompatible implementations
+- Dead `activityTypeIcon`, `showLoadingBanner`/`hideLoadingBanner`, `handleGoogleSignIn`
+- Thin wrappers: `epley1RM`, `dispUnit()`
+- Abandoned `refreshExerciseDBFromAPI` (scaffolded feature never completed)
+
+**Security** (4 critical/high issues):
+- OAuth CSRF vulnerability (missing state parameter)
+- XSS via inline onclick handlers (date strings unescaped)
+- CSP misconfiguration (unsafe-inline provides zero protection with inline JS)
+- Missing password reset flow + no client-side rate limiting/timeouts
+
+**Scalability** (2D assessment):
+- **Client-side**: Effort score O(n log n) but computed on every render at 10k+ workouts; no IndexedDB; monolithic HTML DOM
+- **Server-side**: Missing indexes on `source`/`updated_at`; offset-based pagination becomes expensive at 100k+ rows; no per-tenant rate limiting; edge functions lack timeouts and exponential backoff
+- **Architecture**: Single-file ceiling at ~8-10k lines; no test coverage on parsing/scoring logic; no audit logging or GDPR export
+
+#### Remediation Roadmap (docs/audit-plan.md)
+**Phase 0: Dead Code Cleanup** (3-4h, zero risk)
+- 7 deletions/renames documented with line numbers and justification
+- Audit corrections included (3 audit findings were false positives)
+- Total: 7 items, 5 CSV table with effort estimates
+
+**Phase 1: Security Fixes** (10-13h, SaaS blockers)
+- 1.1 OAuth CSRF: Implement crypto.randomUUID() state + sessionStorage validation
+- 1.2 XSS: Replace inline onclick with data-date attributes + delegated listeners
+- 1.3 Password reset: Add resetPasswordForEmail() + new password form
+- 1.4 Rate limiting + timeouts: Token bucket, exponential backoff, 30s timeout, MAX_PAGES=100
+- 1.5 SRI hashes: Add integrity attributes to CDN scripts
+
+**Phase 2: Scalability & Data Layer** (8-10h)
+- 2.1 Database index: `CREATE INDEX idx_workouts_user_source_date ON workouts(user_id, source, workout_date DESC)`
+- 2.2 Cursor pagination: Replace offset-based with cursor, reduce page size to 100-200
+- 2.3 Eliminate N+1 on connected_services: Single batch query on auth
+- 2.4 Strava rate limit persistence: localStorage survival across tab closes
+- 2.5 Global error boundary: try-catch + unhandledrejection listener
+- 2.6 Parallel source loading: Promise.all([Supabase, Strava, Hevy])
+
+**Phase 3: Architecture & SaaS Maturity** (weeks-months, future)
+- 3.1 Extract inline JS to external file(s) + remove unsafe-inline CSP
+- 3.2 Centralize state management (State object with getters/setters)
+- 3.3 Add IndexedDB for offline data (instant load on revisit)
+- 3.4 Add GDPR data export endpoint
+- 3.5 Per-tenant rate limiting in edge functions
+
+#### Key Architectural Insights (From This Session)
+- **3D audit is essential**: Legacy, Security, and Scalability are orthogonal dimensions. A single-dimensional review (e.g., security-only) misses architecture bottlenecks. All three must be assessed independently.
+- **Production readiness: 65/100** — Deployable MVP but critical security gaps must be fixed before accepting paying customers. All Phase 1 items are SaaS blockers.
+- **Single-file ceiling**: ~8-10k lines. Beyond that, refactoring becomes exponentially painful. At 8.1k lines, architecture extraction should start soon (Phase 3.1).
+- **Materialized views are the pivot point**: Once effort score computation moves to database (via trigger), the client becomes a read-only cache. This is the architectural inflection point for scaling beyond 1k users.
+- **Index missing is the silent killer**: `workouts.source` and `updated_at` are filtered heavily but never indexed. At 100k rows, every filter/sort does full table scan. Adding the composite index (Phase 2.1) unblocks efficient querying.
+- **Parallel audit agents scale better**: When evaluating large codebases, launch independent deep-dive agents (not sequential). This provides fresh perspective on each dimension and catches issues single-agent reviews miss.
+
+#### Verification & Next Steps
+Complete verification plan included in audit-plan.md (test cases for each phase). Priority matrix provided:
+- **P0-P1 (SaaS blockers)**: ~10-15 hours total. Must complete before scaling to paying customers.
+- **P2 (Scalability foundations)**: ~8-10 hours. Essential before supporting 1k+ users with large datasets.
+- **P3 (Architecture maturity)**: Weeks-months. Consider after hitting product-market fit and revenue targets.
+
+---
+
 ### Immediate Implementation: Dead Code Cleanup + Security + Scalability (Session 3/29/26 - COMPLETED)
 - **Scope**: Execution of Phase 0-2 from comprehensive audit roadmap (legacy cleanup, security hardening, scalability foundations)
 - **Net Result**: +117 lines, -81 lines (36 net additions while removing dead code and adding critical features)
