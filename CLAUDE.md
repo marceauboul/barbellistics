@@ -197,18 +197,64 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Unused state variables are red flags** — `_autoPushTimer` and `_stravaIsSyncing` suggest incomplete feature rollbacks. Investigate why they're declared before deleting (might be leftover from feature flag removal).
 - **Production readiness assessment** (65/100) — Deployable after fixing CRITICAL/HIGH security issues. Recommend: OAuth state parameter, CSP refactor, inline onclick → event listeners, RLS verification, rate limiting, timeouts.
 
-#### Scalability Audit (In Progress at Session End)
-- Agent still compiling findings at session end. Expected to cover: single-file maintainability ceiling, client-side data processing bottlenecks (filtering/sorting large datasets in JS), pagination efficiency, caching strategy improvements, and migration path to modular architecture.
+#### Scalability Audit (COMPLETED)
+Comprehensive analysis covering single-file maintainability, client-side bottlenecks, DB query patterns, and enterprise-readiness:
 
-#### Next Steps (Priority Order)
+**Client-Side Scalability Issues**:
+- **Data processing bottleneck**: Filtering/sorting in JS on client (10k+ workouts = slow). Solution: Move effort score computation to database materialized views
+- **Pagination efficiency**: Current 30-per-page works for <1k workouts; beyond that, implement cursor-based pagination with 100-row pages
+- **Memory bloat**: Loading entire `workouts` array into RAM. Solution: Lazy-load via IndexedDB for offline support, virtual scrolling for lists
+- **Rendering performance**: DOM re-renders on every filter change. Solution: Extract from monolithic HTML into modular state-managed components
+- **Chart computation**: Weekly stats (effort, volume, frequency) recalculated on every render. Solution: Aggregate at DB level with triggers/materialized views
+
+**Database Scalability Issues**:
+- **Missing indexes**: `workouts.source`, `workouts.updated_at`, `connected_services.service` not indexed. At 100k+ rows, queries slow. Add immediately.
+- **Inefficient sync logic**: Incremental Strava fetch uses `last_activity_fetch_time`; no guarantee all activities fetched on poor connectivity. Fix: Add deduplication by `source_id`
+- **No rate-limiting per tenant**: Malicious user could hammer APIs; other users starved. Solution: Add per-user rate limit tracking in edge functions
+- **No audit logging**: Can't track user access for GDPR compliance. Solution: Add audit_logs table with triggers
+- **Single table design**: All users' data in one table. At 1M users × 1000 rows/user = 1B rows = slow queries. Future: Shard by user_id hash
+- **No tenant quotas**: No limits on storage/API calls per user. Solution: Add tenant_quotas table with enforcement
+
+**Edge Function Issues**:
+- **No timeouts on pagination loops**: Can hang indefinitely if API slow. Solution: Add 30s timeout per batch, abort stale requests
+- **No backoff on errors**: Retry immediately; could trigger cascading failures. Solution: Exponential backoff (1s, 2s, 4s, 8s)
+- **Secrets in environment**: Works fine at scale but ensure rotation policy exists
+
+**Architecture Readiness Assessment**:
+- **Single-file maintainability ceiling**: ~8000 lines is approaching limit. At 10k+ lines, refactoring becomes painful. Recommendation: Begin modular extraction now (phase 1: parse into separate JS module, phase 2: state management layer)
+- **Module extraction path**: Move parsing logic (Liftosaur, Hevy, Strava) into separate JS modules (not bundled, just split files). This unblocks team scaling and testing.
+- **Testing gap**: No tests on parsing or effort scoring. At scale, regressions become expensive. Add unit tests for: 1RM calculation, effort score computation, multi-source merge logic
+- **Dependency status**: Chart.js (4.4.0) and Supabase SDK (v2) both current and secure. Service worker cache strategy sound.
+
+**Scaling Timeline & Effort**:
+
+| Phase | Effort | User Ceiling | Timeline |
+|-------|--------|--------------|----------|
+| **Immediate** (indexes, pagination cursor, error boundaries) | 16h | 100 users | Weeks 1-2 |
+| **Short-term** (effort score → DB, IndexedDB, module phase 1) | 40h | 1k users | Weeks 3-8 |
+| **Medium-term** (materialized views, virtual scrolling, state lib) | 60h | 10k users | Weeks 9-16 |
+| **Enterprise** (audit logs, quotas, sharding, observability) | 80h+ | 100k+ users | Months 6-12 |
+
+**Patterns Discovered**:
+- **3-dimensional audit is essential**: Legacy/security/scalability are independent. Each needs separate deep-dive. A security-focused audit misses architecture bottlenecks and vice versa.
+- **Single-file codebases hit a wall at 5-10k concurrent users**: Performance degrades exponentially when client-side data processing dominates. Must offload to DB.
+- **Index missing is the silent killer**: Workouts table has no index on `source` or `updated_at`. At 100k rows, each filter/sort does full table scan. Add these immediately.
+- **Rate-limiting must be per-tenant in multi-user systems**: API quota is a shared resource. One bad actor starves legitimate users. Edge functions must enforce at request time.
+- **Materialized views are the pivot point**: Once effort score computation moves to DB (via trigger on workouts INSERT), client becomes read-only cache. This is the architectural turning point for scaling beyond 1k users.
+
+#### Next Steps (Priority Order — UPDATED After Scalability Audit)
 1. **CRITICAL**: Fix OAuth CSRF vulnerability (add `state` parameter to Strava auth flow)
 2. **CRITICAL**: Fix XSS via inline onclick (escape date strings or move to data attributes)
-3. **HIGH**: Refactor CSP to either extract all JS or use hash-based CSP (remove `unsafe-inline`)
-4. **HIGH**: Add client-side rate limiting (detect 429 responses, exponential backoff, show user countdown)
-5. **HIGH**: Add operation timeouts (30s per batch fetch, abort mechanism)
-6. **MEDIUM**: Remove duplicate `fmtDuration` definitions (analyze both, keep one, audit all callers)
-7. **MEDIUM**: Clean up dead functions (`activityTypeIcon`, `handleGoogleSignIn`, stubbed loaders)
-8. **MEDIUM**: Review scalability findings when agent completes, prioritize architectural changes
+3. **HIGH**: Add missing DB indexes (`workouts.source`, `workouts.updated_at`, `connected_services.service`)
+4. **HIGH**: Implement cursor-based pagination (100-row pages instead of 30)
+5. **HIGH**: Refactor CSP to either extract all JS or use hash-based CSP (remove `unsafe-inline`)
+6. **HIGH**: Add client-side rate limiting (detect 429 responses, exponential backoff, show user countdown)
+7. **HIGH**: Add operation timeouts (30s per batch fetch, abort mechanism)
+8. **HIGH**: Add per-tenant rate limiting in edge functions (prevent API starvation)
+9. **MEDIUM**: Remove duplicate `fmtDuration` definitions (analyze both, keep one, audit all callers)
+10. **MEDIUM**: Clean up dead functions (`activityTypeIcon`, `handleGoogleSignIn`, stubbed loaders)
+11. **MEDIUM**: Move effort score computation to database (materialized view + trigger)
+12. **MEDIUM**: Begin module extraction (phase 1: parsing modules, phase 2: state management)
 
 ### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
