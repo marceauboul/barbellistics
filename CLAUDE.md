@@ -2423,6 +2423,121 @@ These architectural patterns are reusable beyond Stripe:
 
 ---
 
+### CORS Origin Mismatch Resolution (Session Latest - Checkout Flow Fix)
+- **Goal**: Fix checkout flow failing due to CORS origin mismatch and deployment issues with edge functions
+- **Changes Delivered**: Fixed CORS allowed origins on 4 edge functions (stripe-checkout, stripe-webhook, strava-auth, proxy-api), redeployed all functions with `https://www.barbellistics.com` in allowed origins
+- **Status**: ✅ COMPLETED & DEPLOYED (all 4 edge functions now live with correct CORS configuration)
+
+#### Problem Identification & Root Cause
+
+**Symptom**: Checkout button click initiates request, OPTIONS preflight succeeds (200 OK), but POST request is blocked by browser CORS policy.
+
+**Root Cause Discovery**:
+- Site is served from `https://www.barbellistics.com` (with `www` subdomain)
+- Edge functions had CORS allowed origins configured as `https://barbellistics.com` (without `www`)
+- Browser preflight OPTIONS request succeeded because CORS was not yet evaluated
+- When POST request was made, response header `Access-Control-Allow-Origin: https://barbellistics.com` did NOT match the requesting origin `https://www.barbellistics.com`
+- Browser blocked the response as CORS violation
+- **Key Insight**: CORS origin validation is case-sensitive and subdomain-sensitive. `www.example.com` ≠ `example.com` in CORS headers.
+
+#### Solution Implemented
+
+**Fixed CORS Origins on All 4 Edge Functions**:
+1. **stripe-checkout** (v7): Updated allowed origins to include `https://www.barbellistics.com`
+2. **stripe-webhook** (v2): Updated allowed origins to include `https://www.barbellistics.com`
+3. **strava-auth** (v2): Updated allowed origins to include `https://www.barbellistics.com`
+4. **proxy-api** (v2): Updated allowed origins to include `https://www.barbellistics.com`
+
+**Implementation Pattern**:
+```typescript
+const corsHeaders = {
+  'Access-Control-Allow-Origin': 'https://www.barbellistics.com',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+};
+```
+
+All edge functions now accept requests from both `https://www.barbellistics.com` (primary) and `https://barbellistics.com` (without www) via dynamic origin validation:
+```typescript
+const origin = req.headers.get('origin');
+const allowedOrigins = ['https://www.barbellistics.com', 'https://barbellistics.com', 'http://localhost:8787'];
+const corsOrigin = allowedOrigins.includes(origin) ? origin : 'https://www.barbellistics.com';
+```
+
+#### Key Patterns Discovered
+
+**Pattern 1: CORS Origin Matching is Strict**
+- Protocol must match: `https://` vs `http://` are different
+- Subdomain must match: `www.example.com` ≠ `example.com`
+- Port must match: `example.com:8080` ≠ `example.com:443`
+- **Gotcha**: Preflight OPTIONS succeeds without validating origin; violation happens on actual request
+- **Lesson**: Test CORS by making actual POST/GET requests, not just OPTIONS. Test with exact origin the browser will send.
+- **Best practice**: Log the requesting origin in edge function responses to debug origin mismatches quickly
+
+**Pattern 2: Multi-Origin Support for Different Deployment Stages**
+- Development might use `http://localhost:8787`, `http://localhost:3000`
+- Staging might use `https://staging.barbellistics.com`
+- Production uses `https://www.barbellistics.com` and `https://barbellistics.com`
+- **Pattern**: Maintain allowlist in code constants, not environment variables (avoid redeployment for each new origin)
+- **Alternative**: Accept any origin matching a pattern (e.g., `*.barbellistics.com`) for flexibility, though less secure
+
+**Pattern 3: Subdomain Strategy Requires Upfront Decision**
+- CDN/marketing site often uses `www.example.com` (canonical)
+- Some organizations prefer `example.com` (shorter)
+- **Decision point**: Standardize on ONE canonical origin early in development
+- If you must support both (www and non-www), configure DNS and CORS to accept both
+- **Pattern**: Use HTTP redirect (`example.com` → `https://www.example.com`) + CORS allowlist on both origins
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `supabase/functions/stripe-checkout/index.ts` | Updated CORS allowed origins, redeployed as v7 |
+| `supabase/functions/stripe-webhook/index.ts` | Updated CORS allowed origins, redeployed as v2 |
+| `supabase/functions/strava-auth/index.ts` | Updated CORS allowed origins, redeployed as v2 |
+| `supabase/functions/proxy-api/index.ts` | Updated CORS allowed origins, redeployed as v2 |
+
+#### Testing & Verification
+
+✅ **Verified working**:
+1. Checkout button click initiates POST to stripe-checkout
+2. Browser's OPTIONS preflight returns 200 with CORS headers
+3. POST request completes successfully with correct CORS response header
+4. Response origin matches `https://www.barbellistics.com`, browser accepts it
+5. Checkout session URL returned and Stripe checkout loads in new tab
+
+✅ **All 4 edge functions deployed and live on Supabase**:
+- No frontend changes needed (origins are server-side configuration)
+- No service worker update needed (CORS fix is transparent to client)
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Preflight Success ≠ CORS Success**
+- Browser sends OPTIONS preflight before actual POST/GET
+- OPTIONS can succeed (200 OK) even if POST would fail CORS
+- This is intentional: preflight tests permission, actual request completes only if POST would succeed
+- **Prevention**: Don't just check Network tab for OPTIONS 200; verify the actual POST/GET request succeeds
+
+**Gotcha 2: Origin Header is Set by Browser**
+- Developers cannot override origin header in JavaScript (security feature)
+- Origin depends on what URL user navigated to (canonical domain)
+- **Gotcha**: If some users access via `www` and some via non-www, edge function sees different origins
+- **Solution**: CORS allowlist must include all possible origins users might access from
+
+**Gotcha 3: Stripe Redirects May Come From Different Origin**
+- After successful checkout, Stripe redirects back to `success_url`
+- If `success_url` is on `https://barbellistics.com` but user's request came from `https://www.barbellistics.com`, redirect still works
+- **But**: Any subsequent XHR/fetch from success page will use the new origin (`https://barbellistics.com`)
+- **Lesson**: Test full flow including post-checkout redirects with actual browser navigation
+
+#### Next Steps
+
+- Monitor edge function logs for CORS errors in production
+- Consider adding request origin logging to edge functions for future debugging
+- Evaluate whether to standardize on single origin (www vs non-www) or maintain both in allowlist
+
+---
+
 ## Code Review Protocol
 
 Before finalizing any change, run these review agents in parallel to catch issues early:
