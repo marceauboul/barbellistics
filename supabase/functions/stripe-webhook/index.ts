@@ -1,0 +1,168 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+// No CORS — this endpoint is called by Stripe servers, not browsers.
+
+async function verifyStripeSignature(
+  body: string,
+  signature: string,
+  secret: string
+): Promise<boolean> {
+  // Parse the Stripe-Signature header
+  const parts: Record<string, string> = {};
+  for (const pair of signature.split(",")) {
+    const [k, v] = pair.split("=");
+    if (k && v) parts[k.trim()] = v;
+  }
+
+  const timestamp = parts["t"];
+  const expectedSig = parts["v1"];
+  if (!timestamp || !expectedSig) return false;
+
+  // Reject timestamps older than 5 minutes (replay protection)
+  const age = Math.floor(Date.now() / 1000) - parseInt(timestamp);
+  if (isNaN(age) || age > 300 || age < -60) return false;
+
+  // Compute HMAC-SHA256(secret, "timestamp.body")
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signed = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`${timestamp}.${body}`)
+  );
+  const computedSig = Array.from(new Uint8Array(signed))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // Constant-time comparison to prevent timing attacks
+  if (computedSig.length !== expectedSig.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < computedSig.length; i++) {
+    mismatch |= computedSig.charCodeAt(i) ^ expectedSig.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") {
+    return new Response("Method not allowed", { status: 405 });
+  }
+
+  try {
+    const WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
+    const signature = req.headers.get("stripe-signature");
+    if (!signature) {
+      return new Response("Missing signature", { status: 400 });
+    }
+
+    const body = await req.text();
+
+    const valid = await verifyStripeSignature(body, signature, WEBHOOK_SECRET);
+    if (!valid) {
+      console.error("stripe-webhook: signature verification failed");
+      return new Response("Invalid signature", { status: 400 });
+    }
+
+    // ── Process event ──
+    const event = JSON.parse(body);
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    const obj = event.data?.object;
+    if (!obj) {
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    switch (event.type) {
+      case "customer.subscription.created":
+      case "customer.subscription.updated": {
+        const customerId = obj.customer;
+        const status = obj.status;
+        const priceId = obj.items?.data?.[0]?.price?.id;
+        const periodEnd = new Date(obj.current_period_end * 1000).toISOString();
+        const cancelAtEnd = obj.cancel_at_period_end;
+
+        // Determine plan type from price ID
+        const PRICE_MONTHLY = Deno.env.get("STRIPE_PRICE_MONTHLY")!;
+        const planType = priceId === PRICE_MONTHLY ? "monthly" : "yearly";
+
+        const { error } = await serviceClient
+          .from("subscriptions")
+          .update({
+            stripe_subscription_id: obj.id,
+            status,
+            price_id: priceId,
+            plan_type: planType,
+            current_period_end: periodEnd,
+            cancel_at_period_end: cancelAtEnd,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("stripe_customer_id", customerId);
+
+        if (error) {
+          console.error("stripe-webhook: failed to update subscription:", error);
+        }
+        break;
+      }
+
+      case "customer.subscription.deleted": {
+        const { error } = await serviceClient
+          .from("subscriptions")
+          .update({
+            status: "canceled",
+            cancel_at_period_end: false,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("stripe_customer_id", obj.customer);
+
+        if (error) {
+          console.error("stripe-webhook: failed to mark subscription canceled:", error);
+        }
+        break;
+      }
+
+      case "invoice.payment_failed": {
+        const { error } = await serviceClient
+          .from("subscriptions")
+          .update({
+            status: "past_due",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("stripe_customer_id", obj.customer);
+
+        if (error) {
+          console.error("stripe-webhook: failed to mark subscription past_due:", error);
+        }
+        break;
+      }
+
+      default:
+        console.log("stripe-webhook: unhandled event type:", event.type);
+    }
+
+    // Always return 200 to Stripe to acknowledge receipt
+    return new Response(JSON.stringify({ received: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  } catch (err) {
+    console.error("stripe-webhook error:", err);
+    // Return 200 anyway to prevent Stripe from retrying on code bugs
+    return new Response(JSON.stringify({ received: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+});
