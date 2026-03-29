@@ -143,36 +143,68 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
-### Comprehensive Codebase Audit & Refactor Planning (Session 3/29/26)
-- **Goal**: Evaluate the ~8000-line single-file PWA for legacy code, scalability bottlenecks, and security issues before undertaking major refactoring. This was the end-of-project evaluation to determine readiness for SaaS scaling.
-- **Methodology**: Launched **3 parallel deep-dive audit agents** to comprehensively assess different dimensions:
+### Deep-Dive Codebase Audit: Legacy, Security & Scalability (Session 3/29/26 - Final)
+- **Goal**: End-of-project comprehensive evaluation of the ~8000-line single-file PWA to determine readiness for SaaS scaling, identify refactoring priorities, and baseline security/scalability issues before major modernization.
+- **Methodology**: Launched **3 parallel deep-dive audit agents** for truly independent analysis across dimensions:
   1. **Legacy/Redundant Code Audit** — Scanned for dead CSS, unused JS functions, duplicated logic, orphaned HTML, debug statements, commented-out code
   2. **Scalability & Architecture Assessment** — Evaluated single-file pain points, client-side data processing bottlenecks, DB query patterns, caching, memory management, migration paths
   3. **Security & SaaS Readiness** — Checked XSS, credential exposure, OAuth flows, CORS, input validation, CSP, GDPR readiness, dependency vulnerabilities
-- **Infrastructure Review Completed**:
-  - All 3 edge functions audited (proxy-api, strava-auth, delete-account)
-  - All 3 DB migrations reviewed (schema, strava tracking, ORM formula)
-  - Service worker cache strategy verified (sw.js)
+- **Infrastructure Audit Completed**:
+  - All 3 edge functions reviewed (proxy-api, strava-auth, delete-account)
+  - All 3 DB migrations evaluated (schema, strava tracking, ORM formula)
+  - Service worker cache strategy verified (sw.js with barbellistics-v2 cache)
   - Cloudflare config assessed (wrangler.jsonc)
   - Security headers validated (_headers with CSP)
-- **Key Legacy Code Findings** (HIGH/MEDIUM Priority):
-  - **Duplicate `fmtDuration` function** (lines 3166 & 6424) — **CRITICAL**: Second definition silently overwrites first with different behavior (first: ceiling ceil to minutes, second: HH:MM:SS format). Both are called in different places, creating inconsistent output formatting.
-  - **Dead `activityTypeIcon` function** (line 6445) — Complete duplicate of `activityIcon`, never called anywhere in codebase. Suggests incomplete refactoring.
-  - **Stubbed-out `showLoadingBanner`/`hideLoadingBanner`** (lines 6176-6177) — Legacy loading UI functions, completely unused. Comments indicate migration to `showActivityBar`/`hideActivityBar` was incomplete.
-  - **Abandoned `handleGoogleSignIn`** (line 1729) — Legacy authentication path, superseded by Supabase auth. HTML onclick still references it (line 804) but function is dead.
-  - **Incomplete feature `refreshExerciseDBFromAPI`** (line 2698) — Called only once on app load, never dynamically. Suggests planned feature was scaffolded but never finished.
-  - **Thin wrapper functions** — `epley1RM` (line 2911) just delegates to `calc1RM`; `dispUnit()` (line 2022) just wraps `getPrefUnit()`. Add minimal value.
-  - **Unused variables**: `_autoPushTimer`, `_stravaIsSyncing`, `_settingsPreviousView` have minimal usage with questionable effect
-- **Cleanup Strategy**: When removing legacy code, prioritize in this order:
-  1. **Functions with duplicate definitions** (the second one always wins—ALWAYS check both implementations before deletion to understand full behavior)
-  2. **Functions with zero call sites** (use grep/search for exact function name variants: `function name`, `const name =`, `name:`)
+
+#### Legacy Code Findings (HIGH/MEDIUM Priority)
+- **Duplicate `fmtDuration` function** (lines 3166 & 6424) — **CRITICAL**: Second definition silently overwrites first with different behavior. First formats as ceiling minutes ("1h 2m"), second as HH:MM:SS ("1:02:00"). Both are called in different places, causing inconsistent output formatting. MUST resolve before refactoring.
+- **Dead `activityTypeIcon` function** (line 6445) — Complete duplicate of `activityIcon`, never called anywhere. Suggests incomplete refactoring or dead import path.
+- **Stubbed-out `showLoadingBanner`/`hideLoadingBanner`** (lines 6176-6177) — Legacy loading UI functions, completely unused. Comments indicate incomplete migration to `showActivityBar`/`hideActivityBar`.
+- **Abandoned `handleGoogleSignIn`** (line 1729) — Legacy authentication path, superseded by Supabase auth. HTML onclick at line 804 still references dead function.
+- **Incomplete feature `refreshExerciseDBFromAPI`** (line 2698) — Called only once on app load, never dynamically. Suggests scaffolded feature never finished.
+- **Thin wrapper functions** — `epley1RM` (line 2911) just delegates to `calc1RM`; `dispUnit()` (line 2022) wraps `getPrefUnit()`. Minimal value.
+- **Unused variables**: `_autoPushTimer`, `_stravaIsSyncing`, `_settingsPreviousView` show minimal usage with questionable effect.
+
+**Cleanup Strategy Priority Order**:
+  1. **Functions with duplicate definitions** — The second definition always wins. ALWAYS examine both implementations before deletion to understand full behavior.
+  2. **Functions with zero call sites** — Use grep for exact variants: `function name`, `const name =`, `name:` (catches all declaration styles).
   3. **Orphaned HTML elements or CSS classes** with no associated JS references
-  4. **Debug logging and commented code** (safe to delete if no production use case)
-  5. **Stub functions** that are documented as "replaced by X" or "legacy" with zero callers
-- **Key Pattern Discovered**: For large single-file codebases, **parallel audit agents scale better than sequential review**. Each agent can focus deeply on their dimension without blocking others. Recommended for future architecture reviews.
-- **Architectural Decision**: Before undertaking major refactoring, conduct a 3-dimensional audit (legacy/scalability/security) to baseline the codebase and prevent introducing regressions during modernization.
-- **Gotcha Pattern**: Evaluating scalability requires understanding **both client-side data processing** (JS functions, DOM manipulation, rendering performance) **AND server-side query patterns** (edge functions, Supabase query performance, migration schema efficiency). Single-dimensional reviews miss critical bottlenecks.
-- **Critical Discovery**: **Duplicate function definitions in large files silently overwrite earlier definitions.** The second definition becomes the active one, but old call sites may still expect the first behavior. Always search for exact function name variants (including `function fmtDuration`, `const fmtDuration =`, `fmtDuration:`) to catch all definitions before cleanup.
+  4. **Debug logging and commented code** (safe if no production use case)
+  5. **Stub functions** documented as "replaced by X" or "legacy" with zero callers
+
+#### Security Audit Findings (CRITICAL/HIGH Priority)
+- **OAuth CSRF vulnerability** — Strava OAuth flow missing `state` parameter entirely. **CRITICAL**: Attackers can forge authorization requests. Must add cryptographic state token validation immediately.
+- **XSS via inline `onclick`** — Date strings interpolated directly into onclick handlers (e.g., `onclick="handleDate('${rawDate}')"`) without escaping. **CRITICAL**: Any special char in date string breaks handler or injects code.
+- **Content Security Policy (CSP) misconfiguration** — CSP exists in `_headers` but uses `'unsafe-inline'` for scripts. Since all JS is inline, CSP provides zero XSS protection. Recommend: either extract all JS to external files or remove unsafe-inline and properly hash inline blocks.
+- **No client-side rate limiting** on API calls — Pagination loops and sync functions can hammer Supabase/Strava APIs. No backoff, no detection of rate-limit headers. User can inadvertently trigger 429s.
+- **No operation timeouts** on pagination loops — Infinite activity sync could hang indefinitely if API responds slowly. Recommend: 30s timeout per batch fetch, abort stale requests.
+- **Positive security patterns**:
+  - `escapeHtml()` used consistently for all user-facing data (workouts, exercise names, etc.)
+  - Credentials stored server-side only (OAuth secrets in edge functions, never exposed to client)
+  - Row-Level Security (RLS) enabled on all Supabase tables
+  - No eval/injection patterns detected
+  - Supabase SDK parameterized queries throughout
+
+#### Architectural Patterns & Gotchas
+- **Parallel audit agents scale better than sequential** — Each deep-dive agent can focus independently without blocking others. Recommended for large codebase evaluations.
+- **Scalability evaluation is 2-dimensional** — Must assess both client-side (JS perf, DOM manipulation, rendering loops) AND server-side (edge function logic, Supabase query performance, migration schema efficiency). Single-dimensional reviews miss critical bottlenecks.
+- **Duplicate function definitions silently overwrite** — In large single-file codebases, second definition wins invisibly. Old call sites may still expect first behavior. Always search all declaration variants before cleanup.
+- **Before major refactoring, baseline with 3D audit** — Conduct legacy/scalability/security assessment to prevent regressions during modernization. Provides objective prioritization (e.g., fix OAuth CSRF before optimization).
+- **Thin wrapper functions accumulate debt** — Functions like `epley1RM` and `dispUnit()` that merely delegate add no value and complicate grep-based refactoring. Remove them when refactoring their targets.
+- **Unused state variables are red flags** — `_autoPushTimer` and `_stravaIsSyncing` suggest incomplete feature rollbacks. Investigate why they're declared before deleting (might be leftover from feature flag removal).
+
+#### Scalability Audit (In Progress)
+- Agent still compiling findings at session end. Expected to cover: single-file maintainability ceiling, client-side data processing bottlenecks (filtering/sorting large datasets in JS), pagination efficiency, caching strategy improvements, and migration path to modular architecture.
+
+#### Next Steps (Priority Order)
+1. **CRITICAL**: Fix OAuth CSRF vulnerability (add `state` parameter to Strava auth flow)
+2. **CRITICAL**: Fix XSS via inline onclick (escape date strings or move to data attributes)
+3. **HIGH**: Refactor CSP to either extract all JS or use hash-based CSP (remove `unsafe-inline`)
+4. **HIGH**: Add client-side rate limiting (detect 429 responses, exponential backoff, show user countdown)
+5. **HIGH**: Add operation timeouts (30s per batch fetch, abort mechanism)
+6. **MEDIUM**: Remove duplicate `fmtDuration` definitions (analyze both, keep one, audit all callers)
+7. **MEDIUM**: Clean up dead functions (`activityTypeIcon`, `handleGoogleSignIn`, stubbed loaders)
+8. **MEDIUM**: Review scalability findings when agent completes, prioritize architectural changes
 
 ### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
