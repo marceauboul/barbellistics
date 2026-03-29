@@ -522,7 +522,7 @@ input, select, textarea { font-size: 16px; }
 @media (max-width: 900px) {
   .charts-row, .charts-row.thirds { grid-template-columns: 1fr; }
   #dashboard { padding: 14px; }
-  header { padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-left: 16px; padding-right: 16px; }
+  header { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 }
 
 @media (max-width: 768px) {
@@ -545,7 +545,7 @@ input, select, textarea { font-size: 16px; }
 
   /* Header */
   .tagline { display: none; }
-  header { padding: 10px 14px; gap: 8px; }
+  header { padding: 10px 14px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); gap: 8px; }
   .header-period { width: 100%; order: 10; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; margin-left: 0; }
   .header-right { margin-left: auto; }
   .header-period .period-pills { display: none; }
