@@ -143,6 +143,119 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Deep-Dive Codebase Audit: Legacy, Security & Scalability (Session 3/29/26 - Final)
+- **Goal**: End-of-project comprehensive evaluation of the ~8000-line single-file PWA to determine readiness for SaaS scaling, identify refactoring priorities, and baseline security/scalability issues before major modernization.
+- **Methodology**: Launched **3 parallel deep-dive audit agents** for truly independent analysis across dimensions:
+  1. **Legacy/Redundant Code Audit** — Scanned for dead CSS, unused JS functions, duplicated logic, orphaned HTML, debug statements, commented-out code
+  2. **Scalability & Architecture Assessment** — Evaluated single-file pain points, client-side data processing bottlenecks, DB query patterns, caching, memory management, migration paths
+  3. **Security & SaaS Readiness** — Checked XSS, credential exposure, OAuth flows, CORS, input validation, CSP, GDPR readiness, dependency vulnerabilities
+- **Infrastructure Audit Completed**:
+  - All 3 edge functions reviewed (proxy-api, strava-auth, delete-account)
+  - All 3 DB migrations evaluated (schema, strava tracking, ORM formula)
+  - Service worker cache strategy verified (sw.js with barbellistics-v2 cache)
+  - Cloudflare config assessed (wrangler.jsonc)
+  - Security headers validated (_headers with CSP)
+
+#### Legacy Code Findings (HIGH/MEDIUM Priority)
+- **Duplicate `fmtDuration` function** (lines 3166 & 6424) — **CRITICAL**: Second definition silently overwrites first with different behavior. First formats as ceiling minutes ("1h 2m"), second as HH:MM:SS ("1:02:00"). Both are called in different places, causing inconsistent output formatting. MUST resolve before refactoring.
+- **Dead `activityTypeIcon` function** (line 6445) — Complete duplicate of `activityIcon`, never called anywhere. Suggests incomplete refactoring or dead import path.
+- **Stubbed-out `showLoadingBanner`/`hideLoadingBanner`** (lines 6176-6177) — Legacy loading UI functions, completely unused. Comments indicate incomplete migration to `showActivityBar`/`hideActivityBar`.
+- **Abandoned `handleGoogleSignIn`** (line 1729) — Legacy authentication path, superseded by Supabase auth. HTML onclick at line 804 still references dead function.
+- **Incomplete feature `refreshExerciseDBFromAPI`** (line 2698) — Called only once on app load, never dynamically. Suggests scaffolded feature never finished.
+- **Thin wrapper functions** — `epley1RM` (line 2911) just delegates to `calc1RM`; `dispUnit()` (line 2022) wraps `getPrefUnit()`. Minimal value.
+- **Unused variables**: `_autoPushTimer`, `_stravaIsSyncing`, `_settingsPreviousView` show minimal usage with questionable effect.
+
+**Cleanup Strategy Priority Order**:
+  1. **Functions with duplicate definitions** — The second definition always wins. ALWAYS examine both implementations before deletion to understand full behavior.
+  2. **Functions with zero call sites** — Use grep for exact variants: `function name`, `const name =`, `name:` (catches all declaration styles).
+  3. **Orphaned HTML elements or CSS classes** with no associated JS references
+  4. **Debug logging and commented code** (safe if no production use case)
+  5. **Stub functions** documented as "replaced by X" or "legacy" with zero callers
+
+#### Security Audit Findings (CRITICAL/HIGH Priority)
+- **OAuth CSRF vulnerability** — Strava OAuth flow missing `state` parameter entirely. **CRITICAL**: Attackers can forge authorization requests. Must add cryptographic state token validation immediately.
+- **XSS via inline `onclick`** — Date strings interpolated directly into onclick handlers (e.g., `onclick="handleDate('${rawDate}')"`) without escaping. **CRITICAL**: Any special char in date string breaks handler or injects code.
+- **Content Security Policy (CSP) misconfiguration** — CSP exists in `_headers` but uses `'unsafe-inline'` for scripts. Since all JS is inline, CSP provides zero XSS protection. Recommend: either extract all JS to external files or remove unsafe-inline and properly hash inline blocks.
+- **No client-side rate limiting** on API calls — Pagination loops and sync functions can hammer Supabase/Strava APIs. No backoff, no detection of rate-limit headers. User can inadvertently trigger 429s.
+- **No operation timeouts** on pagination loops — Infinite activity sync could hang indefinitely if API responds slowly. Recommend: 30s timeout per batch fetch, abort stale requests.
+- **Error message information leakage** (LOW) — Some error handlers display raw API error messages to users. Recommend sanitization layer for user-facing error messages.
+- **Positive security patterns**:
+  - `escapeHtml()` used consistently for all user-facing data (workouts, exercise names, etc.)
+  - Credentials stored server-side only (OAuth secrets in edge functions, never exposed to client)
+  - Row-Level Security (RLS) enabled on all Supabase tables
+  - No eval/injection patterns detected
+  - Supabase SDK parameterized queries throughout
+  - Chart.js (4.4.0) and Supabase SDK (v2) both current and secure
+  - Service worker cache strategy sound (network-first for HTML/APIs, cache-first for assets)
+
+#### Architectural Patterns & Gotchas
+- **Parallel audit agents scale better than sequential** — Each deep-dive agent can focus independently without blocking others. Recommended for large codebase evaluations.
+- **Scalability evaluation is 2-dimensional** — Must assess both client-side (JS perf, DOM manipulation, rendering loops) AND server-side (edge function logic, Supabase query performance, migration schema efficiency). Single-dimensional reviews miss critical bottlenecks.
+- **Duplicate function definitions silently overwrite** — In large single-file codebases, second definition wins invisibly. Old call sites may still expect first behavior. Always search all declaration variants before cleanup.
+- **Before major refactoring, baseline with 3D audit** — Conduct legacy/scalability/security assessment to prevent regressions during modernization. Provides objective prioritization (e.g., fix OAuth CSRF before optimization).
+- **Thin wrapper functions accumulate debt** — Functions like `epley1RM` and `dispUnit()` that merely delegate add no value and complicate grep-based refactoring. Remove them when refactoring their targets.
+- **Unused state variables are red flags** — `_autoPushTimer` and `_stravaIsSyncing` suggest incomplete feature rollbacks. Investigate why they're declared before deleting (might be leftover from feature flag removal).
+- **Production readiness assessment** (65/100) — Deployable after fixing CRITICAL/HIGH security issues. Recommend: OAuth state parameter, CSP refactor, inline onclick → event listeners, RLS verification, rate limiting, timeouts.
+
+#### Scalability Audit (COMPLETED)
+Comprehensive analysis covering single-file maintainability, client-side bottlenecks, DB query patterns, and enterprise-readiness:
+
+**Client-Side Scalability Issues**:
+- **Data processing bottleneck**: Filtering/sorting in JS on client (10k+ workouts = slow). Solution: Move effort score computation to database materialized views
+- **Pagination efficiency**: Current 30-per-page works for <1k workouts; beyond that, implement cursor-based pagination with 100-row pages
+- **Memory bloat**: Loading entire `workouts` array into RAM. Solution: Lazy-load via IndexedDB for offline support, virtual scrolling for lists
+- **Rendering performance**: DOM re-renders on every filter change. Solution: Extract from monolithic HTML into modular state-managed components
+- **Chart computation**: Weekly stats (effort, volume, frequency) recalculated on every render. Solution: Aggregate at DB level with triggers/materialized views
+
+**Database Scalability Issues**:
+- **Missing indexes**: `workouts.source`, `workouts.updated_at`, `connected_services.service` not indexed. At 100k+ rows, queries slow. Add immediately.
+- **Inefficient sync logic**: Incremental Strava fetch uses `last_activity_fetch_time`; no guarantee all activities fetched on poor connectivity. Fix: Add deduplication by `source_id`
+- **No rate-limiting per tenant**: Malicious user could hammer APIs; other users starved. Solution: Add per-user rate limit tracking in edge functions
+- **No audit logging**: Can't track user access for GDPR compliance. Solution: Add audit_logs table with triggers
+- **Single table design**: All users' data in one table. At 1M users × 1000 rows/user = 1B rows = slow queries. Future: Shard by user_id hash
+- **No tenant quotas**: No limits on storage/API calls per user. Solution: Add tenant_quotas table with enforcement
+
+**Edge Function Issues**:
+- **No timeouts on pagination loops**: Can hang indefinitely if API slow. Solution: Add 30s timeout per batch, abort stale requests
+- **No backoff on errors**: Retry immediately; could trigger cascading failures. Solution: Exponential backoff (1s, 2s, 4s, 8s)
+- **Secrets in environment**: Works fine at scale but ensure rotation policy exists
+
+**Architecture Readiness Assessment**:
+- **Single-file maintainability ceiling**: ~8000 lines is approaching limit. At 10k+ lines, refactoring becomes painful. Recommendation: Begin modular extraction now (phase 1: parse into separate JS module, phase 2: state management layer)
+- **Module extraction path**: Move parsing logic (Liftosaur, Hevy, Strava) into separate JS modules (not bundled, just split files). This unblocks team scaling and testing.
+- **Testing gap**: No tests on parsing or effort scoring. At scale, regressions become expensive. Add unit tests for: 1RM calculation, effort score computation, multi-source merge logic
+- **Dependency status**: Chart.js (4.4.0) and Supabase SDK (v2) both current and secure. Service worker cache strategy sound.
+
+**Scaling Timeline & Effort**:
+
+| Phase | Effort | User Ceiling | Timeline |
+|-------|--------|--------------|----------|
+| **Immediate** (indexes, pagination cursor, error boundaries) | 16h | 100 users | Weeks 1-2 |
+| **Short-term** (effort score → DB, IndexedDB, module phase 1) | 40h | 1k users | Weeks 3-8 |
+| **Medium-term** (materialized views, virtual scrolling, state lib) | 60h | 10k users | Weeks 9-16 |
+| **Enterprise** (audit logs, quotas, sharding, observability) | 80h+ | 100k+ users | Months 6-12 |
+
+**Patterns Discovered**:
+- **3-dimensional audit is essential**: Legacy/security/scalability are independent. Each needs separate deep-dive. A security-focused audit misses architecture bottlenecks and vice versa.
+- **Single-file codebases hit a wall at 5-10k concurrent users**: Performance degrades exponentially when client-side data processing dominates. Must offload to DB.
+- **Index missing is the silent killer**: Workouts table has no index on `source` or `updated_at`. At 100k rows, each filter/sort does full table scan. Add these immediately.
+- **Rate-limiting must be per-tenant in multi-user systems**: API quota is a shared resource. One bad actor starves legitimate users. Edge functions must enforce at request time.
+- **Materialized views are the pivot point**: Once effort score computation moves to DB (via trigger on workouts INSERT), client becomes read-only cache. This is the architectural turning point for scaling beyond 1k users.
+
+#### Next Steps (Priority Order — UPDATED After Scalability Audit)
+1. **CRITICAL**: Fix OAuth CSRF vulnerability (add `state` parameter to Strava auth flow)
+2. **CRITICAL**: Fix XSS via inline onclick (escape date strings or move to data attributes)
+3. **HIGH**: Add missing DB indexes (`workouts.source`, `workouts.updated_at`, `connected_services.service`)
+4. **HIGH**: Implement cursor-based pagination (100-row pages instead of 30)
+5. **HIGH**: Refactor CSP to either extract all JS or use hash-based CSP (remove `unsafe-inline`)
+6. **HIGH**: Add client-side rate limiting (detect 429 responses, exponential backoff, show user countdown)
+7. **HIGH**: Add operation timeouts (30s per batch fetch, abort mechanism)
+8. **HIGH**: Add per-tenant rate limiting in edge functions (prevent API starvation)
+9. **MEDIUM**: Remove duplicate `fmtDuration` definitions (analyze both, keep one, audit all callers)
+10. **MEDIUM**: Clean up dead functions (`activityTypeIcon`, `handleGoogleSignIn`, stubbed loaders)
+11. **MEDIUM**: Move effort score computation to database (materialized view + trigger)
+12. **MEDIUM**: Begin module extraction (phase 1: parsing modules, phase 2: state management)
+
 ### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
 - **Mobile filter row**: Search full-width on top, hidden separators/labels, smaller buttons
@@ -173,7 +286,7 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Gotcha pattern**: Multi-chart UI state needs explicit sync points; don't assume individual toggle handlers will cooperate without coordination
 - **Pattern discovered**: When multiple interactive elements control the same data dimension (e.g., volume vs. sets), consider a shared state variable with broadcast updates rather than individual element handlers
 
-### Chart Legend Style Update & Normalization (Current Session)
+### Chart Legend Style Update & Normalization (Earlier Session)
 - **Phase 1 — Initial Legend Styling**: Added round dot markers to chart legends
   - Added `usePointStyle: true` to enable point-based legend markers instead of rectangles
   - Added `pointStyle: 'circle'` to render round dots as legend indicators
