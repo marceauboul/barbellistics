@@ -888,6 +888,100 @@ Comprehensive analysis covering single-file maintainability, client-side bottlen
 
 ---
 
+### Landing Page Separation: Marketing Site + App Split (Session 3/29/26 - Architecture)
+- **Goal**: Separate marketing-focused landing page from the PWA dashboard application to enable independent design iteration and improve user experience
+- **Changes Delivered**: Refactored monolithic HTML into two dedicated files with routing and auth-aware redirects
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Vision
+Users wanted a comprehensive marketing landing page independent of the app, featuring:
+- Professional hero section with brand messaging and call-to-action
+- Feature showcase (8-card grid highlighting core capabilities)
+- Audience segmentation (Powerlifters, Runners, CrossFitters, Bodybuilders, Hybrid Athletes)
+- Competitive comparison table (vs Strava, Garmin Connect, TrainingPeaks, Whoop, Hevy, Strong, JEFIT)
+- 3-step "How it Works" explanation with visual flow
+- Integrated Supabase auth (sign up/sign in)
+- Dark/light theme toggle with localStorage persistence
+- Screenshot placeholders (CSS-only boxes, ready for real images via background-image)
+
+#### What Was Built
+**File Reorganization**:
+1. **`index.html`** (NEW) — Marketing landing page (~488 lines)
+   - Responsive grid-based layout with fixed navigation bar
+   - Hero section with gradient headline and dual CTAs ("Get Started" + "Learn More")
+   - Sources bar showing supported platforms (Liftosaur, Strava, Hevy)
+   - 8-feature cards highlighting key capabilities (multi-source sync, effort scoring, PR tracking, etc.)
+   - 5 audience sections with persona-specific messaging and icons
+   - Comparison table (7 competitors × 10 feature rows, highlighting Barbellistics superiority)
+   - "How it Works" section (3-step visual flow: Connect → Sync → Analyze)
+   - Auth form integrated (sign up/sign in with Supabase, reuses same SDK)
+   - Dark mode support via CSS variables and `[data-theme]` selector
+
+2. **`app.html`** (RENAMED from old `index.html`) — PWA dashboard (~7910 lines)
+   - Removed ~220 lines of landing page HTML/CSS (hero section, feature cards, comparison table, etc.)
+   - Auth section now redirects to `/` instead of toggling visibility inline
+   - Logout also redirects to `/` for consistency
+   - All dashboard logic and charts remain unchanged
+
+**Auth Flow Architecture**:
+- Landing page (`/`) → Checks session on page load; auto-redirects to `/app.html` if already logged in
+- App (`/app.html`) → Checks session; redirects to `/` if no active session
+- Supabase session cookies (prefixed `sb-`) work transparently across both paths on the same domain
+- No auth state duplication; both pages share the same Supabase instance
+
+**Service Worker & Caching**:
+- Bumped cache version from `v2` to `v3` in `sw.js`
+- Precaches both `index.html` (landing) and `app.html` (dashboard)
+- Network-first strategy for HTML (marketing pages should reflect latest content)
+- Cache-first for static assets (CSS, JS, icons unchanged across deploys)
+
+#### Key Architectural Patterns Discovered
+1. **Two-tier routing for single-domain SaaS**: Landing + app on same domain (no subdomain) improves SEO, simplifies deployment, unifies auth cookies, and eliminates cookie domain conflicts. Conditional redirect pattern (based on Supabase session) is cleaner and more maintainable than separate subdomains.
+
+2. **Landing page auto-redirect improves UX dramatically**: Logged-in users never see marketing content; they're immediately presented with their personalized dashboard. This eliminates the "already sold" problem where existing customers must navigate past sales copy to reach the product.
+
+3. **Monolithic HTML remains viable when split**: Even separated into two files, each remains a single-file HTML+CSS+JS (no build step). Landing page is isolated, allowing independent design/content iteration without touching app logic. This is the sweet spot: separation of concerns without build tooling complexity.
+
+4. **CSS-only screenshot placeholders are production-ready**: Using `<div class="screenshot">` boxes styled with background-color instead of broken `<img>` tags keeps the landing page lightweight and avoids 404 errors during development. Real images can be swapped in via CSS `background-image` without modifying HTML.
+
+5. **Auth form duplication vs. sharing**: Chose to duplicate auth form HTML on landing page rather than iframe/componentize. Rationale:
+   - Landing page must be independently crawlable (SEO implications)
+   - Avoid iframe complexity and potential CORS issues
+   - Supabase SDK works client-side identically on both pages with same credentials
+   - Duplication is acceptable at 2 copies; componentization adds build step overhead and complexity
+   - Both forms can independently manage error state, loading indicators, and form validation
+
+#### Learnings & Gotchas Discovered
+- **Session persistence across pages is automatic**: Supabase session cookies (`sb-` prefixed) automatically work across both pages—no extra setup needed. However, when implementing logout, ensure `supabase.auth.signOut()` properly clears cookies on both pages (test across tabs).
+- **Service worker must precache both files**: If only one page is precached, users on the other page will get stale content on refresh. Bump cache version when updating either page.
+- **Dark mode state must sync across pages**: Theme toggle on landing page writes to `localStorage`, and app page reads the same key. Both pages must reference identical CSS variable names (`[data-theme="dark"]` selector) and apply themes consistently.
+- **Responsive design is harder across two different layouts**: Landing page (hero-driven, marketing-heavy) and app (dashboard-driven, data-heavy) have different breakpoint needs. Must test both at 320px, 768px, 1024px, and 1920px to ensure coherent experience across devices.
+- **Redirect timing matters for perceived performance**: Place auth check in `<head>` before DOM parsing to minimize flash of wrong content. Late redirects (after body render) create visual jank.
+
+#### Technical Implementation Notes
+- **No build step**: Both files remain inline HTML/CSS/JS. Supabase SDK loaded via CDN (`supabase@latest`).
+- **Conditional rendering**: Auth state checked via `supabase.auth.getSession()` on page load. Redirect happens in early `<script>` block before DOM paint.
+- **Mobile-first CSS**: Both pages use same viewport meta (`width=device-width, initial-scale=1`) and safe-area-inset handling for iOS PWA compatibility.
+- **Form handling**: Auth form on landing page reuses same Supabase functions as app (signUp, signIn, resetPasswordForEmail).
+- **Duplicate CSS variables**: Both files must declare same CSS variable palette (`--accent`, `--surface`, etc.) for theme consistency.
+
+#### Commit Details
+- **Branch**: `claude/landing-page-separation-DxNvo`
+- **Commit**: `3aa0c8a`
+- **Message**: "Separate landing page from app into dedicated files"
+- **Files changed**: `index.html` (created new), `app.html` (renamed from old index.html), `sw.js` (cache version bump)
+- **Diff stats**: +8350 lines, -7961 lines (net +389 due to duplication, but cleaner separation of concerns)
+
+#### Next Steps (For Future Sessions)
+- **Replace CSS-only screenshot boxes** with actual app screenshots (in `/public/screenshots/` or hosted on CDN)
+- **A/B test messaging** on landing page (hero copy, feature order, audience labels)
+- **Implement analytics tracking** on landing page (track signups, feature page views, comparison table clicks via Supabase functions or third-party)
+- **Add FAQ section** to landing page (common questions about data privacy, integrations, pricing, export options)
+- **Consider blog/docs link** in nav (for onboarding guides, feature announcements, changelog)
+- **Monitor landing page performance** (Core Web Vitals, Time to Interactive, Lighthouse scores)
+
+---
+
 ## Code Review Protocol
 
 Before finalizing any change, run these review agents in parallel to catch issues early:
