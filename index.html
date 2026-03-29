@@ -3419,7 +3419,7 @@ function renderEffortTrend(fw) {
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { display: true, position: 'top', labels: { color: cv('--text'), usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
+          legend: { display: true, position: 'top', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
           tooltip: {
             callbacks: {
               label: (item) => `${item.dataset.label}: ${item.raw.y}`
@@ -3471,7 +3471,7 @@ function renderEffortTrend(fw) {
         onClick: (e, elements) => { if (elements.length) { const pt = elements[0]; const dateStr = config.data.datasets[pt.datasetIndex].data[pt.index].x; gotoWorkout(dateStr); } },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
         plugins: {
-          legend: { display: true, position: 'top', labels: { color: cv('--text'), usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
+          legend: { display: true, position: 'top', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
           tooltip: {
             callbacks: {
               title: (items) => items[0]?.raw?.x || '',
@@ -3552,7 +3552,7 @@ function renderWeeklyCharts(fw) {
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -3610,7 +3610,7 @@ function renderWeeklyCharts(fw) {
         responsive: true, maintainAspectRatio: false,
         onClick: weeklyOnClick, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -5274,7 +5274,7 @@ function renderSetsPerMuscleChart(fw) {
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -5307,7 +5307,7 @@ function renderSetsPerMuscleChart(fw) {
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -6654,7 +6654,7 @@ function renderHybridSection() {
         borderColor: ['#e85d04', '#7c3aed', '#06b6d4'], borderWidth: 2 }]
     },
     options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } } }
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } } }
   });
 
   // ── Weekly Modality Distribution stacked bar ──────────────
@@ -6697,7 +6697,7 @@ function renderHybridSection() {
       ]
     },
     options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } } },
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
       scales: { x: { stacked: true, ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 16 } },
                 y: { stacked: true, ticks: { color: cv('--muted') }, beginAtZero: true } } }
   });
@@ -6798,7 +6798,7 @@ function renderCardioCharts() {
     },
     options: { responsive: true, maintainAspectRatio: false,
       cutout: '40%',
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
+      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
       onClick: (e, elements) => {
         if (!elements.length) return;
         const type = typeLabels[elements[0].index];
