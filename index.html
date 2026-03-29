@@ -6326,7 +6326,6 @@ async function syncStravaActivities(forceFullResync = false) {
       setTimeout(() => { progress.style.display = 'none'; }, 2000);
       hideActivityBar('strava-sync', 2000);
       showDashboard();
-      switchTab('cardio');
       return;
     }
 
@@ -6348,7 +6347,6 @@ async function syncStravaActivities(forceFullResync = false) {
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
     hideActivityBar('strava-sync', 2000);
     showDashboard();
-    switchTab('cardio');
 
   } catch (e) {
     showStravaError(`Sync error: ${e.message}`);
