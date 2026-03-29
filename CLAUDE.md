@@ -173,27 +173,31 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Gotcha pattern**: Multi-chart UI state needs explicit sync points; don't assume individual toggle handlers will cooperate without coordination
 - **Pattern discovered**: When multiple interactive elements control the same data dimension (e.g., volume vs. sets), consider a shared state variable with broadcast updates rather than individual element handlers
 
-### Chart Legend Style Update (Current Session)
-- **Issue**: Chart legends across the app displayed rectangular legend markers (default Chart.js styling), inconsistent with modern dashboard conventions
-- **Scope**: All 11 chart legend configurations where `legend.display: true` in the entire index.html file
-- **Solution implemented**:
+### Chart Legend Style Update & Normalization (Current Session)
+- **Phase 1 — Initial Legend Styling**: Added round dot markers to chart legends
   - Added `usePointStyle: true` to enable point-based legend markers instead of rectangles
   - Added `pointStyle: 'circle'` to render round dots as legend indicators
-  - Changes applied to 11 chart configurations across multiple tabs (Overview, Muscle Group, CrossFit, Strava)
-- **Affected charts**: Weekly Volume, Top 10 Exercises, Muscle Group Distribution, Progress Stats (Strength/Volume/Frequency), Strava Monthly, Strava Elevation, Strava HR Distribution, CrossFit Session Frequency, CrossFit Duration Distribution, CrossFit Effort Distribution
-- **Implementation pattern**: Chart.js legend styling goes in `options.plugins.legend.labels` object:
-  ```js
-  legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } }
-  ```
-- **Gotcha discovered**: Chart legend customization is easy to miss because it's nested deep in the options tree; batch updates across related charts to ensure consistency
-- **Visual consistency pattern**: When updating visual elements across multiple instances (chart legends, badges, icons), scan the entire codebase for all occurrences to ensure uniform application—don't settle for partial updates
-- **Architectural decision (deferred normalization)**: Post-update analysis revealed inconsistencies in legend configs:
-  - Color variations: `cv('--muted')` vs `cv('--text')` across different charts
-  - Padding variations: `8` vs `10` vs `16` (position: 'top' uses 16)
-  - These inconsistencies are **legacy drift** from code being added at different times, with no intentional design distinction
-  - Decision: Did **not** normalize these configs during this session because they're cosmetic differences that don't affect functionality, and further changes would require additional testing
-  - **Future work note**: If visual consistency becomes important, a follow-up refactoring could standardize all legend configs to a single template (recommend `color: cv('--muted'), padding: 10` as baseline)
-  - **Gotcha pattern**: In single-file large codebases, accumulated inconsistencies are common; distinguish between "must-fix-now" (breaking bugs, accessibility) and "nice-to-normalize" (cosmetic drift) before committing to refactoring
+  - Changes applied to 11+ chart configurations across multiple tabs (Overview, Muscle Group, CrossFit, Strava)
+  - Affected charts: Weekly Volume, Top 10 Exercises, Muscle Group Distribution, Progress Stats (Strength/Volume/Frequency), Strava Monthly, Strava Elevation, Strava HR Distribution, CrossFit Session Frequency, CrossFit Duration Distribution, CrossFit Effort Distribution, and others
+
+- **Phase 2 — Complete Legend Normalization (Final)**:
+  - Conducted comprehensive scan of all chart legend configurations in index.html
+  - **Total charts normalized**: 13 chart legends
+  - **Unified config applied**:
+    - Color: `cv('--muted')` (consistent across all charts)
+    - Padding: `10` (standardized value, up from 8)
+    - Markers: `usePointStyle: true`, `pointStyle: 'circle'` (consistent point-style dots)
+    - Position: `'bottom'` (standard for 11 charts) with intentional exceptions for effort trend charts (`'top'` on 2 charts where x-axis is time-based, making top position semantically correct)
+  - Implementation pattern: Chart.js legend styling lives in `options.plugins.legend.labels` object:
+    ```js
+    legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } }
+    ```
+
+- **Lessons learned**:
+  - Chart legend customization is easy to miss because it's nested deep in the options tree; always batch-scan the entire codebase for all occurrences before finalizing
+  - **Visual consistency pattern**: When normalizing UI elements across multiple instances (chart legends, badges, icons, etc.), scan the entire file, identify all variations, and unify them to one template—partial updates create maintenance debt
+  - **Intentional variance principle**: Some variation in configs is justified (e.g., legend position based on axis layout). Document these exceptions clearly so future contributors understand which variations are bugs vs. features
+  - **Architectural insight**: In single-file large codebases, accumulated inconsistencies are normal; always distinguish between "must-fix-now" (breaking bugs, accessibility) and "nice-to-normalize" (cosmetic drift). In this case, the normalization was worth doing because all charts benefit visually and it's maintainable for future changes
 
 ---
 
