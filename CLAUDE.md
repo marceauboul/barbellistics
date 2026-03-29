@@ -407,6 +407,41 @@ Complete verification plan included in audit-plan.md (test cases for each phase)
 
 ---
 
+### Import Section Simplification (Session 3/29/26 - UI Pruning)
+- **Goal**: Simplify the onboarding/import page to focus on essential CTAs and reduce visual clutter
+- **Changes Delivered**: Removed feature cards, outdated privacy badge, and associated CSS (72 lines deleted)
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Work
+The import-section (displayed to logged-in users with no connected data yet) contained:
+1. **Feature cards** (9 cards describing capabilities) — Removed
+2. **Privacy badge** claiming "100% private" — Removed (outdated, contradicts Supabase backend)
+3. **Associated CSS** for card layout, spacing, hover effects — Removed
+
+#### What Remains (Essential Flow)
+The simplified import-section now shows only:
+1. **Hero title**: "Barbellistics" with gradient styling
+2. **Tagline**: Marketing message about fitness data analysis
+3. **Source pills**: Liftosaur, Strava, Hevy badges (visual indicators of supported sources)
+4. **Two CTAs**: "Connect your data" (auth flow) and "Try with sample data" (demo)
+5. **Hint text**: Guidance on next steps
+
+#### Pattern Discovered
+- **Onboarding-as-sales is overloaded**: Feature cards in an onboarding flow serve marketing purposes, not UX. Once users are logged in, they're past the decision point—show them the setup flow, not pitch features. Features should be discoverable in the app itself (e.g., tooltips on dashboard, progressive disclosure).
+- **Outdated marketing claims harm trust**: The "100% private" badge contradicted the app's actual architecture (Supabase backend). Better to be honest about the tech stack than to make promises the product violates. Users respect transparency.
+- **Reduction aids focus**: 72 lines removed. The onboarding flow is now ultra-linear: logo → tagline → sources → CTAs → demo or auth. No distractions, faster to first action.
+
+#### Technical Notes
+- No HTML structure changes beyond removal of feature cards div and privacy badge div
+- CSS cleanup removed `.feature-cards`, `.card`, and related nested selectors
+- No JS logic affected (all onboarding JS remains unchanged)
+- Git diff: 72 lines removed, 0 added
+
+#### Key Insight
+Onboarding pages are often over-designed. For a second-step flow (users already logged in), the goal is **speed to first value**, not **feature education**. The simplified version achieves this.
+
+---
+
 ### Deep-Dive Codebase Audit: Legacy, Security & Scalability (Session 3/29/26 - Final)
 - **Goal**: End-of-project comprehensive evaluation of the ~8000-line single-file PWA to determine readiness for SaaS scaling, identify refactoring priorities, and baseline security/scalability issues before major modernization.
 - **Methodology**: Launched **3 parallel deep-dive audit agents** for truly independent analysis across dimensions:
