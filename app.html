@@ -1479,7 +1479,7 @@ async function loadSubscriptionStatus() {
     .from('subscriptions')
     .select('status, plan_type, current_period_end, cancel_at_period_end')
     .eq('user_id', _sbSession.user.id)
-    .single();
+    .maybeSingle();
   _userSubscription = data || null;
   updatePremiumUI();
 }
