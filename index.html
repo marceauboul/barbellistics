@@ -714,9 +714,6 @@ input, select, textarea { font-size: 16px; }
 .auth-btn { width: 100%; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity .15s; }
 .auth-btn:hover { opacity: .85; }
 .auth-btn-primary { background: var(--accent); color: #fff; }
-.auth-btn-google { background: var(--surface2); color: var(--text); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
-.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--muted); font-size: 12px; }
-.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .auth-toggle { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
 .auth-toggle a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
 .auth-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 14px; display: none; }
@@ -800,14 +797,12 @@ input, select, textarea { font-size: 16px; }
           <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password">
         </div>
         <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign up</button>
-        <div class="auth-divider">or</div>
-        <button class="auth-btn auth-btn-google" onclick="handleGoogleSignIn()">
-          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-          Continue with Google
-        </button>
         <div class="auth-toggle">
           <span id="auth-toggle-text">Already have an account?</span>
           <a id="auth-toggle-link" onclick="toggleAuthMode()">Sign in</a>
+        </div>
+        <div class="auth-toggle" id="auth-forgot-row" style="display:none">
+          <a onclick="handlePasswordReset()">Forgot your password?</a>
         </div>
       </div>
     </div>
@@ -1666,8 +1661,8 @@ let _creds = {
   strava: null,     // { client_id, access_token, expires_at, athlete }
 };
 
-// ── In-memory Strava rate-limit (session-scoped) ────────────
-let _stravaRateLimitUntil = 0;
+// ── Strava rate-limit (persisted to localStorage) ───────────
+let _stravaRateLimitUntil = parseInt(localStorage.getItem('strava_rate_limit_until') || '0');
 
 // ── Auth UI ──────────────────────────────────────────────────
 let _authIsSignUp = true;
@@ -1679,6 +1674,8 @@ function toggleAuthMode() {
   document.getElementById('auth-toggle-text').textContent = _authIsSignUp ? 'Already have an account?' : "Don't have an account?";
   document.getElementById('auth-toggle-link').textContent = _authIsSignUp ? 'Sign in' : 'Sign up';
   document.getElementById('auth-password').setAttribute('autocomplete', _authIsSignUp ? 'new-password' : 'current-password');
+  const forgotRow = document.getElementById('auth-forgot-row');
+  if (forgotRow) forgotRow.style.display = _authIsSignUp ? 'none' : '';
   const sub = document.querySelector('.auth-card .auth-subtitle');
   if (sub) sub.textContent = _authIsSignUp ? 'No credit card required. Connect your apps and start in minutes.' : 'Sign in to access your dashboard.';
   hideAuthError();
@@ -1726,12 +1723,19 @@ async function handleAuthSubmit() {
   }
 }
 
-async function handleGoogleSignIn() {
-  const { error } = await _sbClient.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin + '/' }
-  });
-  if (error) showAuthError(error.message);
+async function handlePasswordReset() {
+  hideAuthError();
+  const email = document.getElementById('auth-email').value.trim();
+  if (!email) { showAuthError('Enter your email address first.'); return; }
+  try {
+    const { error } = await _sbClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/'
+    });
+    if (error) throw error;
+    showAuthError('Password reset link sent! Check your email.');
+  } catch (e) {
+    showAuthError(e.message || 'Failed to send reset email.');
+  }
 }
 
 async function handleLogout() {
@@ -1806,13 +1810,6 @@ async function saveCredentialToCloud(service, credentials) {
   }, { onConflict: 'user_id,service' });
 }
 
-async function getCredentialFromCloud(service) {
-  if (!_sbSession) return null;
-  const { data } = await _sbClient.from('connected_services')
-    .select('credentials').eq('user_id', _sbSession.user.id).eq('service', service).single();
-  return data?.credentials || null;
-}
-
 async function deleteCredentialFromCloud(service) {
   if (!_sbSession) return;
   await _sbClient.from('connected_services')
@@ -1843,8 +1840,9 @@ async function loadWorkoutsFromCloud(source) {
   // Supabase default limit is 1000 rows — paginate to get all
   const all = [];
   const PAGE = 1000;
-  let from = 0;
-  while (true) {
+  const MAX_PAGES = 100;
+  let from = 0, pageNum = 0;
+  while (pageNum < MAX_PAGES) {
     const { data } = await _sbClient.from('workouts')
       .select('data').eq('user_id', _sbSession.user.id).eq('source', source)
       .order('workout_date', { ascending: true })
@@ -1853,6 +1851,7 @@ async function loadWorkoutsFromCloud(source) {
     all.push(...data);
     if (data.length < PAGE) break;
     from += PAGE;
+    pageNum++;
   }
   return all.map(r => {
     const w = r.data;
@@ -2018,14 +2017,13 @@ function apply1RMFormulaSetting() {
 // ─────────────────────────────────────────────────────────────
 // WEIGHT UNIT PREFERENCE
 // ─────────────────────────────────────────────────────────────
-function getPrefUnit() { return _prefs.unit_pref || 'lb'; }
-function dispUnit()    { return getPrefUnit(); }
+function dispUnit() { return _prefs.unit_pref || 'lb'; }
 function normUnit(u)   { return (u || 'lb').toLowerCase().replace(/lbs?/, 'lb').replace(/kgs?/, 'kg'); }
 
 // Convert a stored weight value to the preferred display unit (with rounding)
 function toDisplayWeight(weight, srcUnit) {
   if (!weight) return 0;
-  const pref = getPrefUnit();
+  const pref = dispUnit();
   const src  = normUnit(srcUnit);
   if (src === pref) return pref === 'lb' ? Math.round(weight) : Math.round(weight * 10) / 10;
   if (src === 'kg' && pref === 'lb') return Math.round(weight * 2.20462);
@@ -2073,7 +2071,7 @@ function saveBodyweight() {
     _prefs.bodyweight = null;
   } else {
     // Convert to kg for storage
-    const kg = getPrefUnit() === 'lb' ? val / 2.20462 : val;
+    const kg = dispUnit() === 'lb' ? val / 2.20462 : val;
     _prefs.bodyweight = Math.round(kg * 100) / 100;
   }
   savePreferencesToCloud({ bodyweight: _prefs.bodyweight });
@@ -2098,7 +2096,7 @@ function applyBodyweightDisplay() {
   if (!inp) return;
   const kg = getBodyweightKg();
   const unitLabel = document.getElementById('bw-unit-label');
-  if (unitLabel) unitLabel.textContent = getPrefUnit();
+  if (unitLabel) unitLabel.textContent = dispUnit();
   if (kg > 0) {
     inp.value = getBodyweightDisplay();
   } else {
@@ -2908,7 +2906,6 @@ function calc1RM(weight, reps) {
     default:          return weight * (1 + reps / 30); // epley
   }
 }
-function epley1RM(weight, reps) { return calc1RM(weight, reps); }
 
 function getExerciseList(fw) {
   const map = {};
@@ -2933,7 +2930,7 @@ function getExerciseHistory(exKey) {
       if (key !== exKey) continue;
       const allSets = ex.sets.filter(s => s.weight > 0 || s.reps > 0);
       if (!allSets.length) continue;
-      const maxE1RM    = Math.max(...allSets.map(s => epley1RM(toDisplayWeight(s.weight, s.unit), s.reps)));
+      const maxE1RM    = Math.max(...allSets.map(s => calc1RM(toDisplayWeight(s.weight, s.unit), s.reps)));
       const maxWeight  = Math.max(...allSets.map(s => toDisplayWeight(s.weight, s.unit)));
       const totalVolume = allSets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
       const totalReps  = allSets.reduce((a, s) => a + s.reps, 0);
@@ -2957,7 +2954,7 @@ function getAllPRs(fw) {
       for (const s of ex.sets) {
         if (!s.weight) continue;
         const dw    = toDisplayWeight(s.weight, s.unit);
-        const e1rm  = epley1RM(dw, s.reps);
+        const e1rm  = calc1RM(dw, s.reps);
         if (!prs[key] || e1rm > prs[key].e1rm) {
           prs[key] = { key, name: ex.name, equipment: ex.equipment, muscleGroup: ex.muscleGroup,
             e1rm, weight: dw, reps: s.reps, unit: dispUnit(), date: w.date,
@@ -3738,7 +3735,7 @@ function renderCalendar(fw) {
         innerHtml = displayLabel;
       }
 
-      return `<div class="cal-day ${extraCls}${singleCls} ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${tip.replace(/"/g,'&quot;')}"${clickable ? ` onclick="gotoWorkout('${ds}')" style="cursor:pointer"` : ''}>${innerHtml}</div>`;
+      return `<div class="cal-day ${extraCls}${singleCls} ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${tip.replace(/"/g,'&quot;')}"${clickable ? ` data-goto-date="${ds}" style="cursor:pointer"` : ''}>${innerHtml}</div>`;
     } else {
       const dimRest = calTypeFilter !== 'all' && calTypeFilter !== 'rest';
       const oopClass = !inPeriod ? ' cal-oop' : '';
@@ -4064,8 +4061,8 @@ function renderProgressStats(exKey, hist) {
   const allSets = _getExAllSets(exKey).filter(s => s.weight > 0);
   const bestE1RM = Math.max(...hist.map(h => h.maxE1RM));
   const bestSet = allSets.reduce((best, s) => {
-    const e = epley1RM(s.weight, s.reps);
-    return !best || e > epley1RM(best.weight, best.reps) ? s : best;
+    const e = calc1RM(s.weight, s.reps);
+    return !best || e > calc1RM(best.weight, best.reps) ? s : best;
   }, null);
   const totalVol = hist.reduce((a, h) => a + h.totalVolume, 0);
   const totalReps = hist.reduce((a, h) => a + h.totalReps, 0);
@@ -5026,7 +5023,7 @@ function _buildWorkoutBody(w) {
     for (const s of ex.sets) {
       if (!s.weight) continue;
       const dw = toDisplayWeight(s.weight, s.unit);
-      const e  = epley1RM(dw, s.reps);
+      const e  = calc1RM(dw, s.reps);
       if (!topLift || e > topLift.e) topLift = { e, name: ex.name, weight: dw, reps: s.reps, unit: dispUnit() };
     }
   }
@@ -5121,7 +5118,7 @@ function _buildStravaBody(w) {
         <tbody>${splits.map((sp, si) => `<tr>
           <td>${si + 1}</td>
           <td>${fmtDistance(sp.distance)}</td>
-          <td>${fmtDuration(sp.moving_time)}</td>
+          <td>${fmtPreciseDuration(sp.moving_time)}</td>
           <td>${fmtPace(sp.average_speed)}</td>
           <td>${sp.elevation_difference !== undefined ? (sp.elevation_difference > 0 ? '+' : '') + Math.round(sp.elevation_difference) + ' m' : '—'}</td>
           <td>${sp.average_heartrate ? Math.round(sp.average_heartrate) + ' bpm' : '—'}</td>
@@ -5136,7 +5133,7 @@ function _buildStravaBody(w) {
         <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
         <tbody>${bests.map(be => `<tr>
           <td>${be.name}</td>
-          <td>${fmtDuration(be.moving_time)}</td>
+          <td>${fmtPreciseDuration(be.moving_time)}</td>
           <td>${fmtDistance(be.distance)}</td>
           <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
         </tr>`).join('')}</tbody>
@@ -5427,7 +5424,7 @@ window.addEventListener('popstate', e => {
       document.querySelector('header').style.display = 'none';
       panel.classList.add('open');
       applyHiitLabel(); applyBodyweightDisplay(); updateDataSection();
-      document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === getPrefUnit()));
+      document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
     }
   } else {
     // Close settings if open, then switch dashboard tab
@@ -5702,7 +5699,9 @@ async function connectStrava() {
   }
   _creds.strava = { ...(_creds.strava || {}), client_id: clientId };
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
-  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}`;
+  const oauthState = crypto.randomUUID();
+  sessionStorage.setItem('strava_oauth_state', oauthState);
+  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
 }
 
 async function handleStravaCallback() {
@@ -5715,6 +5714,15 @@ async function handleStravaCallback() {
   }
   if (!code) return false;
   if (!_sbSession) { history.replaceState({}, '', window.location.pathname); return false; }
+  // Verify OAuth state to prevent CSRF attacks
+  const returnedState = params.get('state');
+  const savedState = sessionStorage.getItem('strava_oauth_state');
+  sessionStorage.removeItem('strava_oauth_state');
+  if (!returnedState || returnedState !== savedState) {
+    history.replaceState({}, '', window.location.pathname);
+    showStravaError('OAuth state mismatch — possible CSRF attack. Please try connecting again.');
+    return false;
+  }
   try {
     // Exchange code via Edge Function (client_secret stays server-side)
     const { data: d, error: fnErr } = await _sbClient.functions.invoke('strava-auth', {
@@ -5959,14 +5967,16 @@ function stripGPS(act) {
 
 // Rate-aware fetch: retries on 429 with live countdown in the status element.
 // Persists the rate-limit expiry so re-clicks resume the existing countdown.
-async function rateAwareFetch(url, token, statusEl) {
-  while (true) {
+async function rateAwareFetch(url, token, statusEl, maxRetries = 3) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
     if (r.status !== 429) return r;
+    if (attempt === maxRetries) return r;
     // Strava sends X-Retry-After (seconds until window resets)
     const wait = parseInt(r.headers.get('X-Retry-After') || r.headers.get('Retry-After') || '900');
     const until = Date.now() + wait * 1000;
     _stravaRateLimitUntil = until;
+    localStorage.setItem('strava_rate_limit_until', String(until));
     await _waitStravaRateLimit(statusEl);
   }
 }
@@ -5980,6 +5990,7 @@ async function _waitStravaRateLimit(statusEl) {
     await new Promise(res => setTimeout(res, 1000));
   }
   _stravaRateLimitUntil = 0;
+  localStorage.removeItem('strava_rate_limit_until');
 }
 
 // ── Push workout to Strava description ────────────────────────
@@ -6078,7 +6089,9 @@ async function reauthorizeStrava() {
     return;
   }
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
-  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(creds.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}`;
+  const oauthState = crypto.randomUUID();
+  sessionStorage.setItem('strava_oauth_state', oauthState);
+  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(creds.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
 }
 
 // ── Global Strava push bar ────────────────────────────────────
@@ -6172,9 +6185,6 @@ function showGlobalBar(text, pct) { showActivityBar('strava-push', text, pct); }
 function updateGlobalBar(text, pct) { showActivityBar('strava-push', text, pct); }
 function hideGlobalBar() { hideActivityBar('strava-push'); }
 
-// Replace old loading banner with activity bar
-function showLoadingBanner(title) { /* replaced by showActivityBar calls in each function */ }
-function hideLoadingBanner() { /* replaced by hideActivityBar calls in each function */ }
 
 // Core: push a list of workouts to Strava with progress on the global bar
 async function _pushWorkoutsToStrava(eligible, label) {
@@ -6344,9 +6354,10 @@ async function syncStravaActivities(forceFullResync = false) {
     const afterParam = afterUnix ? `&after=${afterUnix}` : '';
 
     const summaries = [];
+    const MAX_PAGES = 100;
     let page = 1;
     let earlyStop = false;
-    while (true) {
+    while (page <= MAX_PAGES) {
       const r = await rateAwareFetch(
         `${STRAVA_API}/athlete/activities?per_page=200&page=${page}${afterParam}`, token, statusEl);
       if (!r.ok) throw new Error(`List error: ${r.status} ${r.statusText}`);
@@ -6421,7 +6432,7 @@ async function syncStravaActivities(forceFullResync = false) {
 }
 
 // ── Formatting helpers ────────────────────────────────────────
-function fmtDuration(seconds) {
+function fmtPreciseDuration(seconds) {
   if (!seconds) return '0:00';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -6442,15 +6453,6 @@ function fmtPace(mps) {
   return `${m}:${String(s).padStart(2, '0')} /km`;
 }
 function fmtSpeed(mps) { return `${(mps * 3.6).toFixed(1)} km/h`; }
-function activityTypeIcon(type) {
-  const map = { Run:'🏃', VirtualRun:'🏃', TrailRun:'🏔️', Ride:'🚴', VirtualRide:'🚴',
-    EBikeRide:'🚴', MountainBikeRide:'🚵', GravelRide:'🚴', Swim:'🏊', Walk:'🚶',
-    Hike:'🥾', WeightTraining:'🏋️', Yoga:'🧘', Workout:'💪', Rowing:'🚣',
-    Kayaking:'🛶', Soccer:'⚽', Tennis:'🎾', AlpineSki:'⛷️', NordicSki:'🎿',
-    Snowboard:'🏂', IceSkate:'⛸️', Surfing:'🏄', Golf:'⛳', Crossfit:'🏋️',
-    Elliptical:'🏃', StairStepper:'🪜', Skateboard:'🛹', Wheelchair:'♿' };
-  return map[type] || '🏅';
-}
 function isRunLike(t)  { return ['Run','VirtualRun','TrailRun'].includes(t); }
 function isRideLike(t) { return ['Ride','VirtualRide','EBikeRide','MountainBikeRide','GravelRide'].includes(t); }
 
@@ -6560,7 +6562,7 @@ function renderCrossfitCharts(acts) {
         const dur = w.duration ? fmtDuration(w.duration) : '—';
         const hr = w.avgHeartRate ? Math.round(w.avgHeartRate) + ' bpm' : '—';
         const cal = w.calories ? Math.round(w.calories) : '—';
-        return `<tr class="pr-row" onclick="gotoWorkout('${dateStr}')" title="Jump to workout">
+        return `<tr class="pr-row" data-goto-date="${dateStr}" style="cursor:pointer" title="Jump to workout">
           <td><strong>${escapeHtml(name)}</strong></td>
           <td><span class="${tierCls(w.effortScore)}" style="font-weight:800"><span class="ws-val">${w.effortScore}</span></span></td>
           <td>${dur}</td><td>${hr}</td><td>${cal}</td>
@@ -6991,6 +6993,12 @@ document.addEventListener('keydown', e => {
 })();
 
 window.addEventListener('DOMContentLoaded', async () => {
+  // Delegated click handler for data-goto-date (replaces inline onclick="gotoWorkout(...)")
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-goto-date]');
+    if (el) gotoWorkout(el.dataset.gotoDate);
+  });
+
   // Apply default theme (will be overridden by Supabase prefs after login)
   applyTheme('light');
   applyHiitLabel();
@@ -6999,26 +7007,49 @@ window.addEventListener('DOMContentLoaded', async () => {
   const { data: { session } } = await _sbClient.auth.getSession();
   _sbSession = session;
 
+  // Global error boundary — catch unhandled promise rejections
+  window.addEventListener('unhandledrejection', (e) => {
+    console.error('Unhandled promise rejection:', e.reason);
+    e.preventDefault();
+  });
+
   // Listen for auth state changes
   _sbClient.auth.onAuthStateChange(async (event, session) => {
-    _sbSession = session;
-    if (session) {
-      showAppSection();
-      await initApp();
-    } else {
+    try {
+      _sbSession = session;
+      if (event === 'PASSWORD_RECOVERY') {
+        const newPw = prompt('Enter your new password (min 6 characters):');
+        if (newPw && newPw.length >= 6) {
+          const { error } = await _sbClient.auth.updateUser({ password: newPw });
+          if (error) alert('Password update failed: ' + error.message);
+          else alert('Password updated successfully! You are now signed in.');
+        }
+      }
+      if (session) {
+        showAppSection();
+        await initApp();
+      } else {
+        showAuthSection();
+      }
+    } catch (err) {
+      console.error('Auth state change error:', err);
       showAuthSection();
     }
   });
 
-  if (!session) {
-    // Not logged in — show auth screen
-    showAuthSection();
-    return;
-  }
+  try {
+    if (!session) {
+      // Not logged in — show auth screen
+      showAuthSection();
+      return;
+    }
 
-  // Logged in — show app
-  showAppSection();
-  await initApp();
+    // Logged in — show app
+    showAppSection();
+    await initApp();
+  } catch (err) {
+    console.error('App initialization error:', err);
+  }
 });
 
 async function initApp() {
@@ -7040,10 +7071,12 @@ async function initApp() {
   apply1RMFormulaSetting();
   syncMoreBtnHighlight();
 
-  // ── Load workouts from Supabase ──
-  workouts = await loadWorkoutsFromCloud('liftosaur');
-  hevyWorkouts = await loadWorkoutsFromCloud('hevy');
-  stravaActivities = await loadWorkoutsFromCloud('strava');
+  // ── Load workouts from Supabase (parallel) ──
+  [workouts, hevyWorkouts, stravaActivities] = await Promise.all([
+    loadWorkoutsFromCloud('liftosaur'),
+    loadWorkoutsFromCloud('hevy'),
+    loadWorkoutsFromCloud('strava')
+  ]);
 
   // ── Strava: handle OAuth callback ──
   const stravaJustConnected = await handleStravaCallback();
@@ -7099,6 +7132,7 @@ async function connectAPI() {
 
   try {
     const allText = [];
+    const MAX_PAGES = 100;
     let cursor = null, page = 0, total = null;
 
     do {
@@ -7130,7 +7164,7 @@ async function connectAPI() {
       status.textContent = msg;
       updateActivityBar('liftosaur', `Liftosaur — ${msg}`, pct);
 
-    } while (cursor);
+    } while (cursor && page < MAX_PAGES);
 
     if (!allText.length) { showApiError('No workout history found on this account.'); progress.style.display = 'none'; hideActivityBar('liftosaur'); return; }
 
@@ -7974,8 +8008,9 @@ async function fetchStravaActivities(accessToken) {
 
   try {
     const all = [];
+    const MAX_PAGES = 100;
     let page = 1;
-    while (true) {
+    while (page <= MAX_PAGES) {
       const url = `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
       if (!res.ok) { showStravaError(`Strava API error: ${res.status}`); return; }
@@ -8005,8 +8040,6 @@ async function refreshStravaActivities() {
   await fetchStravaActivities(token);
 }
 
-// Legacy disconnectStrava removed — using the async version defined earlier
-
 
 // showStravaError defined earlier (line ~5337)
 
@@ -8034,7 +8067,7 @@ function toggleSettings() {
   applyBodyweightDisplay();
   apply1RMFormulaSetting();
   updateDataSection();
-  document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === getPrefUnit()));
+  document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
   // URL state
   const url = new URL(window.location.href);
   url.searchParams.set('tab', 'settings');
