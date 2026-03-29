@@ -183,6 +183,41 @@ Branch: `claude/audit-legacy-code-qyMxI` | Commit: `6e386b7`
 
 ---
 
+### Import-Section Flash Fix for Logged-in Users (Session 3/29/26 - Follow-up Debugging)
+- **Goal**: Investigate and resolve lingering visual flash issue after initial landing page flash fix
+- **Root Cause Investigation**: Deep-dive into page structure to identify which section was flashing
+- **Discovery**: Secondary flash came from `#import-section` (line ~1237), not `#auth-section` — this is the **onboarding/empty-state page** for logged-in users who have no connected data yet
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Issue (Follow-up)
+- **Initial fix** (commit 6e386b7): Hidden auth-section by default, which resolved the landing-page-flash for users already logged in with data
+- **Remaining issue**: Users saw a brief flash of import-section (empty state) before JS loaded their workout data and switched to dashboard
+- **Root cause**: Import-section was displayed by default in HTML, visible before JS could run and conditionally show/hide it based on data availability
+
+#### The Solution
+- **Changed CSS**: Set `#import-section { display: none }` by default
+- **Modified JS logic**: Only explicitly show import-section when detected that user has **no data** (checking if all sources returned empty results)
+- **Result**: Import-section now only appears for genuinely new users logging in for the first time with zero data; existing users with data never see the flash
+
+#### Key Architectural Insights
+- **Two-page landing pattern**: The app has two distinct landing/welcome flows:
+  1. `#auth-section` — For unauthenticated users (login/signup)
+  2. `#import-section` — For authenticated users with no data yet (onboarding/setup)
+- **Conditional visibility strategy**: Both pages must be hidden by default in CSS, then revealed by JS only when their conditions are met. This prevents visual flash regardless of JS load speed.
+- **Pattern**: In PWAs with fast initial paint, **always hide conditional sections in CSS, reveal in JS**. Don't rely on JS to hide; CSS defaults should be safe-by-default.
+
+#### Commit Message & Details
+```
+Fix import-section flash for logged-in users with data
+
+The import-section (onboarding/empty-state page) was visible by
+default, causing a flash before JS hides it and shows the dashboard.
+Now hidden by default, explicitly shown only when user has no data.
+```
+Branch: `claude/audit-legacy-code-qyMxI` | Commit: `7fb5db2`
+
+---
+
 ### Final Audit & Roadmap Documentation (Session 3/29/26 - COMPLETED)
 - **Goal**: Complete end-of-project evaluation and create actionable remediation plan for scalability, security, and legacy code
 - **Methodology**: Comprehensive 3-dimensional audit (Legacy, Security, Scalability) followed by documented roadmap creation
