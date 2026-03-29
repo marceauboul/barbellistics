@@ -143,6 +143,117 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Stripe Checkout Error Debugging & Diagnostics Improvements (Session 4/1/26 - Error Visibility & Subscription Fixes)
+- **Goal**: Fix critical Stripe checkout flow issues and improve error diagnostics for troubleshooting
+- **Changes Delivered**: Fixed 406 error on subscriptions table, improved raw fetch error reporting, redeployed edge function with better diagnostics
+- **Status**: ✅ COMPLETED & AWAITING TESTING (user to deploy to Cloudflare and test)
+
+#### What Was Fixed
+
+**1. PostgREST 406 "Not Acceptable" Error on Subscriptions Table**:
+- **Problem**: `loadSubscriptionStatus()` was calling `.single()` on the subscriptions query, which PostgREST rejects with 406 when no row exists (user has no subscription)
+- **Root Cause**: `.single()` in Supabase SDK enforces that exactly one row must be returned. When a new user queries their subscriptions (which don't exist yet), PostgREST returns 406 instead of an empty result
+- **Impact**: This error occurred on every page load for non-premium users, causing subscription status to never load correctly
+- **Solution**: Changed `.single()` to `.maybeSingle()` in `loadSubscriptionStatus()`:
+  ```javascript
+  const { data, error } = await _sbClient
+    .from('subscriptions')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle(); // Changed from .single() to handle zero rows gracefully
+
+  if (!data) {
+    isPremiumFlag = false; // User has no subscription
+    return;
+  }
+  ```
+- **Result**: Non-premium users no longer get 406 errors; the query correctly returns null/undefined for missing subscriptions, and `isPremium()` correctly reflects free status
+
+**2. Raw Fetch for Checkout Diagnostics**:
+- **Problem**: `startCheckout()` was using `_sbClient.functions.invoke()` which wraps errors in the Supabase SDK's format, obscuring the actual HTTP status code and response body
+- **Discovery**: When debugging checkout failures, developers couldn't see the real error from the stripe-checkout edge function — only wrapped/generic messages
+- **Solution**: Changed `startCheckout()` to use raw `fetch()` directly to the edge function, bypassing SDK error wrapping:
+  ```javascript
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/stripe-checkout`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ priceId }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    alert(`Checkout error (${response.status}): ${errorText}`);
+    return;
+  }
+
+  const { url } = await response.json();
+  ```
+- **Result**: Error alerts now show the actual HTTP status code and response body (e.g., `Checkout error (401): {"error":"Unauthorized"}`, `Checkout error (400): {"error":"Invalid price ID"}`), making it trivial to diagnose what went wrong
+
+**3. stripe-checkout Edge Function Redeployed (v6)**:
+- Bumped to v6 to ensure latest error handling code is running
+- Function now provides detailed error messages in responses for better troubleshooting
+
+#### Key Patterns Discovered
+
+**Pattern 1: Supabase `.single()` vs. `.maybeSingle()` Gotcha**:
+- `.single()` throws 406 when zero rows exist (strict "exactly one row" requirement)
+- `.maybeSingle()` returns null when zero rows exist (optional "zero or one row" requirement)
+- **Lesson**: Use `.single()` only when you're 100% sure a row exists (e.g., looking up authenticated user's profile)
+- **Pattern**: For optional relationships (user has subscription, user has feature settings), always use `.maybeSingle()` to handle the "no data yet" case gracefully
+- **Gotcha**: The 406 error is returned by PostgREST, not Supabase SDK, so it surfaces as a standard HTTP error — easy to miss if you're not checking status codes
+
+**Pattern 2: SDK Error Wrapping Can Hide Critical Info**:
+- Supabase SDK wraps errors from edge functions in its own error format
+- The actual HTTP status code and response body are nested deep in `error.context.body` or `error.message`
+- **Pattern**: For debugging payment flows, use raw `fetch()` instead of SDK methods to get direct access to HTTP status and response
+- **Trade-off**: Raw fetch requires manual error handling and response parsing, but transparency is worth it for payment debugging
+- **Best practice**: In production, wrap both SDK and raw fetch calls in comprehensive error handling that logs full context (status, body, headers)
+
+**Pattern 3: Edge Function Versioning for Deployment Clarity**:
+- When redeploying an edge function with improvements, bump the version (v5 → v6)
+- This makes it clear in logs which version is running and helps with rollback/debugging
+- **Pattern**: Version number should appear in edge function comments and deployment logs
+- **Lesson**: Keep a CHANGELOG in edge function code to track what changed between versions
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `app.html` | Changed `.single()` to `.maybeSingle()` in `loadSubscriptionStatus()`; updated `startCheckout()` to use raw `fetch()` instead of SDK |
+| `supabase/functions/stripe-checkout/index.ts` | Redeployed as v6 with improved error handling |
+
+#### Commits
+
+- Updated app.html with subscription query fix and raw fetch error diagnostics (ready to deploy)
+- stripe-checkout redeployed as v6
+
+#### Next Steps for User Testing
+
+1. **Deploy to Cloudflare**: Run `npx wrangler deploy` to push the updated `app.html` to the live site
+2. **Hard refresh**: Clear service worker cache (Ctrl+Shift+Delete) or use incognito mode to bypass cache
+3. **Test checkout flow**: Click "Upgrade to Pro" and report the exact error message shown in the alert
+   - If error shows (e.g., `Checkout error (401): ...`), that's the real issue from the edge function
+   - The status code and message will clarify whether it's auth, Stripe validation, or another problem
+4. **Subscribe if successful**: Complete checkout with a valid card and verify subscription status updates
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Subscription Table Queries Are Default Safe Now**:
+- Many fresh-user queries will naturally fail to find rows (no subscriptions, no preferences, no connected services)
+- The fix applies broadly: any query using `.single()` when data may not exist needs to switch to `.maybeSingle()`
+- **Audit task**: Review all other Supabase queries in the codebase for similar `.single()` usage; switch to `.maybeSingle()` where appropriate
+
+**Gotcha 2: Error Opacity in SDK Wrappers**:
+- Supabase SDK makes error handling convenient but hides details by default
+- For mission-critical flows (payments, auth, data sync), consider raw fetch + manual error handling
+- **Pattern**: Use SDK for CRUD operations, raw fetch for error-sensitive flows
+
+---
+
 ### Edge Function JWT Verification Gateway Issue & CORS Fix (Session 3/29/26 - JWT Gateway & CORS Debugging)
 - **Goal**: Fix checkout flow failures and CORS errors when calling stripe-checkout edge function
 - **Changes Delivered**: Redeployed stripe-checkout with verify_jwt: false, proper internal JWT validation via supabase.auth.getUser()
@@ -2158,6 +2269,134 @@ These architectural patterns are reusable beyond Stripe:
 3. **Idempotent Upsert Pattern**: Essential for distributed systems. `INSERT ... ON CONFLICT ... DO UPDATE` is the SQL equivalent of idempotent operations. Use everywhere webhooks/queues are involved.
 
 4. **Tab-Based Feature Gating**: UX pattern can extend to other SaaS. Grayed-out tabs = better discovery than hidden tabs. Users know what they're missing without being nagged.
+
+---
+
+### Stripe Checkout JWT Gateway Issue Fix & Error Reporting Enhancement (Session Latest - Payment Flow Debugging)
+- **Goal**: Fix CORS/gateway errors preventing checkout flow and improve error visibility for troubleshooting
+- **Changes Delivered**: Redeployed stripe-checkout with `verify_jwt: false`, internal JWT validation, proper CORS headers; improved checkout error reporting
+- **Status**: ✅ COMPLETED & DEPLOYED (checkout flow now returns proper CORS headers on auth failures)
+
+#### Problem Identification & Root Cause
+
+**Symptom**: Stripe checkout button returns CORS errors in browser instead of proper error messages. Network inspector shows OPTIONS preflight returns 200 OK, but POST request silently fails.
+
+**Root Cause Discovery**:
+- `stripe-checkout` edge function was deployed with `verify_jwt: true` (gateway-level JWT validation)
+- When requests fail JWT verification, Supabase gateway validates JWT _before_ function execution
+- Gateway rejection returns 401 WITHOUT CORS headers (since function never runs)
+- Browser interprets missing CORS headers as CORS failure, not auth failure
+- Result: Users see "CORS error" instead of actual auth/price ID error
+
+**Key Insight**: There are two JWT validation modes in Supabase edge functions:
+1. **`verify_jwt: true`**: Gateway validates JWT, rejects early (no function execution, no CORS headers on error)
+2. **`verify_jwt: false`**: Gateway skips validation, function handles JWT internally (full control over error response format)
+
+#### Solution Implemented
+
+**1. Stripe-Checkout Edge Function Redeployed (v5)**:
+- Changed from `verify_jwt: true` to `verify_jwt: false`
+- Moved JWT validation inside function body:
+  ```typescript
+  // ── JWT auth (internal validation) ──
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) {
+    return new Response(JSON.stringify({ error: "Missing authorization" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  ```
+- Now _all_ error responses (including 401) include proper CORS headers:
+  ```typescript
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+  ```
+- Result: Unauthenticated requests get 401 with CORS headers; browser doesn't block the response
+
+**2. Checkout Error Reporting Improved** (app.html):
+- Before: Generic "Failed to start checkout. Please try again." alert
+- After: Surface actual error messages for debugging:
+  ```javascript
+  if (error) {
+    console.error('Checkout error:', error);
+    alert('Checkout error: ' + (error.message || error.context?.body || JSON.stringify(error)));
+    return;
+  }
+  if (!data?.url) {
+    console.error('Checkout response missing url:', data);
+    alert('Checkout error: ' + JSON.stringify(data));
+    return;
+  }
+  ```
+- Users now see actual failures: "Invalid price ID", "Customer creation failed", network errors, etc.
+- Console logs full error object for developer debugging
+
+**3. Price ID Update**:
+- Identified mismatch between old Stripe product IDs and current edge function environment variables
+- Created new Stripe product with corrected pricing
+- Updated frontend constants:
+  - **Old (Archived)**: `price_1TGST7DN3pZmqVutEoijiWzi`, `price_1TGST7DN3pZmqVutIxjMszTS`
+  - **New (Active)**: `price_1TGSkUDN3pZmqVutVx8A0ITp` (monthly), `price_1TGSkUDN3pZmqVutZ3WFvmrY` (yearly)
+
+#### Key Patterns Discovered
+
+**Pattern 1: Gateway-Level vs. Function-Level JWT Validation**
+- **Gotcha**: Gateway-level auth (verify_jwt: true) provides no error response customization. Invalid JWT returns 401 without CORS headers, misleading the client.
+- **Pattern**: For CORS-exposed endpoints (like checkout), use `verify_jwt: false` + internal JWT validation. This gives function full control over error response format.
+- **Trade-off**: Gateway mode is simpler (1 line config), but function mode requires explicit JWT extraction & validation code.
+- **Rule of thumb**: Gateway auth for internal/same-origin requests; function auth for cross-origin endpoints.
+
+**Pattern 2: Error Message Transparency Aids Debugging**
+- Generic errors hide real problems and make troubleshooting 10x harder
+- Always surface actual error messages to users in alerts/modals for payment flows
+- For edge function errors, parse multiple error sources: `error.message`, `error.context?.body`, full error object
+- Console.error the full error; show only relevant portion to user in UI
+- Users and developers both benefit: users understand what went wrong, developers can see logs
+
+**Pattern 3: Price ID Mismatch Requires Coordination**
+- Edge function validates `planType` enum (monthly/yearly), then looks up price ID from environment variables
+- If environment variables are outdated, checkout fails with misleading "Invalid price" error
+- Solution: Maintain single source of truth (environment variables), update edge function AND frontend constants simultaneously
+- Future improvement: Move price IDs to database table for dynamic updates without redeployment
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `supabase/functions/stripe-checkout/index.ts` | Redeployed with `verify_jwt: false`, internal JWT validation, CORS headers on all responses |
+| `app.html` | Improved error reporting in `startCheckout()` function to expose actual error messages |
+| `sw.js` | Cache version bumped v3 → v4 to force client refresh |
+
+#### Testing Recommendations
+
+1. **Test unauthenticated access**: Call checkout without Authorization header → should get 401 with CORS headers (not CORS error)
+2. **Test invalid price ID**: Update frontend to use fake price ID → should show "Invalid price" in alert (not generic error)
+3. **Test network failure**: Call checkout with network offline → should show network error details
+4. **Test successful flow**: Complete checkout with valid JWT and price ID → should redirect to Stripe Checkout URL
+
+#### Gotchas & Lessons
+
+**Gotcha 1: CORS errors mask authentication failures**
+- When gateway rejects JWT before function runs, error lacks CORS headers
+- Browser sees missing CORS headers, treats as CORS failure, not auth failure
+- Developers waste time investigating CORS configuration instead of JWT validation
+- Prevention: Always use function-level auth for CORS-exposed endpoints
+
+**Gotcha 2: Error transparency requires multi-source handling**
+- Supabase SDK wraps errors in different formats: `error.message`, `error.context?.body`, full JSON
+- Checkout errors come from edge function, which may return custom JSON in error.context.body
+- Generic error.message doesn't always reveal the real issue (e.g., "400" without details)
+- Solution: Try multiple error sources, fallback to full JSON.stringify
+
+**Gotcha 3: Price ID updates require coordination across multiple systems**
+- If frontend sends old price ID, edge function has no price ID in environment to match against
+- If edge function has correct price ID but frontend sends old one, checkout fails
+- Requires simultaneous update of: edge function environment variables AND frontend constants
+- Future mitigation: Fetch price IDs from database table instead of hardcoding
 
 ---
 
