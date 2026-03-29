@@ -1,0 +1,223 @@
+# CLAUDE.md - Barbellistics Project Memory
+
+## Project Overview
+
+**Barbellistics** is a single-file PWA fitness analytics dashboard. Everything lives in `index.html` (~8,000 lines) — HTML, CSS, and vanilla JS with no build step. Deployed via Cloudflare Workers (`wrangler.jsonc`). Backend is Supabase (auth, Postgres, edge functions).
+
+- **Domain**: barbellistics.com
+- **Stack**: Vanilla JS, Chart.js 4.4.0, Supabase SDK, IndexedDB + localStorage
+- **No framework, no bundler, no tests** — treat index.html as the entire app
+
+---
+
+## Code Layout (index.html)
+
+| Section | Lines (approx) | Description |
+|---------|----------------|-------------|
+| CSS variables & themes | 17-67 | Light/dark theme via `[data-theme]` |
+| Global styles | 68-430 | Cards, charts, header, stats grid |
+| Touch & safe area | 431-438 | iOS PWA safe-area-inset handling |
+| Workout filter styles | 455-471 | Type buttons, sort pills |
+| Workout card styles | 365-429 | Card layout, effort badge, exercise table, set chips |
+| Calendar styles | 477-505 | Heatmap & weekly view |
+| Responsive breakpoints | 521-640 | 900px, 768px, 480px, 900px+ |
+| Tab HTML (Overview) | ~1300-1430 | Stats grids, chart containers |
+| Tab HTML (Workouts) | 1435-1464 | Search, filters, sort, workout list |
+| Tab HTML (Volume, PRs, etc.) | 1465-1800 | Other tab content |
+| State variables | 1873-1930 | Global arrays, page counters, observers |
+| Utility functions | 2020-2100 | Unit conversion, weight display |
+| Parsing (Liftosaur) | ~2100-2200 | Parse Liftosaur API response |
+| Parsing (Hevy) | ~2200-2350 | Parse Hevy API response |
+| Multi-source merge | 2222-2334 | Group by day, merge Strava + lifting |
+| 1RM formulas | 2902-2912 | Epley, Brzycki, Lombardi, etc. |
+| Effort scoring | 3026-3154 | Percentile-based 0-100, by workout type |
+| Formatting helpers | 3162-3171 | fmtNum, fmtDuration, fmtDate |
+| Muscle mapping | 2594-2736 | MUSCLE_TO_GROUP, BUILTIN_EXERCISE_DB |
+| Workout list JS | 4608-4938 | Filter, sort, paginate, render cards |
+| Workout detail JS | 4940-5174 | KPI bar, exercise table, Strava body |
+| Strava OAuth | 5623-5720 | Auth flow, token refresh |
+| Strava sync | 6293-6404 | Incremental activity fetch |
+| Strava push | 5969-6055 | Write lifting data to Strava descriptions |
+
+---
+
+## Architecture Notes
+
+### Data Flow
+1. User connects Liftosaur/Hevy API key or Strava OAuth
+2. Data fetched via Supabase edge function proxy (`proxy-api`)
+3. Parsed into unified workout objects, merged by calendar day
+4. Stored in Supabase `workouts` table (JSONB `data` column)
+5. Rendered client-side with infinite scroll (IntersectionObserver, 30/page)
+
+### Supabase Tables
+- `user_preferences` — theme, units (lb/kg), bodyweight, auto-reload flags, ORM formula
+- `connected_services` — API keys & OAuth tokens per service (Liftosaur, Hevy, Strava)
+- `workouts` — source, source_id, workout_date, data (JSONB), unique on (user, source, source_id)
+
+### Strava Integration
+- OAuth scope: `read,activity:read_all,activity:write`
+- Client secret stored server-side only (edge function `strava-auth`)
+- Token auto-refresh when < 60s from expiry
+- Rate limiting: respects `429 + Retry-After`, shows countdown
+- Push: appends lifting data to Strava activity descriptions with marker
+
+### Effort Score System
+- Percentile rank (0-100) within workout type (weightlifting/cardio/HIIT)
+- Weightlifting: volume x RPE_multiplier x density_factor
+- Cardio: duration x HR_intensity x terrain_factor
+- HIIT: duration x HR_intensity x 1.2
+- Badge colors: eb-min (<25), eb-low (25-50), eb-mid (50-75), eb-hi (>75)
+
+---
+
+## Critical CSS Patterns
+
+### Safe Area (iPhone Dynamic Island / Notch)
+The header must always account for `env(safe-area-inset-top)`. Every media query that overrides `header { padding }` MUST use:
+```css
+padding-top: calc(env(safe-area-inset-top, 0px) + Npx);
+```
+**Never use** `max()` (doesn't add padding) or flat `padding:` shorthand without re-setting `padding-top`.
+
+Current cascade:
+- Base (line ~436): `calc(safe-area + 14px)`
+- 900px: `calc(safe-area + 12px)`
+- 768px: `padding: 10px 14px; padding-top: calc(safe-area + 10px);`
+
+### Mobile Workout Cards (768px)
+Cards use a **two-row layout**: header row (date + title/pills + effort badge) and stats row (volume, sets, time, BPM on a separate line below with border-top divider). The chevron is hidden on mobile (whole card is tappable).
+
+### Mobile Workout Detail (768px)
+- KPI bar: `display: grid; grid-template-columns: 1fr 1fr` (not horizontal scroll)
+- Exercise table: hides Sets column (nth-child(2)) and Volume column (nth-child(4))
+- Set chips: smaller font (9px)
+
+### Responsive Breakpoints
+- `900px` — single-column charts, tighter dashboard padding
+- `768px` — horizontal scroll tabs, mobile workout layout, stacked filters
+- `480px` — 2-col stat grid, extra compact cards, smaller fonts
+- `900px+` (min-width) — inline title + pills in workout cards
+
+---
+
+## Key Variables & Functions
+
+### CSS Variables
+`--accent: #e85d04` (orange), `--surface/--surface2` (card bg), `--border`, `--text/--muted`, `--red/--green/--blue/--purple`, `--strava: #FC4C02`, `--hevy: #7c3aed`
+
+### Core JS Functions
+- `_buildWorkoutCard(w, i)` — Generates workout list item HTML
+- `_buildWorkoutBody(w)` — Generates expanded detail view (KPIs + exercise table)
+- `_buildStravaBody(w)` — Generates Strava-specific detail (HR, splits, best efforts)
+- `toggleWorkout(i)` — Expand/collapse with lazy body rendering
+- `filterWorkoutsList()` — Apply search + type + source + muscle filters + sort
+- `workoutVolume(w)` — Sum of effectiveSetWeight * reps across all exercises
+- `effectiveSetWeight(name, weight, unit)` — Adds bodyweight multiplier if enabled
+- `toDisplayWeight(weight, srcUnit)` — Convert to user's preferred unit
+- `calc1RM(weight, reps)` — Estimated 1RM (configurable formula)
+- `fmtNum(n)` — Format numbers (1.2M, 12.1K, 125)
+- `fmtDuration(s)` — Seconds to "1h 23m" or "45m"
+- `_pillColor(group)` — Returns inline style for muscle group badge
+- `MUSCLE_COLORS` — Color map for 7 muscle groups + Other
+
+### State
+- `_wlFiltered[]` / `_wlPage` / `_wlObserver` — Workout list pagination
+- `activeWorkoutTypeFilter` — 'all'|'weightlifting'|'hiit'|'cardio'
+- `_sortField` / `_sortDesc` — Current sort state
+- `_activeMuscleFilters` — Set of active muscle group filters
+
+---
+
+## Bodyweight Exercises
+
+`BW_MULTIPLIER` maps exercise names to body fraction used (e.g., Pull Up = 1.0, Push Up = 0.64, Dip = 1.0). When `bw_volume_enabled` is true, volume calculation adds `bodyweight * multiplier` to the external load.
+
+---
+
+## Service Worker
+
+Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-first for static assets. Precaches index.html, icon.svg, manifest.json, Chart.js CDN, Supabase CDN.
+
+---
+
+## Recent Changes (Session History)
+
+- **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
+- **Mobile filter row**: Search full-width on top, hidden separators/labels, smaller buttons
+- **Mobile workout detail**: KPI 2-col grid, hidden table columns (Sets, Volume)
+- **480px refinements**: Extra compact fonts, padding, badge sizing
+- **Dynamic Island fix**: All media query header overrides now use `calc(env(safe-area-inset-top) + Npx)`
+- **Warmup label**: Extracted inline style to `.warmup-label` class
+
+---
+
+## Code Review Protocol
+
+Before finalizing any change, run these review agents in parallel to catch issues early:
+
+### 1. Database & Storage Review (Senior DBA)
+Review all changes touching Supabase queries, IndexedDB, localStorage, or data schemas. Check for:
+- Query efficiency and proper indexing (especially on `workouts` table)
+- Data integrity (unique constraints, CASCADE behavior)
+- JSONB field structure consistency
+- Migration safety (backward-compatible schema changes)
+- Credential storage security (tokens, API keys must stay server-side)
+
+### 2. UI/UX Expert Review (Senior UI/UX Designer)
+Review all visual and interaction changes. Check for:
+- Mobile-first responsiveness (test at 320px, 375px, 414px, 768px, 1024px+)
+- Touch target sizes (minimum 44x44px for interactive elements)
+- Visual hierarchy and information density (don't overwhelm the user)
+- Color contrast and accessibility (WCAG AA minimum)
+- Consistent spacing, typography scale, and alignment
+- Smooth transitions and no layout shifts
+- Dark mode parity (every change must look good in both themes)
+- Safe area handling on iOS (notch, Dynamic Island, home indicator)
+
+### 3. Architecture Review (Senior Software Architect)
+Review structural and design decisions. Check for:
+- Single-file maintainability (keep sections well-organized with clear comments)
+- No unnecessary abstractions or premature optimization
+- Clean separation between data parsing, state management, and rendering
+- Pagination and lazy-loading patterns remain efficient
+- No regressions in the multi-source merge logic
+- Service worker cache invalidation (bump version if assets change)
+- Edge function security (CORS, SSRF protection, auth validation)
+
+### 4. Security Review (Senior Security Specialist)
+Review all changes for security vulnerabilities. Check for:
+- XSS: All user-supplied data must go through `escapeHtml()` before DOM insertion
+- Injection: No raw string interpolation in queries or API calls
+- OAuth: Tokens never exposed client-side beyond access_token, secrets stay in edge functions
+- CORS: Only allowed origins (barbellistics.com, localhost:8787)
+- SSRF: Proxy API validates destination URLs against allowlist
+- Credential leakage: API keys, tokens never logged or sent to analytics
+- Content Security Policy considerations for inline scripts
+
+### 5. Athlete User Testing Panel
+Validate changes from the perspective of real users with different training profiles:
+
+- **Powerlifter** (3-4x/week, heavy compounds, tracks 1RM PRs, cares about volume in lb/kg)
+  - Does the volume display make sense for heavy low-rep work?
+  - Are PR records and strength progress charts accurate and motivating?
+
+- **CrossFitter / HIIT Athlete** (5-6x/week, mixed modalities, WODs, cares about effort and consistency)
+  - Does the effort score fairly represent mixed-modality sessions?
+  - Is the HIIT/CrossFit filtering and labeling clear?
+
+- **Runner / Endurance Athlete** (Strava-primary, distance/pace focused, uses lifting as supplement)
+  - Does the Strava integration display pace, distance, and HR data clearly?
+  - Is the merged view (lifting + cardio same day) intuitive?
+
+- **Bodybuilder** (5-6x/week, high volume, many exercises per session, muscle split focus)
+  - Does the muscle group tracking accurately reflect their split?
+  - Is the volume/frequency tab useful for tracking weekly muscle volume?
+  - Can they easily see 20+ sets per workout without it feeling cluttered?
+
+- **Casual / Beginner Lifter** (2-3x/week, follows a program, wants simplicity)
+  - Is the dashboard overwhelming or inviting?
+  - Are the most important metrics (consistency, progress) front and center?
+  - Is the onboarding/data import flow clear?
+
+For each profile, verify: the workout list is scannable, the detail view shows relevant info without clutter, filters/sort work intuitively for their use case, and mobile experience is smooth on their likely device (iPhone for casual, mixed for serious athletes).
