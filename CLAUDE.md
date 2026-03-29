@@ -143,6 +143,96 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Stripe Price ID Mismatch & Error Reporting Improvements (Session 3/31/26 - Debugging & Testing)
+- **Goal**: Debug and fix Stripe checkout failures, improve error visibility for troubleshooting
+- **Changes Delivered**: Updated to correct price IDs, improved error reporting in checkout modal
+- **Status**: ✅ COMPLETED & DEPLOYED (ready for end-to-end testing with secrets)
+
+#### What Was Fixed
+
+**1. Stripe Price ID Mismatch**:
+- **Problem**: Initial Stripe price IDs were based on first product creation attempt, but those prices weren't the active ones in Stripe Dashboard
+- **Discovery**: When testing checkout, the edge function was rejecting the price IDs, likely because they didn't match what Stripe had actually stored
+- **Solution**: Created new product with correct pricing in Stripe Dashboard and updated frontend constants:
+  - **Old**: `price_1TGST7DN3pZmqVutEoijiWzi` (monthly) + `price_1TGST7DN3pZmqVutIxjMszTS` (yearly)
+  - **New**: `price_1TGSkUDN3pZmqVutVx8A0ITp` (monthly) + `price_1TGSkUDN3pZmqVutZ3WFvmrY` (yearly)
+- **Files changed**: `app.html` (hardcoded price ID constants)
+
+**2. Improved Checkout Error Reporting**:
+- **Problem**: Checkout errors were showing generic "Failed to start checkout" alert, making it impossible to debug actual errors (e.g., price ID mismatch, network issues, edge function failures)
+- **Solution**: Enhanced error handling in `startCheckout()` function to expose the real error messages:
+  ```javascript
+  if (error) {
+    console.error('Checkout error:', error);
+    alert('Checkout error: ' + (error.message || error.context?.body || JSON.stringify(error)));
+    return;
+  }
+  if (!data?.url) {
+    console.error('Checkout response missing url:', data);
+    alert('Checkout error: ' + JSON.stringify(data));
+    return;
+  }
+  ```
+- **Result**: Users and developers can now see the actual failure reason (e.g., "Invalid price ID", "Customer creation failed", etc.)
+
+**3. Service Worker Cache Version Bump**:
+- Bumped cache version from `v3` → `v4` in `sw.js` to force clients to refresh with the new price IDs
+
+#### Key Patterns Discovered
+
+**Pattern 1: Test-to-Live Stripe Configuration Transition**:
+- During development, it's easy to create multiple test products/prices in Stripe
+- Before deploying to users, verify which product/price IDs are actually active in Stripe Dashboard
+- Don't rely on terminal output or API responses alone; cross-check against the Dashboard UI
+- Lesson: When Stripe responds with success, always verify the created resource exists in the Dashboard and is active (not archived)
+
+**Pattern 2: Error Messages as Debug Information**:
+- Generic errors hide the real problems and make troubleshooting 10x harder
+- Always surface actual error messages to users in alerts/modals, especially for payment flows
+- For edge function errors, parse `error.message` OR `error.context?.body` (which may contain JSON from the function)
+- Console.error the full error object for developer debugging; show the message to user in UI
+
+**Pattern 3: Hardcoded Price IDs vs. Environment Variables**:
+- Currently, price IDs are hardcoded in `app.html` as constants (`STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`)
+- These are safe to expose (they're just identifiers, not secrets)
+- However, future improvements could move these to Supabase secrets for easier rotation without redeploying the frontend
+- For now, the hardcoded approach is acceptable but be aware that changing prices requires a frontend redeploy
+
+#### Next Steps for End-to-End Testing
+
+1. **Verify Supabase Secrets are Set**:
+   - Check that `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are configured in Supabase Dashboard
+   - Confirm they match the correct Stripe account (test or live)
+
+2. **Test Checkout Flow** (using Stripe test card if in test mode):
+   - Click "Upgrade to Pro" button
+   - Select monthly or yearly plan
+   - Click "Continue to Stripe"
+   - Verify checkout page loads (if it fails, error message now shows actual reason)
+   - Complete payment with test card `4242 4242 4242 4242` (any future date, any CVC)
+   - Verify redirect back to app and subscription shows as active
+
+3. **Monitor Edge Function Logs**:
+   - Check Supabase edge function logs for any errors during checkout or webhook processing
+   - If webhook fails, check the error message (should indicate why subscription wasn't created)
+
+4. **Verify Webhook Integration**:
+   - After successful checkout, verify webhook fires and creates subscription record in Supabase
+   - Check `subscriptions` table for the new record
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `app.html` | Updated hardcoded STRIPE_PRICE_MONTHLY + STRIPE_PRICE_YEARLY; improved error reporting in startCheckout() |
+| `sw.js` | Bumped cache version v3 → v4 |
+
+#### Commits
+
+- `7aa061a`: "Update Stripe price IDs to match newly created product, bump SW cache"
+- `4a1497d`: "Improve checkout error reporting to surface actual failure reason"
+
+---
 
 ### Stripe Subscription System: Deployment & Secrets Configuration (Session 3/31/26 - Final Deployment)
 - **Goal**: Complete final deployment of Stripe subscription system with all necessary configuration and testing
