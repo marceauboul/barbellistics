@@ -6548,9 +6548,9 @@ function renderHybridSection() {
       <div class="value" style="color:#7c3aed">${hiitCount}</div>
       <div class="sub">${pct(hiitCount)}% of sessions</div>
     </div>
-    <div class="stat-card" style="border-color:rgba(252,76,2,.3)">
+    <div class="stat-card" style="border-color:rgba(6,182,212,.3)">
       <div class="label">Cardio</div>
-      <div class="value" style="color:var(--strava)">${cardioCount}</div>
+      <div class="value" style="color:#06b6d4">${cardioCount}</div>
       <div class="sub">${pct(cardioCount)}% of sessions</div>
     </div>
     <div class="stat-card blue">
@@ -6566,8 +6566,8 @@ function renderHybridSection() {
     data: {
       labels: ['Weightlifting', 'CrossFit/HIIT', 'Cardio'],
       datasets: [{ data: [liftCount, hiitCount, cardioCount],
-        backgroundColor: ['#e85d04', '#7c3aed', '#FC4C02'],
-        borderColor: ['#e85d04', '#7c3aed', '#FC4C02'], borderWidth: 2 }]
+        backgroundColor: ['#e85d04', '#7c3aed', '#06b6d4'],
+        borderColor: ['#e85d04', '#7c3aed', '#06b6d4'], borderWidth: 2 }]
     },
     options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
       plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--text'), font: { size: 11 }, padding: 10 } } } }
@@ -6609,7 +6609,7 @@ function renderHybridSection() {
       datasets: [
         { label: 'Weightlifting', data: keys.map(k => wLift[k]  || 0), backgroundColor: '#e85d04cc', stack: 'mod' },
         { label: 'CrossFit/HIIT', data: keys.map(k => wHiit[k]  || 0), backgroundColor: '#7c3aedcc', stack: 'mod' },
-        { label: 'Cardio',        data: keys.map(k => wCardio[k]|| 0), backgroundColor: '#FC4C02cc', stack: 'mod' },
+        { label: 'Cardio',        data: keys.map(k => wCardio[k]|| 0), backgroundColor: '#06b6d4cc', stack: 'mod' },
       ]
     },
     options: { responsive: true, maintainAspectRatio: false,
