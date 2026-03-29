@@ -143,12 +143,20 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Mobile & Responsive Design (Prior Sessions)
 - **Mobile workout card redesign**: Two-row layout (header + stats), hidden chevron, compact effort badge
 - **Mobile filter row**: Search full-width on top, hidden separators/labels, smaller buttons
 - **Mobile workout detail**: KPI 2-col grid, hidden table columns (Sets, Volume)
 - **480px refinements**: Extra compact fonts, padding, badge sizing
 - **Dynamic Island fix**: All media query header overrides now use `calc(env(safe-area-inset-top) + Npx)`
 - **Warmup label**: Extracted inline style to `.warmup-label` class
+
+### CSS Scrolling Overflow Fix (Current Session)
+- **Issue**: Desktop vertical scrolling was blocked after commit `d1fafe5` added `overflow-x: hidden` to both `html` and `body` to prevent mobile horizontal scroll
+- **Root cause**: When both elements have `overflow-x: hidden`, browsers treat `html` as the scroll container with effective `overflow: hidden`, blocking vertical scrolling on desktop
+- **Solution**: Removed `overflow-x: hidden` from `html` element, keeping it only on `body`. This prevents horizontal scroll on mobile while preserving vertical scroll on desktop
+- **Gotcha pattern**: Overflow properties on parent and child elements interact in non-obvious ways. Always test overflow fixes across desktop and mobile viewports before shipping
+- **Architectural note**: When fixing cross-browser scrolling issues, prefer the narrowest scope (child element) over broad selectors (root element)
 
 ---
 
