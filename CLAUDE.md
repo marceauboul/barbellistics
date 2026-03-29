@@ -151,12 +151,53 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Dynamic Island fix**: All media query header overrides now use `calc(env(safe-area-inset-top) + Npx)`
 - **Warmup label**: Extracted inline style to `.warmup-label` class
 
-### CSS Scrolling Overflow Fix (Current Session)
+### CSS Scrolling Overflow Fix (Prior Session)
 - **Issue**: Desktop vertical scrolling was blocked after commit `d1fafe5` added `overflow-x: hidden` to both `html` and `body` to prevent mobile horizontal scroll
 - **Root cause**: When both elements have `overflow-x: hidden`, browsers treat `html` as the scroll container with effective `overflow: hidden`, blocking vertical scrolling on desktop
 - **Solution**: Removed `overflow-x: hidden` from `html` element, keeping it only on `body`. This prevents horizontal scroll on mobile while preserving vertical scroll on desktop
 - **Gotcha pattern**: Overflow properties on parent and child elements interact in non-obvious ways. Always test overflow fixes across desktop and mobile viewports before shipping
 - **Architectural note**: When fixing cross-browser scrolling issues, prefer the narrowest scope (child element) over broad selectors (root element)
+
+### Chart Volume/Sets Toggle Sync (Earlier Session)
+- **Issue**: Three charts on overview page (Weekly Volume, Top 10 Exercises, Muscle Group Distribution) each had independent volume/sets toggle buttons, causing UX confusion
+- **Scope**: All three charts showed toggle buttons (`.btn-toggle`) allowing users to switch between volume (lbs/kg) and sets count display modes
+- **Problem**: Toggling one chart didn't sync the others — clicking "Sets" on the Weekly Volume chart left the others still showing "Volume"
+- **Solution implemented**:
+  - Created unified state variable to track active display mode across all charts
+  - Modified toggle click handlers to update all three chart buttons simultaneously
+  - Button highlighting (`.active` class) now syncs across all toggles
+  - Charts re-render with appropriate data (volume units or set counts) on toggle
+- **Units confirmed correct**:
+  - **Volume mode**: Displays user's preferred unit (lbs/kg) via `dispUnit()` function reading `user_preferences.unit`
+  - **Sets mode**: Displays count-based labels (e.g., "12 sets", "45 sets")
+- **Gotcha pattern**: Multi-chart UI state needs explicit sync points; don't assume individual toggle handlers will cooperate without coordination
+- **Pattern discovered**: When multiple interactive elements control the same data dimension (e.g., volume vs. sets), consider a shared state variable with broadcast updates rather than individual element handlers
+
+### Chart Legend Style Update & Normalization (Current Session)
+- **Phase 1 — Initial Legend Styling**: Added round dot markers to chart legends
+  - Added `usePointStyle: true` to enable point-based legend markers instead of rectangles
+  - Added `pointStyle: 'circle'` to render round dots as legend indicators
+  - Changes applied to 11+ chart configurations across multiple tabs (Overview, Muscle Group, CrossFit, Strava)
+  - Affected charts: Weekly Volume, Top 10 Exercises, Muscle Group Distribution, Progress Stats (Strength/Volume/Frequency), Strava Monthly, Strava Elevation, Strava HR Distribution, CrossFit Session Frequency, CrossFit Duration Distribution, CrossFit Effort Distribution, and others
+
+- **Phase 2 — Complete Legend Normalization (Final)**:
+  - Conducted comprehensive scan of all chart legend configurations in index.html
+  - **Total charts normalized**: 13 chart legends
+  - **Unified config applied**:
+    - Color: `cv('--muted')` (consistent across all charts)
+    - Padding: `10` (standardized value, up from 8)
+    - Markers: `usePointStyle: true`, `pointStyle: 'circle'` (consistent point-style dots)
+    - Position: `'bottom'` (standard for 11 charts) with intentional exceptions for effort trend charts (`'top'` on 2 charts where x-axis is time-based, making top position semantically correct)
+  - Implementation pattern: Chart.js legend styling lives in `options.plugins.legend.labels` object:
+    ```js
+    legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } }
+    ```
+
+- **Lessons learned**:
+  - Chart legend customization is easy to miss because it's nested deep in the options tree; always batch-scan the entire codebase for all occurrences before finalizing
+  - **Visual consistency pattern**: When normalizing UI elements across multiple instances (chart legends, badges, icons, etc.), scan the entire file, identify all variations, and unify them to one template—partial updates create maintenance debt
+  - **Intentional variance principle**: Some variation in configs is justified (e.g., legend position based on axis layout). Document these exceptions clearly so future contributors understand which variations are bugs vs. features
+  - **Architectural insight**: In single-file large codebases, accumulated inconsistencies are normal; always distinguish between "must-fix-now" (breaking bugs, accessibility) and "nice-to-normalize" (cosmetic drift). In this case, the normalization was worth doing because all charts benefit visually and it's maintainable for future changes
 
 ---
 
