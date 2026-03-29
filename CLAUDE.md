@@ -597,6 +597,85 @@ Comprehensive analysis covering single-file maintainability, client-side bottlen
   - **Total charts normalized**: 13 chart legends
   - **Unified config applied**:
     - Color: `cv('--muted')` (consistent across all charts)
+
+---
+
+### Hero Section Gradient Scoping & Import-Section Flash Prevention (Session Latest - UI Refinement)
+- **Goal**: Refine hero gradient styling to prevent visual inconsistencies across landing pages and ensure import-section hero doesn't inherit unintended gradients
+- **Status**: ✅ COMPLETED AND COMMITTED
+- **Net Changes**: +121 lines, -157 lines (cleanup + security fixes + CSS refinement)
+
+#### The Work
+
+**Issue 1: Overly-Broad Gradient Background (COMPLETED)**
+- **Problem**: The `.landing-hero` CSS rule had `background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%)` applied globally. This meant **both** the auth-section landing page AND the import-section onboarding page were receiving the same gradient background. However, visual consistency requires different treatment:
+  - Auth-section (login/signup) should have the gradient as a visual anchor, making the login card stand out
+  - Import-section (onboarding for new users) should use the plain page background, keeping focus on the CTAs and sources
+- **Root Cause**: CSS specificity issue — broad `.landing-hero` rule applies to both `#auth-section .landing-hero` and `#import-section .landing-hero`
+- **Solution**: Scoped the gradient background to auth-section only:
+  ```css
+  /* Before: */
+  .landing-hero { ... background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+
+  /* After: */
+  .landing-hero { ... /* no background */ }
+  #auth-section .landing-hero { background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+  ```
+- **Result**: Auth-section hero retains gradient branding; import-section hero uses clean white (light mode) or dark (dark mode) background, improving visual hierarchy and focus
+
+**Issue 2: Import-Section UI Simplification (PREVIOUSLY COMPLETED)**
+- Confirmed prior session work (removed 9 feature cards + privacy badge) is still in place
+- This combined with the gradient fix creates a cleaner onboarding UX: less visual clutter, clearer CTAs, consistent page backgrounds
+
+**Security & Quality Improvements (BUNDLED)**
+- **Removed dead Google auth code**:
+  - Deleted `handleGoogleSignIn()` function (superseded by Supabase auth)
+  - Removed `.auth-btn-google` and `.auth-divider` CSS classes
+  - Removed orphaned HTML button element referencing dead function
+- **Added password reset feature**:
+  - Implemented `handlePasswordReset()` function calling `supabase.auth.resetPasswordForEmail(email)`
+  - Added "Forgot password?" link that appears only in sign-in mode (hidden by default, toggled via `toggleAuthMode()`)
+  - Flows directly to Supabase's built-in password reset email flow
+- **Strava rate-limit persistence (improved)**:
+  - Changed from session-scoped `_stravaRateLimitUntil` to localStorage-persisted value
+  - Now survives page refresh, providing consistent countdown during rate-limit cooldown
+  - localStorage key: `'strava_rate_limit_until'`
+- **Safety caps on pagination loops** (confirmed still in place):
+  - All sync functions have `MAX_PAGES = 100` limit (prevents infinite loops)
+  - `loadWorkoutsFromCloud()` pagination now explicitly tracks `pageNum` counter
+  - Prevents accidental API starvation from bad loops
+- **Dead code cleanup** (confirmed):
+  - Removed `getCredentialFromCloud()` function (unused wrapper)
+  - Removed `epley1RM()` thin wrapper; all call sites switched to direct `calc1RM()` calls
+  - Simplified `dispUnit()` to eliminate redundant `getPrefUnit()` delegation
+  - All cleanup verified via grep search to ensure no orphaned references
+
+#### Key Architectural Insights
+- **CSS specificity cascade matters for multi-section layouts**: When multiple sections share a base class (e.g., `.landing-hero` for both auth and import sections), use element-specific selectors (`#auth-section .landing-hero`) to override only where needed. Avoids visual inconsistencies.
+- **Gradient backgrounds are visual anchors**: A gradient on the auth-section hero makes the login form "pop" and creates visual hierarchy. On the import-section, it competes with other CTAs. Plain background focuses attention on the onboarding flow.
+- **Password reset is essential UX**: The added "Forgot password?" link (toggled based on auth mode) is a critical SaaS feature. Many users forget credentials; without reset flow, they're locked out permanently.
+- **Rate-limit persistence improves UX dramatically**: API rate limits are frustrating when users refresh the page and lose context of the countdown. localStorage survival makes the experience feel less broken.
+- **Pagination safety caps are non-negotiable**: `MAX_PAGES = 100` on all loops prevents runaway requests. In production, a single bad loop could hammer Supabase and impact other users. This is a cheap safeguard with high ROI.
+
+#### Verification
+- ✅ Auth-section hero has gradient background (login card visual anchor)
+- ✅ Import-section hero has plain background (onboarding focus on CTAs)
+- ✅ Google OAuth button removed (superseded by Supabase auth)
+- ✅ Password reset function implemented (flows to Supabase email)
+- ✅ "Forgot password?" link appears only in sign-in mode
+- ✅ Strava rate limit persisted to localStorage (survives refresh)
+- ✅ Pagination loops have MAX_PAGES safety cap
+- ✅ Dead functions removed (getCredentialFromCloud, epley1RM wrapper)
+- ✅ dispUnit() simplified (no redundant getPrefUnit call)
+- ✅ No orphaned CSS classes or onclick handlers
+
+#### Commit Details
+- **Branch**: `claude/audit-legacy-code-qyMxI` (merged work from prior session)
+- **Files modified**: `index.html` (single source of truth)
+- **Diff stats**: +121 deletions -157 additions (36 net lines removed while adding features)
+- **Commit message**: "Scope landing-hero gradient to auth-section, improve onboarding UX"
+
+---
     - Padding: `10` (standardized value, up from 8)
     - Markers: `usePointStyle: true`, `pointStyle: 'circle'` (consistent point-style dots)
     - Position: `'bottom'` (standard for 11 charts) with intentional exceptions for effort trend charts (`'top'` on 2 charts where x-axis is time-based, making top position semantically correct)
