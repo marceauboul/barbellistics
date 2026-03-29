@@ -187,19 +187,6 @@ textarea#paste-input:focus { border-color: var(--accent); }
 .landing-tagline { font-size: clamp(15px, 2.5vw, 19px); color: var(--text); font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
 .landing-sub { font-size: 13px; color: var(--muted); }
 
-/* Feature cards */
-.landing-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
-.landing-feature { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px; }
-.lf-icon { font-size: 26px; margin-bottom: 10px; }
-.lf-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
-.lf-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
-
-/* Privacy badge */
-.landing-privacy { display: flex; align-items: flex-start; gap: 14px; background: var(--surface); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
-.lp-icon { font-size: 24px; flex-shrink: 0; margin-top: 1px; }
-.lp-title { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 3px; }
-.lp-desc { font-size: 12px; color: var(--muted); line-height: 1.55; }
-
 /* Sources */
 .landing-sources { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
 .welcome-source-pill { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1.5px solid; }
@@ -211,7 +198,6 @@ textarea#paste-input:focus { border-color: var(--accent); }
 
 /* Responsive */
 @media (max-width: 600px) {
-  .landing-features { grid-template-columns: 1fr 1fr; }
   .landing-ctas { flex-direction: column; }
   #import-section { padding: 20px 16px; align-items: flex-start; }
 }
@@ -1242,64 +1228,6 @@ input, select, textarea { font-size: 16px; }
       <div class="landing-logo">Barbellistics</div>
       <p class="landing-tagline">Your complete training dashboard — strength, cardio,<br>hybrid &amp; CrossFit, all beautifully analyzed.</p>
       <p class="landing-sub">Connect Liftosaur, Hevy, or Strava. Merge your data, track PRs, and sync lifting details back to Strava — all in seconds.</p>
-    </div>
-
-    <!-- Feature cards -->
-    <div class="landing-features">
-      <div class="landing-feature">
-        <div class="lf-icon">🔥</div>
-        <div class="lf-title">Effort Scoring</div>
-        <div class="lf-desc">Every workout gets a percentile-based effort score combining volume, intensity, duration, and heart rate.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🏆</div>
-        <div class="lf-title">PRs &amp; Records</div>
-        <div class="lf-desc">Track personal records across all your lifts with estimated 1RM history and progress charts.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">📊</div>
-        <div class="lf-title">Volume &amp; Frequency</div>
-        <div class="lf-desc">Weekly volume by muscle group, set density, MEV/MRV guidelines, and workout consistency heatmaps.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">📈</div>
-        <div class="lf-title">Strength Progress</div>
-        <div class="lf-desc">Track estimated 1RM and top sets over time for every exercise with interactive progress charts.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🏃</div>
-        <div class="lf-title">Hybrid Training</div>
-        <div class="lf-desc">Strava imports with lap splits, heart rate zones, elevation, power, and pace trends over time.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">⚡</div>
-        <div class="lf-title">CrossFit &amp; HIIT</div>
-        <div class="lf-desc">Dedicated tab for high-intensity sessions with top workouts, activity breakdowns, and effort trends.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🔁</div>
-        <div class="lf-title">Smart Merge &amp; Sync</div>
-        <div class="lf-desc">Lifting and Strava workouts on the same day auto-merge into one view with heart rate, calories, and cardio data. Then push your sets, reps, and weights back into Strava notes — automatically or with one click.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🗂️</div>
-        <div class="lf-title">Smart Workout Log</div>
-        <div class="lf-desc">Search, filter by type or muscle group, sort by effort, volume, or duration, and click through to source apps.</div>
-      </div>
-      <div class="landing-feature">
-        <div class="lf-icon">🌙</div>
-        <div class="lf-title">Private &amp; Offline</div>
-        <div class="lf-desc">Installable PWA with dark mode and unit preferences. Your data never leaves your device.</div>
-      </div>
-    </div>
-
-    <!-- Privacy badge -->
-    <div class="landing-privacy">
-      <div class="lp-icon">🔒</div>
-      <div>
-        <div class="lp-title">100% private — everything runs in your browser</div>
-        <div class="lp-desc">Barbellistics has no server and no database. Your workout data is fetched directly from Liftosaur, Hevy, or Strava into your browser and stored only in your device's local storage. Nothing is ever uploaded, tracked, or shared. Close the tab and it's gone from the internet entirely.</div>
-      </div>
     </div>
 
     <!-- Sources -->
