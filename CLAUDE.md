@@ -143,6 +143,113 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Strava Sync Tab Auto-Switch Bug Fix (Session 3/29/26 - Navigation Refinement)
+- **Goal**: Fix unwanted tab auto-switching behavior after Strava sync completes
+- **Changes Delivered**: Removed redundant tab-switching calls from sync logic
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Issue
+- **Problem**: When users initiated a Strava sync (via "Sync with Strava" button), the app would automatically switch them to the Cardio tab after the sync completed, regardless of which tab they were viewing before the sync started. This was disruptive to workflow — if a user was viewing the Overview or Workouts tab, they'd be unexpectedly switched away mid-session.
+- **Root Cause**: The `syncStravaActivities()` function had **two** `switchTab('cardio')` calls:
+  1. One in the "already synced" path (when no new data was found)
+  2. One in the "new data synced" path (when fresh activities were fetched)
+  - This meant both code paths resulted in forced tab switching
+- **Solution**: Removed both `switchTab('cardio')` calls from `syncStravaActivities()`. The sync now completes silently in the background, leaving the user on whatever tab they were viewing.
+- **Result**: Users can now perform Strava sync without losing their place in the app's navigation. They remain on their current tab, and the newly synced data integrates seamlessly (visible immediately on the Cardio tab if they navigate to it, or on the Overview tab if that's where they are).
+
+#### Key Insights & Patterns
+- **Silent background operations improve UX**: API calls that fetch and integrate data don't need to announce themselves with tab switches. Let data updates flow transparently; only switch tabs when the user explicitly requests it.
+- **Beware of duplicate operation calls**: When refactoring or adding error-handling paths, double-check that critical operations (like tab switching) aren't duplicated across conditional branches. This can lead to unexpected behavior when different code paths execute.
+- **Tab switching should be intentional**: Navigation state should only change in response to explicit user actions (clicks, form submissions) or critical errors. Background data sync should never steal focus or rearrange the UI.
+- **Testing pattern**: After modifying sync flows, test at least these scenarios:
+  1. Already-synced case (user syncs again, no new data)
+  2. New data case (user syncs and new activities are fetched)
+  3. Tab position preservation (verify user stays on their current tab in both cases)
+
+#### Commit Details
+- **Branch**: `claude/audit-legacy-code-qyMxI`
+- **Commit**: `5003b6e`
+- **Message**: "Stop auto-switching to cardio tab after Strava sync"
+- **File modified**: `index.html` (removed 2 lines from `syncStravaActivities()` function)
+- **Verification**: Function now returns silently; any tab switching must be initiated by user action
+
+---
+
+### Landing Page Flash Fix & Gradient UI Consistency (Session 3/29/26 - UI Polish)
+- **Goal**: Fix visual flash of auth section on page load and improve UI consistency with gradient styling
+- **Changes Delivered**: 2 targeted CSS fixes to improve perceived performance and visual coherence
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### Issue 1: Landing Page Flash on Load (FIXED)
+- **Problem**: On page reload, logged-in users briefly saw the landing page auth section (`#auth-section`) before JavaScript could detect their active session and hide it. This created a visual "flash" or flicker.
+- **Root cause**: Auth section was displayed by default in HTML; JS had to run to hide it. With slow connections or JS load delays, the flash was visible.
+- **Solution**: Changed CSS default from `display: block` (or inherited) to `display: none`. Now `showAuthSection()` function explicitly reveals the section only when JS confirms no active session exists.
+- **Pattern**: For conditionally-rendered UI controlled by JS state, always set the hidden state in CSS first, then use JS to reveal. This prevents flash on load.
+- **Result**: Zero visual flicker. Auth section appears only after JS confirms it should be visible.
+
+#### Issue 2: Gradient Title Applied to App Header (COMPLETED)
+- **Goal**: Apply consistent visual branding across the app. Landing page logo already had a nice gradient effect (orange-to-light-orange).
+- **Solution**: Replicated the gradient effect on the `.logo` class in the app header:
+  - CSS: `linear-gradient(135deg, var(--accent) → #ff9f5a)` (135° angle, accent orange to light orange)
+  - Applied `background-clip: text` to make gradient clip to text shape
+  - Applied `-webkit-text-fill-color: transparent` for cross-browser compatibility
+- **Result**: App header title now matches landing page branding with subtle orange gradient fade effect
+- **Pattern**: For text gradients in production, always include both `-webkit-text-fill-color: transparent` and `background-clip: text` to ensure Chrome/Safari compatibility
+
+#### Key Insights
+- **Flash prevention pattern**: Hidden-by-default + JS reveals is superior to Shown-by-default + JS hides. Reduces perceived load time even with identical JS execution.
+- **Gradient consistency**: When applying visual effects across multiple UI sections, batch-apply to all instances at once (e.g., landing + app headers). Partial rollout creates visual inconsistency debt.
+- **CSS-JS coordination**: UI state that depends on JS results must have sensible CSS defaults. The defaults should assume JS hasn't run yet.
+
+#### Commit Message & Details
+```
+Fix landing page flash on load, apply gradient title to app header
+
+- Hide auth-section by default (display:none) so logged-in users
+  don't see the landing page flash before JS runs
+- Apply the gradient text effect from the landing logo to the app
+  header title (linear-gradient orange-to-light-orange with
+  background-clip: text)
+```
+Branch: `claude/audit-legacy-code-qyMxI` | Commit: `6e386b7`
+
+---
+
+### Import-Section Flash Fix for Logged-in Users (Session 3/29/26 - Follow-up Debugging)
+- **Goal**: Investigate and resolve lingering visual flash issue after initial landing page flash fix
+- **Root Cause Investigation**: Deep-dive into page structure to identify which section was flashing
+- **Discovery**: Secondary flash came from `#import-section` (line ~1237), not `#auth-section` — this is the **onboarding/empty-state page** for logged-in users who have no connected data yet
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Issue (Follow-up)
+- **Initial fix** (commit 6e386b7): Hidden auth-section by default, which resolved the landing-page-flash for users already logged in with data
+- **Remaining issue**: Users saw a brief flash of import-section (empty state) before JS loaded their workout data and switched to dashboard
+- **Root cause**: Import-section was displayed by default in HTML, visible before JS could run and conditionally show/hide it based on data availability
+
+#### The Solution
+- **Changed CSS**: Set `#import-section { display: none }` by default
+- **Modified JS logic**: Only explicitly show import-section when detected that user has **no data** (checking if all sources returned empty results)
+- **Result**: Import-section now only appears for genuinely new users logging in for the first time with zero data; existing users with data never see the flash
+
+#### Key Architectural Insights
+- **Two-page landing pattern**: The app has two distinct landing/welcome flows:
+  1. `#auth-section` — For unauthenticated users (login/signup)
+  2. `#import-section` — For authenticated users with no data yet (onboarding/setup)
+- **Conditional visibility strategy**: Both pages must be hidden by default in CSS, then revealed by JS only when their conditions are met. This prevents visual flash regardless of JS load speed.
+- **Pattern**: In PWAs with fast initial paint, **always hide conditional sections in CSS, reveal in JS**. Don't rely on JS to hide; CSS defaults should be safe-by-default.
+
+#### Commit Message & Details
+```
+Fix import-section flash for logged-in users with data
+
+The import-section (onboarding/empty-state page) was visible by
+default, causing a flash before JS hides it and shows the dashboard.
+Now hidden by default, explicitly shown only when user has no data.
+```
+Branch: `claude/audit-legacy-code-qyMxI` | Commit: `7fb5db2`
+
+---
+
 ### Final Audit & Roadmap Documentation (Session 3/29/26 - COMPLETED)
 - **Goal**: Complete end-of-project evaluation and create actionable remediation plan for scalability, security, and legacy code
 - **Methodology**: Comprehensive 3-dimensional audit (Legacy, Security, Scalability) followed by documented roadmap creation
@@ -332,6 +439,41 @@ Complete verification plan included in audit-plan.md (test cases for each phase)
 
 ---
 
+### Import Section Simplification (Session 3/29/26 - UI Pruning)
+- **Goal**: Simplify the onboarding/import page to focus on essential CTAs and reduce visual clutter
+- **Changes Delivered**: Removed feature cards, outdated privacy badge, and associated CSS (72 lines deleted)
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### The Work
+The import-section (displayed to logged-in users with no connected data yet) contained:
+1. **Feature cards** (9 cards describing capabilities) — Removed
+2. **Privacy badge** claiming "100% private" — Removed (outdated, contradicts Supabase backend)
+3. **Associated CSS** for card layout, spacing, hover effects — Removed
+
+#### What Remains (Essential Flow)
+The simplified import-section now shows only:
+1. **Hero title**: "Barbellistics" with gradient styling
+2. **Tagline**: Marketing message about fitness data analysis
+3. **Source pills**: Liftosaur, Strava, Hevy badges (visual indicators of supported sources)
+4. **Two CTAs**: "Connect your data" (auth flow) and "Try with sample data" (demo)
+5. **Hint text**: Guidance on next steps
+
+#### Pattern Discovered
+- **Onboarding-as-sales is overloaded**: Feature cards in an onboarding flow serve marketing purposes, not UX. Once users are logged in, they're past the decision point—show them the setup flow, not pitch features. Features should be discoverable in the app itself (e.g., tooltips on dashboard, progressive disclosure).
+- **Outdated marketing claims harm trust**: The "100% private" badge contradicted the app's actual architecture (Supabase backend). Better to be honest about the tech stack than to make promises the product violates. Users respect transparency.
+- **Reduction aids focus**: 72 lines removed. The onboarding flow is now ultra-linear: logo → tagline → sources → CTAs → demo or auth. No distractions, faster to first action.
+
+#### Technical Notes
+- No HTML structure changes beyond removal of feature cards div and privacy badge div
+- CSS cleanup removed `.feature-cards`, `.card`, and related nested selectors
+- No JS logic affected (all onboarding JS remains unchanged)
+- Git diff: 72 lines removed, 0 added
+
+#### Key Insight
+Onboarding pages are often over-designed. For a second-step flow (users already logged in), the goal is **speed to first value**, not **feature education**. The simplified version achieves this.
+
+---
+
 ### Deep-Dive Codebase Audit: Legacy, Security & Scalability (Session 3/29/26 - Final)
 - **Goal**: End-of-project comprehensive evaluation of the ~8000-line single-file PWA to determine readiness for SaaS scaling, identify refactoring priorities, and baseline security/scalability issues before major modernization.
 - **Methodology**: Launched **3 parallel deep-dive audit agents** for truly independent analysis across dimensions:
@@ -487,6 +629,85 @@ Comprehensive analysis covering single-file maintainability, client-side bottlen
   - **Total charts normalized**: 13 chart legends
   - **Unified config applied**:
     - Color: `cv('--muted')` (consistent across all charts)
+
+---
+
+### Hero Section Gradient Scoping & Import-Section Flash Prevention (Session Latest - UI Refinement)
+- **Goal**: Refine hero gradient styling to prevent visual inconsistencies across landing pages and ensure import-section hero doesn't inherit unintended gradients
+- **Status**: ✅ COMPLETED AND COMMITTED
+- **Net Changes**: +121 lines, -157 lines (cleanup + security fixes + CSS refinement)
+
+#### The Work
+
+**Issue 1: Overly-Broad Gradient Background (COMPLETED)**
+- **Problem**: The `.landing-hero` CSS rule had `background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%)` applied globally. This meant **both** the auth-section landing page AND the import-section onboarding page were receiving the same gradient background. However, visual consistency requires different treatment:
+  - Auth-section (login/signup) should have the gradient as a visual anchor, making the login card stand out
+  - Import-section (onboarding for new users) should use the plain page background, keeping focus on the CTAs and sources
+- **Root Cause**: CSS specificity issue — broad `.landing-hero` rule applies to both `#auth-section .landing-hero` and `#import-section .landing-hero`
+- **Solution**: Scoped the gradient background to auth-section only:
+  ```css
+  /* Before: */
+  .landing-hero { ... background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+
+  /* After: */
+  .landing-hero { ... /* no background */ }
+  #auth-section .landing-hero { background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
+  ```
+- **Result**: Auth-section hero retains gradient branding; import-section hero uses clean white (light mode) or dark (dark mode) background, improving visual hierarchy and focus
+
+**Issue 2: Import-Section UI Simplification (PREVIOUSLY COMPLETED)**
+- Confirmed prior session work (removed 9 feature cards + privacy badge) is still in place
+- This combined with the gradient fix creates a cleaner onboarding UX: less visual clutter, clearer CTAs, consistent page backgrounds
+
+**Security & Quality Improvements (BUNDLED)**
+- **Removed dead Google auth code**:
+  - Deleted `handleGoogleSignIn()` function (superseded by Supabase auth)
+  - Removed `.auth-btn-google` and `.auth-divider` CSS classes
+  - Removed orphaned HTML button element referencing dead function
+- **Added password reset feature**:
+  - Implemented `handlePasswordReset()` function calling `supabase.auth.resetPasswordForEmail(email)`
+  - Added "Forgot password?" link that appears only in sign-in mode (hidden by default, toggled via `toggleAuthMode()`)
+  - Flows directly to Supabase's built-in password reset email flow
+- **Strava rate-limit persistence (improved)**:
+  - Changed from session-scoped `_stravaRateLimitUntil` to localStorage-persisted value
+  - Now survives page refresh, providing consistent countdown during rate-limit cooldown
+  - localStorage key: `'strava_rate_limit_until'`
+- **Safety caps on pagination loops** (confirmed still in place):
+  - All sync functions have `MAX_PAGES = 100` limit (prevents infinite loops)
+  - `loadWorkoutsFromCloud()` pagination now explicitly tracks `pageNum` counter
+  - Prevents accidental API starvation from bad loops
+- **Dead code cleanup** (confirmed):
+  - Removed `getCredentialFromCloud()` function (unused wrapper)
+  - Removed `epley1RM()` thin wrapper; all call sites switched to direct `calc1RM()` calls
+  - Simplified `dispUnit()` to eliminate redundant `getPrefUnit()` delegation
+  - All cleanup verified via grep search to ensure no orphaned references
+
+#### Key Architectural Insights
+- **CSS specificity cascade matters for multi-section layouts**: When multiple sections share a base class (e.g., `.landing-hero` for both auth and import sections), use element-specific selectors (`#auth-section .landing-hero`) to override only where needed. Avoids visual inconsistencies.
+- **Gradient backgrounds are visual anchors**: A gradient on the auth-section hero makes the login form "pop" and creates visual hierarchy. On the import-section, it competes with other CTAs. Plain background focuses attention on the onboarding flow.
+- **Password reset is essential UX**: The added "Forgot password?" link (toggled based on auth mode) is a critical SaaS feature. Many users forget credentials; without reset flow, they're locked out permanently.
+- **Rate-limit persistence improves UX dramatically**: API rate limits are frustrating when users refresh the page and lose context of the countdown. localStorage survival makes the experience feel less broken.
+- **Pagination safety caps are non-negotiable**: `MAX_PAGES = 100` on all loops prevents runaway requests. In production, a single bad loop could hammer Supabase and impact other users. This is a cheap safeguard with high ROI.
+
+#### Verification
+- ✅ Auth-section hero has gradient background (login card visual anchor)
+- ✅ Import-section hero has plain background (onboarding focus on CTAs)
+- ✅ Google OAuth button removed (superseded by Supabase auth)
+- ✅ Password reset function implemented (flows to Supabase email)
+- ✅ "Forgot password?" link appears only in sign-in mode
+- ✅ Strava rate limit persisted to localStorage (survives refresh)
+- ✅ Pagination loops have MAX_PAGES safety cap
+- ✅ Dead functions removed (getCredentialFromCloud, epley1RM wrapper)
+- ✅ dispUnit() simplified (no redundant getPrefUnit call)
+- ✅ No orphaned CSS classes or onclick handlers
+
+#### Commit Details
+- **Branch**: `claude/audit-legacy-code-qyMxI` (merged work from prior session)
+- **Files modified**: `index.html` (single source of truth)
+- **Diff stats**: +121 deletions -157 additions (36 net lines removed while adding features)
+- **Commit message**: "Scope landing-hero gradient to auth-section, improve onboarding UX"
+
+---
     - Padding: `10` (standardized value, up from 8)
     - Markers: `usePointStyle: true`, `pointStyle: 'circle'` (consistent point-style dots)
     - Position: `'bottom'` (standard for 11 charts) with intentional exceptions for effort trend charts (`'top'` on 2 charts where x-axis is time-based, making top position semantically correct)
