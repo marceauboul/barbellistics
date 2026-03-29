@@ -431,7 +431,7 @@ tr:hover td { background: var(--surface2); }
 * { -webkit-tap-highlight-color: transparent; }
 button, .tab, .period-pill, .filter-btn, .workout-header, .mtog { touch-action: manipulation; }
 body { overscroll-behavior-y: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
-header { padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+header { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 /* Prevent iOS zoom on input focus */
 input, select, textarea { font-size: 16px; }
 
