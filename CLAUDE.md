@@ -143,6 +143,83 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Edge Function JWT Verification Gateway Issue & CORS Fix (Session 3/29/26 - JWT Gateway & CORS Debugging)
+- **Goal**: Fix checkout flow failures and CORS errors when calling stripe-checkout edge function
+- **Changes Delivered**: Redeployed stripe-checkout with verify_jwt: false, proper internal JWT validation via supabase.auth.getUser()
+- **Status**: ✅ COMPLETED & DEPLOYED (checkout now returns proper CORS headers on 401, no gateway blocking)
+
+#### What Was Fixed
+
+**1. Supabase Gateway JWT Verification Blocking CORS**:
+- **Problem**: `stripe-checkout` was deployed with `verify_jwt: true`, which caused Supabase gateway to validate JWT _before_ function execution
+- **Discovery**: When frontend called checkout, gateway returned 401 without CORS headers (since function never ran), browser treated it as CORS failure, not auth failure
+- **Root Cause**: Unlike `strava-auth` and `proxy-api` (which use `verify_jwt: false` and handle JWT validation internally), `stripe-checkout` relied on gateway verification
+- **Impact**: Network inspector showed "OPTIONS preflight: 200 OK" but "POST never reached function" — silently failed at gateway level
+- **Solution**: Redeployed `stripe-checkout` v5 with `verify_jwt: false`, moved JWT validation inside function:
+  ```typescript
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'authorization, content-type',
+      },
+    });
+  }
+  ```
+- **Result**: Unauthenticated requests now get 401 with proper CORS headers; browser doesn't block the response as a CORS error
+
+**2. Price ID Mismatch Requiring New Stripe Product**:
+- **Problem**: Edge function had environment variable allowlist for valid price IDs (from older Stripe product), but frontend was trying to use different IDs
+- **Discovery**: Supabase secrets had old price IDs (`price_1TGST7DN3pZmqVutEoijiWzi`, `price_1TGST7DN3pZmqVutIxjMszTS`) from earlier failed product creation
+- **Solution**: Created new Stripe product with corrected pricing and updated secrets:
+  - **Old (Archived)**: `price_1TGST7DN3pZmqVutEoijiWzi` (monthly), `price_1TGST7DN3pZmqVutIxjMszTS` (yearly)
+  - **New (Active)**: `price_1TGSkUDN3pZmqVutVx8A0ITp` (monthly), `price_1TGSkUDN3pZmqVutZ3WFvmrY` (yearly)
+- **Required Action**: Update Supabase secrets to match:
+  ```
+  STRIPE_PRICE_MONTHLY = price_1TGSkUDN3pZmqVutVx8A0ITp
+  STRIPE_PRICE_YEARLY = price_1TGSkUDN3pZmqVutZ3WFvmrY
+  ```
+
+#### Key Patterns Discovered
+
+**Pattern 1: Gateway-Level vs. Function-Level Auth**:
+- Supabase offers two auth modes for edge functions:
+  - `verify_jwt: true` → Gateway validates JWT, blocks request if invalid (no function execution, no CORS headers)
+  - `verify_jwt: false` → Gateway skips validation, function handles via `supabase.auth.getUser()`
+- **Gotcha**: Gateway-level auth returns errors WITHOUT CORS headers, so browser treats auth failures as CORS failures
+- **Pattern**: For endpoints that need CORS (like payment checkout), use `verify_jwt: false` + internal JWT validation + explicit CORS headers in error responses
+- **Trade-off**: Gateway mode is simpler (1 line config), but function mode gives you control over error response format
+
+**Pattern 2: Environment Variable Allowlists for Payment IDs**:
+- Storing allowed price IDs in environment variables (Supabase secrets) creates a deployment coupling:
+  - If you create new Stripe product, you must update secrets AND redeploy function
+  - If you hardcode price IDs in frontend, you must redeploy frontend
+  - **Lesson**: Consider moving price ID allowlist to database table for dynamic updates without redeployment
+- **Current approach**: Secrets are fine for stable pricing; if prices change frequently, consider a `pricing_config` table
+
+**Pattern 3: Stripe Test Cards vs. Live Keys Mismatch**:
+- Test keys (pk_test_, sk_test_) only work with test cards (4242 4242 4242 4242)
+- Live keys (pk_live_, sk_live_) only work with real cards
+- **Gotcha**: If you're testing with test keys but Stripe Dashboard shows live mode, requests silently fail with "invalid API key"
+- **Pattern**: Always verify which mode (test vs. live) your Stripe secrets are using before debugging checkout issues
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `supabase/functions/stripe-checkout/index.ts` | Changed `verify_jwt: false`, moved JWT validation to function body, added CORS headers to 401 responses |
+| `Supabase Dashboard > Settings > Secrets` | Updated STRIPE_PRICE_MONTHLY + STRIPE_PRICE_YEARLY to new product IDs (manual action) |
+
+#### Commits
+
+- `stripe-checkout` redeployed as v5 with `verify_jwt: false`
+
+---
+
 ### Stripe Price ID Mismatch & Error Reporting Improvements (Session 3/31/26 - Debugging & Testing)
 - **Goal**: Debug and fix Stripe checkout failures, improve error visibility for troubleshooting
 - **Changes Delivered**: Updated to correct price IDs, improved error reporting in checkout modal
