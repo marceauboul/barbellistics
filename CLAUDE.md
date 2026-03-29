@@ -143,6 +143,46 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Landing Page Flash Fix & Gradient UI Consistency (Session 3/29/26 - UI Polish)
+- **Goal**: Fix visual flash of auth section on page load and improve UI consistency with gradient styling
+- **Changes Delivered**: 2 targeted CSS fixes to improve perceived performance and visual coherence
+- **Status**: ✅ COMPLETED AND COMMITTED
+
+#### Issue 1: Landing Page Flash on Load (FIXED)
+- **Problem**: On page reload, logged-in users briefly saw the landing page auth section (`#auth-section`) before JavaScript could detect their active session and hide it. This created a visual "flash" or flicker.
+- **Root cause**: Auth section was displayed by default in HTML; JS had to run to hide it. With slow connections or JS load delays, the flash was visible.
+- **Solution**: Changed CSS default from `display: block` (or inherited) to `display: none`. Now `showAuthSection()` function explicitly reveals the section only when JS confirms no active session exists.
+- **Pattern**: For conditionally-rendered UI controlled by JS state, always set the hidden state in CSS first, then use JS to reveal. This prevents flash on load.
+- **Result**: Zero visual flicker. Auth section appears only after JS confirms it should be visible.
+
+#### Issue 2: Gradient Title Applied to App Header (COMPLETED)
+- **Goal**: Apply consistent visual branding across the app. Landing page logo already had a nice gradient effect (orange-to-light-orange).
+- **Solution**: Replicated the gradient effect on the `.logo` class in the app header:
+  - CSS: `linear-gradient(135deg, var(--accent) → #ff9f5a)` (135° angle, accent orange to light orange)
+  - Applied `background-clip: text` to make gradient clip to text shape
+  - Applied `-webkit-text-fill-color: transparent` for cross-browser compatibility
+- **Result**: App header title now matches landing page branding with subtle orange gradient fade effect
+- **Pattern**: For text gradients in production, always include both `-webkit-text-fill-color: transparent` and `background-clip: text` to ensure Chrome/Safari compatibility
+
+#### Key Insights
+- **Flash prevention pattern**: Hidden-by-default + JS reveals is superior to Shown-by-default + JS hides. Reduces perceived load time even with identical JS execution.
+- **Gradient consistency**: When applying visual effects across multiple UI sections, batch-apply to all instances at once (e.g., landing + app headers). Partial rollout creates visual inconsistency debt.
+- **CSS-JS coordination**: UI state that depends on JS results must have sensible CSS defaults. The defaults should assume JS hasn't run yet.
+
+#### Commit Message & Details
+```
+Fix landing page flash on load, apply gradient title to app header
+
+- Hide auth-section by default (display:none) so logged-in users
+  don't see the landing page flash before JS runs
+- Apply the gradient text effect from the landing logo to the app
+  header title (linear-gradient orange-to-light-orange with
+  background-clip: text)
+```
+Branch: `claude/audit-legacy-code-qyMxI` | Commit: `6e386b7`
+
+---
+
 ### Final Audit & Roadmap Documentation (Session 3/29/26 - COMPLETED)
 - **Goal**: Complete end-of-project evaluation and create actionable remediation plan for scalability, security, and legacy code
 - **Methodology**: Comprehensive 3-dimensional audit (Legacy, Security, Scalability) followed by documented roadmap creation
