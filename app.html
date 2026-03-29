@@ -1497,17 +1497,27 @@ function isPremium() {
 async function startCheckout(planType) {
   const priceId = planType === 'yearly' ? STRIPE_PRICE_YEARLY : STRIPE_PRICE_MONTHLY;
   try {
-    const { data, error } = await _sbClient.functions.invoke('stripe-checkout', {
-      body: { action: 'create_checkout', price_id: priceId }
+    const session = await _sbClient.auth.getSession();
+    const token = session?.data?.session?.access_token;
+    if (!token) { alert('Not logged in'); return; }
+    const resp = await fetch(SUPABASE_URL + '/functions/v1/stripe-checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token,
+        'apikey': SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ action: 'create_checkout', price_id: priceId }),
     });
-    if (error) {
-      console.error('Checkout error:', error);
-      alert('Checkout error: ' + (error.message || error.context?.body || JSON.stringify(error)));
+    const text = await resp.text();
+    console.log('Checkout response:', resp.status, text);
+    if (!resp.ok) {
+      alert('Checkout error (' + resp.status + '): ' + text);
       return;
     }
-    if (!data?.url) {
-      console.error('Checkout response missing url:', data);
-      alert('Checkout error: ' + JSON.stringify(data));
+    const data = JSON.parse(text);
+    if (!data.url) {
+      alert('Checkout error: no URL in response: ' + text);
       return;
     }
     window.location.href = data.url;
