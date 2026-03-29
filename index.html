@@ -667,7 +667,6 @@ input, select, textarea { font-size: 16px; }
 .auth-toggle { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
 .auth-toggle a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
 .auth-error { background: rgba(220,38,38,.08); border: 1px solid rgba(220,38,38,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 14px; display: none; }
-.auth-user-info { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 
 /* Landing footer */
 .landing-footer { text-align: center; padding: 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
@@ -817,7 +816,6 @@ input, select, textarea { font-size: 16px; }
     </div>
   </div>
   <div class="header-right">
-    <span class="auth-user-info" id="header-user-email"></span>
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
     <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
     <div id="header-actions"></div>
@@ -832,11 +830,11 @@ input, select, textarea { font-size: 16px; }
   </div>
   <div class="settings-body">
     <nav class="settings-sidebar">
-      <button class="settings-sidebar-item active" onclick="switchSettingsTab('sources')">
-        <span class="sidebar-icon">🔗</span> Data Sources
-      </button>
-      <button class="settings-sidebar-item" onclick="switchSettingsTab('preferences')">
+      <button class="settings-sidebar-item active" onclick="switchSettingsTab('preferences')">
         <span class="sidebar-icon">⚙️</span> Preferences
+      </button>
+      <button class="settings-sidebar-item" onclick="switchSettingsTab('sources')">
+        <span class="sidebar-icon">🔗</span> Data Sources
       </button>
       <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
         <span class="sidebar-icon">🗂️</span> Data Management
@@ -845,7 +843,7 @@ input, select, textarea { font-size: 16px; }
     <div class="settings-content">
 
       <!-- ── DATA SOURCES TAB ── -->
-      <div class="settings-tab-content active" id="settings-sources">
+      <div class="settings-tab-content" id="settings-sources">
 
         <!-- Liftosaur API -->
         <div class="settings-section" id="liftosaur-box">
@@ -990,7 +988,16 @@ input, select, textarea { font-size: 16px; }
       </div>
 
       <!-- ── PREFERENCES TAB ── -->
-      <div class="settings-tab-content" id="settings-preferences">
+      <div class="settings-tab-content active" id="settings-preferences">
+
+        <!-- Account -->
+        <div class="settings-section">
+          <h3>👤 Account</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            You are logged in as <strong id="settings-user-email"></strong>
+          </p>
+          <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
+        </div>
 
         <!-- Weight unit -->
         <div class="settings-section">
@@ -1061,15 +1068,6 @@ input, select, textarea { font-size: 16px; }
             <option value="oconner">O'Conner — weight × (1 + reps / 40)</option>
             <option value="mayhew">Mayhew — 100 × weight / (52.2 + 41.9 × e^(−0.055 × reps))</option>
           </select>
-        </div>
-
-        <!-- Log Out -->
-        <div class="settings-section" style="border-top:2px solid var(--border);margin-top:8px">
-          <h3>🚪 Log Out</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
-            Sign out of your Barbellistics account. Your data remains safely stored in the cloud.
-          </p>
-          <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
         </div>
 
       </div>
@@ -1705,7 +1703,7 @@ function showAuthSection() {
 function showAppSection() {
   document.getElementById('auth-section').style.display = 'none';
   document.getElementById('app-header').style.display = '';
-  const emailEl = document.getElementById('header-user-email');
+  const emailEl = document.getElementById('settings-user-email');
   if (emailEl && _sbSession?.user) emailEl.textContent = _sbSession.user.email;
 }
 
