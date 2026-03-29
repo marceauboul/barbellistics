@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "Update the CLAUDE.md file in the project root with learnings from this session. Look at the 'Recent Changes (Session History)' section and update it with what was done in this session. Add any new patterns, gotchas, or architectural decisions discovered. Keep the rest of the file intact — only update or append to the relevant sections. After editing, stage and commit CLAUDE.md with message 'Update CLAUDE.md with session learnings'.",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
