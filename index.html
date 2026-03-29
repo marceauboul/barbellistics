@@ -645,9 +645,8 @@ input, select, textarea { font-size: 16px; }
 #back-to-top.visible { opacity: 1; pointer-events: auto; }
 #back-to-top:hover { transform: translateY(-2px); }
 /* Global activity bar (bottom fixed, stacked operations) */
-.global-activity-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 500; display: flex; flex-direction: column; pointer-events: none; }
-.gab-item { background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -2px 12px rgba(0,0,0,.12); padding: 10px 16px; pointer-events: auto; animation: gabSlideUp .25s ease-out; }
-.gab-item:first-child { box-shadow: 0 -4px 16px rgba(0,0,0,.15); }
+.global-activity-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 500; pointer-events: none; }
+.gab-item { background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(0,0,0,.15); padding: 10px 16px; pointer-events: auto; animation: gabSlideUp .25s ease-out; }
 .gab-item.gab-done { opacity: .85; }
 .gab-inner { display: flex; align-items: center; gap: 10px; max-width: 900px; margin: 0 auto; }
 .gab-icon { font-size: 15px; flex-shrink: 0; }
@@ -6048,65 +6047,119 @@ function _applyAutoPushBtns() {
 }
 
 // ── Global Activity Bar ─────────────────────────────────────
-// Supports multiple concurrent operations stacked at the bottom.
-// Each operation identified by a unique key (e.g. 'liftosaur', 'strava-sync').
-// Minimum display time ensures fast ops are still visible.
-const _gabItems = {};          // key → { el, shownAt, hideTimer }
-const GAB_MIN_SHOW_MS = 2500;  // minimum visible time
+// Single unified banner at the bottom. Multiple concurrent sources
+// share one bar — progress is averaged, status shown per source.
+const _gabSources = {};        // key → { text, pct, done, shownAt, hideTimer }
+let _gabEl = null;             // single DOM element
+const GAB_MIN_SHOW_MS = 2500;
 const GAB_COLORS = { liftosaur: 'var(--accent)', strava: '#fc4c02', 'strava-sync': '#fc4c02', 'strava-push': '#fc4c02', hevy: '#7c3aed' };
 const GAB_ICONS  = { liftosaur: '🔗', strava: '🟠', 'strava-sync': '🟠', 'strava-push': '📋', hevy: '🟣' };
+const GAB_LABELS = { liftosaur: 'Liftosaur', hevy: 'Hevy', 'strava-sync': 'Strava', 'strava-push': 'Strava Push', strava: 'Strava' };
+
+function _gabEnsureEl() {
+  if (_gabEl) return _gabEl;
+  const container = document.getElementById('global-activity-bar');
+  if (!container) return null;
+  const el = document.createElement('div');
+  el.className = 'gab-item';
+  el.id = 'gab-unified';
+  el.innerHTML = `<div class="gab-inner">
+    <div class="gab-spinner"></div>
+    <div class="gab-track"><div class="gab-fill" style="background:var(--accent)"></div></div>
+    <span class="gab-text"></span>
+    <button class="gab-close" onclick="dismissActivityBar()" title="Dismiss">✕</button>
+  </div>`;
+  container.appendChild(el);
+  _gabEl = el;
+  return el;
+}
+
+function _gabRender() {
+  const keys = Object.keys(_gabSources);
+  if (!keys.length) {
+    if (_gabEl && _gabEl.parentNode) { _gabEl.parentNode.removeChild(_gabEl); _gabEl = null; }
+    return;
+  }
+  const el = _gabEnsureEl();
+  if (!el) return;
+  const activeKeys = keys.filter(k => !_gabSources[k].done);
+  const allDone = activeKeys.length === 0;
+  // Combined progress: average of all sources (done ones count as 100)
+  const totalPct = keys.reduce((s, k) => s + (_gabSources[k].pct || 0), 0);
+  const avgPct = Math.round(totalPct / keys.length);
+  el.querySelector('.gab-fill').style.width = Math.min(100, avgPct) + '%';
+  // Pick fill color: single source → that source's color, multi → accent
+  if (keys.length === 1) {
+    el.querySelector('.gab-fill').style.background = GAB_COLORS[keys[0]] || 'var(--accent)';
+  } else {
+    el.querySelector('.gab-fill').style.background = 'var(--accent)';
+  }
+  // Build status text
+  let statusText;
+  if (keys.length === 1) {
+    statusText = _gabSources[keys[0]].text;
+  } else {
+    const parts = keys.map(k => {
+      const s = _gabSources[k];
+      const label = GAB_LABELS[k] || k;
+      if (s.done) return `${label} ✅`;
+      return `${label} ${Math.round(s.pct || 0)}%`;
+    });
+    statusText = `Syncing — ${parts.join(' · ')}`;
+  }
+  el.querySelector('.gab-text').textContent = statusText;
+  // Spinner / done state
+  if (allDone) {
+    el.classList.add('gab-done');
+  } else {
+    el.classList.remove('gab-done');
+  }
+}
 
 function showActivityBar(key, text, pct) {
-  const container = document.getElementById('global-activity-bar');
-  if (!container) return;
-  let item = _gabItems[key];
-  if (!item) {
-    const color = GAB_COLORS[key] || 'var(--accent)';
-    const icon  = GAB_ICONS[key]  || '🔄';
-    const el = document.createElement('div');
-    el.className = 'gab-item';
-    el.id = `gab-${key}`;
-    el.innerHTML = `<div class="gab-inner">
-      <span class="gab-icon">${icon}</span>
-      <div class="gab-spinner"></div>
-      <div class="gab-track"><div class="gab-fill" style="background:${color}"></div></div>
-      <span class="gab-text"></span>
-      <button class="gab-close" onclick="dismissActivityBar('${key}')" title="Dismiss">✕</button>
-    </div>`;
-    container.appendChild(el);
-    item = { el, shownAt: Date.now(), hideTimer: null };
-    _gabItems[key] = item;
+  let src = _gabSources[key];
+  if (!src) {
+    src = { text: '', pct: 0, done: false, shownAt: Date.now(), hideTimer: null };
+    _gabSources[key] = src;
   }
-  if (item.hideTimer) { clearTimeout(item.hideTimer); item.hideTimer = null; }
-  item.el.classList.remove('gab-done');
-  const fill = item.el.querySelector('.gab-fill');
-  const txt  = item.el.querySelector('.gab-text');
-  if (pct != null) fill.style.width = Math.min(100, pct) + '%';
-  if (text != null) txt.textContent = text;
+  if (src.hideTimer) { clearTimeout(src.hideTimer); src.hideTimer = null; }
+  src.done = false;
+  if (text != null) src.text = text;
+  if (pct != null) src.pct = pct;
+  _gabRender();
 }
 
 function updateActivityBar(key, text, pct) { showActivityBar(key, text, pct); }
 
 function hideActivityBar(key, delay) {
-  const item = _gabItems[key];
-  if (!item) return;
-  const elapsed = Date.now() - item.shownAt;
+  const src = _gabSources[key];
+  if (!src) return;
+  const elapsed = Date.now() - src.shownAt;
   const minWait = Math.max(0, GAB_MIN_SHOW_MS - elapsed);
   const totalDelay = minWait + (delay || 0);
-  item.el.classList.add('gab-done');
-  if (item.hideTimer) clearTimeout(item.hideTimer);
-  item.hideTimer = setTimeout(() => {
-    if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
-    delete _gabItems[key];
+  src.done = true;
+  src.pct = 100;
+  if (src.hideTimer) clearTimeout(src.hideTimer);
+  src.hideTimer = setTimeout(() => {
+    delete _gabSources[key];
+    _gabRender();
   }, totalDelay);
+  _gabRender();
 }
 
 function dismissActivityBar(key) {
-  const item = _gabItems[key];
-  if (!item) return;
-  if (item.hideTimer) clearTimeout(item.hideTimer);
-  if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
-  delete _gabItems[key];
+  if (key) {
+    const src = _gabSources[key];
+    if (src && src.hideTimer) clearTimeout(src.hideTimer);
+    delete _gabSources[key];
+  } else {
+    // Dismiss all
+    Object.keys(_gabSources).forEach(k => {
+      if (_gabSources[k].hideTimer) clearTimeout(_gabSources[k].hideTimer);
+      delete _gabSources[k];
+    });
+  }
+  _gabRender();
 }
 
 // Legacy compat wrappers (used by _pushWorkoutsToStrava)
