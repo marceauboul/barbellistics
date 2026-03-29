@@ -72,7 +72,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Bl
 /* ── HEADER ── */
 header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
 .logo-group { display: flex; align-items: baseline; gap: 8px; }
-.logo { font-size: 26px; font-weight: 700; color: var(--accent); letter-spacing: -.5px; }
+.logo { font-size: 26px; font-weight: 800; letter-spacing: -.5px; background: linear-gradient(135deg, var(--accent) 0%, #ff9f5a 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
 .tagline { color: var(--muted); font-size: 13px; }
 .header-period { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .header-period .period-pills { gap: 1px; padding: 2px; }
@@ -726,7 +726,7 @@ input, select, textarea { font-size: 16px; }
 <body>
 
 <!-- ═══════════════════════════════════════ AUTH / LANDING ═══════════════════════════════════════ -->
-<div id="auth-section">
+<div id="auth-section" style="display:none">
 
   <!-- Hero -->
   <section class="landing-hero">
