@@ -158,7 +158,7 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Gotcha pattern**: Overflow properties on parent and child elements interact in non-obvious ways. Always test overflow fixes across desktop and mobile viewports before shipping
 - **Architectural note**: When fixing cross-browser scrolling issues, prefer the narrowest scope (child element) over broad selectors (root element)
 
-### Chart Volume/Sets Toggle Sync (Current Session)
+### Chart Volume/Sets Toggle Sync (Earlier Session)
 - **Issue**: Three charts on overview page (Weekly Volume, Top 10 Exercises, Muscle Group Distribution) each had independent volume/sets toggle buttons, causing UX confusion
 - **Scope**: All three charts showed toggle buttons (`.btn-toggle`) allowing users to switch between volume (lbs/kg) and sets count display modes
 - **Problem**: Toggling one chart didn't sync the others — clicking "Sets" on the Weekly Volume chart left the others still showing "Volume"
@@ -172,6 +172,21 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   - **Sets mode**: Displays count-based labels (e.g., "12 sets", "45 sets")
 - **Gotcha pattern**: Multi-chart UI state needs explicit sync points; don't assume individual toggle handlers will cooperate without coordination
 - **Pattern discovered**: When multiple interactive elements control the same data dimension (e.g., volume vs. sets), consider a shared state variable with broadcast updates rather than individual element handlers
+
+### Chart Legend Style Update (Current Session)
+- **Issue**: Chart legends across the app displayed rectangular legend markers (default Chart.js styling), inconsistent with modern dashboard conventions
+- **Scope**: All 11 chart legend configurations where `legend.display: true` in the entire index.html file
+- **Solution implemented**:
+  - Added `usePointStyle: true` to enable point-based legend markers instead of rectangles
+  - Added `pointStyle: 'circle'` to render round dots as legend indicators
+  - Changes applied to 11 chart configurations across multiple tabs (Overview, Muscle Group, CrossFit, Strava)
+- **Affected charts**: Weekly Volume, Top 10 Exercises, Muscle Group Distribution, Progress Stats (Strength/Volume/Frequency), Strava Monthly, Strava Elevation, Strava HR Distribution, CrossFit Session Frequency, CrossFit Duration Distribution, CrossFit Effort Distribution
+- **Implementation pattern**: Chart.js legend styling goes in `options.plugins.legend.labels` object:
+  ```js
+  legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 8, usePointStyle: true, pointStyle: 'circle' } }
+  ```
+- **Gotcha discovered**: Chart legend customization is easy to miss because it's nested deep in the options tree; batch updates across related charts to ensure consistency
+- **Visual consistency pattern**: When updating visual elements across multiple instances (chart legends, badges, icons), scan the entire codebase for all occurrences to ensure uniform application—don't settle for partial updates
 
 ---
 
