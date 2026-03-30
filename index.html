@@ -72,6 +72,9 @@ a:hover { text-decoration: underline; }
 .btn-primary:hover { opacity: .9; transform: translateY(-1px); text-decoration: none; }
 .btn-secondary { display: inline-block; background: var(--surface); color: var(--text); padding: 14px 36px; border-radius: 10px; font-size: 15px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; transition: border-color .15s; }
 .btn-secondary:hover { border-color: var(--accent); text-decoration: none; }
+.hero-screenshot { max-width: 960px; margin: 48px auto 0; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,.12); }
+[data-theme="dark"] .hero-screenshot { box-shadow: 0 8px 40px rgba(0,0,0,.4); }
+.hero-screenshot img { width: 100%; height: auto; display: block; }
 
 /* ── SOURCES BAR ── */
 .sources-bar { display: flex; flex-direction: column; align-items: center; padding: 40px 24px 32px; gap: 16px; }
@@ -93,9 +96,11 @@ a:hover { text-decoration: underline; }
 /* ── CAROUSEL ── */
 .carousel { position: relative; max-width: 960px; margin: 0 auto; overflow: hidden; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); }
 .carousel-track { display: flex; transition: transform .5s ease; }
-.carousel-slide { min-width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; padding: 32px; background: var(--surface2); border: 2px dashed var(--border); }
-.carousel-slide-label { font-size: 18px; font-weight: 700; color: var(--text); }
-.carousel-slide-sub { font-size: 14px; color: var(--muted); text-align: center; max-width: 400px; }
+.carousel-slide { min-width: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 0; padding: 0; background: var(--surface2); }
+.carousel-slide img { width: 100%; height: auto; display: block; }
+.carousel-slide-caption { padding: 12px 24px; text-align: center; }
+.carousel-slide-label { font-size: 15px; font-weight: 700; color: var(--text); }
+.carousel-slide-sub { font-size: 13px; color: var(--muted); }
 .carousel-dots { display: flex; justify-content: center; gap: 8px; padding: 16px 0; }
 .carousel-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); border: none; cursor: pointer; transition: background .2s, transform .2s; padding: 0; }
 .carousel-dot.active { background: var(--accent); transform: scale(1.2); }
@@ -122,6 +127,8 @@ a:hover { text-decoration: underline; }
 .feature-detail p { font-size: 15px; color: var(--muted); line-height: 1.7; }
 .feature-detail ul { margin-top: 12px; padding-left: 20px; }
 .feature-detail li { font-size: 14px; color: var(--muted); line-height: 1.8; }
+.feature-detail-img { margin-top: 24px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
+.feature-detail-img img { width: 100%; height: auto; display: block; }
 
 /* ── WHO IS IT FOR ── */
 .audience-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 960px; margin: 0 auto; }
@@ -251,6 +258,9 @@ a:hover { text-decoration: underline; }
     <a href="#auth" class="btn-primary">Try It Free</a>
     <a href="#features" class="btn-secondary">See Features</a>
   </div>
+  <div class="hero-screenshot">
+    <img src="public/screenshots/maindashboard.png" alt="Barbellistics dashboard showing workout calendar, volume charts, and training stats">
+  </div>
 </section>
 
 <!-- ═══ SOURCES BAR ═══ -->
@@ -282,24 +292,60 @@ a:hover { text-decoration: underline; }
     <button class="carousel-arrow prev" onclick="carouselPrev()" aria-label="Previous">&#8249;</button>
     <div class="carousel-track" id="carousel-track">
       <div class="carousel-slide">
-        <div class="carousel-slide-label">Dashboard Overview</div>
-        <div class="carousel-slide-sub">Weekly stats, calendar heatmap, volume charts &mdash; all at a glance</div>
+        <img src="public/screenshots/maindashboard.png" alt="Dashboard Overview — stats, calendar heatmap, and volume charts" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Dashboard Overview</div>
+          <div class="carousel-slide-sub">Weekly stats, calendar heatmap, volume charts &mdash; all at a glance</div>
+        </div>
       </div>
       <div class="carousel-slide">
-        <div class="carousel-slide-label">Workout Detail</div>
-        <div class="carousel-slide-sub">Exercise breakdown with sets, reps, weights, and effort score</div>
+        <img src="public/screenshots/list_workouts.png" alt="Workout list with filters, effort scores, and muscle tags" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Workout Log</div>
+          <div class="carousel-slide-sub">Filter by type, muscle group, and source &mdash; sort by any metric</div>
+        </div>
       </div>
       <div class="carousel-slide">
-        <div class="carousel-slide-label">Strength Progress</div>
-        <div class="carousel-slide-sub">Track 1RM estimates and volume trends for every exercise</div>
+        <img src="public/screenshots/workout_details.png" alt="Workout detail with exercise breakdown, sets, and effort score" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Workout Detail</div>
+          <div class="carousel-slide-sub">Exercise breakdown with sets, reps, weights, and effort score</div>
+        </div>
       </div>
       <div class="carousel-slide">
-        <div class="carousel-slide-label">Muscle Group Volume</div>
-        <div class="carousel-slide-sub">See weekly volume distribution across all muscle groups</div>
+        <img src="public/screenshots/progress_tab.png" alt="Strength progress chart showing 1RM estimation over time" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Strength Progress</div>
+          <div class="carousel-slide-sub">Track estimated 1RM progression for every exercise</div>
+        </div>
       </div>
       <div class="carousel-slide">
-        <div class="carousel-slide-label">Cardio &amp; Heart Rate</div>
-        <div class="carousel-slide-sub">Pace, elevation, heart rate zones from your Strava activities</div>
+        <img src="public/screenshots/pr_record_tab.png" alt="PR records table with trend sparklines" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">PRs &amp; Records</div>
+          <div class="carousel-slide-sub">All-time bests with trend sparklines and period change tracking</div>
+        </div>
+      </div>
+      <div class="carousel-slide">
+        <img src="public/screenshots/graphs_ex2.png" alt="Volume analytics with muscle group breakdown and push/pull/legs balance" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Volume &amp; Muscle Analytics</div>
+          <div class="carousel-slide-sub">Monthly volume by muscle group and push/pull/legs balance</div>
+        </div>
+      </div>
+      <div class="carousel-slide">
+        <img src="public/screenshots/hybrid_tab.png" alt="Hybrid training view with modality split and weekly distribution" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Hybrid Training</div>
+          <div class="carousel-slide-sub">See your weightlifting, CrossFit, and cardio balance at a glance</div>
+        </div>
+      </div>
+      <div class="carousel-slide">
+        <img src="public/screenshots/dark_mode.png" alt="Dashboard in dark mode" loading="lazy">
+        <div class="carousel-slide-caption">
+          <div class="carousel-slide-label">Dark Mode</div>
+          <div class="carousel-slide-sub">Full dark theme for late-night training reviews</div>
+        </div>
       </div>
     </div>
     <button class="carousel-arrow next" onclick="carouselNext()" aria-label="Next">&#8250;</button>
@@ -367,6 +413,9 @@ a:hover { text-decoration: underline; }
       <li>Unified effort scoring across all workout types</li>
       <li>No manual data entry &mdash; everything syncs automatically</li>
     </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/maindashboard.png" alt="Dashboard showing merged training data from multiple sources" loading="lazy">
+    </div>
   </div>
 
   <div id="feat-effort" class="feature-detail">
@@ -381,6 +430,9 @@ a:hover { text-decoration: underline; }
       <li>Cardio: accounts for duration, heart rate intensity, and terrain</li>
       <li>HIIT: combines duration and heart rate with an intensity multiplier</li>
     </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/list_workouts.png" alt="Workout list showing effort scores for each session" loading="lazy">
+    </div>
   </div>
 
   <div id="feat-volume" class="feature-detail">
@@ -395,6 +447,9 @@ a:hover { text-decoration: underline; }
       <li>Push / Pull / Legs balance analysis</li>
       <li>Bodyweight exercise support with configurable multipliers</li>
     </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/graphs_ex2.png" alt="Monthly volume by muscle group and push/pull/legs balance charts" loading="lazy">
+    </div>
   </div>
 
   <div id="feat-prs" class="feature-detail">
@@ -409,6 +464,9 @@ a:hover { text-decoration: underline; }
       <li>Strength progress charts per exercise over time</li>
       <li>Volume and rep PR tracking alongside 1RM records</li>
     </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/pr_record_tab.png" alt="PR records table with trend sparklines for every exercise" loading="lazy">
+    </div>
   </div>
 
   <div id="feat-strava" class="feature-detail">
@@ -423,6 +481,9 @@ a:hover { text-decoration: underline; }
       <li>Incremental sync with smart rate-limit handling</li>
       <li>Heart rate zone analysis and best effort tracking</li>
     </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/hybrid_tab.png" alt="Hybrid training view showing Strava cardio and lifting data merged" loading="lazy">
+    </div>
   </div>
 
   <div id="feat-cloud" class="feature-detail">
@@ -437,6 +498,9 @@ a:hover { text-decoration: underline; }
       <li>Credentials stored server-side in secure edge functions</li>
       <li>Installable as a PWA for native app-like experience</li>
     </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/settings.png" alt="Settings panel with bodyweight volume, HIIT label, and 1RM formula configuration" loading="lazy">
+    </div>
   </div>
 </section>
 
