@@ -197,6 +197,70 @@ a:hover { text-decoration: underline; }
 /* ── FOOTER ── */
 .landing-footer { text-align: center; padding: 32px 24px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
 
+/* ── STEP CONNECTORS ── */
+.step-connector { display: flex; align-items: center; width: 48px; flex-shrink: 0; }
+.step-connector-line { height: 2px; background: var(--border); width: 0; transition: width 0.6s ease-out 0.3s; }
+.step-connector.visible .step-connector-line { width: 100%; }
+
+/* ── ANIMATIONS ── */
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+  @keyframes subtleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+
+  /* Reveal system */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-stagger > :nth-child(1) { transition-delay: 0s; }
+  .reveal-stagger > :nth-child(2) { transition-delay: 0.08s; }
+  .reveal-stagger > :nth-child(3) { transition-delay: 0.08s; }
+  .reveal-stagger > :nth-child(4) { transition-delay: 0.16s; }
+  .reveal-stagger > :nth-child(5) { transition-delay: 0.24s; }
+  .reveal-stagger > :nth-child(6) { transition-delay: 0.32s; }
+
+  /* Hero entrance (above-the-fold, plays on load) */
+  .hero-badge { animation: fadeIn 0.6s ease-out both; }
+  .hero h1 { animation: fadeUp 0.7s ease-out 0.1s both; }
+  .hero-sub { animation: fadeUp 0.7s ease-out 0.2s both; }
+  .hero-cta-row { animation: fadeUp 0.7s ease-out 0.3s both; }
+  .hero-screenshot { animation: fadeUp 0.8s ease-out 0.5s both; }
+  .hero-screenshot.float-active { animation: subtleFloat 6s ease-in-out infinite; }
+
+  /* Hero headline shimmer */
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--accent) 0%, #ff9f5a 40%, #ffe0c0 50%, #ff9f5a 60%, var(--accent) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    animation: shimmer 4s linear infinite;
+  }
+
+  /* Enhanced hover effects */
+  .feature-card { transition: border-color 0.2s, transform 0.3s ease-out, box-shadow 0.3s ease-out; }
+  .feature-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 8px 24px rgba(232,93,4,.1); }
+  .feature-icon { transition: transform 0.3s ease-out; }
+  .feature-card:hover .feature-icon { transform: scale(1.15); }
+
+  .audience-icon { transition: transform 0.3s ease-out; }
+  .audience-card:hover .audience-icon { transform: scale(1.2) rotate(-8deg); }
+
+  .step-num { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+  .step:hover .step-num { transform: scale(1.1); box-shadow: 0 4px 16px rgba(232,93,4,.25); }
+
+  .comparison-table tbody tr { transition: background 0.2s ease; }
+  .comparison-table tbody tr:hover { background: rgba(232,93,4,.04); }
+  [data-theme="dark"] .comparison-table tbody tr:hover { background: rgba(232,93,4,.08); }
+
+  /* Pricing animations */
+  #pro-price-amount { display: inline-block; transition: opacity 0.15s ease, transform 0.15s ease; }
+  #pro-price-amount.price-out { opacity: 0; transform: translateY(-8px); }
+  .pricing-card-badge { animation: pulse 2.5s ease-in-out infinite; }
+}
+
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
   .nav-links a:not(.nav-cta) { display: none; }
@@ -210,6 +274,9 @@ a:hover { text-decoration: underline; }
   .sources-logos { gap: 24px; }
   .pricing-cards { grid-template-columns: 1fr; max-width: 400px; }
   .pricing-card.featured { order: -1; }
+  .step-connector { display: none; }
+  .reveal { transform: translateY(16px); }
+  .hero-screenshot.float-active { animation: none; }
 }
 @media (max-width: 480px) {
   .hero-cta-row { flex-direction: column; align-items: center; }
@@ -249,16 +316,16 @@ a:hover { text-decoration: underline; }
 <!-- ═══ SOURCES BAR ═══ -->
 <div class="sources-bar">
   <div class="sources-label">Works with</div>
-  <div class="sources-logos">
-    <div class="source-logo strava">
+  <div class="sources-logos reveal-stagger">
+    <div class="source-logo strava reveal">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
       Strava
     </div>
-    <div class="source-logo hevy">
+    <div class="source-logo hevy reveal">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 2C5.67 2 5 2.67 5 3.5v17C5 21.33 5.67 22 6.5 22S8 21.33 8 20.5v-17C8 2.67 7.33 2 6.5 2zm5.5 4c-.83 0-1.5.67-1.5 1.5v13c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-13c0-.83-.67-1.5-1.5-1.5zm5.5 4c-.83 0-1.5.67-1.5 1.5v9c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-9c0-.83-.67-1.5-1.5-1.5z"/></svg>
       Hevy
     </div>
-    <div class="source-logo liftosaur">
+    <div class="source-logo liftosaur reveal">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10h2v4H3v3h3v-3h2v-4H6V7H3v3zm18-3h-3v3h-2v4h2v3h3v-3h-2v-4h2V7zm-7-4h-4v18h4V3z"/></svg>
       Liftosaur
     </div>
@@ -267,42 +334,42 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ FEATURES ═══ -->
 <section class="section section-alt" id="features">
-  <div class="section-header">
+  <div class="section-header reveal">
     <h2>Everything you need to track your training</h2>
     <p>Barbellistics merges data from your favorite apps and gives you insights you can't get anywhere else.</p>
   </div>
-  <div class="features-grid">
-    <a class="feature-card" href="#feat-merging">
+  <div class="features-grid reveal-stagger">
+    <a class="feature-card reveal" href="#feat-merging">
       <div class="feature-icon">&#128279;</div>
       <h3>Multi-Source Merging</h3>
       <p>Lifting and cardio data from different apps are automatically matched and merged by date.</p>
       <span class="feature-link">Learn more &rarr;</span>
     </a>
-    <a class="feature-card" href="#feat-effort">
+    <a class="feature-card reveal" href="#feat-effort">
       <div class="feature-icon">&#128293;</div>
       <h3>Effort Scoring</h3>
       <p>A 0&ndash;100 effort score for every workout &mdash; comparable across lifting, cardio, and HIIT.</p>
       <span class="feature-link">Learn more &rarr;</span>
     </a>
-    <a class="feature-card" href="#feat-volume">
+    <a class="feature-card reveal" href="#feat-volume">
       <div class="feature-icon">&#128202;</div>
       <h3>Volume &amp; Muscle Analytics</h3>
       <p>Weekly volume charts, muscle group breakdowns, and training frequency across any time range.</p>
       <span class="feature-link">Learn more &rarr;</span>
     </a>
-    <a class="feature-card" href="#feat-prs">
+    <a class="feature-card reveal" href="#feat-prs">
       <div class="feature-icon">&#127942;</div>
       <h3>PR &amp; Strength Tracking</h3>
       <p>Automatic personal record detection for every exercise. See your all-time bests and recent improvements.</p>
       <span class="feature-link">Learn more &rarr;</span>
     </a>
-    <a class="feature-card" href="#feat-strava">
+    <a class="feature-card reveal" href="#feat-strava">
       <div class="feature-icon">&#128203;</div>
       <h3>Strava Integration</h3>
       <p>Import cardio data and push your lifting sets, reps, and weights to Strava activity descriptions.</p>
       <span class="feature-link">Learn more &rarr;</span>
     </a>
-    <a class="feature-card" href="#feat-cloud">
+    <a class="feature-card reveal" href="#feat-cloud">
       <div class="feature-icon">&#9729;&#65039;</div>
       <h3>Cloud Synced &amp; Secure</h3>
       <p>Your data is securely stored in the cloud. Access your dashboard from any device, anytime.</p>
@@ -313,7 +380,7 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ FEATURE DETAILS ═══ -->
 <section class="section" id="feature-details">
-  <div id="feat-merging" class="feature-detail">
+  <div id="feat-merging" class="feature-detail reveal">
     <div class="feature-detail-header">
       <div class="feature-detail-icon">&#128279;</div>
       <h3>Multi-Source Merging</h3>
@@ -330,7 +397,7 @@ a:hover { text-decoration: underline; }
     </div>
   </div>
 
-  <div id="feat-effort" class="feature-detail">
+  <div id="feat-effort" class="feature-detail reveal">
     <div class="feature-detail-header">
       <div class="feature-detail-icon">&#128293;</div>
       <h3>Effort Scoring</h3>
@@ -347,7 +414,7 @@ a:hover { text-decoration: underline; }
     </div>
   </div>
 
-  <div id="feat-volume" class="feature-detail">
+  <div id="feat-volume" class="feature-detail reveal">
     <div class="feature-detail-header">
       <div class="feature-detail-icon">&#128202;</div>
       <h3>Volume &amp; Muscle Analytics</h3>
@@ -364,7 +431,7 @@ a:hover { text-decoration: underline; }
     </div>
   </div>
 
-  <div id="feat-prs" class="feature-detail">
+  <div id="feat-prs" class="feature-detail reveal">
     <div class="feature-detail-header">
       <div class="feature-detail-icon">&#127942;</div>
       <h3>PR &amp; Strength Tracking</h3>
@@ -381,7 +448,7 @@ a:hover { text-decoration: underline; }
     </div>
   </div>
 
-  <div id="feat-strava" class="feature-detail">
+  <div id="feat-strava" class="feature-detail reveal">
     <div class="feature-detail-header">
       <div class="feature-detail-icon">&#128203;</div>
       <h3>Strava Integration</h3>
@@ -398,7 +465,7 @@ a:hover { text-decoration: underline; }
     </div>
   </div>
 
-  <div id="feat-cloud" class="feature-detail">
+  <div id="feat-cloud" class="feature-detail reveal">
     <div class="feature-detail-header">
       <div class="feature-detail-icon">&#9729;&#65039;</div>
       <h3>Cloud Synced &amp; Secure</h3>
@@ -418,12 +485,12 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ WHO IS IT FOR ═══ -->
 <section class="section" id="audience">
-  <div class="section-header">
+  <div class="section-header reveal">
     <h2>Built for every type of athlete</h2>
     <p>Whether you train for strength, aesthetics, performance, or all three &mdash; Barbellistics gives you the insights your current app can't.</p>
   </div>
-  <div class="audience-grid">
-    <div class="audience-card">
+  <div class="audience-grid reveal-stagger">
+    <div class="audience-card reveal">
       <div class="audience-card-header">
         <div class="audience-icon">&#127947;&#65039;</div>
         <h3>Powerlifters</h3>
@@ -435,7 +502,7 @@ a:hover { text-decoration: underline; }
         <li>Automatic PR alerts when you hit new bests</li>
       </ul>
     </div>
-    <div class="audience-card">
+    <div class="audience-card reveal">
       <div class="audience-card-header">
         <div class="audience-icon">&#9889;</div>
         <h3>CrossFitters &amp; Functional Fitness</h3>
@@ -447,7 +514,7 @@ a:hover { text-decoration: underline; }
         <li>Session frequency and consistency trends</li>
       </ul>
     </div>
-    <div class="audience-card">
+    <div class="audience-card reveal">
       <div class="audience-card-header">
         <div class="audience-icon">&#128170;</div>
         <h3>Bodybuilders</h3>
@@ -459,7 +526,7 @@ a:hover { text-decoration: underline; }
         <li>Weekly frequency tracking per muscle group</li>
       </ul>
     </div>
-    <div class="audience-card">
+    <div class="audience-card reveal">
       <div class="audience-card-header">
         <div class="audience-icon">&#129336;</div>
         <h3>Hybrid Athletes</h3>
@@ -476,11 +543,11 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ COMPARISON TABLE ═══ -->
 <section class="section section-alt" id="compare">
-  <div class="section-header">
+  <div class="section-header reveal">
     <h2>The analytics layer your apps are missing</h2>
     <p>Barbellistics doesn't replace Strava, Hevy, or your tracking app &mdash; it connects to them and adds the deeper analysis they don't provide. Keep logging workouts where you already do; we'll handle the insights.</p>
   </div>
-  <div class="comparison-wrap">
+  <div class="comparison-wrap reveal">
     <table class="comparison-table">
       <thead>
         <tr>
@@ -600,22 +667,24 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ HOW IT WORKS ═══ -->
 <section class="section" id="how-it-works">
-  <div class="section-header">
+  <div class="section-header reveal">
     <h2>Get started in 3 steps</h2>
     <p>From sign-up to insights in under 5 minutes.</p>
   </div>
-  <div class="steps">
-    <div class="step">
+  <div class="steps reveal-stagger">
+    <div class="step reveal">
       <div class="step-num">1</div>
       <h3>Connect</h3>
       <p>Link your Strava, Hevy, or Liftosaur account with one click.</p>
     </div>
-    <div class="step">
+    <div class="step-connector"><div class="step-connector-line"></div></div>
+    <div class="step reveal">
       <div class="step-num">2</div>
       <h3>Sync</h3>
       <p>Your workout history is automatically imported and merged by date.</p>
     </div>
-    <div class="step">
+    <div class="step-connector"><div class="step-connector-line"></div></div>
+    <div class="step reveal">
       <div class="step-num">3</div>
       <h3>Analyze</h3>
       <p>Explore charts, track PRs, compare effort scores, and spot trends.</p>
@@ -625,7 +694,7 @@ a:hover { text-decoration: underline; }
 
 <!-- ═══ PRICING ═══ -->
 <section class="section section-alt" id="pricing">
-  <div class="section-header">
+  <div class="section-header reveal">
     <div class="pricing-founder-banner">Founder Pricing &mdash; Limited to First 200 Members</div>
     <h2>Simple, transparent pricing</h2>
     <p>Start free. Upgrade when you want deeper insights into your training.</p>
@@ -638,8 +707,8 @@ a:hover { text-decoration: underline; }
     <span class="pricing-save-badge">Save 30%</span>
   </div>
 
-  <div class="pricing-cards">
-    <div class="pricing-card">
+  <div class="pricing-cards reveal-stagger">
+    <div class="pricing-card reveal">
       <h3>Free</h3>
       <p class="pricing-desc">Get started with essential training analytics.</p>
       <div class="pricing-price"><span class="currency">$</span>0<span class="period"> forever</span></div>
@@ -659,7 +728,7 @@ a:hover { text-decoration: underline; }
       <a href="#auth" class="pricing-cta pricing-cta-secondary">Get Started Free</a>
     </div>
 
-    <div class="pricing-card featured">
+    <div class="pricing-card featured reveal">
       <div class="pricing-card-badge">Most Popular</div>
       <h3>Pro</h3>
       <p class="pricing-desc">Unlock every insight. Full training intelligence.</p>
@@ -833,8 +902,14 @@ function setPricingPeriod(yearly) {
 function applyPricingPeriod(isYearly) {
   document.getElementById('toggle-monthly-label').classList.toggle('active', !isYearly);
   document.getElementById('toggle-yearly-label').classList.toggle('active', isYearly);
-  document.getElementById('pro-price-amount').textContent = isYearly ? '24.99' : '2.99';
-  document.getElementById('pro-price-period').textContent = isYearly ? '/yr' : '/mo';
+  var amountEl = document.getElementById('pro-price-amount');
+  var periodEl = document.getElementById('pro-price-period');
+  amountEl.classList.add('price-out');
+  setTimeout(function() {
+    amountEl.textContent = isYearly ? '24.99' : '2.99';
+    periodEl.textContent = isYearly ? '/yr' : '/mo';
+    amountEl.classList.remove('price-out');
+  }, 150);
 }
 
 // ── Theme toggle ──
@@ -849,6 +924,35 @@ function toggleTheme() {
 (function() {
   const saved = localStorage.getItem('theme');
   if (saved) document.documentElement.setAttribute('data-theme', saved);
+})();
+
+// ── Scroll Reveal ──
+(function() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(function(el) {
+    observer.observe(el);
+  });
+
+  // Hero screenshot float after entrance animation
+  var screenshot = document.querySelector('.hero-screenshot');
+  if (screenshot) {
+    setTimeout(function() { screenshot.classList.add('float-active'); }, 1400);
+  }
+
+  // Step connectors
+  document.querySelectorAll('.step-connector').forEach(function(el) {
+    observer.observe(el);
+  });
 })();
 </script>
 
