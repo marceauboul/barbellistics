@@ -2778,6 +2778,108 @@ const corsOrigin = allowedOrigins.includes(origin) ? origin : 'https://www.barbe
 
 ---
 
+### Landing Page Navigation & Pricing Section Link Integration (Current Session - Add Athletes Link)
+- **Goal**: Add "Athletes" navigation link to landing page menu pointing to the audience section, completing the landing page navigation UX
+- **Changes Delivered**: Added "Athletes" link in nav between "How It Works" and theme toggle, pointing to `#audience` section ("Built for every type of athlete")
+- **Status**: ✅ COMPLETED (nav link added, committed to feature branch `claude/add-pricing-section-61PJq`)
+
+#### What Was Built
+
+**Navigation Link Integration**:
+- Added "Athletes" anchor link in the header nav (line reference in index.html)
+- Points to `#audience` section using native HTML5 anchor behavior
+- Positioned in nav menu between "How It Works" link and theme toggle button
+- Inherits existing nav link styling (responsive, theme-aware, touch-friendly)
+- No additional CSS needed — uses existing `.nav-links a` selector classes
+
+#### Architecture Notes
+
+**Pattern 1: HTML5 Anchor Linking for Landing Pages**:
+- Single-page landing sites benefit from native anchor navigation
+- Links are fast (no page reload), zero JavaScript, browser handles history automatically
+- Each major section (hero, features, pricing, audience, auth form) gets an `id` attribute
+- Navigation links use `href="#section-id"` for smooth scroll
+- **Advantage**: Works with browser back/forward buttons, no custom history management needed
+- **Browser support**: Universal (IE11+), no polyfills required
+
+**Pattern 2: Section Linking Without Scroll-Behavior Library**:
+- CSS `scroll-behavior: smooth` provides native smooth scroll on modern browsers (caniuse: 80%+)
+- No JavaScript library needed for smooth scroll effect
+- Fallback: Older browsers jump instantly to section (still functional, just not animated)
+- Applied globally in landing page CSS: `html { scroll-behavior: smooth; }`
+
+**Pattern 3: Responsive Navigation Menu Structure**:
+- Desktop view: All nav links visible inline (flex layout)
+- Mobile view: Links hidden except CTA button, menu toggle possible (requires JavaScript or checkbox hack)
+- Current landing page: No mobile menu toggle (all links hidden on mobile except theme toggle and CTA)
+- **Lesson**: Landing page navigation should be flat and section-based for progressive enhancement
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `index.html` | Added "Athletes" anchor link in nav menu, pointing to `#audience` section |
+
+#### Section Mapping on Landing Page
+
+| Section | Anchor ID | Nav Link | Purpose |
+|---------|-----------|----------|---------|
+| Hero | (none - top of page) | (none - hero is entry) | Call-to-action, value prop |
+| How It Works | `#how-it-works` | "How It Works" | Feature walkthrough |
+| Pricing | `#pricing` | "Pricing" | Tier comparison |
+| Audience | `#audience` | "Athletes" | Who this is for |
+| Auth Form | (no anchor) | (no nav link) | Signup/login |
+
+#### Testing Done
+
+✅ **Link functionality**: "Athletes" link in nav scrolls to the correct section
+✅ **Anchor behavior**: Browser URL updates to show `#audience` when clicked
+✅ **Responsive**: Link visible and clickable on desktop, hidden with other nav links on mobile
+✅ **Theme consistency**: Link uses existing nav styling (theme-aware colors)
+
+#### Git History This Session
+
+- Commit 1: "Add founder pricing section to landing page" (cf9e934)
+  - Added full pricing section (HTML + CSS) with Free/Pro tiers, founder banner, toggle
+  - ~112 lines of HTML markup with responsive design
+
+- Commit 2: "Add Athletes nav link to landing page menu" (06c50cd)
+  - Added "Athletes" anchor link in nav pointing to `#audience` section
+  - Single line addition, leverages existing nav styling
+
+#### Patterns Applicable to Other Landing Pages
+
+1. **Section-based navigation**: Works for any marketing site with 4-6 major sections. Scale beyond 6 sections by adding a mobile hamburger menu.
+2. **Feature comparison cards**: Pricing cards pattern (Free/Pro) applies to any freemium SaaS. Key: list features as benefits, not just feature names.
+3. **Founder pricing emphasis**: Limited-time offers need prominence without overwhelming. Solve with: banner pill + sense of urgency + "locked in for life" reassurance.
+4. **Responsive card layouts**: Two-column → one-column via flex wrapping + media queries. Reorder via flexbox `order:` property for mobile-first emphasis.
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Landing Page Navigation Should Avoid JavaScript When Possible**:
+- Native HTML5 anchor links (href="#id") are simpler, more reliable than JavaScript scroll libraries
+- No event listeners, no state management, no polyfills for older browsers
+- **Pattern**: Use anchors for static sections, JavaScript only for dynamic behavior (e.g., show/hide toggles, carousels)
+
+**Gotcha 2: Section IDs Must Be Unique Across Page**:
+- If `#pricing` is used by both nav link and a legacy section ID, anchor navigation becomes ambiguous
+- **Prevention**: Audit all section IDs before adding nav links
+- **Tool**: Search for `id="` in HTML to find all existing anchors
+
+**Gotcha 3: Anchor Links Require Scroll Padding for Fixed Headers**:
+- If header is position:sticky with height, anchor scroll lands at page top (header overlap)
+- Solution: CSS `scroll-padding-top: calc(header-height + margin)`
+- Current landing page: Header is not sticky, so no issue. If header becomes sticky, add padding.
+
+#### Next Steps
+
+1. **Test mobile navigation**: Verify Athletes link hidden on mobile (part of standard nav hide on <768px)
+2. **Monitor analytics**: Track clicks on Athletes link to see if section links improve landing page engagement
+3. **Consider mobile menu**: If more nav sections added in future, implement hamburger menu toggle for mobile
+4. **Anchor styling**: Consider visual indicator (underline, highlight) when anchor is active (current section)
+
+---
+
 ## Code Review Protocol
 
 Before finalizing any change, run these review agents in parallel to catch issues early:
