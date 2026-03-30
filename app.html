@@ -2565,11 +2565,13 @@ let _exerciseDB = null;
 async function refreshExerciseDBFromAPI() {
   try {
     if (!_sbSession) return;
-    const { data: json, error } = await _sbClient.functions.invoke('proxy-api', {
-      body: { service: 'liftosaur', endpoint: '/exercises', public: true }
+    const resp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service: 'liftosaur', endpoint: '/exercises', public: true })
     });
-    if (error) return;
-    const parsed = typeof json === 'string' ? JSON.parse(json) : json;
+    if (!resp.ok) return;
+    const parsed = await resp.json();
     const exercises = parsed?.data || parsed?.exercises || (Array.isArray(parsed) ? parsed : null);
     if (!Array.isArray(exercises) || exercises.length === 0) return;
     const db = {};
@@ -5750,10 +5752,17 @@ async function connectHevy(fullResync = false) {
       : null;
 
     do {
-      const { data: json, error: proxyErr } = await _sbClient.functions.invoke('proxy-api', {
-        body: { service: 'hevy', endpoint: `/workouts?page=${page}&pageCount=10` }
+      const hevyResp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'hevy', endpoint: `/workouts?page=${page}&pageCount=10` })
       });
-      if (proxyErr) { showHevyError(`Hevy API error: ${proxyErr.message}`); if (progress) progress.style.display = 'none'; hideActivityBar('hevy'); return; }
+      if (!hevyResp.ok) {
+        const errText = await hevyResp.text();
+        showHevyError(`Hevy API error (${hevyResp.status}): ${errText}`);
+        if (progress) progress.style.display = 'none'; hideActivityBar('hevy'); return;
+      }
+      const json = await hevyResp.json();
 
       const parsed = typeof json === 'string' ? JSON.parse(json) : json;
       if (pageCount === null) pageCount = parsed.page_count || 1;
@@ -7077,13 +7086,19 @@ async function connectAPI() {
       let endpoint = '/history?limit=200';
       if (cursor) endpoint += '&cursor=' + encodeURIComponent(cursor);
 
-      const { data: json, error: proxyErr } = await _sbClient.functions.invoke('proxy-api', {
-        body: { service: 'liftosaur', endpoint }
+      const liftResp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'liftosaur', endpoint })
       });
 
-      if (proxyErr) { showApiError(`API error: ${proxyErr.message}`); progress.style.display = 'none'; hideActivityBar('liftosaur'); return; }
+      if (!liftResp.ok) {
+        const errText = await liftResp.text();
+        showApiError(`API error (${liftResp.status}): ${errText}`);
+        progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
+      }
 
-      const parsed = typeof json === 'string' ? JSON.parse(json) : json;
+      const parsed = await liftResp.json();
       const records = parsed?.data?.records || parsed?.records || parsed?.history || [];
       if (total === null) total = parsed?.data?.total || parsed?.total || null;
 
