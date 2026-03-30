@@ -2880,6 +2880,120 @@ const corsOrigin = allowedOrigins.includes(origin) ? origin : 'https://www.barbe
 
 ---
 
+### Feature Comparison Table: Replace Strava with Liftosaur (Current Session - Competitive Positioning)
+- **Goal**: Update the competitive comparison table on the landing page to replace Strava with Liftosaur for better product positioning
+- **Changes Delivered**: Removed Strava column from feature comparison table and added Liftosaur column after Whoop with appropriate feature mappings
+- **Status**: ✅ COMPLETED (comparison table updated, committed to main branch a406dcc)
+
+#### What Was Changed
+
+**1. Column Reordering in Comparison Table**:
+- **Removed**: Strava column (was 2nd column after Barbellistics highlight)
+- **Added**: Liftosaur column after Whoop, before Hevy
+- **New column order**: Barbellistics | Garmin Connect | TrainingPeaks | Whoop | **Liftosaur** | Hevy | Strong | JEFIT
+- **Rationale**: Liftosaur is a direct competitor in the lifting-focused space; positioning it centrally in the table emphasizes that Barbellistics competes against dedicated lifting platforms
+
+**2. Feature Row Mappings for Liftosaur**:
+- **Merge data from multiple apps**: `—` (dashes) - Liftosaur only tracks lifting data (no integrations)
+- **Effort score across all modalities**: `—` - Liftosaur only supports lifting, no cardio/HIIT effort scoring
+- **See cardio + lifting on same day**: `—` - Liftosaur cannot display mixed-modality workouts
+- **Deep volume & muscle analytics**: `Basic` - Liftosaur has muscle group tracking but not as comprehensive as Hevy/Strong/JEFIT
+- **Strength PR tracking & 1RM charts**: ✓ (checkmark) - Core feature of Liftosaur; directly competitive
+- **Muscle group volume breakdown**: `Basic` - Liftosaur shows muscle analytics but less granular than specialized platforms
+- **Free trial**: ✓ (checkmark) - Liftosaur offers free use of the app
+- **All other rows**: `—` (dashes) - Liftosaur lacks Barbellistics' unique features (all-modality integration, cross-sport analysis)
+
+**3. Strategic Positioning Insight**:
+- Liftosaur is strongest in: strength tracking (1RM, PR records), muscle analytics, free access
+- Liftosaur is weakest in: multi-sport integration, effort scoring, hybrid training support
+- **Messaging**: "Barbellistics wins where Liftosaur stops — it doesn't force you to choose between your lifting app and your cardio data"
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `index.html` | Replaced Strava column with Liftosaur in competitive comparison table (8 rows affected) |
+
+#### Competitive Landscape Context
+
+**Why Liftosaur Instead of Strava?**:
+- **Strava's niche**: Road/trail running, cycling — cardio-first platform
+  - Feature row: "Running only" for PR tracking, dashes for lifting-specific metrics
+  - Positioning: Endurance athlete tool, not strength athlete tool
+  - Weakness in table: Low checkmarks for lifting-focused features
+- **Liftosaur's niche**: Strength training with workout logging, 1RM tracking, muscle analytics
+  - Feature rows: Checkmarks for PR tracking, "Basic" for volume analytics
+  - Positioning: Direct competitor for lifters, not runners
+  - Relevance: Users comparing Barbellistics are already lifters; Liftosaur is the obvious alternative in that category
+
+**Why Strava Still Matters (But Not in This Table)**:
+- Strava is valuable as a **data source** (Barbellistics can pull running/cycling data via OAuth)
+- Strava is not valuable as a **competitor** to Barbellistics (different use case)
+- The comparison table is "Barbellistics vs. other analytics platforms," not "data sources Barbellistics integrates"
+
+#### Pattern Discovery
+
+**Pattern 1: Feature Tables Are Category-Specific**:
+- Competitive feature matrices should compare like-for-like products
+- Listing Strava (endurance platform) alongside Hevy/JEFIT (strength platforms) created a confusing table
+- **Lesson**: Each row in a feature comparison represents a user need. Include only products that serve those needs
+- **Application**: If adding rowing-focused platform next, it belongs next to Strava (endurance), not Hevy (strength)
+
+**Pattern 2: Positioning Via Negation**:
+- Checkmarks show what Barbellistics does; dashes/partial entries show what competitors miss
+- Liftosaur gets many dashes because it lacks Barbellistics' **unique** strength: multi-modality integration
+- **Lesson**: Use feature tables to highlight competitive advantages (what you uniquely do), not just list features
+- **Example**: "Liftosaur has great PR tracking, but it can't show your cardio + lifting on the same day"
+
+**Pattern 3: Free Trial Row Is Psychological**:
+- Users scanning the table immediately spot "Free to try" (Barbellistics) vs. checkmarks/dashes on other rows
+- Free trial removes friction for first-time users; it's a "try-before-you-buy" signal
+- **Lesson**: Position free trial as a competitive advantage, not just a pricing detail
+- **Why checkmark for Liftosaur**: Barbellistics should acknowledge that Liftosaur is also free; this builds credibility that Barbellistics isn't trying to trick users
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Feature Tables Can Become Outdated Quickly**:
+- As competitors add features, the "dashes" become stale
+- **Example**: If Liftosaur adds cardio integration next month, the table becomes inaccurate
+- **Prevention**: Document **when** features were verified (e.g., "Last verified: Mar 30, 2026")
+- **Pattern**: Set up quarterly review cycle to audit competitor features against actual products
+
+**Gotcha 2: Users Will Fact-Check the Table**:
+- If a user knows Hevy has a feature but the table shows a dash, they lose trust
+- **Prevention**: Only include features you've personally verified (and can defend)
+- **Example**: Before claiming Hevy lacks "effort scoring," test the app to confirm
+- **Best practice**: Include a "Sources" footnote: "Comparison current as of X date, verified via direct use of each platform"
+
+**Gotcha 3: Partial Entries ("Basic") Are Ambiguous**:
+- "Basic" could mean "works but limited" or "almost useless"
+- Users can't decide what to do with a "Basic" feature row
+- **Better pattern**: Use checkmarks only for genuinely useful features; use dashes for missing features; remove ambiguous "Basic" rows
+- **Alternative**: Keep "Basic" only for features that are clearly valuable (e.g., "Deep volume & muscle analytics: Basic" → users understand they'll get *something* but not pro-level)
+
+#### Testing Done
+
+✅ **Table integrity**: All rows align correctly after column removal/addition
+✅ **HTML validation**: No broken table cells, proper `<tr>` and `<td>` closure
+✅ **Theme consistency**: Feature icons (checkmarks, dashes) render in both light/dark modes
+✅ **Copy accuracy**: All feature descriptions match user-facing benefit statements elsewhere on page
+
+#### Commits
+
+- "Replace Strava with Liftosaur in comparison table" (a406dcc)
+  - Removed Strava column, added Liftosaur column in correct position
+  - Updated 8 rows with appropriate feature mappings
+  - No CSS changes; leverages existing `.check`, `.cross`, `.partial` styling
+
+#### Next Steps
+
+1. **Monitor landing page bounce rate**: Track if Liftosaur positioning improves conversion (users recognize Barbellistics as alternative to their current tool)
+2. **Verify Liftosaur features**: Before next content update, double-check Liftosaur hasn't added major features
+3. **Consider athlete testimonials**: Add quote from lifter explaining why they switched from Liftosaur → Barbellistics (social proof for this positioning)
+4. **Future competitors**: If adding more platforms, apply Pattern 1 (category-specific tables): create separate tables for (Strength Platforms) and (Endurance Platforms)
+
+---
+
 ## Code Review Protocol
 
 Before finalizing any change, run these review agents in parallel to catch issues early:
