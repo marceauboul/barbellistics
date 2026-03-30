@@ -143,6 +143,112 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Settings Tab Refactor: Convert Overlay Panel to Dashboard Tab (Session 737cc8aa - UI Simplification)
+- **Goal**: Simplify settings navigation by making it a regular tab instead of a full-screen overlay with its own state machinery
+- **Problem Statement**: Settings was implemented as a full-page overlay with dedicated open/close functions, back button, header hiding logic, custom popstate handling, and `_settingsPreviousView` state tracking. This created code duplication and made navigation inconsistent with other dashboard tabs (Overview, Workouts, etc.)
+- **Architecture Changes**:
+  1. **Moved settings HTML** into `#tab-settings` alongside other tabs (Overview, Workouts, Volume, PRs, etc.)
+  2. **Added Settings button** to tab bar with same styling/behavior as other tabs
+  3. **Added 'settings' to `_validTabs`** set so `switchTab()` handles it like any other tab
+  4. **Created lightweight `_initSettingsUI()`** function called when settings tab is selected (initializes form values from preferences, no rendering overhead)
+  5. **Removed dedicated settings machinery**: `toggleSettings()`, `closeSettings()`, `_settingsPreviousView`, overlay CSS (`#settings-panel`, `.settings-hdr`, `.settings-back-btn`), header hiding logic, and special-case popstate handling
+  6. **Updated all entry points** (header gear button, import CTA, file import callback, clearAllCloudData, executeAccountDeletion, showUpgradePrompt) to call `switchTab('settings')` instead of `toggleSettings()`
+  7. **Preserved internal navigation**: Settings sub-tabs (Preferences, Data Sources, Data Management, Subscription) still use `switchSettingsTab()` for internal state management
+
+- **Code Changes**:
+  - **File**: `app.html` (formerly `index.html`)
+  - **Net lines**: -74 lines (387 insertions, 461 deletions)
+  - **Key deletions**: ~35 CSS rules for overlay styling, ~15 JS functions for open/close/back, ~24 popstate special cases
+  - **Key additions**: 1 `_initSettingsUI()` function, 1 Settings tab button, conditional init in `switchTab()`
+
+- **URL State**: Settings now uses standard tab query parameter: `?tab=settings` instead of custom overlay state
+- **Status**: ✅ COMPLETED & COMMITTED (commit `d2940c1`, branch `claude/settings-as-tab-RpRMv`)
+- **Testing**: All settings sub-navigation (Preferences → Data Sources → Data Management → Subscription) and back-button-via-tab-switch confirmed working
+
+#### Pattern: Tab Unification via switchTab()
+```javascript
+// Before: Custom open/close machinery
+function toggleSettings() {
+  _settingsPreviousView = currentTab;
+  currentTab = 'settings';
+  // (custom header hiding, back button logic, etc.)
+}
+function closeSettings() {
+  currentTab = _settingsPreviousView;
+  // (restore header, etc.)
+}
+
+// After: Standard tab machinery
+function switchTab(name) {
+  currentTab = name;
+  const tabEl = document.getElementById(`tab-${name}`);
+  if (tabEl) tabEl.classList.add('active');
+  if (name === 'settings') {
+    _initSettingsUI();  // Lightweight init, no heavy rendering
+  } else if (_tabDirty[name]) {
+    const fw = getFilteredWorkouts();
+    if (fw.length) {
+      _tabDirty[name] = false;
+      _renderForTab(name, fw);
+    }
+  }
+}
+```
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Overlay to Tab Requires Complete URL State Parity**
+- When converting from `toggleSettings()` to `switchTab('settings')`, all entry points must be updated
+- If any code still calls the old function, user can end up in settings without proper tab state (hard to debug)
+- **Prevention**: Search for all references to `toggleSettings`, `closeSettings`, `_settingsPreviousView` before committing
+- **Testing**: Click settings from multiple entry points (header gear, import CTA, etc.) and verify `?tab=settings` in URL
+
+**Gotcha 2: Settings Sub-Navigation Must Not Conflict with Tab State**
+- Settings has internal sub-tabs (Preferences, Data Sources, etc.) managed by `switchSettingsTab()`
+- These are **independent** of main `switchTab()` — they both can coexist without stepping on each other
+- **Prevention**: Keep settings sub-tab state in a separate variable (not `currentTab`); verify they don't conflict when navigating back/forward
+
+**Gotcha 3: Lightweight Init is Critical for UX**
+- Settings tab shouldn't re-fetch workouts or re-render charts when selected
+- `_initSettingsUI()` only initializes form values from `user_preferences` (lightweight DOM manipulation)
+- If this grows into heavy logic, the tab will feel sluggish
+- **Prevention**: Monitor `_initSettingsUI()` for performance; if it starts doing expensive work, refactor it
+
+**Gotcha 4: CSS Specificity During Overlay Removal**
+- When removing `.settings-panel` overlay CSS (fixed positioning, z-index, etc.), ensure no inherited styles break visibility
+- Tab visibility is managed by `#tab-settings.active { display: block }` from base tab CSS
+- **Prevention**: Verify that #tab-settings renders correctly by inspecting computed styles before/after deletion
+
+#### Architectural Impact
+
+**Simplified Code Flow**:
+- Before: 2 navigation paths (tabs via `switchTab()` + settings via `toggleSettings()`)
+- After: 1 unified path (all via `switchTab()`)
+
+**Reduced State Management**:
+- Removed `_settingsPreviousView` — no need to track where user came from
+- URL state is now consistent: every view is a `?tab=X` query parameter
+- Browser back button works naturally via popstate
+
+**Performance**:
+- No CSS repaints for header hiding/showing when switching tabs
+- No redundant DOM manipulation in popstate handler
+- Settings form init is lazy (only when tab is clicked)
+
+**Mobile Responsiveness**:
+- Settings sub-tab sidebar is now inside a dashboard tab (inherits responsive breakpoints)
+- No more fixed-position overlay fighting with viewport constraints
+- Horizontal scroll and stacking of settings sub-nav happens automatically via existing CSS
+
+#### Next Steps
+
+1. **Monitor tab switching**: Verify no regressions in other tabs (Overview, Workouts, etc.)
+2. **Test popstate**: Confirm browser back/forward buttons work correctly with `?tab=settings`
+3. **Mobile testing**: Verify settings form layout and sub-nav sidebar on mobile devices
+4. **Data consistency**: Ensure preferences saved in Settings immediately reflect in other tabs (e.g., theme change)
+
+---
+
 ### Proxy API SSRF Bug Fix & URL Resolution Investigation (Session b4425028 - Critical Fix)
 - **Goal**: Debug 400 "Invalid endpoint" errors coming from proxy-api edge function when fetching from external services (Liftosaur, Hevy)
 - **Problem Statement**: All API calls through the edge function were failing with generic 400 error despite correct endpoint routing
