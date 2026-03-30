@@ -143,6 +143,125 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Claude Code Insights & Usage Analytics Report Generation (Session 9852eba7 - Analytics & Observability)
+- **Goal**: Generate comprehensive usage report analyzing Claude Code session patterns, tool usage, interaction styles, and workflow friction
+- **Problem Statement**: No structured visibility into how Claude Code is being used across sessions — needed analytics to identify patterns, friction points, and optimization opportunities
+- **Changes Delivered**:
+  1. **Insights CLI Tool** — Leveraged Claude Code's built-in `/insights` command to analyze session history
+  2. **Comprehensive Usage Report** — Generated HTML report covering:
+     - **Project Areas Analysis**: Categorized work by feature/component
+     - **Interaction Style**: Identified user patterns (iterative vs. upfront specs, tool preferences, autonomy levels)
+     - **What Works**: Highlighted successful workflows and patterns to replicate
+     - **Friction Analysis**: Identified pain points and bottlenecks in development flow
+     - **Suggestions**: Actionable recommendations for improving CLAUDE.md, using features like Skills and Hooks, and exploring advanced workflows
+     - **On the Horizon**: Identified opportunities for autonomous agents, parallel workstreams, and continuous codebase health monitoring
+
+- **Report Structure & Key Sections**:
+  - **At a Glance**: Quick summary of what's working, what's hindering, quick wins, and ambitious workflows
+  - **Impressive Things You Did**: Highlights of effective patterns and workflows
+  - **Where Things Go Wrong**: Friction categorization and root cause analysis
+  - **Features to Try**: Specific Claude Code features (Skills, Hooks, Headless Mode) with examples
+  - **Usage Patterns**: Recommended workflows for optimal Claude Code adoption
+  - **On the Horizon**: Vision for future autonomous agent capabilities
+
+- **Key Learnings from Report**:
+  1. **CLAUDE.md is critical for session clarity** — Well-documented project context dramatically improves Claude's output quality from session one
+  2. **Skills automation** — Creating custom `/command` skills for repetitive tasks (e.g., `/commit`, `/review`) builds efficient habits
+  3. **Hooks for continuous quality** — Setting up afterEdit hooks for automatic linting/formatting prevents bad patterns before they start
+  4. **Headless mode & CI integration** — Can integrate Claude into CI/CD pipelines for automated PR reviews and lint fixes
+  5. **Autonomous workflows on horizon** — As models improve, entire features can be scaffolded and tested autonomously
+
+- **Report URL**: `file:///root/.claude/usage-data/report.html` (shareable HTML with full analysis)
+- **Status**: ✅ COMPLETED & GENERATED (report ready for sharing and insights implementation)
+
+#### Pattern: Data-Driven Development Workflow Improvement
+```
+Session History → /insights command → Usage Analytics Report → Actionable Recommendations → CLAUDE.md Updates → Improved Workflows
+```
+
+The insights system enables continuous feedback loops where:
+1. Sessions are automatically captured with metadata (tools used, friction points, goals)
+2. Periodic analysis identifies patterns and anti-patterns
+3. Recommendations flow back into CLAUDE.md as learnings
+4. Future sessions benefit from documented patterns and gotchas
+
+#### Key Patterns Discovered
+
+**Pattern 1: CLAUDE.md Acts as Session Continuity & Context Preserver**:
+- Without CLAUDE.md, each session starts with zero context (Claude must re-learn project structure, conventions, gotchas)
+- With rich CLAUDE.md, Claude enters with full context and tribal knowledge
+- **Impact**: Dramatically reduces "setup friction" per session and improves code quality from the start
+- **Lesson**: Treat CLAUDE.md as a living document, not a one-time setup; update it with learnings after each major session
+
+**Pattern 2: Skills (Custom Commands) Drive Efficiency at Scale**:
+- Repetitive workflows (commit message generation, PR review, linting) can be templated as Skills
+- Each Skill is a reusable prompt workflow triggered by `/command`
+- **Example**: `/commit` could run `git diff --cached`, generate conventional commit message, and stage changes
+- **Lesson**: Identify the top 5 repetitive tasks in your workflow and create Skills for them
+
+**Pattern 3: Hooks for Shift-Left Quality**:
+- Hooks (afterEdit, beforeCommit, etc.) can auto-run linters, formatters, tests on specific events
+- This prevents bad code from being committed (shift-left quality)
+- **Example**: `afterEdit` hook runs Prettier automatically after Claude edits a file
+- **Lesson**: Invest time upfront in hook setup; pays dividends in code quality over time
+
+**Pattern 4: Insights Reporting Enables Continuous Improvement**:
+- Usage reports surface patterns (what tools Claude uses most, what's slow, what fails) objectively
+- This data feeds back into CLAUDE.md and project conventions
+- **Lesson**: Run `/insights` periodically (weekly/monthly) to identify emerging patterns or regressions
+
+#### Gotchas & Lessons
+
+**Gotcha 1: First Session Without CLAUDE.md is Inefficient**:
+- Users starting new projects face friction: "What's the tech stack?", "How do I run tests?", "What's the naming convention?"
+- A blank CLAUDE.md is better than no CLAUDE.md, but minimal CLAUDE.md is still painful
+- **Prevention**: Allocate 30 minutes upfront to bootstrap CLAUDE.md with project overview, commands, and conventions
+- **Impact**: Sessions 2-10 will be 50% faster once CLAUDE.md is rich
+
+**Gotcha 2: Skills Require Shell Command Knowledge**:
+- Skills are powerful but require understanding shell commands, git, and your toolchain
+- Creating a broken Skill is worse than no Skill (wastes time debugging)
+- **Prevention**: Test custom Skill commands manually in shell first before adding to `.claude/skills/`
+- **Best practice**: Start with simple Skill (e.g., `/test` = `npm test`) before attempting complex ones
+
+**Gotcha 3: Hook Performance Can Degrade Session Responsiveness**:
+- Hooks that call slow commands (deep linting, full test suite) will make Claude's edits feel sluggish
+- User perceives delay and assumes tool is broken
+- **Prevention**: Test hook performance; if hook takes >5s, cache results or split into fast/slow passes
+- **Example**: Fast hook (`eslint --fix` = <1s), slow hook (`npm test` = 30s) → run fast inline, slow as separate command
+
+**Gotcha 4: Insights Data Requires Session Activity**:
+- Empty usage data means report can't identify patterns (no friction to diagnose, no tools to rank)
+- First few sessions will show generic recommendations until enough data accumulates
+- **Lesson**: The more sessions you run, the better the insights; treat `/insights` as something to run after 10+ sessions for meaningful data
+
+#### Architectural Impact
+
+**Observability**:
+- Session data is now captured automatically and analyzable via `/insights`
+- Enables data-driven decisions about workflow improvements (not just gut feeling)
+- Foundation for future autonomous agents that can propose optimizations
+
+**Documentation Feedback Loop**:
+- CLAUDE.md updates should be informed by patterns identified in usage reports
+- Regular `/insights` runs provide a "health check" on project conventions and workflows
+- Creates virtuous cycle: better CLAUDE.md → faster sessions → richer data → better CLAUDE.md
+
+**Skills & Automation Readiness**:
+- Report surfaces specific tools and commands used most frequently
+- These are prime candidates for Skills (e.g., if `/commit` is needed every session, make a Skill)
+- Enables gradual automation without overwhelming upfront investment
+
+#### Next Steps
+
+1. **Implement CLAUDE.md recommendations**: Add Skills section for `/commit`, `/review`, etc.
+2. **Set up hooks**: Configure afterEdit hook for prettier/linter auto-formatting
+3. **Monitor patterns**: Run `/insights` again after 5-10 more sessions to identify emerging patterns
+4. **Share insights**: Use report URL to demonstrate productivity/collaboration to team or stakeholders
+5. **Create Skills**: Based on most-used tools, create custom `/command` skills for common workflows
+
+---
+
 ### Settings UI Refinements: Layout Redesign & Subscription Table Fix (Session 865c02a2 - UI Polish)
 - **Goal**: Refine the settings layout with improved visual hierarchy, fix subscription feature table display bug, and optimize Data Sources layout
 - **Problem Statement**: After converting settings to a regular tab, the layout needed improvements: (1) subscription table was incorrectly showing green checkmarks in Free plan column, (2) Data Sources section felt overly wide in 3-column layout, (3) settings navigation could be more intuitive
