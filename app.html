@@ -249,6 +249,33 @@ details.import-details .drop-zone { margin-top: 10px; }
 
 /* ── DASHBOARD ── */
 #dashboard { display: none; padding: 20px 28px; max-width: 1440px; margin: 0 auto; }
+
+/* ── APP LOADING SCREEN ── */
+#app-loading {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 24px;
+  transition: opacity .3s ease;
+}
+#app-loading.fade-out { opacity: 0; pointer-events: none; }
+#app-loading .loading-logo {
+  font-size: 28px; font-weight: 800; letter-spacing: -.5px;
+  background: linear-gradient(135deg, var(--accent), #ff9f5a);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+#app-loading .loading-spinner {
+  width: 36px; height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: app-spin .8s linear infinite;
+}
+#app-loading .loading-text {
+  font-size: 13px; color: var(--muted); font-weight: 500;
+}
+@keyframes app-spin { to { transform: rotate(360deg); } }
 .dashboard-footer { text-align: center; font-size: 12px; color: var(--muted); padding: 24px 0 12px; }
 
 /* Period filter bar */
@@ -700,6 +727,13 @@ input, select, textarea { font-size: 16px; }
 </style>
 </head>
 <body>
+
+<!-- ── Loading screen (visible by default, hidden after init) ── -->
+<div id="app-loading">
+  <div class="loading-logo">Barbellistics</div>
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Loading your data…</div>
+</div>
 
 <!-- ═══════════════════════════════════════ APP START ═══════════════════════════════════════ -->
 
@@ -1695,7 +1729,15 @@ async function handleLogout() {
 }
 
 function showAuthSection() {
+  hideAppLoading();
   window.location.href = '/';
+}
+
+function hideAppLoading() {
+  const el = document.getElementById('app-loading');
+  if (!el || el.classList.contains('fade-out')) return;
+  el.classList.add('fade-out');
+  setTimeout(() => el.remove(), 300);
 }
 
 function showAppSection() {
@@ -7014,6 +7056,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     } catch (err) {
       console.error('Auth state change error:', err);
+      hideAppLoading();
       showAuthSection();
     }
   });
@@ -7030,6 +7073,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await initApp();
   } catch (err) {
     console.error('App initialization error:', err);
+    hideAppLoading();
   }
 });
 
@@ -7083,6 +7127,7 @@ async function initApp() {
   } else {
     document.getElementById('import-section').style.display = '';
   }
+  hideAppLoading();
 
   // Auto-reload from APIs if enabled
   if (savedKey && liftAutoReload) connectAPI();
