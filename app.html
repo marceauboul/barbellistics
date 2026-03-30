@@ -142,10 +142,6 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .sub-cta-save { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; background:rgba(255,255,255,.2); padding:2px 8px; border-radius:20px; margin-bottom:4px; }
 .sub-cta-yearly:hover { background:var(--accent); filter:brightness(1.1); }
 
-.sub-has-pro .sub-pro-row td:first-child::after { content: ' ✓'; color:var(--green); font-weight:700; font-size:12px; }
-.sub-has-pro .sub-dash { color:var(--green); opacity:1; }
-.sub-has-pro .sub-dash::after { content:''; }
-
 @media (max-width:480px) {
   .sub-status-banner { flex-direction:column; text-align:center; gap:10px; }
   .sub-cta-btn { min-width:110px; padding:12px 20px; }
@@ -156,7 +152,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .settings-tab-content.active { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .settings-tab-content .settings-section { margin-bottom: 0; align-self: start; }
 .settings-tab-content .settings-section.full-width { grid-column: 1 / -1; }
-.settings-tab-sources.active { grid-template-columns: 1fr 1fr 1fr; }
+.settings-tab-sources.active { grid-template-columns: 1fr; }
 .settings-tab-single.active { grid-template-columns: 1fr; max-width: 720px; }
 .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
 .settings-section:last-child { margin-bottom: 0; }
@@ -164,7 +160,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 @media (max-width: 768px) {
   .settings-sidebar { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
   .settings-sidebar-item { white-space: nowrap; padding: 7px 12px; font-size: 12px; flex-shrink: 0; }
-  .settings-tab-content.active, .settings-tab-sources.active { grid-template-columns: 1fr; }
+  .settings-tab-content.active { grid-template-columns: 1fr; }
 }
 /* ── INFO DRAWER (effort panel etc.) ── */
 #effort-info-panel { display: none; }
@@ -546,7 +542,6 @@ input, select, textarea { font-size: 16px; }
 /* ── RESPONSIVE ── */
 @media (max-width: 900px) {
   .charts-row, .charts-row.thirds { grid-template-columns: 1fr; }
-  .settings-tab-sources.active { grid-template-columns: 1fr; }
   #dashboard { padding: 14px; }
   header { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 }
@@ -1629,16 +1624,12 @@ function updatePremiumUI() {
   freeEl.style.display = 'none';
   activeEl.style.display = 'none';
   pastDueEl.style.display = 'none';
-  if (featTable) featTable.classList.remove('sub-has-pro');
-
   if (!_userSubscription || _userSubscription.status === 'inactive' || _userSubscription.status === 'canceled') {
     freeEl.style.display = 'block';
   } else if (_userSubscription.status === 'past_due') {
     pastDueEl.style.display = 'flex';
-    if (featTable) featTable.classList.add('sub-has-pro');
   } else {
     activeEl.style.display = 'flex';
-    if (featTable) featTable.classList.add('sub-has-pro');
     const statusLabel = _userSubscription.status === 'trialing' ? 'Trial' : 'Active';
     document.getElementById('sub-status-label').textContent = statusLabel;
     document.getElementById('sub-plan-type').textContent =
