@@ -143,7 +143,34 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
-### Landing Page Screenshot Integration (Session Latest - Visual Marketing)
+### Proxy API SSRF Bug Fix & URL Resolution Investigation (Session b4425028 - Critical Fix)
+- **Goal**: Debug 400 "Invalid endpoint" errors coming from proxy-api edge function when fetching from external services (Liftosaur, Hevy)
+- **Problem Statement**: All API calls through the edge function were failing with generic 400 error despite correct endpoint routing
+- **Root Cause Discovered**: `new URL()` constructor treats paths with leading `/` as **absolute paths**, not relative ones
+  - Example: `new URL('/history', 'https://www.liftosaur.com/api/v1/')` → resolves to `https://www.liftosaur.com/history` (origin root)
+  - Expected: `https://www.liftosaur.com/api/v1/history` (relative to basePath)
+  - Impact: SSRF validation (checking `resolved.href.startsWith(baseUrl)`) correctly rejected the malformed URL
+- **Fix Applied**: Strip leading slash from endpoints before constructing the URL
+  - File: `supabase/functions/proxy-api/index.ts` (lines 100-102)
+  - Changed: `new URL(endpoint, baseUrl + "/")` to `new URL(endpoint.slice(1), baseUrl + "/")`
+  - Result: `/history` now correctly resolves to `https://www.liftosaur.com/api/v1/history`
+- **Status**: ✅ FIXED & PUSHED to branch `claude/debug-liftosaur-api-error-uRAKF` (commit 4b2d33d)
+- **Deployment Required**: Edge function must be redeployed to Supabase
+  - Cloudflare auto-deploys from main branch only
+  - Manual: `supabase functions deploy proxy-api`
+
+#### Gotchas & Lessons
+**Gotcha 1: Leading Slash = Absolute Path in new URL()**
+- When using `new URL(relPath, baseUrl)`, a leading `/` in `relPath` makes it an **absolute path** from the origin, not relative to basePath
+- Always strip leading slashes or test URL resolution explicitly: `new URL(path, url).href`
+- This is a silent failure that breaks SSRF validation without clear error messages
+
+**Gotcha 2: SSRF Validation False Negatives**
+- Edge functions need explicit error messages for debugging (not just generic 400)
+- Consider logging the actual resolved URL vs expected URL for troubleshooting
+- Test all relative path variations: `/endpoint`, `endpoint`, `/api/v1/endpoint`
+
+### Landing Page Screenshot Integration (Previous Session - Visual Marketing)
 - **Goal**: Enhance landing page with real app screenshots to improve user conversion and engagement
 - **Changes Delivered**: Updated landing page with 8 high-quality app screenshots in hero section, carousel, and feature detail sections
 - **Status**: ✅ COMPLETED (landing page now showcases actual app UI/UX)
