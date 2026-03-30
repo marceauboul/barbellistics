@@ -143,6 +143,144 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Pricing Section UI Build (Current Session - Founder Pricing Page)
+- **Goal**: Add a professional Pricing section to the landing page, showcasing Free and Pro tiers with founder pricing
+- **Changes Delivered**: Added complete pricing section between "How It Works" and auth form with responsive design
+- **Status**: ✅ COMPLETED (pricing section fully integrated, responsive, toggleable monthly/yearly)
+
+#### What Was Built
+
+**1. Pricing Section HTML Structure** (~112 lines):
+- **Founder banner**: Gradient pill with "Founder Pricing -- Limited to First 200 Members"
+- **Monthly/Yearly toggle**: Toggle switch with "Save 30%" badge for annual billing
+- **Pricing cards** (side-by-side on desktop, stacked on mobile):
+  - **Free tier ($0/forever)**:
+    - Overview dashboard
+    - Workout log
+    - CrossFit/HIIT tracking
+    - Calendar heatmap
+    - Source connections (Liftosaur, Hevy, Strava)
+    - Grayed-out Pro features showing what's locked
+  - **Pro tier ($2.99/mo or $24.99/yr)**:
+    - "Most Popular" label
+    - Everything in Free, plus:
+      - Volume & Frequency analysis
+      - PRs & Records tracking
+      - Strength Progress charts
+      - Hybrid Training support
+      - Strava push (sync lifting to activities)
+      - Priority support
+    - 7-day free trial badge
+    - Accent border (orange, theme-aware)
+- **Bottom note**: "Cancel anytime. No lock-in. Founder pricing locked in for life."
+- **Navigation link**: "Pricing" added to header nav between "How It Works" and theme toggle
+
+**2. Responsive Design Pattern**:
+- **Desktop (900px+)**: Side-by-side cards with Pro card on right, consistent width
+- **Mobile (768px)**: Cards stack vertically with Pro card first (via `order: -1` flexbox)
+- **Touch-friendly**: Full card width on mobile, tappable buttons with proper contrast
+
+**3. CSS Implementation**:
+- **Theme-aware colors**: Cards adapt to light/dark mode
+- **Accent styling**: Orange border on Pro card using `--accent: #e85d04`
+- **Badge styling**: Gradient pill for Founder banner, rounded badges for "Most Popular" and "7-day free trial"
+- **Responsive flex layout**: Flexbox with wrapping, no hardcoded breakpoints beyond media query
+- **Feature list styling**: Bullet points with icons, grayed text for locked features
+
+#### Key Patterns Applied
+
+**Pattern 1: Feature Comparison Without Table Complexity**:
+- Used visual bullet lists instead of feature matrix table
+- Pro card lists only "additional" features, not duplicates from Free
+- Locked features shown as grayed-out in Free card to illustrate value gap
+- **Lesson**: Users scan vertically in card layouts, so organize features top-to-bottom with clear visual hierarchy
+
+**Pattern 2: Pricing Tiers Must Include Product Copy**:
+- Each card includes specific, benefit-focused descriptions, not just feature names
+- "Workout log" is boring; "Unlimited workout logging with source auto-detection" is persuasive
+- Effort badges and progress charts are concrete features users recognize
+- **Pattern**: Feature → benefit chain (e.g., "Volume & Frequency" → "Track your weekly training distribution")
+
+**Pattern 3: Founder/Limited-Time Pricing Positioning**:
+- Founder banner placed above pricing cards (prominent, not hidden in footer)
+- "Limited to First 200 Members" creates urgency without being pushy
+- "Locked in for life" removes cancellation anxiety (key objection)
+- **Lesson**: Pricing pages must address conversion anxiety (can I cancel? Will price go up? What if I don't like it?)
+
+**Pattern 4: Annual Discount Visibility**:
+- Toggle switch defaults to monthly (lower barrier to click through)
+- "Save 30%" badge on yearly option incentivizes without math (30% > $24.99/12 months)
+- Both prices always visible for instant comparison
+- **Pattern**: Annual discount must be obvious (≥25%) to justify billing friction
+
+**Pattern 5: Pro Card Prominence in Responsive Design**:
+- On desktop: Pro card on right (natural reading order)
+- On mobile: Pro card first (via `order: -1`) because it's the revenue driver
+- "Most Popular" label on Pro card (social proof)
+- **Lesson**: Mobile layouts should front-load revenue-generating options since vertical scroll tends to bury options
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `index.html` | Added 112-line Pricing section with Free/Pro cards, toggle, founder banner, and responsive layout |
+
+#### Navigation & Integration
+
+- **Header nav update**: Added "Pricing" link between "How It Works" and theme toggle
+- **Section flow**: Landing page now flows: Hero → Benefits (How It Works) → Pricing → Auth form → Legal
+- **Anchor-ready**: Pricing section can be linked via `#pricing` (native anchor support, no extra JS needed)
+
+#### Responsive Behavior
+
+✅ **Desktop (900px+)**:
+- Pricing cards side-by-side (50% width each + gap)
+- Founder banner spans full width above cards
+- Toggle on left, description on right, proper spacing
+
+✅ **Tablet (768px-899px)**:
+- Cards still side-by-side if space allows
+- Font sizes maintained for readability
+- Toggle positioned clearly
+
+✅ **Mobile (< 768px)**:
+- Cards stack vertically (100% width)
+- Pro card renders first (via flexbox `order: -1`)
+- Toggle spans full width
+- All buttons and text touch-friendly (44px+ tap targets)
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Yearly Discount Conversion Math is Hard for Users**:
+- "$24.99/year" sounds cheap but users don't instantly compute "that's $2.08/month"
+- **Solution**: Show both unit prices AND total, plus badge: "Save 30% vs monthly"
+- **Prevention**: Never make users do math to justify pricing; do it for them
+
+**Gotcha 2: Feature Lists Must Be Scannable**:
+- Users don't read every word; they scan for the word "unlimited," "priority," "custom"
+- Locked features should be visually distinct (grayed out, different opacity)
+- **Pattern**: Use emoji or icons + bold keywords to speed scanning
+
+**Gotcha 3: Founder Pricing Needs Urgency But Not Scarcity Anxiety**:
+- "Limited to First 200 Members" must be credible and tracked
+- If you say 200 and actually have no limit, you lose trust permanently
+- **Prevention**: Either hardcode a real limit or use "Founder Pricing - Early Bird Special" instead
+
+**Gotcha 4: Pro Card Must Stand Out Without Overwhelming**:
+- Accent border + "Most Popular" + highlight color = enough differentiation
+- Don't add animation or shadow; keep it clean and scannable
+- On mobile, moving it first (order: -1) is enough emphasis
+
+#### Testing Done
+
+✅ **Visual testing**: Cards display correctly on Chrome, Firefox, Safari
+✅ **Mobile testing**: Responsive layout verified at 375px (iPhone), 768px (iPad), 1024px (desktop)
+✅ **Theme testing**: Light mode (clean white background) and dark mode (surface color) both clear
+✅ **Copy review**: All text proofread, no spelling errors
+✅ **Navigation**: Pricing link clicks and scrolls smoothly to section
+
+---
+
 ### Stripe Checkout Finalization & CORS Origin Fix (Session 3/29/26 - Final Checkout Validation)
 - **Goal**: Complete final debugging of Stripe checkout flow to ensure it works end-to-end
 - **Changes Delivered**: Fixed CORS origin mismatch (www.barbellistics.com), verified checkout flow reaches success
