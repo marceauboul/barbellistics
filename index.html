@@ -154,6 +154,39 @@ a:hover { text-decoration: underline; }
 .step h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
 .step p { font-size: 14px; color: var(--muted); }
 
+/* ── PRICING ── */
+.pricing-founder-banner { display: inline-block; background: linear-gradient(135deg, var(--accent), #ff9f5a); color: #fff; font-size: 13px; font-weight: 700; padding: 6px 18px; border-radius: 20px; margin-bottom: 12px; letter-spacing: 0.3px; }
+.pricing-toggle { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 40px; }
+.pricing-toggle-label { font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .15s; }
+.pricing-toggle-label.active { color: var(--text); }
+.pricing-toggle-switch { position: relative; width: 48px; height: 26px; background: var(--border); border-radius: 13px; border: none; cursor: pointer; transition: background .2s; padding: 0; }
+.pricing-toggle-switch.yearly { background: var(--accent); }
+.pricing-toggle-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: transform .2s; }
+.pricing-toggle-switch.yearly::after { transform: translateX(22px); }
+.pricing-save-badge { background: rgba(22,163,74,.12); color: var(--green); font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 10px; }
+.pricing-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 720px; margin: 0 auto; }
+.pricing-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 32px 28px; display: flex; flex-direction: column; position: relative; transition: border-color .2s, transform .2s; }
+.pricing-card:hover { transform: translateY(-2px); }
+.pricing-card.featured { border: 2px solid var(--accent); box-shadow: 0 4px 24px rgba(232,93,4,.12); }
+.pricing-card-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 14px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+.pricing-card h3 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.pricing-card .pricing-desc { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+.pricing-price { font-size: 40px; font-weight: 800; letter-spacing: -1px; margin-bottom: 2px; }
+.pricing-price .currency { font-size: 22px; font-weight: 700; vertical-align: top; position: relative; top: 6px; }
+.pricing-price .period { font-size: 15px; font-weight: 500; color: var(--muted); }
+.pricing-trial { font-size: 12px; color: var(--green); font-weight: 600; margin-bottom: 20px; }
+.pricing-features { list-style: none; padding: 0; margin: 0 0 24px; flex: 1; }
+.pricing-features li { font-size: 14px; padding: 7px 0; display: flex; align-items: flex-start; gap: 10px; color: var(--text); line-height: 1.5; }
+.pricing-features li .pf-icon { flex-shrink: 0; font-weight: 700; font-size: 14px; margin-top: 1px; }
+.pricing-features li .pf-icon.check { color: var(--green); }
+.pricing-features li .pf-icon.dash { color: var(--muted); opacity: .4; }
+.pricing-features li.disabled { color: var(--muted); opacity: .5; }
+.pricing-cta { width: 100%; padding: 14px; border-radius: 10px; border: none; cursor: pointer; font-size: 15px; font-weight: 700; transition: opacity .15s, transform .15s; text-align: center; display: block; text-decoration: none; }
+.pricing-cta:hover { opacity: .9; transform: translateY(-1px); text-decoration: none; }
+.pricing-cta-primary { background: var(--accent); color: #fff; }
+.pricing-cta-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.pricing-note { text-align: center; margin-top: 24px; font-size: 13px; color: var(--muted); }
+
 /* ── AUTH SECTION ── */
 .auth-section { padding: 80px 24px; display: flex; flex-direction: column; align-items: center; }
 .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; max-width: 420px; width: 100%; box-shadow: var(--shadow); }
@@ -185,6 +218,8 @@ a:hover { text-decoration: underline; }
   .step { min-width: unset; max-width: 300px; }
   .sources-logos { gap: 24px; }
   .carousel-arrow { display: none; }
+  .pricing-cards { grid-template-columns: 1fr; max-width: 400px; }
+  .pricing-card.featured { order: -1; }
 }
 @media (max-width: 480px) {
   .hero-cta-row { flex-direction: column; align-items: center; }
@@ -200,6 +235,7 @@ a:hover { text-decoration: underline; }
     <a href="#features">Features</a>
     <a href="#compare">Compare</a>
     <a href="#how-it-works">How It Works</a>
+    <a href="#pricing">Pricing</a>
     <button class="nav-theme" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme">&#9728;&#65039;</button>
     <a href="#auth" class="nav-cta">Get Started</a>
   </div>
@@ -601,6 +637,64 @@ a:hover { text-decoration: underline; }
   </div>
 </section>
 
+<!-- ═══ PRICING ═══ -->
+<section class="section section-alt" id="pricing">
+  <div class="section-header">
+    <div class="pricing-founder-banner">Founder Pricing &mdash; Limited to First 200 Members</div>
+    <h2>Simple, transparent pricing</h2>
+    <p>Start free. Upgrade when you want deeper insights into your training.</p>
+  </div>
+
+  <div class="pricing-toggle">
+    <span class="pricing-toggle-label active" id="toggle-monthly-label" onclick="setPricingPeriod(false)">Monthly</span>
+    <button class="pricing-toggle-switch" id="pricing-period-toggle" onclick="togglePricingPeriod()" aria-label="Toggle billing period"></button>
+    <span class="pricing-toggle-label" id="toggle-yearly-label" onclick="setPricingPeriod(true)">Yearly</span>
+    <span class="pricing-save-badge">Save 30%</span>
+  </div>
+
+  <div class="pricing-cards">
+    <div class="pricing-card">
+      <h3>Free</h3>
+      <p class="pricing-desc">Get started with essential training analytics.</p>
+      <div class="pricing-price"><span class="currency">$</span>0<span class="period"> forever</span></div>
+      <div class="pricing-trial" style="visibility:hidden">&zwj;</div>
+      <ul class="pricing-features">
+        <li><span class="pf-icon check">&#10003;</span> Overview dashboard</li>
+        <li><span class="pf-icon check">&#10003;</span> Full workout log</li>
+        <li><span class="pf-icon check">&#10003;</span> CrossFit &amp; HIIT tracking</li>
+        <li><span class="pf-icon check">&#10003;</span> Calendar heatmap</li>
+        <li><span class="pf-icon check">&#10003;</span> Connect Strava, Hevy &amp; Liftosaur</li>
+        <li class="disabled"><span class="pf-icon dash">&mdash;</span> Volume &amp; Frequency analysis</li>
+        <li class="disabled"><span class="pf-icon dash">&mdash;</span> PRs &amp; Records tracking</li>
+        <li class="disabled"><span class="pf-icon dash">&mdash;</span> Strength Progress charts</li>
+        <li class="disabled"><span class="pf-icon dash">&mdash;</span> Hybrid Training insights</li>
+        <li class="disabled"><span class="pf-icon dash">&mdash;</span> Push stats to Strava activities</li>
+      </ul>
+      <a href="#auth" class="pricing-cta pricing-cta-secondary">Get Started Free</a>
+    </div>
+
+    <div class="pricing-card featured">
+      <div class="pricing-card-badge">Most Popular</div>
+      <h3>Pro</h3>
+      <p class="pricing-desc">Unlock every insight. Full training intelligence.</p>
+      <div class="pricing-price"><span class="currency">$</span><span id="pro-price-amount">2.99</span><span class="period" id="pro-price-period">/mo</span></div>
+      <div class="pricing-trial">7-day free trial included</div>
+      <ul class="pricing-features">
+        <li><span class="pf-icon check">&#10003;</span> Everything in Free</li>
+        <li><span class="pf-icon check">&#10003;</span> Volume &amp; Frequency analysis</li>
+        <li><span class="pf-icon check">&#10003;</span> PRs &amp; Records tracking</li>
+        <li><span class="pf-icon check">&#10003;</span> Strength Progress charts</li>
+        <li><span class="pf-icon check">&#10003;</span> Hybrid Training insights</li>
+        <li><span class="pf-icon check">&#10003;</span> Push stats to Strava activities</li>
+        <li><span class="pf-icon check">&#10003;</span> Priority support</li>
+      </ul>
+      <a href="#auth" class="pricing-cta pricing-cta-primary">Start 7-Day Free Trial</a>
+    </div>
+  </div>
+
+  <p class="pricing-note">Cancel anytime. No lock-in. Founder pricing locked in for life.</p>
+</section>
+
 <!-- ═══ AUTH ═══ -->
 <section class="auth-section" id="auth">
   <div class="auth-card">
@@ -783,6 +877,24 @@ function resetCarouselAuto() {
 }
 
 document.addEventListener('DOMContentLoaded', initCarousel);
+
+// ── Pricing toggle ──
+function togglePricingPeriod() {
+  var toggle = document.getElementById('pricing-period-toggle');
+  var isYearly = toggle.classList.toggle('yearly');
+  applyPricingPeriod(isYearly);
+}
+function setPricingPeriod(yearly) {
+  var toggle = document.getElementById('pricing-period-toggle');
+  toggle.classList.toggle('yearly', yearly);
+  applyPricingPeriod(yearly);
+}
+function applyPricingPeriod(isYearly) {
+  document.getElementById('toggle-monthly-label').classList.toggle('active', !isYearly);
+  document.getElementById('toggle-yearly-label').classList.toggle('active', isYearly);
+  document.getElementById('pro-price-amount').textContent = isYearly ? '24.99' : '2.99';
+  document.getElementById('pro-price-period').textContent = isYearly ? '/yr' : '/mo';
+}
 
 // ── Theme toggle ──
 function toggleTheme() {
