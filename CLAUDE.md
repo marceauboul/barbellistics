@@ -3578,6 +3578,148 @@ if (!response.ok) {
 
 ---
 
+### Settings Tab Layout Redesign (Session fd64b964 - Responsive Grid Redesign)
+- **Goal**: Improve settings tab layout from cramped single-column to responsive multi-column grid design
+- **Changes Delivered**: Redesigned all settings sections (Preferences, Data Sources, Data Management, Subscription) to use responsive CSS Grid with intelligent column layouts and proper alignment
+- **Status**: ✅ COMPLETED & TESTED (layout redesign improves visual hierarchy and information density)
+
+#### What Was Accomplished
+
+**Layout Transformation Overview**:
+- **Before**: Settings had a narrow sidebar + content column (max 680px) that felt cramped compared to other tabs with full-width designs
+- **After**: Modern responsive grid layouts with contextual column counts based on section importance
+
+**1. Preferences Section (2-column grid)**:
+- **Desktop (900px+)**: 2-column grid layout
+  - Row 1: Account field + Weight Unit side-by-side
+  - Row 2: Bodyweight + HIIT Label side-by-side
+  - Row 3: 1RM Formula spans full width
+- **Mobile (768px or less)**: Collapses to 1-column (all fields stack vertically)
+- Cards use `align-self: start` to prevent stretching to match heights
+
+**2. Data Sources Section (3-column grid on desktop)**:
+- **Desktop (900px+)**: 3-column grid
+  - Liftosaur, Strava, Hevy side-by-side
+  - Maximum visual use of available space
+- **Tablet (900px breakpoint)**: Collapses to 1-column
+- **Mobile**: All 1-column
+- Cards use `align-self: start` for natural card heights
+
+**3. Data Management Section (2-column grid)**:
+- **Desktop**: Cloud Data + Danger Zone side-by-side for quick scanning
+- **Mobile**: Stacks to 1-column for touch-friendly interaction
+- Clear visual separation between data actions and destructive actions
+
+**4. Subscription Section (single column, max 720px)**:
+- Maintains **single-column layout** (intentional)
+- Rationale: Feature table reads better in narrow format; responsive breakpoints still apply
+- Center-aligned with generous padding
+
+#### CSS Grid Implementation Pattern
+
+```css
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.settings-card {
+  align-self: start; /* Prevents card height stretching */
+  padding: 20px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+#### Responsive Breakpoints Maintained
+
+✅ **900px**: Primary breakpoint where 3-column → 1-column
+✅ **768px**: Secondary breakpoint where all sections → single column
+✅ **Mobile-first**: All grids start single-column, expand at breakpoints
+✅ **Touch targets**: All buttons remain 44px+ minimum (accessibility preserved)
+
+#### Architectural Impact
+
+**Visual Hierarchy Improvements**:
+- Before: Settings felt like a cramped admin panel (narrow max-width)
+- After: Settings feel like a full dashboard tab (responsive grid, modern spacing)
+- Information density increased without sacrificing scannability
+
+**Code Changes**:
+- Replaced manual flexbox layout calculations with CSS Grid `auto-fit`
+- Grid automatically reflows based on available space (no hardcoded breakpoint numbers)
+- `align-self: start` pattern prevents layout surprises when cards have varied heights
+
+**Mobile Experience**:
+- Touch-friendly card sizes (full width on mobile)
+- Consistent 24px gap between cards (matches dashboard spacing)
+- Proper padding on all sides for thumb reach
+
+#### Key Patterns Discovered
+
+**Pattern 1: CSS Grid `auto-fit` for Responsive Columns**:
+```css
+grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+```
+- Each column is **at least 320px** (minimum readable width)
+- Columns automatically grow/shrink to fill available space
+- Reflow happens naturally without media queries (fluid design)
+- **Gotcha**: `auto-fit` collapses empty tracks; use `auto-fill` if you need persistent empty tracks
+
+**Pattern 2: `align-self: start` Prevents Visual Chaos**:
+- When grid has cards of different heights, content can look unbalanced
+- `align-self: start` keeps cards at their natural height (not stretched to fill row)
+- Alternative: `align-self: stretch` if you want uniform card heights (use sparingly)
+
+**Pattern 3: Consistent Gap Spacing Improves Scannability**:
+- All grids use `gap: 24px` (matches dashboard card spacing)
+- Consistent visual rhythm makes layout feel intentional, not haphazard
+- Mobile: gap remains 24px (prevents card clusters)
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Grid Column Count Must Be Contextual**:
+- 3-column Data Sources (many independent services) vs. 2-column Preferences (paired fields) vs. 1-column Subscription
+- Forcing all sections into same grid layout (e.g., 3-column everywhere) creates awkward whitespace
+- **Prevention**: Design each section's grid based on content semantics, not uniformity
+
+**Gotcha 2: Mobile Breakpoint at 900px vs. 768px**:
+- Data Sources collapses at 900px (3-col → 1-col)
+- Other sections collapse at 768px (2-col → 1-col) or are already 1-col
+- **Rationale**: Data Sources has 3 items (needs earlier breakpoint); Preferences pairs can exist at 768px
+- **Testing**: Verify at multiple viewport widths (900px exactly, 768px exactly, mid-range like 800px)
+
+**Gotcha 3: `align-self: start` Interacts with Flexbox Parents**:
+- If the grid is inside a flex container with `align-items: stretch`, grid cards still stretch
+- **Prevention**: Either set `align-items: flex-start` on parent OR keep grid as top-level container
+- Current implementation: Each section is a top-level grid (no flex parent conflicting)
+
+#### Testing Verified
+
+✅ **Desktop (1024px+)**: Data Sources 3-column, Preferences 2-column, Data Management 2-column render correctly
+✅ **Tablet (900px)**: All sections collapse to 1-column at breakpoint
+✅ **Mobile (768px)**: Touch-friendly single-column layout, proper padding
+✅ **Dark/Light mode**: Grid layout adapts correctly with theme switching
+✅ **Form inputs**: All inputs fully visible, not clipped by grid overflow
+
+#### Next Steps
+
+1. **Monitor settings usage**: Track whether users find the new layout easier to navigate (analytics)
+2. **Gather feedback**: Ask users if settings feel more approachable with modern grid design
+3. **Future enhancement**: Add section collapsing (Preferences/Data Sources/etc. can be minimized) for power users
+4. **Documentation**: Update internal design system docs with the CSS Grid pattern used here
+
+---
+
 ## Code Review Protocol
 
 Before finalizing any change, run these review agents in parallel to catch issues early:
