@@ -101,12 +101,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 #header-actions { display: none; }
 
 /* ── SETTINGS PAGE ── */
-#settings-panel { display: none; padding: 20px 28px; max-width: 1440px; margin: 0 auto; }
-#settings-panel.open { display: block; }
-.settings-hdr { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
-.settings-hdr h2 { font-size: 20px; font-weight: 700; }
-.settings-back-btn { background: none; border: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; padding: 6px 14px; border-radius: 8px; display: flex; align-items: center; gap: 6px; transition: background .15s, border-color .15s; }
-.settings-back-btn:hover { background: var(--surface2); border-color: var(--muted); }
+/* Settings is now a regular tab — no overlay needed */
 .settings-body { display: flex; gap: 28px; align-items: flex-start; }
 .settings-sidebar { display: flex; flex-direction: column; gap: 4px; min-width: 200px; position: sticky; top: 80px; }
 .settings-sidebar-item { background: none; border: none; text-align: left; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; display: flex; align-items: center; gap: 10px; }
@@ -167,7 +162,6 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
   .settings-sidebar { flex-direction: row; min-width: 0; width: 100%; overflow-x: auto; position: static; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
   .settings-sidebar-item { white-space: nowrap; padding: 8px 14px; font-size: 12px; flex-shrink: 0; }
   .settings-content { max-width: 100%; }
-  #settings-panel { padding: 16px; }
 }
 /* ── INFO DRAWER (effort panel etc.) ── */
 #effort-info-panel { display: none; }
@@ -759,384 +753,12 @@ input, select, textarea { font-size: 16px; }
   </div>
   <div class="header-right">
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
-    <button class="theme-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
+    <button class="theme-btn" onclick="switchTab('settings')" title="Settings">⚙️</button>
     <div id="header-actions"></div>
   </div>
 </header>
 
-<!-- ═══════════════════════════════ SETTINGS PAGE ═══════════════════════════════ -->
-<div id="settings-panel">
-  <div class="settings-hdr">
-    <button class="settings-back-btn" onclick="closeSettings()">← Back</button>
-    <h2>Settings</h2>
-  </div>
-  <div class="settings-body">
-    <nav class="settings-sidebar">
-      <button class="settings-sidebar-item active" onclick="switchSettingsTab('preferences')">
-        <span class="sidebar-icon">⚙️</span> Preferences
-      </button>
-      <button class="settings-sidebar-item" onclick="switchSettingsTab('sources')">
-        <span class="sidebar-icon">🔗</span> Data Sources
-      </button>
-      <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
-        <span class="sidebar-icon">🗂️</span> Data Management
-      </button>
-      <button class="settings-sidebar-item" onclick="switchSettingsTab('subscription')">
-        <span class="sidebar-icon">⭐</span> Subscription
-      </button>
-    </nav>
-    <div class="settings-content">
-
-      <!-- ── DATA SOURCES TAB ── -->
-      <div class="settings-tab-content" id="settings-sources">
-
-        <!-- Liftosaur API -->
-        <div class="settings-section" id="liftosaur-box">
-          <h3 style="color:var(--accent)">🔗 Liftosaur API</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
-          <div id="liftosaur-auth-form">
-            <div class="api-key-row">
-              <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
-              <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
-            </div>
-            <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
-          </div>
-          <div id="liftosaur-connected-state" style="display:none">
-            <div style="font-weight:700;color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
-            <div class="conn-actions">
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
-            </div>
-            <div class="auto-reload-row">
-              <span class="auto-reload-label">Auto-reload on open:</span>
-              <button class="auto-reload-btn" id="liftosaur-auto-yes" onclick="setAutoReload('liftosaur', true)">Yes</button>
-              <button class="auto-reload-btn" id="liftosaur-auto-no" onclick="setAutoReload('liftosaur', false)">No</button>
-            </div>
-          </div>
-          <div class="fetch-progress" id="fetch-progress">
-            <div class="bar-bg"><div class="bar-fill" id="fetch-bar"></div></div>
-            <div class="status" id="fetch-status">Fetching workouts…</div>
-          </div>
-          <div class="api-error" id="api-error"></div>
-
-          <details class="import-details" style="margin-top:14px">
-            <summary>Or import from file / paste</summary>
-            <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
-              <div class="icon">📁</div>
-              <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
-              <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
-            </div>
-            <input type="file" id="file-input" accept=".txt,.liftosaur,.json" style="display:none">
-            <div class="divider">or paste</div>
-            <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
-            <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput();closeSettings()">Analyze from text</button>
-            <div class="how-to">
-              <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
-            </div>
-          </details>
-        </div>
-
-        <!-- Strava -->
-        <div class="settings-section" id="strava-box">
-          <h3 style="color:var(--strava)">🟠 Strava</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
-          <div id="strava-auth-form">
-            <p class="api-hint" style="margin-bottom:10px">
-              Create a free app at <strong>strava.com/settings/api</strong>. Set the redirect URI to:<br>
-              <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text);word-break:break-all"></code>
-            </p>
-            <div class="api-key-row" style="flex-wrap:wrap;gap:8px">
-              <input type="text"     id="strava-client-id"     placeholder="Client ID"     autocomplete="off" style="max-width:130px" />
-              <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
-              <button class="btn btn-primary" style="background:var(--strava);white-space:nowrap" onclick="connectStrava()">Authorize ↗</button>
-            </div>
-          </div>
-          <div id="strava-connected-state" style="display:none">
-            <div style="font-weight:700;color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>
-            <div class="conn-actions">
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
-            </div>
-            <div class="auto-reload-row">
-              <span class="auto-reload-label">Auto-reload on open:</span>
-              <button class="auto-reload-btn" id="strava-auto-yes" onclick="setAutoReload('strava', true)">Yes</button>
-              <button class="auto-reload-btn" id="strava-auto-no" onclick="setAutoReload('strava', false)">No</button>
-            </div>
-            <div class="auto-reload-row" style="margin-top:6px">
-              <span class="auto-reload-label">Load period:</span>
-              <button class="auto-reload-btn" id="strava-period-90"   onclick="setStravaPeriod(90)">3 mo</button>
-              <button class="auto-reload-btn" id="strava-period-365"  onclick="setStravaPeriod(365)">1 yr</button>
-              <button class="auto-reload-btn" id="strava-period-1095" onclick="setStravaPeriod(1095)">3 yr</button>
-              <button class="auto-reload-btn" id="strava-period-1825" onclick="setStravaPeriod(1825)">5 yr</button>
-              <button class="auto-reload-btn" id="strava-period-null" onclick="setStravaPeriod(null)">All</button>
-            </div>
-            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-              <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)">📋 Push lifting data to Strava notes</div>
-              <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push <strong>exercise details</strong> (sets, reps, weights) from Hevy or Liftosaur into the <strong>description</strong> of each linked Strava activity. You can also push individual workouts from the workout card.</div>
-              <div class="auto-reload-row">
-                <span class="auto-reload-label">Auto-push new:</span>
-                <button class="auto-reload-btn" id="strava-autopush-yes" onclick="setStravaAutoPush(true)">Yes</button>
-                <button class="auto-reload-btn" id="strava-autopush-no"  onclick="setStravaAutoPush(false)">No</button>
-              </div>
-              <div style="font-size:10px;color:var(--muted);margin-top:2px;margin-bottom:8px">When enabled, <strong>recent workouts</strong> (last 7 days) are automatically pushed to Strava on load.</div>
-              <div class="auto-reload-row">
-                <span class="auto-reload-label">Push last:</span>
-                <button class="auto-reload-btn" id="strava-bulk-7"   onclick="bulkPushToStrava(7)">7 days</button>
-                <button class="auto-reload-btn" id="strava-bulk-30"  onclick="bulkPushToStrava(30)">30 days</button>
-              </div>
-              <div class="fetch-progress" id="strava-bulk-progress" style="display:none">
-                <div class="bar-bg"><div class="bar-fill" id="strava-bulk-bar" style="background:var(--strava)"></div></div>
-                <div class="status" id="strava-bulk-status">Pushing…</div>
-              </div>
-            </div>
-          </div>
-          <div class="fetch-progress" id="strava-progress">
-            <div class="bar-bg"><div class="bar-fill" id="strava-bar" style="background:var(--strava)"></div></div>
-            <div class="status" id="strava-status">Syncing…</div>
-          </div>
-          <div class="api-error" id="strava-error"></div>
-        </div>
-
-        <!-- Hevy -->
-        <div class="settings-section" id="hevy-box">
-          <h3 style="color:var(--hevy)">🟣 Hevy</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
-          <div id="hevy-auth-form">
-            <div class="api-key-row">
-              <input type="password" id="hevy-key-input" placeholder="Hevy API key" autocomplete="off" />
-              <button class="btn btn-primary" style="background:var(--hevy)" onclick="connectHevy()">Connect</button>
-            </div>
-            <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
-          </div>
-          <div id="hevy-connected-state" style="display:none">
-            <div style="font-weight:700;color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
-            <div class="conn-actions">
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
-            </div>
-            <div class="auto-reload-row">
-              <span class="auto-reload-label">Auto-reload on open:</span>
-              <button class="auto-reload-btn" id="hevy-auto-yes" onclick="setAutoReload('hevy', true)">Yes</button>
-              <button class="auto-reload-btn" id="hevy-auto-no" onclick="setAutoReload('hevy', false)">No</button>
-            </div>
-          </div>
-          <div class="fetch-progress" id="hevy-progress">
-            <div class="bar-bg"><div class="bar-fill" id="hevy-bar" style="background:var(--hevy)"></div></div>
-            <div class="status" id="hevy-status">Syncing…</div>
-          </div>
-          <div class="api-error" id="hevy-error"></div>
-        </div>
-
-      </div>
-
-      <!-- ── PREFERENCES TAB ── -->
-      <div class="settings-tab-content active" id="settings-preferences">
-
-        <!-- Account -->
-        <div class="settings-section">
-          <h3>👤 Account</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
-            You are logged in as <strong id="settings-user-email"></strong>
-          </p>
-          <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
-        </div>
-
-        <!-- Weight unit -->
-        <div class="settings-section">
-          <h3>⚖️ Weight Unit</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
-          <div class="unit-toggle" id="unit-toggle">
-            <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
-            <button class="unit-btn" data-unit="kg" onclick="saveUnitPref('kg')">kg</button>
-          </div>
-        </div>
-
-        <!-- Bodyweight volume -->
-        <div class="settings-section">
-          <h3>🏋️ Bodyweight Volume</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
-            Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
-          </p>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-            💡 <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
-          </p>
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-            <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
-              style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
-              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
-              onkeydown="if(event.key==='Enter')saveBodyweight()" />
-            <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
-            <button class="btn btn-primary" onclick="saveBodyweight()">Save</button>
-          </div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
-            <input id="settings-bw-toggle" type="checkbox" checked onchange="toggleBwVolume()"
-              style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
-            Include bodyweight in volume calculations
-          </label>
-        </div>
-
-        <!-- HIIT label -->
-        <div class="settings-section">
-          <h3>⚡ High-Intensity Label</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
-            Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
-          </p>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-            💡 Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
-          </p>
-          <div style="display:flex;gap:8px">
-            <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
-              style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
-              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
-              onkeydown="if(event.key==='Enter')saveHiitLabel()" />
-            <button class="btn btn-primary" onclick="saveHiitLabel()">Save</button>
-          </div>
-        </div>
-
-        <!-- 1RM Formula -->
-        <div class="settings-section">
-          <h3>📐 1RM Estimation Formula</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
-            Choose the formula used to estimate your <strong>one-rep max (1RM)</strong> from multi-rep sets. This applies everywhere in the app — charts, PRs, and stats.
-          </p>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-            💡 <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
-          </p>
-          <select id="settings-1rm-formula" onchange="save1RMFormula(this.value)"
-            style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
-            <option value="epley">Epley — weight × (1 + reps / 30)</option>
-            <option value="brzycki">Brzycki — weight × 36 / (37 − reps)</option>
-            <option value="lombardi">Lombardi — weight × reps ^ 0.10</option>
-            <option value="oconner">O'Conner — weight × (1 + reps / 40)</option>
-            <option value="mayhew">Mayhew — 100 × weight / (52.2 + 41.9 × e^(−0.055 × reps))</option>
-          </select>
-        </div>
-
-      </div>
-
-      <!-- ── DATA MANAGEMENT TAB ── -->
-      <div class="settings-tab-content" id="settings-data">
-
-        <div class="settings-section">
-          <h3>🗂️ Cloud Data</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
-
-          <div id="data-source-list" style="margin-bottom:14px">
-            <div class="data-source-row" id="data-row-liftosaur" style="display:none">
-              <div>
-                <div class="data-source-label">Liftosaur workouts</div>
-                <div class="data-source-count" id="data-count-liftosaur"></div>
-              </div>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearLiftosaurData()">Clear</button>
-            </div>
-            <div class="data-source-row" id="data-row-strava" style="display:none">
-              <div>
-                <div class="data-source-label">Strava activities</div>
-                <div class="data-source-count" id="data-count-strava"></div>
-              </div>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStravaData()">Clear</button>
-            </div>
-            <div class="data-source-row" id="data-row-hevy" style="display:none">
-              <div>
-                <div class="data-source-label">Hevy workouts</div>
-                <div class="data-source-count" id="data-count-hevy"></div>
-              </div>
-              <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
-            </div>
-            <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
-          </div>
-
-          <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
-        </div>
-
-        <div class="settings-section" style="border-top:2px solid var(--red);margin-top:8px">
-          <h3 style="color:var(--red)">⚠️ Danger Zone</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
-            <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
-          </p>
-          <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:600" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
-        </div>
-
-      </div>
-
-      <!-- ── SUBSCRIPTION TAB ── -->
-      <div class="settings-tab-content" id="settings-subscription">
-
-        <!-- Status banner (active/trialing) -->
-        <div id="subscription-active" class="sub-status-banner sub-status-active" style="display:none">
-          <div class="sub-status-icon">&#10003;</div>
-          <div class="sub-status-info">
-            <strong>Pro — <span id="sub-status-label">Active</span></strong>
-            <span id="sub-plan-type"></span>
-            <span id="sub-period-info"></span>
-          </div>
-          <button class="btn btn-secondary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Manage Billing</button>
-        </div>
-
-        <!-- Status banner (past due) -->
-        <div id="subscription-past-due" class="sub-status-banner sub-status-pastdue" style="display:none">
-          <div class="sub-status-icon" style="background:var(--red)">!</div>
-          <div class="sub-status-info">
-            <strong style="color:var(--red)">Payment Issue</strong>
-            <span>Your last payment failed. Update your payment method to keep Pro features.</span>
-          </div>
-          <button class="btn btn-primary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Update Payment</button>
-        </div>
-
-        <!-- Feature comparison -->
-        <div class="settings-section" style="padding:0;overflow:hidden">
-          <table class="sub-features-table">
-            <thead>
-              <tr>
-                <th style="text-align:left;padding-left:18px">Feature</th>
-                <th>Free</th>
-                <th class="sub-pro-col">Pro</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Overview Dashboard</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr><td>Workout Log &amp; Search</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr><td>CrossFit / HIIT Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr><td>Calendar Heatmap</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr><td>Connect Liftosaur, Hevy, Strava</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr><td>Effort Scoring</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr class="sub-pro-row"><td>Volume &amp; Frequency Analysis</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr class="sub-pro-row"><td>PRs &amp; Records Tracking</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr class="sub-pro-row"><td>Strength Progress &amp; 1RM Charts</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr class="sub-pro-row"><td>Hybrid Training (Cardio + Lifting)</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr class="sub-pro-row"><td>Push Lifting Data to Strava</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              <tr class="sub-pro-row"><td>Priority Support</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- CTA for free users -->
-        <div id="subscription-free" style="display:none">
-          <div class="settings-section sub-cta-section">
-            <div class="sub-cta-header">Unlock all Pro features</div>
-            <p style="font-size:13px;color:var(--muted);margin:0 0 18px;line-height:1.5;text-align:center">Start with a 7-day free trial. Cancel anytime.</p>
-            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-              <button class="btn sub-cta-btn sub-cta-monthly" onclick="startCheckout('monthly')">
-                <span class="sub-cta-price">$2.99</span>
-                <span class="sub-cta-period">/ month</span>
-              </button>
-              <button class="btn sub-cta-btn sub-cta-yearly" onclick="startCheckout('yearly')">
-                <span class="sub-cta-save">Save 30%</span>
-                <span class="sub-cta-price">$24.99</span>
-                <span class="sub-cta-period">/ year</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-    </div>
-  </div>
-</div>
+<!-- Settings content lives inside #tab-settings in the dashboard -->
 
 <!-- ═══════════════════════════════ DELETE ACCOUNT MODAL ═══════════════════════════════ -->
 <div id="delete-account-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);align-items:center;justify-content:center">
@@ -1222,10 +844,10 @@ input, select, textarea { font-size: 16px; }
 
     <!-- CTAs -->
     <div class="landing-ctas">
-      <button class="btn btn-primary" onclick="toggleSettings()">⚙️ Connect your data</button>
+      <button class="btn btn-primary" onclick="document.getElementById('import-section').style.display='none';document.getElementById('dashboard').style.display='block';switchTab('settings');switchSettingsTab('sources')">⚙️ Connect your data</button>
       <button class="btn btn-secondary" onclick="loadSampleData()">📊 Try with sample data</button>
     </div>
-    <p class="landing-hint">Open <strong>⚙️ Settings</strong> to connect via API key, link Strava, or import a Liftosaur export file.</p>
+    <p class="landing-hint">Open the <strong>Settings</strong> tab to connect via API key, link Strava, or import a Liftosaur export file.</p>
 
   </div>
 </div>
@@ -1240,6 +862,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress</div>
     <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training</div>
     <div class="tab" onclick="switchTab('workouts')">All Workouts</div>
+    <div class="tab" onclick="switchTab('settings')">Settings</div>
   </div>
 
   <!-- OVERVIEW TAB -->
@@ -1533,6 +1156,376 @@ input, select, textarea { font-size: 16px; }
     </div>
   </div>
 
+  <!-- SETTINGS TAB -->
+  <div class="tab-content" id="tab-settings">
+    <div class="settings-body">
+      <nav class="settings-sidebar">
+        <button class="settings-sidebar-item active" onclick="switchSettingsTab('preferences')">
+          <span class="sidebar-icon">⚙️</span> Preferences
+        </button>
+        <button class="settings-sidebar-item" onclick="switchSettingsTab('sources')">
+          <span class="sidebar-icon">🔗</span> Data Sources
+        </button>
+        <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
+          <span class="sidebar-icon">🗂️</span> Data Management
+        </button>
+        <button class="settings-sidebar-item" onclick="switchSettingsTab('subscription')">
+          <span class="sidebar-icon">⭐</span> Subscription
+        </button>
+      </nav>
+      <div class="settings-content">
+
+        <!-- ── DATA SOURCES TAB ── -->
+        <div class="settings-tab-content" id="settings-sources">
+
+          <!-- Liftosaur API -->
+          <div class="settings-section" id="liftosaur-box">
+            <h3 style="color:var(--accent)">🔗 Liftosaur API</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
+            <div id="liftosaur-auth-form">
+              <div class="api-key-row">
+                <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
+                <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
+              </div>
+              <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
+            </div>
+            <div id="liftosaur-connected-state" style="display:none">
+              <div style="font-weight:700;color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
+              <div class="conn-actions">
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
+              </div>
+              <div class="auto-reload-row">
+                <span class="auto-reload-label">Auto-reload on open:</span>
+                <button class="auto-reload-btn" id="liftosaur-auto-yes" onclick="setAutoReload('liftosaur', true)">Yes</button>
+                <button class="auto-reload-btn" id="liftosaur-auto-no" onclick="setAutoReload('liftosaur', false)">No</button>
+              </div>
+            </div>
+            <div class="fetch-progress" id="fetch-progress">
+              <div class="bar-bg"><div class="bar-fill" id="fetch-bar"></div></div>
+              <div class="status" id="fetch-status">Fetching workouts…</div>
+            </div>
+            <div class="api-error" id="api-error"></div>
+
+            <details class="import-details" style="margin-top:14px">
+              <summary>Or import from file / paste</summary>
+              <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                <div class="icon">📁</div>
+                <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
+                <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
+              </div>
+              <input type="file" id="file-input" accept=".txt,.liftosaur,.json" style="display:none">
+              <div class="divider">or paste</div>
+              <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
+              <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput()">Analyze from text</button>
+              <div class="how-to">
+                <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
+              </div>
+            </details>
+          </div>
+
+          <!-- Strava -->
+          <div class="settings-section" id="strava-box">
+            <h3 style="color:var(--strava)">🟠 Strava</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
+            <div id="strava-auth-form">
+              <p class="api-hint" style="margin-bottom:10px">
+                Create a free app at <strong>strava.com/settings/api</strong>. Set the redirect URI to:<br>
+                <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text);word-break:break-all"></code>
+              </p>
+              <div class="api-key-row" style="flex-wrap:wrap;gap:8px">
+                <input type="text"     id="strava-client-id"     placeholder="Client ID"     autocomplete="off" style="max-width:130px" />
+                <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
+                <button class="btn btn-primary" style="background:var(--strava);white-space:nowrap" onclick="connectStrava()">Authorize ↗</button>
+              </div>
+            </div>
+            <div id="strava-connected-state" style="display:none">
+              <div style="font-weight:700;color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>
+              <div class="conn-actions">
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
+              </div>
+              <div class="auto-reload-row">
+                <span class="auto-reload-label">Auto-reload on open:</span>
+                <button class="auto-reload-btn" id="strava-auto-yes" onclick="setAutoReload('strava', true)">Yes</button>
+                <button class="auto-reload-btn" id="strava-auto-no" onclick="setAutoReload('strava', false)">No</button>
+              </div>
+              <div class="auto-reload-row" style="margin-top:6px">
+                <span class="auto-reload-label">Load period:</span>
+                <button class="auto-reload-btn" id="strava-period-90"   onclick="setStravaPeriod(90)">3 mo</button>
+                <button class="auto-reload-btn" id="strava-period-365"  onclick="setStravaPeriod(365)">1 yr</button>
+                <button class="auto-reload-btn" id="strava-period-1095" onclick="setStravaPeriod(1095)">3 yr</button>
+                <button class="auto-reload-btn" id="strava-period-1825" onclick="setStravaPeriod(1825)">5 yr</button>
+                <button class="auto-reload-btn" id="strava-period-null" onclick="setStravaPeriod(null)">All</button>
+              </div>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+                <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)">📋 Push lifting data to Strava notes</div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push <strong>exercise details</strong> (sets, reps, weights) from Hevy or Liftosaur into the <strong>description</strong> of each linked Strava activity. You can also push individual workouts from the workout card.</div>
+                <div class="auto-reload-row">
+                  <span class="auto-reload-label">Auto-push new:</span>
+                  <button class="auto-reload-btn" id="strava-autopush-yes" onclick="setStravaAutoPush(true)">Yes</button>
+                  <button class="auto-reload-btn" id="strava-autopush-no"  onclick="setStravaAutoPush(false)">No</button>
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;margin-bottom:8px">When enabled, <strong>recent workouts</strong> (last 7 days) are automatically pushed to Strava on load.</div>
+                <div class="auto-reload-row">
+                  <span class="auto-reload-label">Push last:</span>
+                  <button class="auto-reload-btn" id="strava-bulk-7"   onclick="bulkPushToStrava(7)">7 days</button>
+                  <button class="auto-reload-btn" id="strava-bulk-30"  onclick="bulkPushToStrava(30)">30 days</button>
+                </div>
+                <div class="fetch-progress" id="strava-bulk-progress" style="display:none">
+                  <div class="bar-bg"><div class="bar-fill" id="strava-bulk-bar" style="background:var(--strava)"></div></div>
+                  <div class="status" id="strava-bulk-status">Pushing…</div>
+                </div>
+              </div>
+            </div>
+            <div class="fetch-progress" id="strava-progress">
+              <div class="bar-bg"><div class="bar-fill" id="strava-bar" style="background:var(--strava)"></div></div>
+              <div class="status" id="strava-status">Syncing…</div>
+            </div>
+            <div class="api-error" id="strava-error"></div>
+          </div>
+
+          <!-- Hevy -->
+          <div class="settings-section" id="hevy-box">
+            <h3 style="color:var(--hevy)">🟣 Hevy</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
+            <div id="hevy-auth-form">
+              <div class="api-key-row">
+                <input type="password" id="hevy-key-input" placeholder="Hevy API key" autocomplete="off" />
+                <button class="btn btn-primary" style="background:var(--hevy)" onclick="connectHevy()">Connect</button>
+              </div>
+              <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
+            </div>
+            <div id="hevy-connected-state" style="display:none">
+              <div style="font-weight:700;color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
+              <div class="conn-actions">
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
+              </div>
+              <div class="auto-reload-row">
+                <span class="auto-reload-label">Auto-reload on open:</span>
+                <button class="auto-reload-btn" id="hevy-auto-yes" onclick="setAutoReload('hevy', true)">Yes</button>
+                <button class="auto-reload-btn" id="hevy-auto-no" onclick="setAutoReload('hevy', false)">No</button>
+              </div>
+            </div>
+            <div class="fetch-progress" id="hevy-progress">
+              <div class="bar-bg"><div class="bar-fill" id="hevy-bar" style="background:var(--hevy)"></div></div>
+              <div class="status" id="hevy-status">Syncing…</div>
+            </div>
+            <div class="api-error" id="hevy-error"></div>
+          </div>
+
+        </div>
+
+        <!-- ── PREFERENCES TAB ── -->
+        <div class="settings-tab-content active" id="settings-preferences">
+
+          <!-- Account -->
+          <div class="settings-section">
+            <h3>👤 Account</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+              You are logged in as <strong id="settings-user-email"></strong>
+            </p>
+            <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
+          </div>
+
+          <!-- Weight unit -->
+          <div class="settings-section">
+            <h3>⚖️ Weight Unit</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
+            <div class="unit-toggle" id="unit-toggle">
+              <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
+              <button class="unit-btn" data-unit="kg" onclick="saveUnitPref('kg')">kg</button>
+            </div>
+          </div>
+
+          <!-- Bodyweight volume -->
+          <div class="settings-section">
+            <h3>🏋️ Bodyweight Volume</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+              Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
+            </p>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+              💡 <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
+            </p>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+              <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
+                style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+                onkeydown="if(event.key==='Enter')saveBodyweight()" />
+              <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
+              <button class="btn btn-primary" onclick="saveBodyweight()">Save</button>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
+              <input id="settings-bw-toggle" type="checkbox" checked onchange="toggleBwVolume()"
+                style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
+              Include bodyweight in volume calculations
+            </label>
+          </div>
+
+          <!-- HIIT label -->
+          <div class="settings-section">
+            <h3>⚡ High-Intensity Label</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+              Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
+            </p>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+              💡 Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
+            </p>
+            <div style="display:flex;gap:8px">
+              <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
+                style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+                onkeydown="if(event.key==='Enter')saveHiitLabel()" />
+              <button class="btn btn-primary" onclick="saveHiitLabel()">Save</button>
+            </div>
+          </div>
+
+          <!-- 1RM Formula -->
+          <div class="settings-section">
+            <h3>📐 1RM Estimation Formula</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+              Choose the formula used to estimate your <strong>one-rep max (1RM)</strong> from multi-rep sets. This applies everywhere in the app — charts, PRs, and stats.
+            </p>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+              💡 <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
+            </p>
+            <select id="settings-1rm-formula" onchange="save1RMFormula(this.value)"
+              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+              <option value="epley">Epley — weight × (1 + reps / 30)</option>
+              <option value="brzycki">Brzycki — weight × 36 / (37 − reps)</option>
+              <option value="lombardi">Lombardi — weight × reps ^ 0.10</option>
+              <option value="oconner">O'Conner — weight × (1 + reps / 40)</option>
+              <option value="mayhew">Mayhew — 100 × weight / (52.2 + 41.9 × e^(−0.055 × reps))</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- ── DATA MANAGEMENT TAB ── -->
+        <div class="settings-tab-content" id="settings-data">
+
+          <div class="settings-section">
+            <h3>🗂️ Cloud Data</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
+
+            <div id="data-source-list" style="margin-bottom:14px">
+              <div class="data-source-row" id="data-row-liftosaur" style="display:none">
+                <div>
+                  <div class="data-source-label">Liftosaur workouts</div>
+                  <div class="data-source-count" id="data-count-liftosaur"></div>
+                </div>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearLiftosaurData()">Clear</button>
+              </div>
+              <div class="data-source-row" id="data-row-strava" style="display:none">
+                <div>
+                  <div class="data-source-label">Strava activities</div>
+                  <div class="data-source-count" id="data-count-strava"></div>
+                </div>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStravaData()">Clear</button>
+              </div>
+              <div class="data-source-row" id="data-row-hevy" style="display:none">
+                <div>
+                  <div class="data-source-label">Hevy workouts</div>
+                  <div class="data-source-count" id="data-count-hevy"></div>
+                </div>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
+              </div>
+              <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
+            </div>
+
+            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
+          </div>
+
+          <div class="settings-section" style="border-top:2px solid var(--red);margin-top:8px">
+            <h3 style="color:var(--red)">⚠️ Danger Zone</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+              <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
+            </p>
+            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:600" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
+          </div>
+
+        </div>
+
+        <!-- ── SUBSCRIPTION TAB ── -->
+        <div class="settings-tab-content" id="settings-subscription">
+
+          <!-- Status banner (active/trialing) -->
+          <div id="subscription-active" class="sub-status-banner sub-status-active" style="display:none">
+            <div class="sub-status-icon">&#10003;</div>
+            <div class="sub-status-info">
+              <strong>Pro — <span id="sub-status-label">Active</span></strong>
+              <span id="sub-plan-type"></span>
+              <span id="sub-period-info"></span>
+            </div>
+            <button class="btn btn-secondary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Manage Billing</button>
+          </div>
+
+          <!-- Status banner (past due) -->
+          <div id="subscription-past-due" class="sub-status-banner sub-status-pastdue" style="display:none">
+            <div class="sub-status-icon" style="background:var(--red)">!</div>
+            <div class="sub-status-info">
+              <strong style="color:var(--red)">Payment Issue</strong>
+              <span>Your last payment failed. Update your payment method to keep Pro features.</span>
+            </div>
+            <button class="btn btn-primary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Update Payment</button>
+          </div>
+
+          <!-- Feature comparison -->
+          <div class="settings-section" style="padding:0;overflow:hidden">
+            <table class="sub-features-table">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding-left:18px">Feature</th>
+                  <th>Free</th>
+                  <th class="sub-pro-col">Pro</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Overview Dashboard</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>Workout Log &amp; Search</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>CrossFit / HIIT Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>Calendar Heatmap</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>Connect Liftosaur, Hevy, Strava</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>Effort Scoring</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr class="sub-pro-row"><td>Volume &amp; Frequency Analysis</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr class="sub-pro-row"><td>PRs &amp; Records Tracking</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr class="sub-pro-row"><td>Strength Progress &amp; 1RM Charts</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr class="sub-pro-row"><td>Hybrid Training (Cardio + Lifting)</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr class="sub-pro-row"><td>Push Lifting Data to Strava</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr class="sub-pro-row"><td>Priority Support</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- CTA for free users -->
+          <div id="subscription-free" style="display:none">
+            <div class="settings-section sub-cta-section">
+              <div class="sub-cta-header">Unlock all Pro features</div>
+              <p style="font-size:13px;color:var(--muted);margin:0 0 18px;line-height:1.5;text-align:center">Start with a 7-day free trial. Cancel anytime.</p>
+              <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+                <button class="btn sub-cta-btn sub-cta-monthly" onclick="startCheckout('monthly')">
+                  <span class="sub-cta-price">$2.99</span>
+                  <span class="sub-cta-period">/ month</span>
+                </button>
+                <button class="btn sub-cta-btn sub-cta-yearly" onclick="startCheckout('yearly')">
+                  <span class="sub-cta-save">Save 30%</span>
+                  <span class="sub-cta-price">$24.99</span>
+                  <span class="sub-cta-period">/ year</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
   <div class="dashboard-footer" id="period-info"></div>
 
 </div>
@@ -1672,8 +1665,8 @@ function updatePremiumUI() {
 }
 
 function showUpgradePrompt() {
-  toggleSettings();
-  setTimeout(() => switchSettingsTab('subscription'), 100);
+  switchTab('settings');
+  switchSettingsTab('subscription');
 }
 
 // HTML escaping to prevent XSS when inserting external data into innerHTML
@@ -5349,7 +5342,7 @@ function gotoMonth(monthStr) {
   });
 }
 
-const _validTabs = new Set(['overview','progress','prs','volume','cardio','workouts']);
+const _validTabs = new Set(['overview','progress','prs','volume','cardio','workouts','settings']);
 
 function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
@@ -5365,7 +5358,9 @@ function switchTab(name, pushState = true) {
   if (tabBtn) tabBtn.classList.add('active');
   const tabEl = document.getElementById(`tab-${name}`);
   if (tabEl) tabEl.classList.add('active');
-  if (_tabDirty[name]) {
+  if (name === 'settings') {
+    _initSettingsUI();
+  } else if (_tabDirty[name]) {
     const fw = getFilteredWorkouts();
     if (fw.length) {
       _tabDirty[name] = false;
@@ -5382,33 +5377,7 @@ function switchTab(name, pushState = true) {
 
 window.addEventListener('popstate', e => {
   const tab = (e.state && e.state.tab) || new URLSearchParams(window.location.search).get('tab') || 'overview';
-  if (tab === 'settings') {
-    // Show settings page without pushing another history entry
-    const panel = document.getElementById('settings-panel');
-    if (!panel.classList.contains('open')) {
-      const dashboard = document.getElementById('dashboard');
-      _settingsPreviousView = dashboard.style.display === 'block' ? 'dashboard' : 'import';
-      dashboard.style.display = 'none';
-      document.getElementById('import-section').style.display = 'none';
-      document.querySelector('header').style.display = 'none';
-      panel.classList.add('open');
-      applyHiitLabel(); applyBodyweightDisplay(); updateDataSection();
-      document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
-    }
-  } else {
-    // Close settings if open, then switch dashboard tab
-    const panel = document.getElementById('settings-panel');
-    if (panel.classList.contains('open')) {
-      panel.classList.remove('open');
-      document.querySelector('header').style.display = '';
-      if (_settingsPreviousView === 'dashboard') {
-        document.getElementById('dashboard').style.display = 'block';
-      } else {
-        document.getElementById('import-section').style.display = '';
-      }
-    }
-    switchTab(tab, false);
-  }
+  switchTab(tab, false);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -5540,7 +5509,6 @@ async function clearAllCloudData() {
   await clearLiftosaurData();
   await clearStravaData();
   await clearHevyData();
-  closeSettings();
 }
 
 // ── Account deletion ─────────────────────────────────────────
@@ -5581,7 +5549,6 @@ async function executeAccountDeletion() {
     workouts = []; hevyWorkouts = []; stravaActivities = []; allWorkouts = [];
     _creds = { liftosaur: null, hevy: null, strava: null };
     hideDeleteAccountModal();
-    closeSettings();
     await _sbClient.auth.signOut();
     showAuthSection();
   } catch (err) {
@@ -6981,9 +6948,7 @@ function renderCardioCharts() {
 
 
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('settings-panel').classList.contains('open')) closeSettings();
-});
+/* Escape key handler removed — settings is now a regular tab */
 
 // ── Calendar tooltip (JS-positioned so it escapes overflow containers) ──────
 (function() {
@@ -7151,7 +7116,7 @@ async function initApp() {
 
   // Handle ?tab=settings on page load
   const urlTab = urlParams.get('tab');
-  if (urlTab === 'settings') toggleSettings();
+  if (urlTab === 'settings') switchTab('settings');
 }
 
 async function connectAPI() {
@@ -7293,7 +7258,7 @@ function readFile(file) {
   const reader = new FileReader();
   reader.onload = e => {
     document.getElementById('paste-input').value = e.target.result;
-    loadData(e.target.result).then(() => closeSettings());
+    loadData(e.target.result).then(() => switchTab('overview'));
   };
   reader.readAsText(file);
 }
@@ -8089,51 +8054,12 @@ async function refreshStravaActivities() {
 
 // showStravaError defined earlier (line ~5337)
 
-let _settingsPreviousView = null; // 'dashboard' or 'import'
-
-function toggleSettings() {
-  const panel = document.getElementById('settings-panel');
-  if (panel.classList.contains('open')) {
-    closeSettings();
-    return;
-  }
-  // Remember which view we came from
-  const dashboard = document.getElementById('dashboard');
-  const importSection = document.getElementById('import-section');
-  _settingsPreviousView = dashboard.style.display === 'block' ? 'dashboard' : 'import';
-  // Hide other views
-  dashboard.style.display = 'none';
-  importSection.style.display = 'none';
-  document.querySelector('header').style.display = 'none';
-  // Show settings
-  panel.classList.add('open');
-  window.scrollTo(0, 0);
-  // Initialize settings UI
+function _initSettingsUI() {
   applyHiitLabel();
   applyBodyweightDisplay();
   apply1RMFormulaSetting();
   updateDataSection();
   document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
-  // URL state
-  const url = new URL(window.location.href);
-  url.searchParams.set('tab', 'settings');
-  history.pushState({ tab: 'settings' }, '', url.toString());
-}
-
-function closeSettings() {
-  const panel = document.getElementById('settings-panel');
-  panel.classList.remove('open');
-  document.querySelector('header').style.display = '';
-  if (_settingsPreviousView === 'dashboard') {
-    document.getElementById('dashboard').style.display = 'block';
-  } else {
-    document.getElementById('import-section').style.display = '';
-  }
-  // Restore URL
-  const url = new URL(window.location.href);
-  url.searchParams.delete('tab');
-  url.searchParams.delete('section');
-  history.pushState({}, '', url.toString());
 }
 
 function switchSettingsTab(section) {
