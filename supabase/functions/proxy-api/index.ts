@@ -97,7 +97,9 @@ Deno.serve(async (req) => {
     }
 
     const config = ALLOWED_SERVICES[service];
-    const resolved = new URL(endpoint, config.baseUrl + "/");
+    // Strip leading slash so new URL() resolves relative to baseUrl path, not origin root
+    const relEndpoint = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
+    const resolved = new URL(relEndpoint, config.baseUrl + "/");
     if (!resolved.href.startsWith(config.baseUrl)) {
       return new Response(
         JSON.stringify({ error: "Invalid endpoint" }),
