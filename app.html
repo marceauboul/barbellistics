@@ -1650,13 +1650,6 @@ function updatePremiumUI() {
     }
   });
 
-  // Update feature table checkmarks for pro users
-  if (featTable && isPremium()) {
-    featTable.querySelectorAll('.sub-pro-row .sub-dash').forEach(el => {
-      el.className = 'sub-check';
-      el.innerHTML = '&#10003;';
-    });
-  }
 }
 
 function showUpgradePrompt() {
