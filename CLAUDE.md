@@ -143,7 +143,97 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
-### Stripe Webhook Silent Error Bug & Subscription Status Recovery (Session Latest - Webhook v5)
+### Landing Page Screenshot Integration (Session Latest - Visual Marketing)
+- **Goal**: Enhance landing page with real app screenshots to improve user conversion and engagement
+- **Changes Delivered**: Updated landing page with 8 high-quality app screenshots in hero section, carousel, and feature detail sections
+- **Status**: ✅ COMPLETED (landing page now showcases actual app UI/UX)
+
+#### What Was Added
+
+**Hero Section Enhancement**:
+- Added main dashboard screenshot below CTA buttons with polished shadow/border treatment
+- Provides immediate visual context of app's core interface before user interaction
+
+**Carousel (8 slides)**:
+1. Dashboard Overview (`maindashboard.png`) — Full app overview with all key metrics
+2. Workout Log (`list_workouts.png`) — Filtered workout list with effort badges and quick filters
+3. Workout Detail (`workout_details.png`) — Expanded view showing exercise breakdown and performance metrics
+4. Strength Progress (`progress_tab.png`) — Historical 1RM and max weight tracking
+5. PRs & Records (`pr_record_tab.png`) — Personal records table with exercise hierarchy
+6. Volume & Muscle Analytics (`graphs_ex2.png`) — Bar charts and pie charts for volume by muscle/frequency
+7. Hybrid Training (`hybrid_tab.png`) — Integrated lifting + Strava cardio activities
+8. Dark Mode (`dark_mode.png`) — Full dark theme variant for accessibility and evening use
+
+**Feature Detail Sections** (6 features × 1 screenshot each):
+- Multi-Source Merging → main dashboard showing merged Liftosaur + Strava
+- Effort Scoring → workout list highlighting effort badges (eb-min, eb-low, eb-mid, eb-hi)
+- Volume & Muscle Analytics → muscle group and PPL split charts
+- PR & Strength Tracking → PR records table with 1RM calculations
+- Strava Integration → hybrid training tab showing combined workouts
+- Cloud Synced & Secure → settings panel (placeholder for data sync visualization)
+
+#### Files Modified
+
+| File | Change |
+|------|--------|
+| `index.html` | Added screenshot images to landing page sections (hero, carousel, feature details) |
+| `public/screenshots/` | 11 PNG files with app interface screenshots (maindashboard.png, list_workouts.png, etc.) |
+
+#### Key Patterns & Decisions
+
+**Pattern 1: Screenshot Placement Hierarchy**
+- Hero section: One high-impact dashboard screenshot to hook users immediately
+- Carousel: Multiple slides (8) showing different features/workflows to demonstrate breadth
+- Feature sections: One contextual screenshot per feature to reinforce the specific capability
+- **Rationale**: Reduces cognitive load by showing relevant screenshot at each step of user journey
+
+**Pattern 2: Image Optimization Considerations**
+- All screenshots are PNG format (preserved app quality, no compression artifacts)
+- Consider future WebP conversion for faster loading if performance monitoring shows image load as bottleneck
+- Screenshot sizes should be responsive (srcset or CSS max-width) for mobile users
+- **Note**: Service worker (barbellistics-v2) caches static assets first, so screenshot load is optimized
+
+**Pattern 3: Dark Mode Parity**
+- Included explicit dark mode screenshot to reassure dark theme users
+- Landing page may need CSS media query `prefers-color-scheme: dark` to show dark screenshots on dark mode users' browsers
+- Consider lazy-loading carousel slides to improve initial page load
+
+#### Architectural Impact
+
+- **No backend changes**: All screenshots are static assets served via service worker cache
+- **No app logic changes**: Landing page is purely presentational (HTML/CSS)
+- **Performance**: 8-11 PNG images add ~2-4MB to initial load (mitigated by service worker cache-first strategy)
+- **Mobile responsiveness**: Carousel should be tested on small screens (320px, 375px) to ensure images aren't too large
+- **SEO**: Consider adding alt text to all screenshot images for accessibility and search ranking
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Screenshot Freshness**
+- Screenshots must be updated whenever major UI changes occur (new features, redesigns)
+- Old screenshots can hurt conversion if they don't match current app state
+- **Prevention**: Document screenshot file names and which features they demonstrate; include checklist in release notes
+
+**Gotcha 2: High-DPI Displays**
+- Screenshots taken at 2x DPI (retina) may appear blurry on standard displays without proper srcset
+- PNG files at native resolution can be large; consider optimization tools (TinyPNG)
+- **Prevention**: Test screenshot rendering on multiple device types before deploying
+
+**Gotcha 3: Mobile Carousel Performance**
+- 8 full-resolution carousel images can cause jank on low-end phones if not lazy-loaded
+- Browser's intersection observer can defer carousel image loading until user scrolls
+- **Prevention**: Implement lazy-loading for carousel slides if performance monitoring flags image load
+
+#### Next Steps
+
+1. **Monitor carousel interaction**: Track which slides users view most (analytics integration needed)
+2. **A/B test conversion**: Compare landing page with vs. without screenshots to measure impact
+3. **Update screenshots on feature release**: Maintain a checklist of which screenshots need updates with each version bump
+4. **Optimize image delivery**: Profile landing page load time; consider WebP conversion if image load >500ms
+5. **Test mobile rendering**: Verify carousel and hero images render correctly on iPhone SE, Pixel 4a, iPad
+
+---
+
+### Stripe Webhook Silent Error Bug & Subscription Status Recovery (Session Previous - Webhook v5)
 - **Goal**: Debug why user's Pro tabs remain locked despite successful Stripe checkout and payment
 - **Changes Delivered**: Fixed silent error handling in stripe-webhook v4, deployed v5 with verbose logging and explicit null checks, manually restored subscription status in database, canceled duplicate subscription in Stripe
 - **Status**: ✅ COMPLETED & VERIFIED (Pro tabs now unlocked, user can access all premium features)
