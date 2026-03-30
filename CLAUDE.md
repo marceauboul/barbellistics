@@ -170,6 +170,59 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - Consider logging the actual resolved URL vs expected URL for troubleshooting
 - Test all relative path variations: `/endpoint`, `endpoint`, `/api/v1/endpoint`
 
+### Proxy API Deployment & Error Message Overhaul (Session 6a8486fa - Deployment Fix)
+- **Goal**: Improve error handling in proxy-api and deploy the URL resolution fix to Supabase
+- **Changes Delivered**:
+  1. **Better error messages** — Replaced generic Supabase SDK `functions.invoke()` calls with raw `fetch()` to expose actual HTTP status codes and response bodies
+     - File: `index.html` (Liftosaur/Hevy sync handlers)
+     - Before: `API error: Edge Function returned a non-2xx status code`
+     - After: `API error (401): {"error": "Liftosaur not connected. Add your API key first."}` (with actual code + message)
+  2. **Deployed proxy-api v9** to Supabase edge functions with the leading slash fix
+     - The SSRF validation bug fix from previous session is now live
+     - Endpoint resolution now correctly handles `/history` → `/api/v1/history`
+- **Status**: ✅ DEPLOYED TO PRODUCTION (v9 live, all API syncs should now work)
+- **Verification**:
+  - Node.js test confirmed URL resolution: before gave false (https://www.liftosaur.com/history), after gives true (https://www.liftosaur.com/api/v1/history)
+  - Commit: `4b2d33d` (URL fix) + deployment confirms edge function is running v9
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Supabase SDK functions.invoke() Hides True Errors**
+- `_sbClient.functions.invoke('proxy-api', ...)` wraps all non-2xx responses in a generic `EdgeFunctionError`
+- The SDK extracts the HTTP status code but **buries the response body** (where the actual error message lives)
+- **Prevention**: For edge functions that return meaningful errors, use raw `fetch()` instead:
+  ```javascript
+  const response = await fetch(`${location.origin}/.netlify/functions/proxy-api`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ service, endpoint })
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(`API error (${response.status}): ${JSON.stringify(data)}`);
+  }
+  ```
+- **Benefit**: Users now see `API error (401): Liftosaur not connected` instead of the cryptic "non-2xx status code"
+
+**Gotcha 2: Edge Function Deployment Timing**
+- Code changes pushed to `claude/debug-liftosaur-api-error-uRAKF` branch don't auto-deploy to Supabase
+- Cloudflare Workers auto-deploy from `main` branch only; Supabase Functions require explicit deploy command
+- **Current flow**: Merge branch to main → Supabase auto-deploys (if integrated), OR manually run `supabase functions deploy proxy-api`
+- **Testing in production**: Always verify deployment succeeded by checking function version or making a test request
+- **Prevention**: Add a GitHub Action or CI/CD step to deploy on PR merge, or document manual deployment step in runbook
+
+**Gotcha 3: Error Messages Must Match Edge Function's JSON Response Structure**
+- If proxy-api returns `{ error: "message" }`, client parsing must extract that field
+- If proxy-api returns `{ message: "msg", code: 400 }`, client parsing must be different
+- **Prevention**: Document the edge function's error response format in a clear schema comment at the top of index.ts
+
+#### Next Steps
+
+1. **Monitor production**: Verify users can now sync Liftosaur/Hevy successfully
+2. **Rollback plan**: If v9 causes issues, rollback with `supabase functions deploy proxy-api` from previous commit
+3. **Test all endpoints**: Manually trigger Liftosaur sync, Hevy sync, and Strava OAuth to confirm no regressions
+4. **User notification**: Inform users that "API sync errors are now fixed; try reconnecting your accounts"
+
 ### Landing Page Screenshot Integration (Previous Session - Visual Marketing)
 - **Goal**: Enhance landing page with real app screenshots to improve user conversion and engagement
 - **Changes Delivered**: Updated landing page with 8 high-quality app screenshots in hero section, carousel, and feature detail sections
