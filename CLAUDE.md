@@ -143,6 +143,101 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Settings UI Refinements: Layout Redesign & Subscription Table Fix (Session 865c02a2 - UI Polish)
+- **Goal**: Refine the settings layout with improved visual hierarchy, fix subscription feature table display bug, and optimize Data Sources layout
+- **Problem Statement**: After converting settings to a regular tab, the layout needed improvements: (1) subscription table was incorrectly showing green checkmarks in Free plan column, (2) Data Sources section felt overly wide in 3-column layout, (3) settings navigation could be more intuitive
+- **Changes Delivered**:
+  1. **Settings Layout Redesign** — Converted from sidebar + content area to horizontal sub-navigation with 2-column grid layout
+     - File: `app.html`
+     - Replaced vertical sidebar (sticky, min-width 200px) with horizontal tab-style navigation buttons above content
+     - Settings sections now use `grid-template-columns: 1fr 1fr` for better visual balance (full-width sections span both columns)
+     - Each tab content (Preferences, Data Sources, Data Management, Subscription) maintains its own grid layout
+  2. **Subscription Feature Table Fix** — Removed `.sub-has-pro` CSS causing false positive checkmarks
+     - **Bug**: CSS rule `.sub-has-pro .sub-pro-row td:first-child::after { content: ' ✓' }` was being applied to ALL plan columns (Free, Standard, Pro)
+     - **Root Cause**: Class logic was applied at table level, not per-plan-column level
+     - **Fix**: Removed the problematic CSS rule entirely (lines 145-147 in app.html)
+     - Impact: Free plan column now correctly shows no checkmarks; only applicable plans show feature indicators
+  3. **Data Sources Layout** — Reverted from experimental 3-column grid to single-column layout
+     - File: `app.html` (`.settings-tab-sources.active`)
+     - Changed: `grid-template-columns: 1fr 1fr 1fr` → single-column default
+     - Rationale: 3-column layout felt uncertain/unvalidated; simpler single-column is more maintainable
+     - Future: If user feedback indicates 2-column is better for data sources, easy to adjust with CSS variable or media query
+
+- **Code Changes**:
+  - **Files Modified**: `app.html` (3 focused changes)
+  - **CSS Updates**: Removed 3 problematic `.sub-has-pro` rules; adjusted `.settings-tab-content.active` grid layout; kept `.settings-tab-sources` single-column
+  - **JS Changes**: None required — layout changes are purely CSS, internal navigation (`switchSettingsTab()`) unchanged
+
+- **Status**: ✅ COMPLETED & COMMITTED (branch `claude/settings-as-tab-RpRMv`, includes all 3 fixes)
+- **Testing**:
+  - Settings layout visually balanced with 2-column grid
+  - Subscription table Free column now shows empty cells (no false checkmarks)
+  - Data Sources renders in single column with proper spacing
+  - Internal navigation (Preferences ↔ Data Sources ↔ etc.) still works correctly
+
+#### Pattern: Incremental UI Polish via Focused CSS Changes
+```css
+/* Before: Sidebar + content (75px gap, sticky sidebar) */
+.settings-body { display: flex; gap: 28px; }
+.settings-sidebar { min-width: 200px; position: sticky; top: 80px; }
+
+/* After: Horizontal nav + 2-col grid (more compact, better balance) */
+.settings-content { width: 100%; }
+.settings-tab-content.active {
+  display: grid;
+  grid-template-columns: 1fr 1fr;  /* 2-col for Preferences, Data Management, Subscription */
+  gap: 16px;
+}
+.settings-tab-sources.active {
+  grid-template-columns: 1fr;  /* Single-col for Data Sources (experimental 3-col reverted) */
+}
+```
+
+#### Gotchas & Lessons
+
+**Gotcha 1: CSS Class Application Must Be Scoped to Correct Context**
+- `.sub-has-pro` class was applied to the entire subscription table, causing checkmark CSS to render in ALL plan columns
+- The CSS rule `td:first-child::after { content: ' ✓' }` matched any `<td>` that was a first child, regardless of which plan column it belonged to
+- **Prevention**: When applying classes for feature indicators, ensure the CSS selector targets the exact cell/plan (not just "first child of row"), or use data attributes: `<td data-plan="pro">`
+- **Testing**: Inspect computed styles on Free plan cells; they should have `content: none` or no pseudo-elements
+
+**Gotcha 2: Grid Layout Experimentation Requires Validation**
+- Switching from sidebar to grid layout (and 2-col vs 3-col grid) affects visual hierarchy and scanning patterns
+- Without user testing, it's hard to know if a layout change (e.g., 3-column Data Sources) is an improvement or a distraction
+- **Prevention**: Keep experimental layouts behind feature flags or branches; gather user feedback before merging to main
+- **Lesson**: Simple single-column layouts are safer defaults; add multi-column only when validated by UX feedback
+
+**Gotcha 3: Sub-Navigation Migration Can Break Deeply Nested State**
+- Settings has multiple levels: main tab (`switchTab('settings')`) → sub-tabs (`switchSettingsTab()`) → form state
+- When refactoring the sub-nav from sidebar to horizontal buttons, ensure the internal `switchSettingsTab()` logic remains untouched
+- **Prevention**: Keep internal navigation functions in a separate code section; don't mix with main tab switching logic
+
+#### Architectural Impact
+
+**Improved Visual Hierarchy**:
+- Horizontal sub-navigation is more discoverable than a sticky sidebar (user sees all options at once, top-of-page)
+- 2-column grid creates natural pairing of sections (e.g., "Sync Schedule" next to "Data Refresh Rate")
+- Reduced "cognitive load" from sidebar scrolling
+
+**Reduced CSS Complexity**:
+- Removed sidebar-specific styles (sticky positioning, gap management, min-width constraints)
+- CSS is now purely grid-based, consistent with rest of dashboard
+- Fewer edge cases for mobile responsiveness (no sidebar width conflicts with viewport)
+
+**Bug Fix Impact**:
+- Subscription table now shows accurate feature indicators per plan
+- Users can trust the visual representation of plan differences
+- No false positives that might mislead users during upgrade decision
+
+#### Next Steps
+
+1. **Gather feedback**: If users mention settings layout is hard to navigate, consider reverting to sidebar or adding vertical tabs
+2. **Data Sources validation**: If users request multi-column layout for data sources, implement 2-column with proper spacing
+3. **Mobile testing**: Verify horizontal nav doesn't overflow on mobile; may need to stack sub-tabs vertically on small screens
+4. **Subscription visual consistency**: Monitor plan comparison table for any other missing/false checkmarks
+
+---
+
 ### Settings Tab Refactor: Convert Overlay Panel to Dashboard Tab (Session 737cc8aa - UI Simplification)
 - **Goal**: Simplify settings navigation by making it a regular tab instead of a full-screen overlay with its own state machinery
 - **Problem Statement**: Settings was implemented as a full-page overlay with dedicated open/close functions, back button, header hiding logic, custom popstate handling, and `_settingsPreviousView` state tracking. This created code duplication and made navigation inconsistent with other dashboard tabs (Overview, Workouts, etc.)
