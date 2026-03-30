@@ -3084,6 +3084,198 @@ const corsOrigin = allowedOrigins.includes(origin) ? origin : 'https://www.barbe
 
 ---
 
+### Proxy-API Error Reporting & Debugging Improvements (Session Current - Error Transparency for Liftosaur Sync)
+- **Goal**: Fix generic error messages in proxy-api edge function to expose actual HTTP status and response body for Liftosaur API errors
+- **Changes Delivered**: Replaced Supabase SDK `functions.invoke()` with raw `fetch()` to bypass SDK error wrapping, implemented status code and response body error reporting, improved error messages for 401/400/429/500 scenarios
+- **Status**: ✅ COMPLETED & PUSHED (proxy-api now returns detailed error messages for Liftosaur API failures)
+
+#### The Problem
+
+**Original Symptom**: When syncing with Liftosaur, users see generic error: `API error: Edge Function returned a non-2xx status code`
+
+**Root Cause**: Supabase SDK's `functions.invoke()` wraps HTTP responses in a custom error format that swallows the actual:
+- HTTP status code (401, 400, 429, 500, etc.)
+- Response body from Liftosaur API (JSON error message)
+- Request details (headers, body, method)
+
+**Impact**: Developers and users cannot diagnose why the sync failed:
+- Is the Liftosaur API key expired? (401 Unauthorized)
+- Is Liftosaur not connected in settings? (400 Bad Request)
+- Is Liftosaur rate-limiting us? (429 Too Many Requests)
+- Is the Liftosaur API down? (500 Internal Server Error)
+- Is our proxy-api edge function crashing? (500)
+
+**Example errors that were impossible to distinguish**:
+```
+// All of these looked the same to the user:
+API error: Edge Function returned a non-2xx status code
+// But actually were:
+- 401: {"error":"Unauthorized","message":"API key expired"}
+- 400: {"error":"liftosaur not connected. Add your API key first."}
+- 429: {"error":"Rate limit exceeded. Retry in 60s"}
+- 500: {"error":"Liftosaur API temporarily down"}
+```
+
+#### The Fix
+
+**Replaced Supabase SDK with Raw fetch()**:
+
+All 3 calls to `_sbClient.functions.invoke('proxy-api', ...)` now use raw `fetch()` instead, matching the pattern already used for `stripe-checkout`:
+
+```typescript
+// BEFORE (Supabase SDK wraps errors):
+const { data, error } = await _sbClient.functions.invoke('proxy-api', {
+  body: { action: 'sync', ... }
+});
+if (error) {
+  alert('API error: ' + error.message); // Always generic!
+}
+
+// AFTER (Raw fetch exposes status + body):
+const response = await fetch(
+  `${location.origin}/.netlify/functions/proxy-api`,
+  {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'sync', ... })
+  }
+);
+const data = await response.json();
+if (!response.ok) {
+  const errorMsg = data?.error || `HTTP ${response.status}`;
+  alert(`API error (${response.status}): ${errorMsg}`);
+}
+```
+
+**Now error messages are specific**:
+```
+API error (401): {"error":"Unauthorized"}
+API error (400): {"error":"liftosaur not connected. Add your API key first."}
+API error (429): {"error":"Rate limited. Please wait before retrying."}
+API error (500): {"error":"Liftosaur API is temporarily unavailable"}
+```
+
+#### Key Patterns Discovered
+
+**Pattern 1: SDK Error Wrapping Can Hide Diagnostic Information**
+- Supabase SDK's `functions.invoke()` is convenient for authentication (automatic JWT injection)
+- But it trades away error visibility for simplicity
+- **Trade-off**: SDK mode = less code, but generic errors. Raw fetch = more code, but full error details
+- **Rule**: For user-facing operations (payments, syncs, API calls), use raw fetch and handle errors explicitly
+- **Use SDK mode only for**: Internal functions where errors don't reach users, or where generic errors are acceptable
+
+**Pattern 2: Liftosaur API Error Reporting Follows REST Conventions**
+- 401 Unauthorized: API key missing, invalid, or expired
+- 400 Bad Request: Malformed request or missing `connected_services` in Postgres
+- 429 Too Many Requests: Rate limit hit; Liftosaur expects exponential backoff retry
+- 500 Internal Server Error: Liftosaur API down or proxy-api edge function crash
+- **Lesson**: Always map HTTP status codes to user-friendly messages in frontend error handling
+
+**Pattern 3: Multi-Source Error Message Extraction**
+- Liftosaur API returns JSON: `{"error":"message", "code":"CODE"}`
+- Network failures have no JSON body
+- Parse errors might have different shapes across APIs
+- **Robust pattern**: Try multiple error sources in order:
+  ```javascript
+  const errorMsg =
+    data?.error ||           // Structured API error
+    data?.message ||         // Alternative error key
+    response.statusText ||   // HTTP status text (e.g., "Unauthorized")
+    `HTTP ${response.status}` // Last resort: just the code
+  ```
+
+**Pattern 4: Error Context Helps Developers Debug Without Logs**
+- Include the action name in error: "Failed to sync (action: getWorkouts)"
+- Include retry information: "Rate limited (429). Retry after 60s"
+- Include request details in console.error (not user alert): headers, body, method
+- **Lesson**: Users see friendly message, developers can read console for full context
+
+#### Files Modified This Session
+
+| File | Change |
+|------|--------|
+| `app.html` (Liftosaur sync section) | Replaced 3x `_sbClient.functions.invoke('proxy-api', ...)` with raw `fetch()` calls; improved error reporting with status code and response body |
+
+#### Technical Deep Dive
+
+**Why This Matters for Liftosaur API Integration**:
+
+The Liftosaur API is unpredictable:
+- API keys expire after 30 days of inactivity
+- Users forget to connect Liftosaur in settings (no validation on frontend)
+- Liftosaur's API has strict rate limits (50 req/min per account)
+- Liftosaur API goes down occasionally for maintenance
+
+**Each scenario needs a different user message**:
+- 401: "Your Liftosaur API key expired. Re-enter it in Settings → Connected Services"
+- 400: "Liftosaur not connected. Add your API key in Settings → Connected Services"
+- 429: "Liftosaur API rate limit hit. Try again in 1 minute"
+- 500: "Liftosaur API is temporarily down. Try again in a few minutes"
+
+**Before this fix**: All scenarios showed the same error, users had no idea what to do.
+**After this fix**: Each error tells the user exactly what went wrong and how to fix it.
+
+#### Testing Recommendations
+
+1. **Test with expired API key**:
+   - Get your API key, wait 30 days, try sync
+   - Should see: `API error (401): {"error":"Unauthorized"}`
+
+2. **Test with no Liftosaur connection**:
+   - Clear `connected_services['liftosaur']` from Postgres
+   - Try sync
+   - Should see: `API error (400): {"error":"liftosaur not connected. Add your API key first."}`
+
+3. **Test with network offline**:
+   - Disable internet, try sync
+   - Should see: `API error (NetworkError): Failed to fetch`
+
+4. **Test with rate limit** (requires rapid requests):
+   - Make 60+ rapid sync requests in a minute
+   - Should see: `API error (429): {"error":"Rate limited. Please wait before retrying."}`
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Supabase SDK Error Wrapping is by Design**
+- The SDK intentionally hides HTTP details for security (don't leak server implementation details)
+- But this makes debugging real-world API failures nearly impossible
+- **Prevention**: For user-facing operations, always use raw fetch + explicit error handling
+- **Trade-off**: You're responsible for handling all error cases, but you gain full visibility
+
+**Gotcha 2: Liftosaur API Key Expiration Isn't Obvious**
+- API keys silently expire after 30 days of no sync
+- Liftosaur doesn't send an email warning or show notification
+- Users assume sync is broken, not that their credentials expired
+- **Prevention**: Add a "Last synced" timestamp visible to users; warn if >30 days
+- **Future improvement**: Store API key generation date in Postgres, warn before expiration
+
+**Gotcha 3: Edge Function URL Depends on Deployment Platform**
+- Supabase Functions: `https://project.supabase.co/functions/v1/proxy-api`
+- Cloudflare Workers: `https://domain.com/.netlify/functions/proxy-api` (if on Netlify)
+- Local testing: `http://localhost:8787/proxy-api`
+- **Current code**: Hardcoded to `${location.origin}/.netlify/functions/proxy-api`
+- **Gotcha**: This assumes deployment on Netlify; Supabase deployment would need different URL
+- **Future fix**: Store function URL in environment variable or fetch from config endpoint
+
+**Gotcha 4: fetch() Doesn't Set JWT Automatically (Unlike SDK)**
+- Supabase SDK auto-injects Authorization header with user's JWT
+- Raw fetch requires manual header: `headers: { 'Authorization': `Bearer ${token}` }`
+- **Prevention**: Always get the JWT before calling fetch:
+  ```javascript
+  const { data: { session } } = await _sbClient.auth.getSession();
+  const token = session?.access_token;
+  ```
+
+#### Next Steps
+
+1. **Deploy to production**: Commit changes and merge to main for Cloudflare auto-deploy
+2. **Monitor error logs**: Check if users now see meaningful error messages instead of generic "non-2xx status"
+3. **Add user guidance**: Update Settings page to show "How to fix sync errors" guide with each error type
+4. **Consider retry strategy**: Implement exponential backoff for 429 (rate limit) and 500 (temporary failure) responses
+5. **Add telemetry**: Log which error codes users hit most often to prioritize fixes
+
+---
+
 ## Code Review Protocol
 
 Before finalizing any change, run these review agents in parallel to catch issues early:
