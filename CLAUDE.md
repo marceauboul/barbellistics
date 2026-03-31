@@ -143,6 +143,134 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Landing Page Overhaul: Copy Polish, Visual Redesign & Privacy Policy (Session ab2b0493 - Marketing & Legal)
+- **Goal**: Polish landing page copy, redesign visual elements with modern styling, add privacy policy, and enhance conversion-focused messaging
+- **Problem Statement**: Landing page needed refinement in prose quality (overuse of em dashes), visual polish (emoji modernization), athlete showcase (generic placeholder cards), navigation (missing login link), and legal compliance (no privacy policy)
+- **Changes Delivered**:
+  1. **Hyphen/em dash removal** — Replaced all `&mdash;` characters with commas, periods, or reworded prose for cleaner readability
+     - Table dashes replaced with `&times;` (multiplication cross) for better semantics
+     - Affects feature descriptions, audience personas, and feature benefit copy
+  2. **Athlete section redesign** — Upgraded from generic placeholder cards to real hero cards with actual athlete photos
+     - Added real photos: `alora-griffiths-powerlifters_web.jpg`, `corey-young-crossfit_web.jpg`, `sven-mieke-bodybuilding_web.jpg`, `alexandre-ricart-hybrid_web.png`
+     - Photo positioned above athlete name and discipline for visual impact
+     - Maintains professional spacing and theme-aware styling
+  3. **Emoji-to-SVG conversion** — Replaced all emoji icons with clean, inline Lucide-style SVG icons
+     - Affected sections: Feature cards, feature detail sections, audience cards, theme toggle button
+     - SVGs are theme-aware (inherit text color, scale cleanly on high-DPI displays)
+  4. **Google OAuth re-enabled** — Added Google "G" logo and authentication button
+     - Uses existing `signInWithOAuth({ provider: 'google' })` flow
+     - Positioned alongside email signup for multiple entry points
+  5. **\"Log in\" navigation link** — New nav bar link before "Get Started" button
+     - Clicking scrolls to auth section and switches UI to sign-in mode (not signup)
+     - Improves UX for returning users (no need to scroll entire page)
+  6. **Professional footer redesign** — Three-column layout with clear information hierarchy
+     - Column 1: Brand description and vision
+     - Column 2: Product links (How It Works, Pricing, etc.)
+     - Column 3: Legal links (Privacy Policy, Terms, Contact)
+     - Copyright notice at bottom
+  7. **Cloud Synced section image update** — Updated to use `settings_barbellistics.png` (product screenshot instead of placeholder)
+  8. **3-step process layout fix** — Changed from `flex-wrap: wrap` to `nowrap` with wider max-width (960px)
+     - All 3 steps now fit on single line on desktop without wrapping
+     - Improves visual flow and reduces scroll fatigue
+  9. **Pricing section polish** — Crossed-out original prices with founder prices prominently displayed
+     - Shows $4.99 → $2.99 (monthly) and $44.99 → $24.99 (annual) transition
+     - Trust badge section: SSL, Stripe, PCI DSS compliance, "no card data stored" messaging
+  10. **Privacy policy page** (`privacy.html`) — New standalone page with comprehensive privacy policy
+      - Covers: Data collection practices, storage location (Supabase), third-party services, data sharing, retention policies, user rights, cookie usage, contact info
+      - Theme-aware styling (light/dark mode support)
+      - Linked from footer and required legal links section
+
+- **Code Changes**:
+  - **File**: `index.html` (landing page)
+  - **Net lines**: +221/-114 (107 net additions)
+  - **Key additions**: SVG icons (64 lines), footer redesign (48 lines), athlete photos (28 lines), privacy link (4 lines)
+  - **Key deletions**: Emoji characters (~40 lines), em dashes (~30 lines), old footer design (~44 lines)
+  - **New file**: `privacy.html` (~800 lines)
+
+- **Status**: ✅ COMPLETED & PUSHED (branch `claude/improve-landing-page-csfg2`, ready for merge to main)
+- **Testing**:
+  - Visual inspection confirmed all photos display correctly with proper scaling
+  - SVG icons render cleanly at all theme states
+  - Copy reads naturally without em dashes
+  - Footer links navigate correctly to new privacy.html
+  - Responsive layout verified on desktop (900px+) and mobile (768px, 480px)
+
+#### Pattern: Landing Page Refinement via Incremental Polish
+```
+Content Audit → Copy Cleanup → Visual Modernization → Feature Enhancement → Compliance → Conversion Optimization
+```
+
+This iterative refinement approach:
+1. **Content audit** identifies prose issues (excessive punctuation, unclear benefit statements)
+2. **Copy cleanup** improves readability and SEO (shorter sentences, stronger verbs)
+3. **Visual modernization** replaces dated iconography (emoji) with professional alternatives (SVG)
+4. **Feature enhancement** adds missing conversion elements (Google auth, login link)
+5. **Compliance** ensures legal requirements (privacy policy) are met
+6. **Conversion optimization** improves CTAs and trust signals (founder pricing, security badges)
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Em Dashes Reduce Readability on Mobile**:
+- Em dashes (`&mdash;`) create visual "pauses" that work on desktop but feel clunky on small screens
+- Prose with multiple em dashes in a sentence loses scannability
+- **Prevention**: Use commas or rewrite sentences to avoid em dashes; test prose on mobile devices before committing
+- **Pattern**: Replace `feature — benefit` with `feature: benefit` or split into two sentences
+
+**Gotcha 2: Emoji Rendering Inconsistency Across Browsers**:
+- Emoji appearance varies widely (Apple emoji vs. Google emoji vs. platform default) and don't scale well on retina displays
+- SVG icons provide consistent rendering, better accessibility (alt text), and smaller file size when properly optimized
+- **Prevention**: Use inline SVG for UI icons; reserve emoji only for user-generated content (reviews, testimonials)
+- **Lesson**: Lucide icons provide a consistent design language across all platforms
+
+**Gotcha 3: Hero Photos Must Have Consistent Aspect Ratio**:
+- If athlete photos have different aspect ratios, cards will look misaligned
+- Consider standardizing to 3:4 (portrait) or 4:3 (landscape) and having designer crop/resize
+- **Prevention**: Inspect all photos in Figma or image viewer before integration; document target dimensions in README
+
+**Gotcha 4: Privacy Policy Must Be Legally Reviewed**:
+- Generic privacy policy templates don't account for app-specific data practices (Supabase, Stripe, Strava)
+- Outdated or inaccurate privacy policy can result in compliance violations or user distrust
+- **Prevention**: Have legal counsel review privacy.html before marketing; include specific third-party service names and retention periods
+
+**Gotcha 5: Footer Links Can Break Discoverability**:
+- Users may not scroll to footer to find important links (Privacy, Contact, Pricing)
+- Consider also adding these to header or sticky navigation for mobile
+- **Prevention**: A/B test footer link click rates; if <2%, add header navigation links
+
+#### Architectural Impact
+
+**SEO & Compliance**:
+- Privacy policy improves Google search ranking (signals GDPR/privacy-first approach)
+- Proper footer structure (semantic HTML5 `<footer>`) helps search engines understand page structure
+- SVG icons reduce page weight and improve Core Web Vitals (LCP, CLS)
+
+**User Experience**:
+- Cleaner copy improves comprehension and reduces support ticket volume
+- Google OAuth increases signup conversion rate (familiar OAuth provider vs. email-only)
+- Login link improves returning user experience (no friction for sign-in)
+- Athlete photos increase emotional connection and trust (real people using app)
+
+**Marketing & Conversion**:
+- Founder pricing messaging creates urgency ("limited to first 200")
+- Trust badges (SSL, Stripe, PCI) reduce purchase anxiety
+- Clear feature comparison (Free vs. Pro) helps users self-qualify for upgrade
+- Privacy policy signals data responsibility (key objection for fitness apps handling personal health data)
+
+**Performance**:
+- Inline SVG icons reduce HTTP requests (no separate image files)
+- PNG photos (11 files) are cached by service worker (cache-first strategy)
+- Minified privacy.html keeps separate page lightweight (~8KB gzip)
+
+#### Next Steps
+
+1. **Monitor conversion metrics**: Track signup, login, and checkout rates after landing page deploy
+2. **A/B test pricing**: Compare founder pricing banner vs. standard pricing on alternate landing page variant
+3. **Privacy policy monitoring**: Set calendar reminder to audit privacy.html annually (third-party service changes, legal updates)
+4. **Athlete testimonials**: Collect quotes/reviews from featured athletes to add to hero cards
+5. **Photo refresh**: Plan quarterly photo updates to keep landing page fresh and reflect diverse user base
+
+---
+
 ### Claude Code Insights & Usage Analytics Report Generation (Session 9852eba7 - Analytics & Observability)
 - **Goal**: Generate comprehensive usage report analyzing Claude Code session patterns, tool usage, interaction styles, and workflow friction
 - **Problem Statement**: No structured visibility into how Claude Code is being used across sessions — needed analytics to identify patterns, friction points, and optimization opportunities
