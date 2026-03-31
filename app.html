@@ -465,6 +465,10 @@ tr:hover td { background: var(--surface2); }
 [data-theme="dark"] .chart-info-btn { background: rgba(255,255,255,0.3); }
 .chart-info-tooltip { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: normal; font-size: 11px; color: var(--muted); pointer-events: none; max-width: 300px; line-height: 1.45; }
 .chart-info-wrap:hover .chart-info-tooltip, .chart-info-tooltip.show { display: block; pointer-events: auto; }
+.chart-share-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; margin-left: 4px; opacity: .7; transition: opacity .15s; }
+.chart-share-btn:hover { opacity: 1; }
+[data-theme="dark"] .chart-share-btn { background: rgba(255,255,255,0.3); }
+.chart-share-btn svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes pr-pulse { 0% { opacity: .6; } 50% { opacity: 0; } 100% { opacity: .6; } }
 .workout-chevron { color: var(--muted); font-size: 11px; margin-left: 4px; transition: transform .2s; flex-shrink: 0; }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
@@ -2133,8 +2137,10 @@ function upsertChart(id, config) {
   return charts[id];
 }
 
-// Mobile: toggle chart info tooltip on tap
+// Mobile: toggle chart info tooltip on tap; chart share button
 document.addEventListener('click', function(e) {
+  const shareBtn = e.target.closest('.chart-share-btn');
+  if (shareBtn) { e.stopPropagation(); shareChart(shareBtn); return; }
   const btn = e.target.closest('.chart-info-btn');
   if (btn) {
     const tip = btn.nextElementSibling;
@@ -2143,6 +2149,114 @@ document.addEventListener('click', function(e) {
   }
   document.querySelectorAll('.chart-info-tooltip.show').forEach(t => t.classList.remove('show'));
 });
+
+// ── Chart share / download ─────────────────────────
+const _shareSvg = '<svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+let _shareLogoImg = null;
+
+(function preloadShareLogo() {
+  const img = new Image();
+  img.onload = () => { _shareLogoImg = img; };
+  img.src = 'icon.svg';
+})();
+
+function injectShareButtons() {
+  document.querySelectorAll('.chart-card').forEach(card => {
+    const canvas = card.querySelector('canvas');
+    if (!canvas || card.querySelector('.chart-share-btn')) return;
+    const h3 = card.querySelector('h3');
+    if (!h3) return;
+    const span = document.createElement('span');
+    span.className = 'chart-share-btn';
+    span.title = 'Save image';
+    span.tabIndex = 0;
+    span.setAttribute('data-canvas', canvas.id);
+    span.innerHTML = _shareSvg;
+    h3.appendChild(span);
+  });
+}
+document.addEventListener('DOMContentLoaded', injectShareButtons);
+
+async function shareChart(btn) {
+  const canvasId = btn.getAttribute('data-canvas');
+  const card = btn.closest('.chart-card');
+  const chartCanvas = document.getElementById(canvasId);
+  if (!chartCanvas) return;
+
+  // Get title from h3 (strip info/share button text)
+  const h3 = card.querySelector('h3');
+  const title = h3 ? h3.textContent.replace(/\s*i$/, '').trim() : 'Chart';
+
+  // Theme-aware background
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const bg = isDark ? '#1e1e1e' : '#ffffff';
+  const textColor = isDark ? '#e0e0e0' : '#1a1a1a';
+
+  const titleBarH = 44;
+  const brandBarH = 36;
+  const pad = 16;
+  const cw = chartCanvas.width;
+  const ch = chartCanvas.height;
+  const totalW = cw + pad * 2;
+  const totalH = titleBarH + ch + brandBarH + pad * 2;
+
+  const tmp = document.createElement('canvas');
+  tmp.width = totalW;
+  tmp.height = totalH;
+  const ctx = tmp.getContext('2d');
+
+  // Background
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, totalW, totalH);
+
+  // Title bar
+  ctx.fillStyle = textColor;
+  ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, pad, titleBarH / 2 + 2);
+
+  // Chart image
+  ctx.drawImage(chartCanvas, pad, titleBarH + pad, cw, ch);
+
+  // Branding bar
+  const brandY = titleBarH + pad + ch + pad;
+  ctx.fillStyle = '#e85d04';
+  ctx.beginPath();
+  ctx.roundRect(pad, brandY, cw, brandBarH, [0, 0, 8, 8]);
+  ctx.fill();
+
+  // Logo icon in brand bar
+  const logoSize = 22;
+  const logoX = pad + 10;
+  const logoY = brandY + (brandBarH - logoSize) / 2;
+  if (_shareLogoImg) {
+    ctx.drawImage(_shareLogoImg, logoX, logoY, logoSize, logoSize);
+  }
+
+  // Brand text
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Barbellistics', logoX + logoSize + 8, brandY + brandBarH / 2 + 1);
+
+  // Export
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  try {
+    const blob = await new Promise(r => tmp.toBlob(r, 'image/png'));
+    const file = new File([blob], `${slug}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') console.error('Share failed:', err);
+  }
+}
 
 let activePeriod = 365;  // default 1 year; null = all, number = days back, or named string
 let _customStart = null, _customEnd = null;  // for 'custom' period
