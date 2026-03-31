@@ -481,15 +481,16 @@ tr:hover td { background: var(--surface2); }
 .effort-badge.eb-hi  { color: var(--red); border-color: var(--red); background: rgba(244,67,54,.08); }
 .effort-info-btn { cursor: pointer; opacity: .6; font-size: 14px; vertical-align: middle; }
 .effort-info-btn:hover { opacity: 1; }
-/* Chart info icon + tooltip */
+/* Chart menu (3-dot) + tooltip */
 .chart-info-wrap { position: relative; display: inline-flex; align-items: center; margin-left: 6px; }
-.chart-info-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; font-size: 10px; font-style: italic; font-family: Georgia, serif; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
+.chart-info-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
+.chart-info-btn svg { width: 10px; height: 10px; fill: currentColor; }
 [data-theme="dark"] .chart-info-btn { background: rgba(255,255,255,0.3); }
-.chart-info-tooltip { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: normal; font-size: 13px; color: var(--muted); pointer-events: none; max-width: 420px; min-width: 200px; line-height: 1.5; }
-.chart-info-wrap:hover .chart-info-tooltip, .chart-info-tooltip.show { display: block; pointer-events: auto; }
-.chart-share-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; margin-left: 4px; }
-[data-theme="dark"] .chart-share-btn { background: rgba(255,255,255,0.3); }
-.chart-share-btn svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart-info-tooltip { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: normal; font-size: 13px; color: var(--muted); pointer-events: none; max-width: 420px; min-width: 200px; line-height: 1.5; }
+.chart-info-tooltip.show { display: block; pointer-events: auto; }
+.chart-tip-share { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+.chart-tip-share:hover { background: var(--surface2, rgba(0,0,0,.04)); }
+.chart-tip-share svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes pr-pulse { 0% { opacity: .6; } 50% { opacity: 0; } 100% { opacity: .6; } }
 .workout-chevron { color: var(--muted); font-size: 11px; margin-left: 4px; transition: transform .2s; flex-shrink: 0; }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
@@ -1094,7 +1095,7 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card">
         <div class="chart-hdr">
-          <h3 id="weeklyvol-title">Weekly Volume (lbs lifted) <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-weeklyVolume">Weekly volume (sets × reps × load) is the primary driver of hypertrophy. Research supports 10–20 working sets per muscle group per week for most lifters.</span></span></h3><!-- title updated by JS -->
+          <h3 id="weeklyvol-title">Weekly Volume (lbs lifted) <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-weeklyVolume">Weekly volume (sets × reps × load) is the primary driver of hypertrophy. Research supports 10–20 working sets per muscle group per week for most lifters.</span></span></h3><!-- title updated by JS -->
           <div class="metric-toggle">
             <button class="mtog active" onclick="setWeeklyVolMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setWeeklyVolMetric('sets',this)">Sets</button>
@@ -1111,7 +1112,7 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card" style="grid-column: 1 / -1">
         <div class="chart-hdr">
-          <h3>Effort Score Trend <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
+          <h3>Effort Score Trend <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
           <span class="effort-info-btn" onclick="openEffortInfo()" title="How is this calculated?">&#8505;&#65039;</span>
         </div>
         <div class="chart-wrap"><canvas id="effortTrendChart"></canvas></div>
@@ -1131,7 +1132,7 @@ input, select, textarea { font-size: 16px; }
       </div>
       <div class="chart-card">
         <div class="chart-hdr">
-          <h3 id="muscle-title">Muscle Group Distribution by Volume <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-muscle">Balanced volume across muscle groups prevents postural imbalances and injury. Aim for roughly equal push and pull ratios.</span></span></h3>
+          <h3 id="muscle-title">Muscle Group Distribution by Volume <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-muscle">Balanced volume across muscle groups prevents postural imbalances and injury. Aim for roughly equal push and pull ratios.</span></span></h3>
           <div class="metric-toggle">
             <button class="mtog active" onclick="setMuscleMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setMuscleMetric('sets',this)">Sets</button>
@@ -1181,7 +1182,7 @@ input, select, textarea { font-size: 16px; }
     </div>
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Rep Range Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-repRange">1–5 reps builds maximal strength (neural); 6–12 reps maximises hypertrophy; 12+ reps builds muscular endurance.</span></span></h3>
+        <h3>Rep Range Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-repRange">1–5 reps builds maximal strength (neural); 6–12 reps maximises hypertrophy; 12+ reps builds muscular endurance.</span></span></h3>
         <div class="chart-wrap"><canvas id="repRangeChart"></canvas></div>
       </div>
       <div class="chart-card">
@@ -1342,13 +1343,13 @@ input, select, textarea { font-size: 16px; }
         <p class="chart-desc">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</p>
       </div>
       <div class="chart-card">
-        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
+        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
         <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
       </div>
     </div>
 
     <div class="chart-card" style="margin-bottom:20px">
-      <h3>Monthly Volume by Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-monthlyMuscle">Monthly view helps spot long-term trends in volume distribution across muscle groups — useful for identifying deload periods or training blocks.</span></span></h3>
+      <h3>Monthly Volume by Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-monthlyMuscle">Monthly view helps spot long-term trends in volume distribution across muscle groups — useful for identifying deload periods or training blocks.</span></span></h3>
       <div class="chart-wrap tall"><canvas id="monthlyMuscleChart"></canvas></div>
     </div>
   </div>
@@ -1361,8 +1362,8 @@ input, select, textarea { font-size: 16px; }
       <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Overall</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
-        <div class="chart-card"><h3>Training Split <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-hybridSplit">Breakdown of your training time across weightlifting, HIIT, and cardio modalities.</span></span></h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
-        <div class="chart-card"><h3>Weekly Modality Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-hybridWeekly">How your training modalities are distributed week-over-week. Helps balance strength and conditioning.</span></span></h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
+        <div class="chart-card"><h3>Training Split <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-hybridSplit">Breakdown of your training time across weightlifting, HIIT, and cardio modalities.</span></span></h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
+        <div class="chart-card"><h3>Weekly Modality Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-hybridWeekly">How your training modalities are distributed week-over-week. Helps balance strength and conditioning.</span></span></h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
       </div>
     </div>
     <!-- CrossFit / HIIT section -->
@@ -1394,7 +1395,7 @@ input, select, textarea { font-size: 16px; }
       <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Endurance Activities</h3>
       <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
-        <div class="chart-card"><h3>Activity Types <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-stravaType">Distribution of your Strava activities by sport type (running, cycling, swimming, etc.).</span></span></h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
+        <div class="chart-card"><h3>Activity Types <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-stravaType">Distribution of your Strava activities by sport type (running, cycling, swimming, etc.).</span></span></h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
         <div class="chart-card"><h3>Weekly Distance</h3><div class="chart-wrap"><canvas id="stravaDistChart"></canvas></div></div>
       </div>
       <div class="charts-row">
@@ -2202,9 +2203,9 @@ function upsertChart(id, config) {
   return charts[id];
 }
 
-// Mobile: toggle chart info tooltip on tap; chart share button
+// Toggle chart 3-dot menu tooltip on tap; share button inside tooltip
 document.addEventListener('click', function(e) {
-  const shareBtn = e.target.closest('.chart-share-btn');
+  const shareBtn = e.target.closest('.chart-tip-share');
   if (shareBtn) { e.stopPropagation(); shareChart(shareBtn); return; }
   const btn = e.target.closest('.chart-info-btn');
   if (btn) {
@@ -2212,11 +2213,15 @@ document.addEventListener('click', function(e) {
     if (tip) { tip.classList.toggle('show'); e.stopPropagation(); }
     return;
   }
-  document.querySelectorAll('.chart-info-tooltip.show').forEach(t => t.classList.remove('show'));
+  // Close any open tooltip when clicking elsewhere (but not inside a tooltip)
+  if (!e.target.closest('.chart-info-tooltip')) {
+    document.querySelectorAll('.chart-info-tooltip.show').forEach(t => t.classList.remove('show'));
+  }
 });
 
 // ── Chart share / download ─────────────────────────
 const _shareSvg = '<svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+const _dotsSvg = '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>';
 let _shareLogoImg = null;
 
 (function preloadShareLogo() {
@@ -2225,22 +2230,34 @@ let _shareLogoImg = null;
   img.src = 'icon.svg';
 })();
 
-function injectShareButtons() {
+function injectChartMenus() {
   document.querySelectorAll('.chart-card').forEach(card => {
     const canvas = card.querySelector('canvas');
-    if (!canvas || card.querySelector('.chart-share-btn')) return;
+    if (!canvas) return;
     const h3 = card.querySelector('h3');
     if (!h3) return;
-    const span = document.createElement('span');
-    span.className = 'chart-share-btn';
-    span.title = 'Save image';
-    span.tabIndex = 0;
-    span.setAttribute('data-canvas', canvas.id);
-    span.innerHTML = _shareSvg;
-    h3.appendChild(span);
+
+    // Add share button inside existing tooltips
+    const existingTip = card.querySelector('.chart-info-tooltip');
+    if (existingTip && !existingTip.querySelector('.chart-tip-share')) {
+      const shareBtn = document.createElement('button');
+      shareBtn.className = 'chart-tip-share';
+      shareBtn.setAttribute('data-canvas', canvas.id);
+      shareBtn.innerHTML = _shareSvg + ' Save image';
+      existingTip.appendChild(shareBtn);
+      return;
+    }
+
+    // Charts without a menu: add 3-dot button + tooltip with share
+    if (card.querySelector('.chart-info-wrap')) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'chart-info-wrap';
+    wrap.innerHTML = '<span class="chart-info-btn" tabindex="0">' + _dotsSvg + '</span>' +
+      '<span class="chart-info-tooltip"><button class="chart-tip-share" data-canvas="' + canvas.id + '">' + _shareSvg + ' Save image</button></span>';
+    h3.appendChild(wrap);
   });
 }
-document.addEventListener('DOMContentLoaded', injectShareButtons);
+document.addEventListener('DOMContentLoaded', injectChartMenus);
 
 async function shareChart(btn) {
   const canvasId = btn.getAttribute('data-canvas');
@@ -2248,9 +2265,18 @@ async function shareChart(btn) {
   const chartCanvas = document.getElementById(canvasId);
   if (!chartCanvas) return;
 
-  // Get title from h3 (strip info/share button text)
+  // Close the tooltip
+  const tip = btn.closest('.chart-info-tooltip');
+  if (tip) tip.classList.remove('show');
+
+  // Get title from h3 — only direct text nodes (skip tooltip/button text)
   const h3 = card.querySelector('h3');
-  const title = h3 ? h3.textContent.replace(/\s*i$/, '').trim() : 'Chart';
+  let title = 'Chart';
+  if (h3) {
+    title = '';
+    h3.childNodes.forEach(n => { if (n.nodeType === 3) title += n.textContent; });
+    title = title.trim();
+  }
 
   // Theme-aware background
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
