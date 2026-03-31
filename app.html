@@ -3592,17 +3592,10 @@ function renderCalendar(fw) {
     dayMap[key].push(w);
   }
 
-  // Volume per day for lifting intensity coloring
-  const dayVols = Object.fromEntries(
-    Object.entries(dayMap).map(([k, ws]) => [k, ws.reduce((a, w) => a + workoutVolume(w), 0)])
+  // Max effort per day for heatmap intensity coloring
+  const dayEffort = Object.fromEntries(
+    Object.entries(dayMap).map(([k, ws]) => [k, Math.max(...ws.map(w => w.effortScore ?? 0))])
   );
-  const maxVol = Math.max(1, ...Object.values(dayVols));
-
-  // Duration per day for cardio intensity (seconds)
-  const dayDur = Object.fromEntries(
-    Object.entries(dayMap).map(([k, ws]) => [k, ws.reduce((a, w) => a + (w.duration || 0), 0)])
-  );
-  const maxDur = Math.max(1, ...Object.values(dayDur));
 
   // Compute period bounds as date strings for dimming
   const today = new Date();
@@ -3631,26 +3624,24 @@ function renderCalendar(fw) {
       const hasLift = ws.some(w => w.workoutType === 'weightlifting');
       const hasCardio = ws.some(w => w.workoutType === 'cardio');
       const hasHiit = ws.some(w => w.workoutType === 'hiit');
-      const vol = dayVols[ds];
-      const dur = dayDur[ds];
+      const effort = dayEffort[ds] || 0;
+      const level = effort > 75 ? 'hi' : effort > 50 ? 'mid' : 'low';
       let cls;
       if (hasLift && (hasCardio || hasHiit)) {
         cls = 'mixed';
       } else if (hasLift) {
-        const ratio = vol / maxVol;
-        cls = ratio > 0.66 ? 'workout-hi' : ratio > 0.33 ? 'workout-mid' : 'workout-low';
+        cls = 'workout-' + level;
       } else if (hasHiit) {
-        const ratio = dur / maxDur;
-        cls = ratio > 0.66 ? 'hiit-hi' : ratio > 0.33 ? 'hiit-mid' : 'hiit-low';
+        cls = 'hiit-' + level;
       } else {
-        const ratio = dur / maxDur;
-        cls = ratio > 0.66 ? 'cardio-hi' : ratio > 0.33 ? 'cardio-mid' : 'cardio-low';
+        cls = 'cardio-' + level;
       }
       const tipLines = ws.map(w => {
         const eff = w.effortScore != null ? `\n   ⚡ Effort: ${w.effortScore}/100` : '';
         if (w.workoutType === 'weightlifting') {
           const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
-          return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${vol>0?'\n   '+fmtNum(vol)+' '+dispUnit():''}${eff}`;
+          const wVol = workoutVolume(w);
+          return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${wVol>0?'\n   '+fmtNum(wVol)+' '+dispUnit():''}${eff}`;
         }
         const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
         const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
@@ -3670,9 +3661,11 @@ function renderCalendar(fw) {
         const name = primaryW.workoutType === 'weightlifting'
           ? (primaryW.dayName || primaryW.program || 'Workout')
           : (primaryW.name || primaryW.stravaType || 'Activity');
-        const stat = hasLift && vol > 0
-          ? fmtNum(vol) + ' ' + dispUnit()
-          : dur > 0 ? fmtDuration(dur) : '';
+        const pVol = hasLift ? ws.reduce((a, w) => a + workoutVolume(w), 0) : 0;
+        const pDur = ws.reduce((a, w) => a + (w.duration || 0), 0);
+        const stat = hasLift && pVol > 0
+          ? fmtNum(pVol) + ' ' + dispUnit()
+          : pDur > 0 ? fmtDuration(pDur) : '';
         // If mixed day, show both icons
         const icons = [hasLift ? '🏋️' : null, hasHiit ? '⚡' : null, (!hasLift && hasCardio) ? '🏃' : null].filter(Boolean).join('');
         innerHtml = `<span class="cwk-num">${displayLabel}</span><span class="cwk-ico">${icons}</span><span class="cwk-txt">${name}</span>${stat ? `<span class="cwk-stat">${stat}</span>` : ''}`;
