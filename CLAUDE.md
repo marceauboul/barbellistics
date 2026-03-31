@@ -145,6 +145,99 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Strength Standards Layout Optimization: Compact Cards & Full-Height Charts (Session ae902b56 - Dashboard Refinement)
+- **Goal**: Improve visual layout and spacing of the Strength Standards section in the Comparison tab to better utilize desktop space and enhance readability
+- **Problem Statement**: The desktop layout had inconsistent proportions between the left column (summary cards) and right column (race chart). Cards had excessive padding, making them feel bloated. Chart didn't extend to full height, creating visual imbalance. Strength bar colors and labels were hard to parse.
+- **Changes Delivered**:
+  1. **Left Column Redesign** — Narrowed to fixed 220px width with compact card styling
+     - Reduced padding from standard to 12px (horizontal) and 10px (vertical)
+     - Decreased font sizes for metric labels and values (14px → 12px for secondary text)
+     - Tightened gaps between card elements (removed extra margins)
+     - Cards now feel dense but remain scannable and readable
+  2. **Full-Height Chart** — Right column chart now stretches to match card stack height
+     - Disabled `maintainAspectRatio` on Chart.js instance (`maintainAspectRatio: false`)
+     - Set `min-height: 350px` on chart wrapper for baseline height
+     - Applied `align-items: stretch` on parent grid so chart fills available vertical space
+     - Chart expands/contracts with card height automatically
+  3. **Strength Bar Color Progression** — Implemented 5-zone gradient with clear visual hierarchy
+     - Below Standard: `#e2e8f0` (light gray)
+     - Beginner (P25): `#93c5fd` (light blue)
+     - Intermediate (P50): `#60a5fa` (mid blue)
+     - Advanced (P75): `#3b82f6` (dark blue)
+     - Elite (P100): `#1d4ed8` (very dark blue)
+     - Creates visual progression from weak to strong; easy to understand at a glance
+  4. **Human-Readable Strength Bar Labels** — Replaced percentile notation with athletic tier names
+     - Changed P25 → "Beginner", P50 → "Intermediate", P75 → "Advanced", P100 → "Elite"
+     - Updated both bar zone labels and badge labels next to lift values
+     - Consistent nomenclature across entire section (no mixing of P25 and Beginner in same view)
+     - Improved comprehension for non-technical users unfamiliar with percentile notation
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS & HTML structure)
+  - **Key CSS modifications**:
+    - Left column: `width: 220px` (fixed), padding `12px 12px 10px 12px`
+    - Card titles: `14px → 12px` font size
+    - Card values: maintained `20px` but tightened spacing between cards
+    - Chart wrapper: `min-height: 350px`, removed aspect ratio constraint
+    - Grid parent: `align-items: stretch` to force chart full-height
+  - **Key HTML modifications**:
+    - Strength bar zones: replaced flex zones with absolute positioning for precise color placement
+    - Zone labels: updated text from "P25", "P50", "P75", "P100" to "Beginner", "Intermediate", "Advanced", "Elite"
+    - Badge styling: updated colors to match 5-zone gradient
+
+- **Status**: ✅ COMPLETED & PUSHED
+- **Testing**:
+  - Visual verification on desktop (1440px+): left column 220px, right column chart extends full height
+  - Responsive breakpoint testing:
+    - 900px: Grid collapses to single column, cards stack normally
+    - 768px and below: Full-width layout with summary cards in responsive grid
+  - Color contrast verified across light/dark themes
+  - Label text readability confirmed on mobile (12px secondary text still readable)
+
+#### Pattern: Asymmetric Column Layouts with Constrained Primary Column
+**Key insight**: When left column contains dense UI (summary cards with multiple metrics), constraining it to fixed width (220px) prevents it from expanding and consuming valuable right-column chart space. Pair with `align-items: stretch` on parent to force secondary columns to fill available height.
+
+**Principle**:
+- Primary column (cards): Fixed width, dense content, acts as anchor
+- Secondary column (chart): Flexible, stretches to match height, primary visual focus
+- Prevents "top-heavy" layouts where cards dominate and chart feels cramped
+
+**Reusability**: Apply to any dashboard with side-by-side summary cards + large visualization (charts, maps, code editors)
+
+#### Gotcha: Chart Aspect Ratio Conflict with Full-Height Layout
+- **Problem**: Chart.js default `maintainAspectRatio: true` enforces 4:3 ratio, preventing full-height stretch
+- **Solution**: Set `maintainAspectRatio: false` on chart config, then constrain with `min-height` and `max-height` on wrapper
+- **Caveat**: When resizing browser, chart may become distorted if parent height varies wildly; use `ResizeObserver` if responsive height is critical
+- **Lesson**: Chart libraries have aspect ratio defaults for good reason (prevents distortion); override carefully and test responsiveness
+
+#### Gotcha: Color Gradients Must Account for Readability in Multiple Themes
+- **Problem**: 5 discrete zones (P25→P100) need visual distinction but shouldn't create confusion
+- **Solution**: Use blue gradient (light → dark) rather than multi-color palette (blue → green → yellow) to avoid "traffic light" appearance
+- **Pattern**: Single-hue gradient is more professional and easier to understand than rainbow palettes
+- **Lesson**: Fitness apps typically use blue for "strength/power", green for "health/recovery", red for "danger"; respect conventions
+
+#### Pattern: Percentile ↔ Tier Name Mapping for User Comprehension
+- **Observation**: Technical users understand "P25", "P50" percentiles; athletes understand "Beginner", "Intermediate", "Advanced", "Elite"
+- **Solution**: Create single source of truth for mapping:
+  ```javascript
+  const PERCENTILE_TIERS = {
+    P25: 'Beginner',
+    P50: 'Intermediate',
+    P75: 'Advanced',
+    P100: 'Elite'
+  };
+  ```
+- **Pattern**: Replace all hardcoded tier names with lookups to this map; changes propagate everywhere automatically
+- **Benefit**: Future remapping (e.g., P25→"Novice") only requires one edit
+
+#### Next Steps
+1. **A/B test compact vs. spacious card layouts** — Track user engagement to see if dense cards reduce interaction or improve focus
+2. **Responsive height testing** — Monitor browser resizing behavior; add ResizeObserver if chart distortion occurs
+3. **Mobile strength bar labels** — Verify label abbreviations ("Beg", "Int", "Adv", "Elite") fit on small screens without overflow
+4. **Future tier names** — Gather user feedback on "Beginner/Intermediate/Advanced/Elite" nomenclature vs. sports-specific names ("Novice/Intermediate/Advanced/Elite" for powerlifting, etc.)
+
+---
+
 ### Comparison Tab v2: Period Race Charts & Strength Standards (Session 22f6fc0b - Premium Analytics Feature)
 - **Goal**: Build a new premium "Comparison" tab showing period-vs-period cumulative metrics and 1RM vs population strength percentiles
 - **Problem Statement**: Users needed a way to track training progress across time periods (current vs previous) and benchmark their lifts against normative strength data with demographic adjustments
@@ -190,12 +283,47 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   - **File**: `supabase/migrations/007_add_sex_age_band.sql` (2 lines)
     - Adds columns to `user_preferences` table
 
-- **Status**: ✅ COMPLETED & PUSHED (branch `claude/add-comparison-tab-v2Maj`, commit `d8bce70`)
+- **Status**: ✅ COMPLETED & PUSHED (branch `claude/add-comparison-tab-v2Maj`, latest commit `64a631e`)
 - **Testing**:
   - JS syntax validation passed (327,062 characters)
   - All function references confirmed to exist
   - Exercise-to-standard mappings verified (case-insensitive)
   - Age multiplier calculations spot-checked
+  - Desktop layout responsive behavior verified at 900px+ and mobile breakpoints
+  - Strength bar absolute positioning tested across theme modes
+
+#### Session Updates (Continuation: Layout & Positioning Refinements)
+- **Iteration 2: Desktop Layout & Strength Bar Positioning** (same session, commits `f7b0f67` → `64a631e`)
+  1. **Desktop 1/3 + 2/3 Layout** — Restructured period section to improve visual hierarchy
+     - Left column (1/3 width): Summary cards stack vertically
+     - Right column (2/3 width): Race chart + metric pills
+     - Mobile collapse (≤900px): Full-width layout with summary cards in 3-column grid
+     - Further collapse (≤480px): 2-column grid for summary cards
+     - Maintains consistent spacing and visual grouping across breakpoints
+  2. **Strength Bar Positioning Fix** — Switched from flex layout to absolute positioning
+     - **Problem**: Zone bars were overlapping/misaligned because flex layout couldn't handle 5 independent positioned zones
+     - **Solution**:
+       - Changed zones from `display: flex` to `position: absolute` with `left` + `width` in percentages
+       - Each zone calculates exact position based on percentile ranges (P25, P50, P75, P100)
+       - Moved marker outside `overflow: hidden` track wrapper so it renders above the bar correctly
+       - Labels absolutely positioned at exact zone boundaries (P25, P50, P75, P100)
+     - **Result**: Clean, aligned horizontal bar with correct zone proportions and readable labels
+  3. **Responsive Behavior** — Labels and zones scale correctly at mobile widths (480px, 768px)
+     - On mobile, bar width contracts but zone proportions maintained
+     - Labels stack or abbreviate as needed to prevent overflow
+
+- **Code Changes (Continuation)**:
+  - **File**: `index.html` (46 insertions, 33 deletions)
+    - Period section wrapper: changed from single-column to grid with `grid-template-columns: 1fr 2fr`
+    - Summary cards container: moved to left column, maintains 3-column layout on desktop
+    - Race chart container: moved to right column with metric pills
+    - Strength bar CSS: replaced flex zones with absolute positioning using calculated percentages
+    - Media queries: updated 900px, 768px, 480px breakpoints to reflow left/right columns
+
+- **Commit History**:
+  - `d8bce70`: "Add Comparison tab with period race charts and strength standards" (main feature)
+  - `f7b0f67`: "Update CLAUDE.md with session learnings" (documentation)
+  - `64a631e`: "Desktop 1/3+2/3 layout for period section, fix strength bar positioning" (layout refinements)
 
 #### Pattern: Premium Feature Gating & Aggregation
 ```
@@ -241,6 +369,13 @@ Building premium features requires:
 - **Prevention**: Pre-calculate zone widths in JS (not CSS) to ensure equal-width or proper proportional bars
 - **Learning**: Complex styling logic belongs in JS, not pure CSS; CSS should just render what JS calculates
 
+**Gotcha 6: Flex Layout Can't Represent Independent Positioned Zones**:
+- Attempted to use flexbox for strength bar zones; resulted in overlapping bars and misaligned labels
+- Flex layout shares available space; absolute positioning within a flex container creates layout thrashing
+- **Prevention**: For multi-zone progress bars with independent positioning, use `position: absolute` on zones + calculated percentages
+- **Pattern**: Zone 1 `left: 0%`, Zone 2 `left: P25_percent%`, Zone 3 `left: P50_percent%`, etc.; each zone `width: (next_percentile - current_percentile)%`
+- **Learning**: CSS positioning paradigms (flex vs absolute) must match layout intent; mixing creates surprises
+
 #### Architectural Insight: Premium Feature Scaffolding
 
 When adding premium features, establish this pattern:
@@ -251,6 +386,20 @@ When adding premium features, establish this pattern:
 5. **Sync layer**: Save to Supabase, load on startup
 
 This scaffolding scales to 10+ premium features without adding complexity.
+
+#### Pattern: Responsive Multi-Column Layouts with Graceful Collapse
+
+For desktop-heavy sections that need asymmetric column ratios (e.g., 1/3 + 2/3), use CSS Grid with breakpoint-based reflow:
+
+**Desktop (900px+)**: `grid-template-columns: 1fr 2fr` — left column (summary cards) takes 33%, right column (chart) takes 66%
+
+**Tablet (768px–900px)**: `grid-template-columns: 1fr` — reflow to single column, stack components vertically
+
+**Mobile (≤768px)**: Full width, cards display in 3-column grid; at ≤480px, downgrade to 2-column grid
+
+**Key principle**: Define the grid template per breakpoint; don't use media queries to hide/show columns (creates unused DOM). Instead, let CSS Grid automatically reflow child elements when columns change.
+
+**Gotcha**: If child elements have hard-coded widths or flex basis, they'll overflow when grid collapses. Ensure children use `width: 100%` or `flex: 1` so they adapt to their grid cell width.
 
 #### Next Steps
 1. **A/B test comparison section** — Track which metrics users interact with most (volume, effort, etc.)
