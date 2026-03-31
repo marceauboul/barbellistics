@@ -190,12 +190,47 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   - **File**: `supabase/migrations/007_add_sex_age_band.sql` (2 lines)
     - Adds columns to `user_preferences` table
 
-- **Status**: ✅ COMPLETED & PUSHED (branch `claude/add-comparison-tab-v2Maj`, commit `d8bce70`)
+- **Status**: ✅ COMPLETED & PUSHED (branch `claude/add-comparison-tab-v2Maj`, latest commit `64a631e`)
 - **Testing**:
   - JS syntax validation passed (327,062 characters)
   - All function references confirmed to exist
   - Exercise-to-standard mappings verified (case-insensitive)
   - Age multiplier calculations spot-checked
+  - Desktop layout responsive behavior verified at 900px+ and mobile breakpoints
+  - Strength bar absolute positioning tested across theme modes
+
+#### Session Updates (Continuation: Layout & Positioning Refinements)
+- **Iteration 2: Desktop Layout & Strength Bar Positioning** (same session, commits `f7b0f67` → `64a631e`)
+  1. **Desktop 1/3 + 2/3 Layout** — Restructured period section to improve visual hierarchy
+     - Left column (1/3 width): Summary cards stack vertically
+     - Right column (2/3 width): Race chart + metric pills
+     - Mobile collapse (≤900px): Full-width layout with summary cards in 3-column grid
+     - Further collapse (≤480px): 2-column grid for summary cards
+     - Maintains consistent spacing and visual grouping across breakpoints
+  2. **Strength Bar Positioning Fix** — Switched from flex layout to absolute positioning
+     - **Problem**: Zone bars were overlapping/misaligned because flex layout couldn't handle 5 independent positioned zones
+     - **Solution**:
+       - Changed zones from `display: flex` to `position: absolute` with `left` + `width` in percentages
+       - Each zone calculates exact position based on percentile ranges (P25, P50, P75, P100)
+       - Moved marker outside `overflow: hidden` track wrapper so it renders above the bar correctly
+       - Labels absolutely positioned at exact zone boundaries (P25, P50, P75, P100)
+     - **Result**: Clean, aligned horizontal bar with correct zone proportions and readable labels
+  3. **Responsive Behavior** — Labels and zones scale correctly at mobile widths (480px, 768px)
+     - On mobile, bar width contracts but zone proportions maintained
+     - Labels stack or abbreviate as needed to prevent overflow
+
+- **Code Changes (Continuation)**:
+  - **File**: `index.html` (46 insertions, 33 deletions)
+    - Period section wrapper: changed from single-column to grid with `grid-template-columns: 1fr 2fr`
+    - Summary cards container: moved to left column, maintains 3-column layout on desktop
+    - Race chart container: moved to right column with metric pills
+    - Strength bar CSS: replaced flex zones with absolute positioning using calculated percentages
+    - Media queries: updated 900px, 768px, 480px breakpoints to reflow left/right columns
+
+- **Commit History**:
+  - `d8bce70`: "Add Comparison tab with period race charts and strength standards" (main feature)
+  - `f7b0f67`: "Update CLAUDE.md with session learnings" (documentation)
+  - `64a631e`: "Desktop 1/3+2/3 layout for period section, fix strength bar positioning" (layout refinements)
 
 #### Pattern: Premium Feature Gating & Aggregation
 ```
@@ -241,6 +276,13 @@ Building premium features requires:
 - **Prevention**: Pre-calculate zone widths in JS (not CSS) to ensure equal-width or proper proportional bars
 - **Learning**: Complex styling logic belongs in JS, not pure CSS; CSS should just render what JS calculates
 
+**Gotcha 6: Flex Layout Can't Represent Independent Positioned Zones**:
+- Attempted to use flexbox for strength bar zones; resulted in overlapping bars and misaligned labels
+- Flex layout shares available space; absolute positioning within a flex container creates layout thrashing
+- **Prevention**: For multi-zone progress bars with independent positioning, use `position: absolute` on zones + calculated percentages
+- **Pattern**: Zone 1 `left: 0%`, Zone 2 `left: P25_percent%`, Zone 3 `left: P50_percent%`, etc.; each zone `width: (next_percentile - current_percentile)%`
+- **Learning**: CSS positioning paradigms (flex vs absolute) must match layout intent; mixing creates surprises
+
 #### Architectural Insight: Premium Feature Scaffolding
 
 When adding premium features, establish this pattern:
@@ -251,6 +293,20 @@ When adding premium features, establish this pattern:
 5. **Sync layer**: Save to Supabase, load on startup
 
 This scaffolding scales to 10+ premium features without adding complexity.
+
+#### Pattern: Responsive Multi-Column Layouts with Graceful Collapse
+
+For desktop-heavy sections that need asymmetric column ratios (e.g., 1/3 + 2/3), use CSS Grid with breakpoint-based reflow:
+
+**Desktop (900px+)**: `grid-template-columns: 1fr 2fr` — left column (summary cards) takes 33%, right column (chart) takes 66%
+
+**Tablet (768px–900px)**: `grid-template-columns: 1fr` — reflow to single column, stack components vertically
+
+**Mobile (≤768px)**: Full width, cards display in 3-column grid; at ≤480px, downgrade to 2-column grid
+
+**Key principle**: Define the grid template per breakpoint; don't use media queries to hide/show columns (creates unused DOM). Instead, let CSS Grid automatically reflow child elements when columns change.
+
+**Gotcha**: If child elements have hard-coded widths or flex basis, they'll overflow when grid collapses. Ensure children use `width: 100%` or `flex: 1` so they adapt to their grid cell width.
 
 #### Next Steps
 1. **A/B test comparison section** — Track which metrics users interact with most (volume, effort, etc.)
