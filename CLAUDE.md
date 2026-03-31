@@ -4877,3 +4877,93 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 - **Future charts should include description in initial scaffolding**, not as an afterthought
 - **Consider centralizing chart descriptions in configuration file or database** (supports future i18n and A/B testing)
 - **Tooltip regeneration pattern is reusable**: Any dynamic chart content (description, legend, data source) can follow same `upsertChart()` → regenerate tooltip flow
+
+---
+
+### Comparison Tab Layout Refactor: Clickable Summary Tiles & Filter Relocation (Session 16eba0b9 - Dashboard UX Optimization)
+- **Goal**: Improve the Comparison tab layout by making summary metric tiles interactive (clickable to switch chart metrics) and streamlining filter positioning for better information hierarchy
+- **Problem Statement**: The metric pill selector row (Volume/Sets/Reps/etc.) occupied valuable space above the period section grid. Summary tiles were static and didn't provide affordance for interaction. Filter controls (muscle group + exercise dropdown) were separated from the chart visualization they affected, creating cognitive load. Layout felt "top-heavy" with controls taking up significant space.
+- **Changes Delivered**:
+  1. **Removed Metric Pill Selector Row** — Eliminated the horizontal pill row above the summary cards
+     - Previously showed: Volume | Sets | Reps | Effort | Workouts | Duration buttons
+     - Space now reclaimed for better visual balance and reduced clutter
+  2. **Summary Tiles Become Interactive** — Made metric cards clickable to switch chart metrics
+     - Each summary tile (Volume, Sets, Reps, etc.) now acts as both display AND metric selector
+     - Clicking a tile updates `_cmpMetric` and triggers `renderCmpRaceChart()` to redraw chart with new data
+     - Active tile highlighted with **accent-colored left border + shadow effect** for clear visual feedback
+     - Non-active tiles show minimal styling, creating clear contrast with selected state
+     - Implements the pattern: `tile.onclick = () => { setCmpMetric(metric); renderCmpRaceChart(); }`
+  3. **Filter Controls Relocated to Chart Column** — Moved muscle group pills + exercise dropdown from tab-level position
+     - Now positioned at **top of right (chart) column**, where the old metric pill selector used to be
+     - This places filters directly above the chart they affect, reducing mental model complexity
+     - Muscle group + exercise controls now vertically stack above the chart visualization
+     - Creates visual and spatial link between filter input and chart output
+  4. **Improved Grid Alignment** — Chart bottom now aligns with last summary tile
+     - Applied `align-items: stretch` to parent grid container
+     - Both left column (summary cards stack) and right column (filters + chart) share same total height
+     - Eliminates awkward empty space below chart or misaligned column bottoms
+     - Creates cohesive, rectangular visual boundary for entire section
+
+- **Code Changes**:
+  - **File**: `app.html` (Comparison tab HTML and CSS)
+  - **HTML Structure Changes**:
+    - Removed: `<div class="cmp-metric-pills">` row containing metric selector buttons
+    - Relocated: Muscle group `<div class="cmp-muscle-pills">` and exercise `<select>` from top-level into right column wrapper
+    - Repositioned: Above the `<canvas id="cmpRaceChart">` element
+  - **JavaScript Changes**:
+    - Updated `renderCmpRaceChart()` to check for active tile and apply border/shadow styling
+    - Modified tile click handlers to call `setCmpMetric(metric)` instead of separate pill click logic
+    - Simplified interaction flow: tile click → state update → chart redraw → styling refresh
+  - **CSS Updates**:
+    - Removed: `.cmp-metric-pills` container styles
+    - Updated: Tile active state uses `border-left: 4px solid var(--accent-color)` + `box-shadow: 0 2px 8px rgba(0,0,0,0.1)`
+    - Updated: Parent grid `align-items: stretch` to ensure column height alignment
+    - Maintained: All responsive breakpoints (900px, 768px, 480px) for filter relocation and tile stacking
+
+- **Status**: ✅ COMPLETED
+- **Testing**:
+  - Summary tiles click-tested: clicking each tile (Volume, Sets, Reps, Effort, Workouts, Duration) correctly switches chart metric
+  - Active state styling verified: selected tile shows left border + shadow; non-selected tiles remain neutral
+  - Filter interaction verified: muscle group pills + exercise dropdown work correctly from new position in right column
+  - Layout alignment checked: chart bottom aligns with summary card stack; no vertical overflow
+  - Responsive breakpoints tested:
+    - Desktop (900px+): 1/3 + 2/3 grid layout maintained; filters above chart
+    - Tablet (768px–900px): Columns collapse to single-column layout; filters and chart stack vertically
+    - Mobile (≤768px): Full-width layout; filters above chart; summary cards in responsive grid
+
+#### Pattern: Interactive Data Visualization Surfaces
+- **Observation**: Dashboard elements should serve dual purpose: display AND control
+- **Pattern**: Make summary tiles clickable so they act as both KPI display and metric selector
+- **Benefit**: Reduces visible UI chrome (pills, buttons) while maintaining full functionality; more elegant UX
+- **Reusability**: Apply to any dashboard where users frequently switch between metrics (e.g., Duration ↔ Volume ↔ Reps)
+- **Interaction Model**: Clicking a data display element is intuitive; users expect it to drill-down or show related view
+
+#### Gotcha: Visual Affordance for Interactive Elements Must Be Clear
+- **Problem**: If tiles look identical before/after interaction, users won't discover they're clickable (invisible interactivity)
+- **Solution**: Use **active state styling** (border, shadow, color change) on selected tile to signal interactivity
+- **Pattern**: Reserve accent color + shadow for active state; use muted styling for inactive tiles
+- **Lesson**: Invisible features = features users don't use; always signal interactivity with clear visual feedback
+
+#### Architectural Insight: Spatial Proximity for Filter-Chart Relationships
+- **Observation**: When filters are far from chart they affect, users struggle to connect the input-output relationship
+- **Pattern**: Position filters **directly above** or **directly adjacent to** the visualization they control
+- **Example**: Muscle group pills at top of chart column; when users change filter, eyes naturally look down to see updated chart
+- **Benefit**: Reduces cognitive load; creates visual feedback loop (filter → chart) in user's mental model
+- **Lesson**: Information architecture extends beyond code structure; spatial layout on screen communicates relationships
+
+#### Pattern: CSS Active State Styling Without JavaScript Class Toggles
+- **Implementation**: Use direct CSS selectors or JavaScript to apply border/shadow on active metric
+  ```javascript
+  summaryTile.style.borderLeft = isActive ? '4px solid var(--accent-color)' : 'none';
+  summaryTile.style.boxShadow = isActive ? '0 2px 8px rgba(0,0,0,0.1)' : 'none';
+  ```
+- **Benefit**: Avoids managing `.active` CSS class; styling logic stays with interaction handler
+- **Caveat**: If styling becomes complex, migrate to CSS classes for maintainability
+
+#### Next Steps
+1. **A/B test tile interactivity discovery** — Track how many users realize tiles are clickable (heatmap or analytics event)
+2. **Add keyboard navigation** — Allow arrow keys to switch between metric tiles
+3. **Persist metric selection** — Save user's last-selected metric to localStorage so it persists across page reload
+4. **Tooltip hints** — Add subtle "Click to change metric" tooltip on hover for first-time users
+5. **Mobile tap feedback** — Ensure active state animates smoothly on mobile (ripple effect or quick flash)
+
