@@ -145,6 +145,99 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Strength Standards Layout Optimization: Compact Cards & Full-Height Charts (Session ae902b56 - Dashboard Refinement)
+- **Goal**: Improve visual layout and spacing of the Strength Standards section in the Comparison tab to better utilize desktop space and enhance readability
+- **Problem Statement**: The desktop layout had inconsistent proportions between the left column (summary cards) and right column (race chart). Cards had excessive padding, making them feel bloated. Chart didn't extend to full height, creating visual imbalance. Strength bar colors and labels were hard to parse.
+- **Changes Delivered**:
+  1. **Left Column Redesign** — Narrowed to fixed 220px width with compact card styling
+     - Reduced padding from standard to 12px (horizontal) and 10px (vertical)
+     - Decreased font sizes for metric labels and values (14px → 12px for secondary text)
+     - Tightened gaps between card elements (removed extra margins)
+     - Cards now feel dense but remain scannable and readable
+  2. **Full-Height Chart** — Right column chart now stretches to match card stack height
+     - Disabled `maintainAspectRatio` on Chart.js instance (`maintainAspectRatio: false`)
+     - Set `min-height: 350px` on chart wrapper for baseline height
+     - Applied `align-items: stretch` on parent grid so chart fills available vertical space
+     - Chart expands/contracts with card height automatically
+  3. **Strength Bar Color Progression** — Implemented 5-zone gradient with clear visual hierarchy
+     - Below Standard: `#e2e8f0` (light gray)
+     - Beginner (P25): `#93c5fd` (light blue)
+     - Intermediate (P50): `#60a5fa` (mid blue)
+     - Advanced (P75): `#3b82f6` (dark blue)
+     - Elite (P100): `#1d4ed8` (very dark blue)
+     - Creates visual progression from weak to strong; easy to understand at a glance
+  4. **Human-Readable Strength Bar Labels** — Replaced percentile notation with athletic tier names
+     - Changed P25 → "Beginner", P50 → "Intermediate", P75 → "Advanced", P100 → "Elite"
+     - Updated both bar zone labels and badge labels next to lift values
+     - Consistent nomenclature across entire section (no mixing of P25 and Beginner in same view)
+     - Improved comprehension for non-technical users unfamiliar with percentile notation
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS & HTML structure)
+  - **Key CSS modifications**:
+    - Left column: `width: 220px` (fixed), padding `12px 12px 10px 12px`
+    - Card titles: `14px → 12px` font size
+    - Card values: maintained `20px` but tightened spacing between cards
+    - Chart wrapper: `min-height: 350px`, removed aspect ratio constraint
+    - Grid parent: `align-items: stretch` to force chart full-height
+  - **Key HTML modifications**:
+    - Strength bar zones: replaced flex zones with absolute positioning for precise color placement
+    - Zone labels: updated text from "P25", "P50", "P75", "P100" to "Beginner", "Intermediate", "Advanced", "Elite"
+    - Badge styling: updated colors to match 5-zone gradient
+
+- **Status**: ✅ COMPLETED & PUSHED
+- **Testing**:
+  - Visual verification on desktop (1440px+): left column 220px, right column chart extends full height
+  - Responsive breakpoint testing:
+    - 900px: Grid collapses to single column, cards stack normally
+    - 768px and below: Full-width layout with summary cards in responsive grid
+  - Color contrast verified across light/dark themes
+  - Label text readability confirmed on mobile (12px secondary text still readable)
+
+#### Pattern: Asymmetric Column Layouts with Constrained Primary Column
+**Key insight**: When left column contains dense UI (summary cards with multiple metrics), constraining it to fixed width (220px) prevents it from expanding and consuming valuable right-column chart space. Pair with `align-items: stretch` on parent to force secondary columns to fill available height.
+
+**Principle**:
+- Primary column (cards): Fixed width, dense content, acts as anchor
+- Secondary column (chart): Flexible, stretches to match height, primary visual focus
+- Prevents "top-heavy" layouts where cards dominate and chart feels cramped
+
+**Reusability**: Apply to any dashboard with side-by-side summary cards + large visualization (charts, maps, code editors)
+
+#### Gotcha: Chart Aspect Ratio Conflict with Full-Height Layout
+- **Problem**: Chart.js default `maintainAspectRatio: true` enforces 4:3 ratio, preventing full-height stretch
+- **Solution**: Set `maintainAspectRatio: false` on chart config, then constrain with `min-height` and `max-height` on wrapper
+- **Caveat**: When resizing browser, chart may become distorted if parent height varies wildly; use `ResizeObserver` if responsive height is critical
+- **Lesson**: Chart libraries have aspect ratio defaults for good reason (prevents distortion); override carefully and test responsiveness
+
+#### Gotcha: Color Gradients Must Account for Readability in Multiple Themes
+- **Problem**: 5 discrete zones (P25→P100) need visual distinction but shouldn't create confusion
+- **Solution**: Use blue gradient (light → dark) rather than multi-color palette (blue → green → yellow) to avoid "traffic light" appearance
+- **Pattern**: Single-hue gradient is more professional and easier to understand than rainbow palettes
+- **Lesson**: Fitness apps typically use blue for "strength/power", green for "health/recovery", red for "danger"; respect conventions
+
+#### Pattern: Percentile ↔ Tier Name Mapping for User Comprehension
+- **Observation**: Technical users understand "P25", "P50" percentiles; athletes understand "Beginner", "Intermediate", "Advanced", "Elite"
+- **Solution**: Create single source of truth for mapping:
+  ```javascript
+  const PERCENTILE_TIERS = {
+    P25: 'Beginner',
+    P50: 'Intermediate',
+    P75: 'Advanced',
+    P100: 'Elite'
+  };
+  ```
+- **Pattern**: Replace all hardcoded tier names with lookups to this map; changes propagate everywhere automatically
+- **Benefit**: Future remapping (e.g., P25→"Novice") only requires one edit
+
+#### Next Steps
+1. **A/B test compact vs. spacious card layouts** — Track user engagement to see if dense cards reduce interaction or improve focus
+2. **Responsive height testing** — Monitor browser resizing behavior; add ResizeObserver if chart distortion occurs
+3. **Mobile strength bar labels** — Verify label abbreviations ("Beg", "Int", "Adv", "Elite") fit on small screens without overflow
+4. **Future tier names** — Gather user feedback on "Beginner/Intermediate/Advanced/Elite" nomenclature vs. sports-specific names ("Novice/Intermediate/Advanced/Elite" for powerlifting, etc.)
+
+---
+
 ### Comparison Tab v2: Period Race Charts & Strength Standards (Session 22f6fc0b - Premium Analytics Feature)
 - **Goal**: Build a new premium "Comparison" tab showing period-vs-period cumulative metrics and 1RM vs population strength percentiles
 - **Problem Statement**: Users needed a way to track training progress across time periods (current vs previous) and benchmark their lifts against normative strength data with demographic adjustments
