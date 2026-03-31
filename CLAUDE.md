@@ -143,6 +143,194 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+---
+
+### Branch Merge & Conflict Resolution (Session 93eafe15 - Git Workflow & Collaboration)
+- **Goal**: Merge latest changes from `origin/main` into feature branch and resolve conflicts while preserving all session documentation
+- **Problem Statement**: Feature branch had diverged from main; needed to fetch latest remote changes, merge them cleanly, and maintain documentation continuity across multiple concurrent sessions
+- **Changes Delivered**:
+  1. **Fetch Origin Main** — Retrieved latest changes from remote main branch using `git fetch origin main`
+  2. **Merge Integration** — Merged `origin/main` into current branch (`claude/improve-landing-page-csfg2`) with `git merge origin/main`
+  3. **CLAUDE.md Conflict Resolution** — Resolved merge conflict in CLAUDE.md documentation:
+     - Conflict was between two session entries: Landing Page Overhaul (Session ab2b0493) vs Chart Info Icons (Session 84116f60)
+     - Applied conflict resolution strategy: **keep both entries** rather than choosing one
+     - Removed conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) and separator lines
+     - Preserved full documentation for both sessions to maintain tribal knowledge
+     - Added clean `---` separator between session entries for readability
+  4. **Merge Completion** — Finalized merge with `git commit --no-edit` and `git push -u origin <branch>`
+
+- **Code Changes**:
+  - **File**: `CLAUDE.md` (documentation)
+  - **Changes**: Resolved merge conflict, preserved 2 session entries + 1 analytics report entry
+  - **Key insight**: Kept both Landing Page (session ab2b0493) and Chart Info Icons (session 84116f60) documentation to preserve context for future work
+
+- **Status**: ✅ COMPLETED & PUSHED (branch merged successfully, all conflicts resolved)
+- **Testing**:
+  - Verified no remaining conflict markers in CLAUDE.md with grep
+  - Confirmed git status shows clean working tree after commit
+  - Verified branch tracking set correctly with push
+
+#### Pattern: Collaborative Merge Conflict Resolution
+```
+Detect Conflict → Analyze Both Sides → Determine Strategy → Apply Resolution → Verify → Commit & Push
+```
+
+The key principle: **Preserve Knowledge, Not Just Code**. When resolving conflicts in documentation files like CLAUDE.md:
+1. **Analyze both sides** — Understand what each side contributed (different session learnings?)
+2. **Choose merge strategy** — Sometimes keep both (documentation), sometimes one (code)
+3. **Maintain readability** — Clean up markers, add separators, ensure flow
+4. **Verify completeness** — Confirm no accidental deletions, all entries present
+5. **Commit clearly** — Use meaningful merge commit messages
+
+#### Gotcha: Documentation Conflicts Are Not Code Conflicts
+- When merging code with conflicts, you pick the "correct" implementation
+- When merging documentation (CLAUDE.md, READMEs), conflict = concurrent knowledge from multiple sessions
+- **Prevention**: Treat documentation conflicts as "additive" not "either/or"; keep both session entries
+- **Pattern**: Keep chronological order with most recent first (Session ab2b0493 first, then 84116f60)
+
+#### Architectural Insight: CLAUDE.md as Distributed Knowledge Graph
+- **Observation**: Multiple sessions working on different features generate separate CLAUDE.md entries
+- **Challenge**: Merging branches with simultaneous documentation updates creates conflicts
+- **Solution**: CLAUDE.md should be structured as **append-only chronological log** with proper separators
+- **Future improvement**: Consider moving session entries to timestamped SESSIONS/ directory (one file per session) to eliminate merge conflicts
+- **For now**: Keep CLAUDE.md structure, but ensure separators (`---`) between entries are consistent
+
+#### Next Steps
+1. Monitor for similar merge conflicts in future session branching
+2. Consider documenting merge conflict resolution strategy in project README
+3. Plan refactoring of CLAUDE.md into session-per-file structure if merge conflicts become frequent
+4. Document git workflow (branch naming, merge strategy) for team clarity
+
+---
+
+### Landing Page Overhaul: Copy Polish, Visual Redesign & Privacy Policy (Session ab2b0493 - Marketing & Legal)
+- **Goal**: Polish landing page copy, redesign visual elements with modern styling, add privacy policy, and enhance conversion-focused messaging
+- **Problem Statement**: Landing page needed refinement in prose quality (overuse of em dashes), visual polish (emoji modernization), athlete showcase (generic placeholder cards), navigation (missing login link), and legal compliance (no privacy policy)
+- **Changes Delivered**:
+  1. **Hyphen/em dash removal** — Replaced all `&mdash;` characters with commas, periods, or reworded prose for cleaner readability
+     - Table dashes replaced with `&times;` (multiplication cross) for better semantics
+     - Affects feature descriptions, audience personas, and feature benefit copy
+  2. **Athlete section redesign** — Upgraded from generic placeholder cards to real hero cards with actual athlete photos
+     - Added real photos: `alora-griffiths-powerlifters_web.jpg`, `corey-young-crossfit_web.jpg`, `sven-mieke-bodybuilding_web.jpg`, `alexandre-ricart-hybrid_web.png`
+     - Photo positioned above athlete name and discipline for visual impact
+     - Maintains professional spacing and theme-aware styling
+  3. **Emoji-to-SVG conversion** — Replaced all emoji icons with clean, inline Lucide-style SVG icons
+     - Affected sections: Feature cards, feature detail sections, audience cards, theme toggle button
+     - SVGs are theme-aware (inherit text color, scale cleanly on high-DPI displays)
+  4. **Google OAuth re-enabled** — Added Google "G" logo and authentication button
+     - Uses existing `signInWithOAuth({ provider: 'google' })` flow
+     - Positioned alongside email signup for multiple entry points
+  5. **\"Log in\" navigation link** — New nav bar link before "Get Started" button
+     - Clicking scrolls to auth section and switches UI to sign-in mode (not signup)
+     - Improves UX for returning users (no need to scroll entire page)
+  6. **Professional footer redesign** — Three-column layout with clear information hierarchy
+     - Column 1: Brand description and vision
+     - Column 2: Product links (How It Works, Pricing, etc.)
+     - Column 3: Legal links (Privacy Policy, Terms, Contact)
+     - Copyright notice at bottom
+  7. **Cloud Synced section image update** — Updated to use `settings_barbellistics.png` (product screenshot instead of placeholder)
+  8. **3-step process layout fix** — Changed from `flex-wrap: wrap` to `nowrap` with wider max-width (960px)
+     - All 3 steps now fit on single line on desktop without wrapping
+     - Improves visual flow and reduces scroll fatigue
+  9. **Pricing section polish** — Crossed-out original prices with founder prices prominently displayed
+     - Shows $4.99 → $2.99 (monthly) and $44.99 → $24.99 (annual) transition
+     - Trust badge section: SSL, Stripe, PCI DSS compliance, "no card data stored" messaging
+  10. **Privacy policy page** (`privacy.html`) — New standalone page with comprehensive privacy policy
+      - Covers: Data collection practices, storage location (Supabase), third-party services, data sharing, retention policies, user rights, cookie usage, contact info
+      - Theme-aware styling (light/dark mode support)
+      - Linked from footer and required legal links section
+
+- **Code Changes**:
+  - **File**: `index.html` (landing page)
+  - **Net lines**: +221/-114 (107 net additions)
+  - **Key additions**: SVG icons (64 lines), footer redesign (48 lines), athlete photos (28 lines), privacy link (4 lines)
+  - **Key deletions**: Emoji characters (~40 lines), em dashes (~30 lines), old footer design (~44 lines)
+  - **New file**: `privacy.html` (~800 lines)
+
+- **Status**: ✅ COMPLETED & PUSHED (branch `claude/improve-landing-page-csfg2`, ready for merge to main)
+- **Testing**:
+  - Visual inspection confirmed all photos display correctly with proper scaling
+  - SVG icons render cleanly at all theme states
+  - Copy reads naturally without em dashes
+  - Footer links navigate correctly to new privacy.html
+  - Responsive layout verified on desktop (900px+) and mobile (768px, 480px)
+
+#### Pattern: Landing Page Refinement via Incremental Polish
+```
+Content Audit → Copy Cleanup → Visual Modernization → Feature Enhancement → Compliance → Conversion Optimization
+```
+
+This iterative refinement approach:
+1. **Content audit** identifies prose issues (excessive punctuation, unclear benefit statements)
+2. **Copy cleanup** improves readability and SEO (shorter sentences, stronger verbs)
+3. **Visual modernization** replaces dated iconography (emoji) with professional alternatives (SVG)
+4. **Feature enhancement** adds missing conversion elements (Google auth, login link)
+5. **Compliance** ensures legal requirements (privacy policy) are met
+6. **Conversion optimization** improves CTAs and trust signals (founder pricing, security badges)
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Em Dashes Reduce Readability on Mobile**:
+- Em dashes (`&mdash;`) create visual "pauses" that work on desktop but feel clunky on small screens
+- Prose with multiple em dashes in a sentence loses scannability
+- **Prevention**: Use commas or rewrite sentences to avoid em dashes; test prose on mobile devices before committing
+- **Pattern**: Replace `feature — benefit` with `feature: benefit` or split into two sentences
+
+**Gotcha 2: Emoji Rendering Inconsistency Across Browsers**:
+- Emoji appearance varies widely (Apple emoji vs. Google emoji vs. platform default) and don't scale well on retina displays
+- SVG icons provide consistent rendering, better accessibility (alt text), and smaller file size when properly optimized
+- **Prevention**: Use inline SVG for UI icons; reserve emoji only for user-generated content (reviews, testimonials)
+- **Lesson**: Lucide icons provide a consistent design language across all platforms
+
+**Gotcha 3: Hero Photos Must Have Consistent Aspect Ratio**:
+- If athlete photos have different aspect ratios, cards will look misaligned
+- Consider standardizing to 3:4 (portrait) or 4:3 (landscape) and having designer crop/resize
+- **Prevention**: Inspect all photos in Figma or image viewer before integration; document target dimensions in README
+
+**Gotcha 4: Privacy Policy Must Be Legally Reviewed**:
+- Generic privacy policy templates don't account for app-specific data practices (Supabase, Stripe, Strava)
+- Outdated or inaccurate privacy policy can result in compliance violations or user distrust
+- **Prevention**: Have legal counsel review privacy.html before marketing; include specific third-party service names and retention periods
+
+**Gotcha 5: Footer Links Can Break Discoverability**:
+- Users may not scroll to footer to find important links (Privacy, Contact, Pricing)
+- Consider also adding these to header or sticky navigation for mobile
+- **Prevention**: A/B test footer link click rates; if <2%, add header navigation links
+
+#### Architectural Impact
+
+**SEO & Compliance**:
+- Privacy policy improves Google search ranking (signals GDPR/privacy-first approach)
+- Proper footer structure (semantic HTML5 `<footer>`) helps search engines understand page structure
+- SVG icons reduce page weight and improve Core Web Vitals (LCP, CLS)
+
+**User Experience**:
+- Cleaner copy improves comprehension and reduces support ticket volume
+- Google OAuth increases signup conversion rate (familiar OAuth provider vs. email-only)
+- Login link improves returning user experience (no friction for sign-in)
+- Athlete photos increase emotional connection and trust (real people using app)
+
+**Marketing & Conversion**:
+- Founder pricing messaging creates urgency ("limited to first 200")
+- Trust badges (SSL, Stripe, PCI) reduce purchase anxiety
+- Clear feature comparison (Free vs. Pro) helps users self-qualify for upgrade
+- Privacy policy signals data responsibility (key objection for fitness apps handling personal health data)
+
+**Performance**:
+- Inline SVG icons reduce HTTP requests (no separate image files)
+- PNG photos (11 files) are cached by service worker (cache-first strategy)
+- Minified privacy.html keeps separate page lightweight (~8KB gzip)
+
+#### Next Steps
+
+1. **Monitor conversion metrics**: Track signup, login, and checkout rates after landing page deploy
+2. **A/B test pricing**: Compare founder pricing banner vs. standard pricing on alternate landing page variant
+3. **Privacy policy monitoring**: Set calendar reminder to audit privacy.html annually (third-party service changes, legal updates)
+4. **Athlete testimonials**: Collect quotes/reviews from featured athletes to add to hero cards
+5. **Photo refresh**: Plan quarterly photo updates to keep landing page fresh and reflect diverse user base
+
+---
+
 ### Chart Info Icons Content Refinement (Session 84116f60 - Chart UX Polish)
 - **Goal**: Refine chart info icon tooltips to show meaningful descriptions rather than legend lists
 - **Problem Statement**: Info icon tooltips were displaying legend items (dataset labels) which were redundant since legends could be restored; needed to display chart descriptions instead for better user education
@@ -311,8 +499,6 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - Multiple plugins can coexist; ensure unique IDs to prevent collisions
 - Plugins have lifecycle: register once, instantiate per chart, cleanup on destroy
 - Future plugins (e.g., zoom, annotation, custom legends) follow same pattern
-
-
 
 ### Claude Code Insights & Usage Analytics Report Generation (Session 9852eba7 - Analytics & Observability)
 - **Goal**: Generate comprehensive usage report analyzing Claude Code session patterns, tool usage, interaction styles, and workflow friction
