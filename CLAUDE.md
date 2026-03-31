@@ -145,6 +145,64 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Branch Merge & Conflict Resolution (Session 93eafe15 - Git Workflow & Collaboration)
+- **Goal**: Merge latest changes from `origin/main` into feature branch and resolve conflicts while preserving all session documentation
+- **Problem Statement**: Feature branch had diverged from main; needed to fetch latest remote changes, merge them cleanly, and maintain documentation continuity across multiple concurrent sessions
+- **Changes Delivered**:
+  1. **Fetch Origin Main** — Retrieved latest changes from remote main branch using `git fetch origin main`
+  2. **Merge Integration** — Merged `origin/main` into current branch (`claude/improve-landing-page-csfg2`) with `git merge origin/main`
+  3. **CLAUDE.md Conflict Resolution** — Resolved merge conflict in CLAUDE.md documentation:
+     - Conflict was between two session entries: Landing Page Overhaul (Session ab2b0493) vs Chart Info Icons (Session 84116f60)
+     - Applied conflict resolution strategy: **keep both entries** rather than choosing one
+     - Removed conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) and separator lines
+     - Preserved full documentation for both sessions to maintain tribal knowledge
+     - Added clean `---` separator between session entries for readability
+  4. **Merge Completion** — Finalized merge with `git commit --no-edit` and `git push -u origin <branch>`
+
+- **Code Changes**:
+  - **File**: `CLAUDE.md` (documentation)
+  - **Changes**: Resolved merge conflict, preserved 2 session entries + 1 analytics report entry
+  - **Key insight**: Kept both Landing Page (session ab2b0493) and Chart Info Icons (session 84116f60) documentation to preserve context for future work
+
+- **Status**: ✅ COMPLETED & PUSHED (branch merged successfully, all conflicts resolved)
+- **Testing**:
+  - Verified no remaining conflict markers in CLAUDE.md with grep
+  - Confirmed git status shows clean working tree after commit
+  - Verified branch tracking set correctly with push
+
+#### Pattern: Collaborative Merge Conflict Resolution
+```
+Detect Conflict → Analyze Both Sides → Determine Strategy → Apply Resolution → Verify → Commit & Push
+```
+
+The key principle: **Preserve Knowledge, Not Just Code**. When resolving conflicts in documentation files like CLAUDE.md:
+1. **Analyze both sides** — Understand what each side contributed (different session learnings?)
+2. **Choose merge strategy** — Sometimes keep both (documentation), sometimes one (code)
+3. **Maintain readability** — Clean up markers, add separators, ensure flow
+4. **Verify completeness** — Confirm no accidental deletions, all entries present
+5. **Commit clearly** — Use meaningful merge commit messages
+
+#### Gotcha: Documentation Conflicts Are Not Code Conflicts
+- When merging code with conflicts, you pick the "correct" implementation
+- When merging documentation (CLAUDE.md, READMEs), conflict = concurrent knowledge from multiple sessions
+- **Prevention**: Treat documentation conflicts as "additive" not "either/or"; keep both session entries
+- **Pattern**: Keep chronological order with most recent first (Session ab2b0493 first, then 84116f60)
+
+#### Architectural Insight: CLAUDE.md as Distributed Knowledge Graph
+- **Observation**: Multiple sessions working on different features generate separate CLAUDE.md entries
+- **Challenge**: Merging branches with simultaneous documentation updates creates conflicts
+- **Solution**: CLAUDE.md should be structured as **append-only chronological log** with proper separators
+- **Future improvement**: Consider moving session entries to timestamped SESSIONS/ directory (one file per session) to eliminate merge conflicts
+- **For now**: Keep CLAUDE.md structure, but ensure separators (`---`) between entries are consistent
+
+#### Next Steps
+1. Monitor for similar merge conflicts in future session branching
+2. Consider documenting merge conflict resolution strategy in project README
+3. Plan refactoring of CLAUDE.md into session-per-file structure if merge conflicts become frequent
+4. Document git workflow (branch naming, merge strategy) for team clarity
+
+---
+
 ### Landing Page Overhaul: Copy Polish, Visual Redesign & Privacy Policy (Session ab2b0493 - Marketing & Legal)
 - **Goal**: Polish landing page copy, redesign visual elements with modern styling, add privacy policy, and enhance conversion-focused messaging
 - **Problem Statement**: Landing page needed refinement in prose quality (overuse of em dashes), visual polish (emoji modernization), athlete showcase (generic placeholder cards), navigation (missing login link), and legal compliance (no privacy policy)
