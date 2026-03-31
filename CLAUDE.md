@@ -5653,3 +5653,157 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 4. **Contrast verification** — Ensure all gradient zones remain distinguishable at all card widths
 5. **Accessibility audit** — Verify strength bars have sufficient color contrast for colorblind users; consider adding pattern fills or text labels in addition to color
 
+---
+
+### Mobile Bottom Tab Bar Navigation with More Menu (Session 31898917 - Mobile Navigation Overhaul)
+- **Goal**: Replace the horizontal scrollable tab bar on mobile (≤768px) with a fixed bottom navigation bar offering primary tabs (Overview, Workouts, PRs) and a "More" menu for secondary tabs, improving touch accessibility and reducing navigation cognitive load
+- **Problem Statement**: Mobile users had to horizontally scroll a crowded tab bar (9+ tabs) to access secondary features like Volume & Frequency, Strength Progress, Hybrid Training, Comparison, and Settings. The scrollable tab bar consumed precious vertical space, required horizontal gestures, and was difficult to navigate on small screens. A bottom tab bar (common mobile UI pattern) would improve accessibility and provide more consistent iPhone/Android navigation paradigm.
+- **Changes Delivered**:
+  1. **Fixed Bottom Navigation Bar (≤768px only)** — New persistent navigation at screen bottom
+     - 4 primary buttons: **Overview**, **Workouts**, **PRs**, **More**
+     - Each has Lucide-style SVG icon + text label (centered, 40px tall)
+     - Fixed positioning: `position: fixed; bottom: 0; left: 0; right: 0;`
+     - Respects iPhone home indicator with `padding-bottom: env(safe-area-inset-bottom);`
+     - Active tab highlighted in accent orange (`--accent: #e85d04`)
+     - Background: semi-transparent dark (`rgba(0,0,0,0.8)`) for visual separation
+     - Slide-in animation when tab becomes active (smooth visual feedback)
+  2. **More Menu Bottom Sheet** — Overlay drawer for secondary tabs
+     - Tapping "More" opens a fixed-position overlay sheet from bottom
+     - Sheet contains remaining 5 tabs: **Volume & Frequency**, **Strength Progress**, **Hybrid Training**, **Comparison**, **Settings**
+     - Each menu item displays icon, label, and (for Pro tabs) a "Pro" badge
+     - Drag handle at top for iOS affordance (suggests dismissibility)
+     - Backdrop semi-transparent dark overlay; clicking backdrop dismisses sheet
+     - Smooth open/close animation (CSS transition on `transform` + `opacity`)
+     - Sheet fixed height ~40% of screen, scrollable if content exceeds height
+  3. **Desktop Behavior Unchanged** — Horizontal tab bar remains on 900px+
+     - Desktop users see original tab bar with all 9 tabs visible
+     - No responsive degradation; desktop experience completely preserved
+     - CSS uses `display: none` to hide mobile bar at 900px+ breakpoint
+  4. **Unified Tab State Management** — Both desktop and mobile reflect active tab
+     - New function: `syncMobBar(name)` updates active state on both desktop pills and mobile buttons
+     - Called from `switchTab()` after tab change
+     - Mobile buttons update `.active` class via data attributes
+     - More menu items also update active state (highlight selected secondary tab)
+     - Ensures single source of truth: `activePeriod`/`_cmpMetric` variables control all UIs
+  5. **Dashboard Layout Adjustment** — Content doesn't hide behind bottom bar
+     - Added bottom padding to main dashboard container: `padding-bottom: 56px + safe-area`
+     - Ensures chat cards, charts, grids all visible above the fixed tab bar
+     - Padding only applied on mobile (≤768px); desktop unaffected
+
+- **Code Changes**:
+  - **File**: `app.html` (HTML structure, CSS, JavaScript)
+  - **HTML Additions**:
+    - New `.mob-bar` container (fixed bottom bar, hidden on desktop):
+      ```html
+      <div class="mob-bar">
+        <button class="mob-bar-btn active" data-tab="overview">
+          <svg>...</svg> Overview
+        </button>
+        <button class="mob-bar-btn" data-tab="workouts">
+          <svg>...</svg> Workouts
+        </button>
+        <button class="mob-bar-btn" data-tab="prs">
+          <svg>...</svg> PRs
+        </button>
+        <button class="mob-bar-btn" data-tab="_more" onclick="toggleMobMore()">
+          <svg>...</svg> More
+        </button>
+      </div>
+      ```
+    - New `.mob-more` sheet overlay:
+      ```html
+      <div id="mob-more" class="mob-more">
+        <div class="mob-more-content">
+          <div class="mob-more-handle"></div>
+          <div class="mob-more-items">
+            <a class="mob-more-item" data-tab="volume" onclick="switchTabFromMore('volume')">
+              <svg>...</svg> Volume & Frequency
+            </a>
+            <!-- ... more items ... -->
+          </div>
+        </div>
+      </div>
+      ```
+  - **CSS Additions**:
+    - `.mob-bar`: `position: fixed; bottom: 0; width: 100%; height: 56px; padding-bottom: env(safe-area-inset-bottom);`
+    - `.mob-bar-btn`: `flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;`
+    - `.mob-bar-btn.active`: `color: var(--accent);` (orange text for active)
+    - `.mob-bar-btn:hover`: `opacity: 0.7;` (subtle feedback)
+    - `.mob-more`: `position: fixed; bottom: -100%; left: 0; right: 0; height: 40vh; transition: bottom 0.3s ease;`
+    - `.mob-more.open`: `bottom: 0;` (sheet slides up)
+    - Backdrop: `position: fixed; inset: 0; background: rgba(0,0,0,0.5);` (semi-transparent overlay)
+  - **JavaScript Additions**:
+    - `syncMobBar(name)`: Updates `.active` class on all `.mob-bar-btn` and `.mob-more-item` elements
+    - `toggleMobMore()`: Toggles `open` class on `.mob-more` sheet
+    - `switchTabFromMore(name)`: Closes sheet, then calls `switchTab(name)`
+    - Event delegation: Backdrop click closes sheet (prevents focus on items behind overlay)
+  - **Responsive Breakpoints**:
+    - At `@media (min-width: 900px)`: `.mob-bar { display: none; }` (hide on desktop)
+    - At `@media (max-width: 768px)`: Add bottom padding to dashboard container
+
+- **Mobile UX Benefits**:
+  1. **Thumb-Friendly Navigation**: Bottom bar aligns with natural thumb position on phone (easier to tap than top tabs)
+  2. **Reduced Scrolling**: No horizontal scroll needed; all primary tabs visible at once
+  3. **Standard Pattern**: Mirrors iOS/Android bottom tab navigation (feels native to mobile users)
+  4. **Accessible Secondary Tabs**: More menu provides clean drawer pattern for less-common features
+  5. **Icon + Label Clarity**: Both visual and textual cues; no ambiguity about tab purpose
+  6. **Safe Area Respect**: Home indicator and Dynamic Island never overlap navigation
+
+- **Desktop Behavior**:
+  - Zero changes to existing horizontal tab bar
+  - Desktop users see no disruption; responsive design gracefully degrades
+  - Single codebase supports both paradigms (bottom bar mobile, horizontal bar desktop)
+
+- **Technical Considerations**:
+  - **Safe Area Integration**: `padding-bottom: env(safe-area-inset-bottom)` handles iPhone home indicator and notch scenarios
+  - **Event Delegation**: Sheet backdrop click uses `e.target === more` check to distinguish backdrop from content (prevents false dismissals)
+  - **CSS Transitions**: All animations use CSS transitions (no JS animation loops) for performance
+  - **Touch-Friendly Sizing**: 56px button height provides adequate touch target (WCAG 44px minimum)
+  - **Z-Index Management**: Mobile bar and sheet both use high z-index to float above content
+  - **Performance**: No JavaScript overhead; simple class toggle and attribute checks
+
+- **Status**: ✅ COMPLETED & PUSHED (commit `4ecd684`)
+- **Testing**:
+  - Mobile load (375px viewport): Verified bottom bar appears with 4 buttons
+  - Tab switching: Tested all primary tabs (Overview, Workouts, PRs) switch correctly via bottom bar
+  - More menu: Tapped More button; sheet opens smoothly from bottom with 5 secondary tabs
+  - Sheet dismissal: Tested tap-on-backdrop dismisses sheet; tested tap-on-item navigates and closes sheet
+  - Active state: Verified active tab highlights in orange; confirmed sync when switching via More menu
+  - Desktop (1440px): Confirmed mobile bar hidden; horizontal tab bar visible and unchanged
+  - Safe area: Tested on iPhone simulator (notch/home indicator); confirmed bar respects safe insets
+  - Icon alignment: All 4 icons + labels centered and proportioned correctly
+
+#### Pattern: Mobile Bottom Tab Navigation with Drawer Expansion
+- **Observation**: Mobile screens benefit from fixed bottom navigation (easier thumb reach); but 9+ tabs don't fit
+- **Pattern**: Show 3-4 primary tabs in bottom bar; remaining tabs in a collapsible drawer (More menu)
+- **Benefit**: Primary tabs always visible; secondary tabs a single tap away; familiar to mobile users
+- **Implementation**: Fixed `.mob-bar` + `.mob-more` overlay sheet; `syncMobBar()` keeps both in sync with desktop
+- **Reusability**: Apply to any mobile app with 6+ navigation options (social apps, dashboards, marketplaces)
+
+#### Gotcha: Safe Area Inset and Fixed Positioning
+- **Problem**: `position: fixed; bottom: 0;` on iOS overlaps home indicator and Dynamic Island if `safe-area-inset-bottom` not set
+- **Solution**: Always include `padding-bottom: env(safe-area-inset-bottom, 0px);` on fixed bottom bars
+- **Testing**: Use iPhone simulator (Xcode) with home indicator enabled; verify bar doesn't overlap indicator
+- **General Pattern**: Any fixed bottom element on mobile must account for safe area insets
+
+#### Gotcha: Backdrop Click Handling in Overlay Sheets
+- **Problem**: Clicking sheet content (menu items) bubbles up and can dismiss sheet if backdrop listener too broad
+- **Solution**: Check `e.target === overlay` specifically (not just `classList.contains('open')`)
+- **Implementation**: `if (more && more.classList.contains('open') && e.target === more) { more.classList.remove('open'); }`
+- **Testing**: Verify clicks on items don't dismiss; only backdrop clicks dismiss
+
+#### Architectural Pattern: Responsive Navigation Switching
+- **Observation**: Desktop (horizontal tabs) and mobile (bottom bar) are different UI paradigms serving same navigation model
+- **Pattern**: Single `switchTab(name)` function calls both `switchDesktopTab(name)` and `syncMobBar(name)`
+- **Benefit**: Single source of truth for active tab; no sync issues between desktop/mobile states
+- **Caveat**: Ensure desktop and mobile both call through `switchTab()`, never directly manipulate tab states
+- **Future**: Container query support would allow component-based responsive logic per-element
+
+#### Next Steps (Mobile Navigation)
+1. **Tab persistence** — Save last active tab to sessionStorage; restore on page reload
+2. **Swipe gestures** — Add swipe-left/right to navigate adjacent tabs (More sheet swipe-down to close)
+3. **Badge notifications** — Show count badges on Workouts tab (unread workouts) and More button (# of unread tabs)
+4. **Keyboard shortcuts** — Add number keys (1=Overview, 2=Workouts, 3=PRs, 4=More) for power users
+5. **Animation refinement** — Add spring easing to More sheet open/close for more fluid feel
+6. **Icon refinement** — Consider icon animation on active state (subtle pulse or scale-up)
+
