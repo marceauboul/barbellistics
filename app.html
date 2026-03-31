@@ -479,8 +479,9 @@ tr:hover td { background: var(--surface2); }
 .effort-badge.eb-low { color: #2196f3; border-color: #2196f3; background: rgba(33,150,243,.08); }
 .effort-badge.eb-mid { color: var(--accent); border-color: var(--accent); background: rgba(237,108,2,.08); }
 .effort-badge.eb-hi  { color: var(--red); border-color: var(--red); background: rgba(244,67,54,.08); }
-.effort-info-btn { cursor: pointer; opacity: .6; font-size: 14px; vertical-align: middle; }
-.effort-info-btn:hover { opacity: 1; }
+.effort-info-btn { cursor: pointer; opacity: .5; vertical-align: middle; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.effort-info-btn:hover { opacity: .8; }
+.effort-info-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* Chart menu (3-dot) + tooltip */
 .chart-info-wrap { position: relative; display: inline-flex; align-items: center; margin-left: 6px; }
 .chart-info-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
@@ -1115,7 +1116,7 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-card" style="grid-column: 1 / -1">
         <div class="chart-hdr">
           <h3>Effort Score Trend <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
-          <span class="effort-info-btn" onclick="openEffortInfo()" title="How is this calculated?">&#8505;&#65039;</span>
+          <span class="effort-info-btn" onclick="openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
         </div>
         <div class="chart-wrap"><canvas id="effortTrendChart"></canvas></div>
       </div>
@@ -4114,7 +4115,7 @@ function renderStats(fw, lfw) {
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${lfw.length > 0 ? (totalSets/lfw.length).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
     <div class="stat-card"><div class="label">Avg / Week</div><div class="value">${avgSessionsPerWeek}</div><div class="sub">activities per week</div></div>
-    <div class="stat-card"><div class="label">Avg Effort <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?">&#8505;&#65039;</span></div><div class="value" style="color:${effortColor}">${avgEffort != null ? avgEffort : '—'}</div><div class="sub">${scoredWs.length} scored activities</div></div>
+    <div class="stat-card"><div class="label">Avg Effort <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></div><div class="value" style="color:${effortColor}">${avgEffort != null ? avgEffort : '—'}</div><div class="sub">${scoredWs.length} scored activities</div></div>
     <div class="stat-card">
       <div class="label">Training Split</div>
       <div class="value" style="font-size:17px;display:flex;gap:5px;align-items:baseline;margin-top:2px">
