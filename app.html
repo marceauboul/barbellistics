@@ -7628,7 +7628,13 @@ function renderStrengthStandards(fw) {
     const std = getAdjustedStandards(stdName, sex, wc, ageBand);
     if (!std) continue;
 
-    const userVal = Math.round(pr.e1rm);
+    let userVal = pr.e1rm;
+    // Weighted bodyweight exercises: add user's bodyweight to the external load
+    if ((stdName === 'Weighted Pull-Up' || stdName === 'Weighted Dip') && bwKg) {
+      const bwDisp = unit === 'kg' ? bwKg : bwKg * 2.205;
+      userVal += bwDisp;
+    }
+    userVal = Math.round(userVal);
     matched.push({ name: pr.name, stdName, userVal, std, pr });
   }
 
