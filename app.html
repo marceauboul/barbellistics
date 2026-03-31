@@ -755,12 +755,17 @@ input, select, textarea { font-size: 16px; }
 .cmp-section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--text); display: flex; align-items: center; gap: 8px; }
 .cmp-no-data { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
 
+/* Period section: 1/3 tiles + 2/3 chart on desktop */
+.cmp-period-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; align-items: start; }
+.cmp-period-left { display: flex; flex-direction: column; gap: 10px; }
+.cmp-period-right { min-width: 0; }
+
 /* Summary cards */
-.cmp-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-.cmp-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-.cmp-summary-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-.cmp-summary-value { font-size: 22px; font-weight: 700; color: var(--text); }
-.cmp-summary-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.cmp-summary-grid { display: flex; flex-direction: column; gap: 10px; }
+.cmp-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.cmp-summary-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.cmp-summary-value { font-size: 20px; font-weight: 700; color: var(--text); }
+.cmp-summary-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
 .cmp-change { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
 .cmp-change-pos { background: rgba(34,197,94,0.12); color: #22c55e; }
 .cmp-change-neg { background: rgba(239,68,68,0.12); color: #ef4444; }
@@ -784,27 +789,28 @@ input, select, textarea { font-size: 16px; }
 .std-exercise-value { font-size: 12px; color: var(--muted); }
 .std-exercise-pct { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 8px; }
 
-.std-bar-track { position: relative; height: 22px; border-radius: 6px; overflow: visible; display: flex; background: var(--surface2); }
-.std-zone { height: 100%; position: relative; }
+.std-bar-track { position: relative; height: 22px; border-radius: 6px; overflow: hidden; background: var(--surface2); }
+.std-zone { position: absolute; top: 0; height: 100%; }
 .std-zone:first-child { border-radius: 6px 0 0 6px; }
-.std-zone:last-child { border-radius: 0 6px 6px 0; }
 .std-zone-below { background: var(--surface2); }
 .std-zone-p25 { background: #3b82f6; opacity: 0.7; }
 .std-zone-p50 { background: #22c55e; opacity: 0.7; }
 .std-zone-p75 { background: var(--accent); opacity: 0.7; }
 .std-zone-beyond { background: #a855f7; opacity: 0.7; }
 
-.std-bar-marker { position: absolute; top: -4px; width: 3px; height: 30px; background: var(--text); border-radius: 2px; transform: translateX(-1px); z-index: 5; box-shadow: 0 0 0 2px var(--surface); }
+.std-bar-marker-wrap { position: relative; height: 0; }
+.std-bar-marker { position: absolute; top: -26px; width: 3px; height: 30px; background: var(--text); border-radius: 2px; transform: translateX(-1px); z-index: 5; box-shadow: 0 0 0 2px var(--surface); }
 .std-bar-labels { display: flex; justify-content: space-between; margin-top: 3px; font-size: 10px; color: var(--muted); }
 .std-bar-label { position: absolute; bottom: -16px; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
 
 .std-prompt { text-align: center; padding: 30px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 900px) {
-  .cmp-summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .cmp-period-layout { grid-template-columns: 1fr; }
+  .cmp-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 480px) {
-  .cmp-summary-grid { grid-template-columns: 1fr; }
+  .cmp-summary-grid { grid-template-columns: repeat(2, 1fr); }
   .cmp-summary-value { font-size: 18px; }
 }
 
@@ -1135,17 +1141,23 @@ input, select, textarea { font-size: 16px; }
       </div>
       <div id="cmp-no-period" class="cmp-no-data" style="display:none">Select a time period (e.g. 4 weeks, 12 weeks) to compare against the previous equivalent period.</div>
       <div id="cmp-period-content" style="display:none">
-        <div class="cmp-summary-grid" id="cmp-summary-grid"></div>
-        <div class="cmp-metric-pills" id="cmp-metric-pills">
-          <button class="cmp-metric-pill active" onclick="setCmpMetric('volume',this)">Volume</button>
-          <button class="cmp-metric-pill" onclick="setCmpMetric('sets',this)">Sets</button>
-          <button class="cmp-metric-pill" onclick="setCmpMetric('reps',this)">Reps</button>
-          <button class="cmp-metric-pill" onclick="setCmpMetric('effort',this)">Effort</button>
-          <button class="cmp-metric-pill" onclick="setCmpMetric('workouts',this)">Workouts</button>
-          <button class="cmp-metric-pill" onclick="setCmpMetric('duration',this)">Duration</button>
-        </div>
-        <div style="position:relative">
-          <canvas id="cmpRaceChart"></canvas>
+        <div class="cmp-period-layout">
+          <div class="cmp-period-left">
+            <div class="cmp-summary-grid" id="cmp-summary-grid"></div>
+          </div>
+          <div class="cmp-period-right">
+            <div class="cmp-metric-pills" id="cmp-metric-pills">
+              <button class="cmp-metric-pill active" onclick="setCmpMetric('volume',this)">Volume</button>
+              <button class="cmp-metric-pill" onclick="setCmpMetric('sets',this)">Sets</button>
+              <button class="cmp-metric-pill" onclick="setCmpMetric('reps',this)">Reps</button>
+              <button class="cmp-metric-pill" onclick="setCmpMetric('effort',this)">Effort</button>
+              <button class="cmp-metric-pill" onclick="setCmpMetric('workouts',this)">Workouts</button>
+              <button class="cmp-metric-pill" onclick="setCmpMetric('duration',this)">Duration</button>
+            </div>
+            <div style="position:relative">
+              <canvas id="cmpRaceChart"></canvas>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -7581,19 +7593,20 @@ function renderStrengthStandards(fw) {
         </span>
       </div>
       <div class="std-bar-track">
-        <div class="std-zone std-zone-below" style="width:${z1W}%"></div>
-        <div class="std-zone std-zone-p25" style="width:${z2W}%"></div>
-        <div class="std-zone std-zone-p50" style="width:${z3W}%"></div>
-        <div class="std-zone std-zone-p75" style="width:${z4W}%"></div>
-        ${parseFloat(remainW) > 0 ? `<div class="std-zone std-zone-beyond" style="width:${remainW}%"></div>` : ''}
+        <div class="std-zone std-zone-below" style="left:0;width:${z1W}%"></div>
+        <div class="std-zone std-zone-p25" style="left:${z1W}%;width:${z2W}%"></div>
+        <div class="std-zone std-zone-p50" style="left:${(parseFloat(z1W)+parseFloat(z2W)).toFixed(1)}%;width:${z3W}%"></div>
+        <div class="std-zone std-zone-p75" style="left:${(parseFloat(z1W)+parseFloat(z2W)+parseFloat(z3W)).toFixed(1)}%;width:${z4W}%"></div>
+        ${parseFloat(remainW) > 0 ? `<div class="std-zone std-zone-beyond" style="left:${(parseFloat(z1W)+parseFloat(z2W)+parseFloat(z3W)+parseFloat(z4W)).toFixed(1)}%;width:${remainW}%"></div>` : ''}
+      </div>
+      <div class="std-bar-marker-wrap">
         <div class="std-bar-marker" style="left:${markerPos}%"></div>
       </div>
-      <div class="std-bar-labels">
-        <span>0</span>
-        <span style="position:relative;left:${z1W}%">P25: ${std.p25}</span>
-        <span>P50: ${std.p50}</span>
-        <span>P75: ${std.p75}</span>
-        ${std.p100 != null ? `<span>P100: ${std.p100}</span>` : '<span></span>'}
+      <div class="std-bar-labels" style="position:relative;height:14px">
+        <span style="position:absolute;left:${z1W}%;transform:translateX(-50%)">P25: ${std.p25}</span>
+        <span style="position:absolute;left:${(parseFloat(z1W)+parseFloat(z2W)).toFixed(1)}%;transform:translateX(-50%)">P50: ${std.p50}</span>
+        <span style="position:absolute;left:${(parseFloat(z1W)+parseFloat(z2W)+parseFloat(z3W)).toFixed(1)}%;transform:translateX(-50%)">P75: ${std.p75}</span>
+        ${std.p100 != null ? `<span style="position:absolute;right:0">P100: ${std.p100}</span>` : ''}
       </div>
     </div>`;
   }
