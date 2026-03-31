@@ -145,6 +145,59 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Mobile Period Selector Initialization Fix (Session 31898917 - Continued)
+- **Goal**: Fix the mobile period dropdown selector showing "All time" on initial page load while desktop pills correctly displayed "1 year"
+- **Problem Statement**: On mobile devices, the period selector `<select>` dropdown was defaulting to "All time" (the first option) on page load, even though the active period was set to "1 year". Desktop pill buttons worked correctly because "1 year" had `class="active"` hardcoded in HTML. The dropdown was visually out of sync with the actual data being displayed.
+- **Root Cause**: The `syncPeriodSelect()` function — which updates the `<select>` dropdown value to match the `activePeriod` variable — was called every time the period *changed* (in period click handlers), but never during initial page load in `showDashboard()`. This left the dropdown defaulting to its first `<option>` value.
+- **Changes Delivered**:
+  1. **Added Single Line Fix** — Initialize dropdown on page load
+     - Added `syncPeriodSelect();` call in `showDashboard()` function after `activePeriod` is set
+     - Ensures the dropdown value matches the active period before the dashboard is shown to the user
+     - No changes to event handlers or other logic needed
+
+- **Code Changes**:
+  - **File**: `app.html` (JavaScript section, `showDashboard()` function)
+  - **Modified**: Added `syncPeriodSelect();` call in `showDashboard()` after `activePeriod = '1y';` line
+  - **Commit**: `acb7b11` - "Fix mobile period selector showing 'All time' on initial load"
+
+- **Visual Impact**:
+  - **Before**: Desktop shows "1 year" active, mobile dropdown shows "All time" — visual mismatch and confusion
+  - **After**: Desktop and mobile both consistently show "1 year" on initial load
+  - **Result**: Unified UX across responsive breakpoints
+
+- **Why This Matters**:
+  1. **Consistency**: Desktop and mobile now show the same active period
+  2. **User Expectation**: Dropdown reflects the actual data being displayed
+  3. **Trust**: Users won't question why the selected period doesn't match what they see
+  4. **Mobile UX**: Mobile-first users get the same reliable experience as desktop users
+
+- **Technical Considerations**:
+  - **Minimal Change**: One-line fix; no refactoring or complex logic needed
+  - **Timing**: Called at the right point in `showDashboard()` after period is set but before render
+  - **No Side Effects**: `syncPeriodSelect()` is idempotent and safe to call multiple times
+  - **Responsive Pattern**: Demonstrates importance of testing all responsive breakpoints equally
+
+- **Status**: ✅ COMPLETED & PUSHED (commit `acb7b11`)
+- **Testing**:
+  - Mobile load: Verified dropdown shows "1 year" on initial page load
+  - Desktop consistency: Confirmed desktop pills and mobile dropdown match on load
+  - Period changes: Confirmed dropdown updates correctly when user changes periods (existing behavior)
+  - No regressions: All other dashboard functions working as expected
+
+#### Pattern: Initialization Parity Between Responsive States
+- **Observation**: Desktop (hardcoded active class) and mobile (dropdown) had different initialization paths
+- **Pattern**: When supporting multiple responsive UI patterns, ensure both code paths go through the same initialization sequence
+- **Lesson Learned**: One UI element working correctly in CSS doesn't mean JavaScript-controlled counterparts are initialized the same way
+- **Reusability**: Always test `showDashboard()` and similar initialization functions across all breakpoints; one may be missing a setup call that another has
+
+#### Gotcha: Event-Driven Updates Can Miss Initial State
+- **Problem**: Relying solely on event handlers (`onclick`) to sync state means the initial state might not be synced
+- **Solution**: Always call state-sync functions during initialization in addition to event handlers
+- **Testing**: After page load (F5), verify that all UI elements reflect the correct state; don't assume CSS defaults or HTML attributes propagate to JavaScript state
+- **General Pattern**: Event handlers update state during interactions, but initialization functions should independently verify and set state on page load
+
+---
+
 ### Chart Info Tooltip Readability Enhancement (Session 31898917 - Tooltip Polish)
 - **Goal**: Improve the readability of chart info tooltips that appear when hovering over the (ℹ) icon next to chart titles
 - **Problem Statement**: The existing chart info tooltips had small font (11px) and narrow max-width (300px), making them difficult to read and causing text to wrap awkwardly. When hovering over certain chart info buttons, the tooltip content was cramped and hard to parse quickly.
