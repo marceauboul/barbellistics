@@ -228,6 +228,15 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 - **Testing**: Verify text doesn't get cut off and aligns perfectly with branding bar right edge
 - **General Pattern**: For right-aligned text in canvas, always test at multiple screen widths to ensure positioning holds
 
+#### Gotcha: Icon Styling Consistency Across Related UI Elements
+- **Problem**: When adding new icons to existing patterns (e.g., adding share button next to info button), subtle styling differences can make UI feel inconsistent. Initial implementation had `opacity: 0.7` on share button with hover transition, but info button was full opacity with no hover effect.
+- **Solution**: Always audit existing related elements first; copy their exact styling (colors, opacity, hover behavior, size). In this case, share button should match info button exactly.
+- **Implementation Detail**:
+  - Info button: full opacity (`opacity: 1`), size 16x16, background `rgba(0,0,0,0.5)` (light mode) / `rgba(255,255,255,0.3)` (dark mode), **no hover effect**
+  - Share button: must match exactly — remove opacity fading, remove hover transitions
+- **Lesson**: Visual consistency signals quality and cohesion. Users notice when icons behave differently even if they're side-by-side.
+- **Testing**: Compare new and existing icons side-by-side in inspector; ensure identical opacity, size, hover behavior; test on both light and dark themes
+
 ---
 
 ### Chart Share/Download Feature: PNG Export with Branding (Session 963e800d - Social & Sharing)
