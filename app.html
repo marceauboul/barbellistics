@@ -353,7 +353,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 /* Chart cards */
 .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
 .charts-row.thirds { grid-template-columns: 1fr 1fr 1fr; }
-.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); position: relative; }
 .chart-card h3 { font-size: 13px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
 .chart-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .chart-hdr h3 { margin-bottom: 0; }
@@ -364,7 +364,7 @@ details.import-details .drop-zone { margin-top: 10px; }
 .chart-wrap.tall { height: 300px; }
 
 /* ── CALENDAR (full-width, monthly grid) ── */
-.cal-outer { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.cal-outer { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); position: relative; }
 .cal-outer h3 { font-size: 13px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
 .cal-scroll { overflow-x: auto; }
 .cal-months { display: flex; gap: 24px; padding-bottom: 8px; }
@@ -436,7 +436,6 @@ tr:hover td { background: var(--surface2); }
 .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 /* ── CHART DESCRIPTIONS ── */
-.chart-desc { font-size: 12px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
 
 /* ── WORKOUT LIST ── */
 /* Workout filter rows (compact 2-line toolbar) */
@@ -483,10 +482,9 @@ tr:hover td { background: var(--surface2); }
 .effort-info-btn:hover { opacity: .8; }
 .effort-info-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* Chart menu (3-dot) + tooltip */
-.chart-info-wrap { position: relative; display: inline-flex; align-items: center; margin-left: 6px; }
-.chart-info-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
+.chart-info-wrap { position: absolute; right: 20px; top: 20px; display: inline-flex; align-items: center; z-index: 2; }
+.chart-info-btn { width: 16px; height: 16px; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
 .chart-info-btn svg { width: 10px; height: 10px; fill: currentColor; }
-[data-theme="dark"] .chart-info-btn { background: rgba(255,255,255,0.3); }
 .chart-info-tooltip { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: normal; font-size: 13px; color: var(--muted); pointer-events: none; max-width: 420px; min-width: 200px; line-height: 1.5; }
 .chart-info-tooltip.show { display: block; pointer-events: auto; }
 .chart-tip-share { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -641,6 +639,7 @@ input, select, textarea { font-size: 16px; }
   .chart-wrap { height: 200px; }
   .chart-wrap.tall { height: 260px; }
   .chart-card { padding: 14px; }
+  .chart-info-wrap { right: 14px; top: 14px; }
   .chart-hdr { flex-wrap: wrap; gap: 6px; }
 
   /* Header */
@@ -1082,17 +1081,15 @@ input, select, textarea { font-size: 16px; }
 
     <!-- Calendar full-width -->
     <div class="cal-outer">
-      <h3>Workout Calendar</h3>
+      <h3>Workout Calendar <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-calendar">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</span></span></h3>
       <div class="cal-scroll"><div id="calendar-wrap"></div></div>
       <div class="cal-legend">
         <div class="cal-legend-item active" data-filter="all" onclick="setCalFilter('all')">All</div>
-        <div class="cal-legend-item" data-filter="rest" onclick="setCalFilter('rest')"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest</div>
         <div class="cal-legend-item" data-filter="lifting" onclick="setCalFilter('lifting')"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> Lifting</div>
         <div class="cal-legend-item" data-filter="cardio" onclick="setCalFilter('cardio')"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> Cardio</div>
         <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> <span class="hiit-label">HIIT</span></div>
         <div class="cal-legend-item" data-filter="mixed" onclick="setCalFilter('mixed')"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
       </div>
-      <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</p>
     </div>
 
     <div class="charts-row">
@@ -1107,9 +1104,8 @@ input, select, textarea { font-size: 16px; }
         <div class="chart-wrap"><canvas id="weeklyVolumeChart"></canvas></div>
       </div>
       <div class="chart-card">
-        <h3 id="freq-title">Workouts per Week</h3>
+        <h3 id="freq-title">Workouts per Week <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-freq">Training frequency affects both volume distribution and recovery. 2–4 sessions per muscle group per week is optimal for hypertrophy.</span></span></h3>
         <div class="chart-wrap"><canvas id="freqChart"></canvas></div>
-        <p class="chart-desc">Training frequency affects both volume distribution and recovery. 2–4 sessions per muscle group per week is optimal for hypertrophy.</p>
       </div>
     </div>
     <div class="charts-row">
@@ -1124,14 +1120,13 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card">
         <div class="chart-hdr">
-          <h3 id="topex-title">Top 10 Exercises by Volume</h3>
+          <h3 id="topex-title">Top 10 Exercises by Volume <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-topEx">The exercises you do most reflect your program's specificity. Prioritise compound movements that target your goal muscles.</span></span></h3>
           <div class="metric-toggle">
             <button class="mtog active" onclick="setTopExMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setTopExMetric('sets',this)">Sets</button>
           </div>
         </div>
         <div class="chart-wrap tall"><canvas id="topExChart"></canvas></div>
-        <p class="chart-desc">The exercises you do most reflect your program's specificity. Prioritise compound movements that target your goal muscles.</p>
       </div>
       <div class="chart-card">
         <div class="chart-hdr">
@@ -1159,7 +1154,7 @@ input, select, textarea { font-size: 16px; }
       <div class="quick-exercises" id="quick-exercises"></div>
     </div>
     <div class="chart-card" style="margin-bottom:16px">
-      <h3>Strength Progression</h3>
+      <h3>Strength Progression <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-progress">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</span></span></h3>
       <div class="exercise-select-wrap">
         <label>Metric</label>
         <select id="progress-metric" onchange="renderProgressChart()">
@@ -1171,7 +1166,6 @@ input, select, textarea { font-size: 16px; }
         </select>
       </div>
       <div class="chart-wrap tall"><canvas id="progressChart"></canvas></div>
-      <p class="chart-desc">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</p>
     </div>
     <div class="charts-row">
       <div class="chart-card">
@@ -1319,31 +1313,27 @@ input, select, textarea { font-size: 16px; }
     <!-- Sets per muscle with MEV/MRV guidelines -->
     <div class="chart-card" style="margin-bottom:16px">
       <div class="chart-hdr">
-        <h3>Avg Weekly Sets per Muscle Group</h3>
+        <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume, ~10 sets/wk) is the least work that produces gains; MRV (~20 sets/wk) is the most you can recover from.</span></span></h3>
         <span style="font-size:11px;color:var(--muted)">Guidelines: MEV ≥10 · MRV ≤20 sets/week</span>
       </div>
       <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
-      <p class="chart-desc">MEV (Minimum Effective Volume, ~10 sets/wk) is the least work that produces gains; MRV (~20 sets/wk) is the most you can recover from.</p>
     </div>
 
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span></h3>
+        <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-freqMuscle">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</span></span></h3>
         <div class="chart-wrap"><canvas id="freqMuscleChart"></canvas></div>
-        <p class="chart-desc">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</p>
       </div>
       <div class="chart-card">
-        <h3>Week-over-Week Volume Change <span style="font-size:10px;font-weight:400;color:var(--muted)">(progressive overload)</span></h3>
+        <h3>Week-over-Week Volume Change <span style="font-size:10px;font-weight:400;color:var(--muted)">(progressive overload)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-volChange">Progressive overload — gradually increasing volume or load — is the fundamental driver of strength and size gains over time.</span></span></h3>
         <div class="chart-wrap"><canvas id="volChangeChart"></canvas></div>
-        <p class="chart-desc">Progressive overload — gradually increasing volume or load — is the fundamental driver of strength and size gains over time.</p>
       </div>
     </div>
 
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span></h3>
+        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
         <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
-        <p class="chart-desc">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</p>
       </div>
       <div class="chart-card">
         <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
@@ -1376,9 +1366,8 @@ input, select, textarea { font-size: 16px; }
         <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
         <div class="charts-row">
           <div class="chart-card"><h3>Session Frequency</h3><div class="chart-wrap"><canvas id="crossfitFreqChart"></canvas></div></div>
-          <div class="chart-card"><h3>Most Intense Sessions</h3>
-            <div class="pr-table-wrap"><table><thead><tr><th>Name</th><th>Effort</th><th>Duration</th><th>Avg HR</th><th>Calories</th><th>Date</th></tr></thead>
-            <tbody id="crossfit-intense-body"></tbody></table></div>
+          <div class="chart-card"><h3>Effort Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-crossfitEffort">How your HIIT/CrossFit sessions distribute across intensity tiers based on effort score.</span></span></h3>
+            <div class="chart-wrap"><canvas id="crossfitEffortDistChart"></canvas></div>
           </div>
         </div>
         <div class="charts-row">
@@ -4918,7 +4907,7 @@ function renderProgressChart() {
       },
       onHover: progressOnHover,
       plugins: {
-        legend: { display: false },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } },
         doughnutOuterLabels: { enabled: false }
       }
@@ -5331,7 +5320,7 @@ function renderPPLChart(fw) {
     options: { responsive: true, maintainAspectRatio: false,
       cutout: '40%',
       plugins: {
-        legend: { display: false },
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
@@ -7404,31 +7393,26 @@ function renderCrossfitCharts(acts) {
     });
   }
 
-  // ── Most Intense Sessions ────────────────────────────────
+  // ── Effort Distribution ────────────────────────────────
   {
-    // Find workouts matching these HIIT activities, sort by effort score desc
-    const hiitWorkouts = getFilteredWorkouts().filter(w => w.workoutType === 'hiit' && w.effortScore != null)
-      .sort((a, b) => b.effortScore - a.effortScore).slice(0, 5);
-    const tbody = document.getElementById('crossfit-intense-body');
-    if (!hiitWorkouts.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No scored sessions in this period</td></tr>';
-    } else {
-      const tierCls = s => s > 75 ? 'effort-hi' : s > 50 ? 'effort-mid' : s > 25 ? 'effort-low' : 'effort-min';
-      tbody.innerHTML = hiitWorkouts.map(w => {
-        const dateStr = localDateStr(w.date);
-        const rawName = w.name || w.dayName || w.stravaType || 'Session';
-        const name = rawName.length > 40 ? rawName.slice(0, 38) + '…' : rawName;
-        const dur = w.duration ? fmtDuration(w.duration) : '—';
-        const hr = w.avgHeartRate ? Math.round(w.avgHeartRate) + ' bpm' : '—';
-        const cal = w.calories ? Math.round(w.calories) : '—';
-        return `<tr class="pr-row" data-goto-date="${dateStr}" style="cursor:pointer" title="Jump to workout">
-          <td><strong>${escapeHtml(name)}</strong></td>
-          <td><span class="${tierCls(w.effortScore)}" style="font-weight:800"><span class="ws-val">${w.effortScore}</span></span></td>
-          <td>${dur}</td><td>${hr}</td><td>${cal}</td>
-          <td>${w.date.toLocaleDateString()}</td>
-        </tr>`;
-      }).join('');
-    }
+    const hiitWorkouts = getFilteredWorkouts().filter(w => w.workoutType === 'hiit' && w.effortScore != null);
+    const buckets = { 'Low (0–25)': 0, 'Moderate (25–50)': 0, 'High (50–75)': 0, 'Intense (75–100)': 0 };
+    hiitWorkouts.forEach(w => {
+      if (w.effortScore > 75) buckets['Intense (75–100)']++;
+      else if (w.effortScore > 50) buckets['High (50–75)']++;
+      else if (w.effortScore > 25) buckets['Moderate (25–50)']++;
+      else buckets['Low (0–25)']++;
+    });
+    upsertChart('crossfitEffortDist', {
+      type: 'doughnut',
+      data: { labels: Object.keys(buckets), datasets: [{ data: Object.values(buckets), backgroundColor: ['#9ca3af', '#2196f3', '#e85d04', '#ef4444'], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
+        plugins: {
+          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          tooltip: { callbacks: { label: ctx => { const total = hiitWorkouts.length; return ` ${ctx.label}: ${ctx.raw} sessions (${total ? ((ctx.raw/total)*100).toFixed(1) : 0}%)`; } } }
+        }
+      }
+    });
   }
 
   // ── Avg Heart Rate Trend ──────────────────────────────────
