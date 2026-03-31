@@ -198,6 +198,98 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
   - Metric tile interaction: all 6 tiles (Volume, Sets, Reps, Effort, Workouts, Duration) tested for click-to-switch functionality
   - Active state styling: selected tile shows left border + shadow; unselected tiles remain neutral
   - Chart redraw: metric change correctly updates line chart data and axis labels
+
+---
+
+### Profile Data Restructuring: Age Band Inference & Settings Migration (Session 16eba0b9 - Strength Standards UX)
+- **Goal**: Move sex and age from inline Strength Standards config controls into a dedicated Settings > Profile section, automatically infer age band from numeric age input, and simplify the strength standards display row
+- **Problem Statement**: The Strength Standards configuration row had inline dropdowns for sex (male/female) and age band (5 discrete ranges). This created:
+  1. **Clutter**: Two dropdowns took significant horizontal space in an already-compact config row
+  2. **Cognitive Overhead**: Users had to manually select a 10-year age band range rather than simply entering their age
+  3. **Data Model Mismatch**: Age band is derived from age; storing both separately violates DRY principle and creates sync risk
+  4. **Discovery Gap**: Profile settings (sex, age, bodyweight) scattered across two UI locations (Settings for bodyweight, inline for sex/age_band)
+- **Changes Delivered**:
+  1. **Added Profile Section to Settings > Preferences**
+     - New settings-section with icon + description
+     - Sex dropdown: "Select...", "Male", "Female"
+     - Age input: numeric field, type="number", min="10", max="120", placeholder="e.g. 28"
+     - Both inputs trigger `saveProfilePref()` which updates `_prefs` and syncs to cloud
+     - Label text explains these are "Used for Strength Standards comparisons"
+  2. **Age Band Now Auto-Inferred**
+     - New function: `ageBandFromAge(age)` converts numeric age to band:
+       - age < 30 → "20-29"
+       - age < 40 → "30-39"
+       - age < 50 → "40-49"
+       - age < 60 → "50-59"
+       - age >= 60 → "60+"
+     - Removed manual age_band dropdown; strength standards now call `ageBandFromAge(_prefs.age)` at render time
+  3. **Simplified Strength Standards Config Row**
+     - **Old**: Two dropdowns (sex + age_band) + bodyweight display → 3 separate elements
+     - **New**: Single inline display: "Male · 28 yrs · 185 lbs" + "Edit in Settings" link
+     - Click "Edit in Settings" navigates to Settings tab, draws user attention to Profile section
+     - More compact, scannable format; all profile info at a glance
+  4. **Preference Storage Updated**
+     - Changed `_prefs.age_band` (text field) → `_prefs.age` (integer field)
+     - Migration 007 updated: removed age_band CHECK constraint, added age INTEGER with CHECK (age >= 10 AND age <= 120)
+     - `loadPreferencesFromCloud()` updated to load `age` instead of `age_band`
+     - Backward compatible: old age_band values ignored; new numeric age used going forward
+
+- **Code Changes**:
+  - **Files**: `app.html` (HTML + JS), `supabase/migrations/007_add_sex_age_band.sql` (database schema)
+  - **HTML Changes**:
+    - Removed: Two `<select>` elements from `.std-config-row` (sex and age_band dropdowns)
+    - Added: New `.settings-section` in Settings > Preferences with:
+      - `<select id="settings-sex">` with Male/Female options
+      - `<input id="settings-age" type="number">` with min/max validation
+    - Updated: `.std-config-row` now displays read-only profile snapshot with "Edit in Settings" link
+  - **JavaScript Updates**:
+    - Renamed: `saveStdPref(key, val)` → `saveProfilePref(key, val)` for semantic clarity
+    - Added: `ageBandFromAge(age)` function with 5-tier bucketing logic
+    - Removed: `saveStdPref()` calls from old sex/age_band dropdowns
+    - Updated: `renderStrengthStandards()` now:
+      - Calls `ageBandFromAge(_prefs.age)` instead of reading `_prefs.age_band`
+      - Displays profile info (sex + age + bodyweight) in text format instead of dropdowns
+      - Shows "Edit in Settings" navigation link
+    - Updated: `_initSettingsUI()` syncs profile fields to inputs: `_prefs.sex` and `_prefs.age`
+  - **Database Changes**:
+    - Migration 007: Changed column definition from `age_band TEXT CHECK (...)` to `age INTEGER CHECK (age >= 10 AND age <= 120)`
+    - Table `user_preferences` now stores age as integer; age_band derived at query/render time
+
+- **UX Benefits**:
+  1. **Reduced Friction**: Users enter their actual age (e.g. "28") instead of selecting a range; faster, more intuitive
+  2. **Better Information Architecture**: Profile fields grouped together in Settings > Profile section, not scattered
+  3. **Cleaner UI**: Strength Standards row is now a read-only display, not a control center; focuses attention on the data
+  4. **Consistency**: All user profile fields (sex, age, bodyweight) now in one Settings location
+  5. **Data Integrity**: Age band derived from age at runtime; no dual-storage risk
+
+- **Responsive Behavior**:
+  - **Settings Profile Section**:
+    - Desktop/Tablet: Sex + Age inputs side-by-side with flex gap
+    - Mobile (≤768px): Inputs wrap to new line if needed; full-width on very narrow screens
+  - **Strength Standards Config Row**:
+    - All breakpoints: Single-line text display "Sex · Age yrs · BW" with link; no dropdowns to hide/show
+    - Mobile: Text truncates gracefully; link remains tappable
+
+- **Status**: ✅ COMPLETED & COMMITTED (commit `2dd5d67`)
+- **Testing**:
+  - Settings Profile section: sex dropdown and age input render and save correctly
+  - Age band inference: tested edges (10→"20-29", 25→"20-29", 29→"20-29", 30→"30-39", 59→"50-59", 60→"60+")
+  - Strength Standards display: profile row shows correct age band based on numeric input; "Edit in Settings" link navigates correctly
+  - Cloud sync: changes to sex/age persist across page reload via `savePreferencesToCloud()`
+  - Migration: database schema correctly updated; old age_band column not conflicting
+
+#### Pattern: Derived Data in UI (Age → Age Band)
+- **Observation**: When a UI value is a discrete function of another value (age band from age), store only the atomic value and derive at render time
+- **Benefit**: Single source of truth; eliminates sync risks; simplifies form logic
+- **Implementation**: Bucketing function (`ageBandFromAge()`) defined once, called from multiple contexts (strength standards render, preference init, etc.)
+- **Caveat**: If bucketing logic ever changes (e.g., add 19-29 band), only one function to update
+- **Reusability**: Apply to any where derived enums: "age band from age", "weight class from weight+sex", "fitness level from metrics", etc.
+
+#### Gotcha: Form Field Type Selection (Dropdown vs Number Input)
+- **Problem Discovered**: Initial design used age_band dropdown because it was "cleaner" for users; however, this forced binning
+- **Learning**: Number inputs with min/max constraints are more flexible and feel less restrictive
+- **Solution**: Move to `<input type="number">` with placeholder guidance ("e.g. 28"); browser provides spinners on desktop and numeric keyboard on mobile
+- **Future Application**: Default to atomic inputs (number, text, email) over enums unless the enum has truly distinct meanings (e.g., "Male" vs "Female" are categorical, not derived)
   - Filter functionality: muscle group pills and exercise dropdown work correctly from new position
   - Layout alignment: chart bottom aligns with summary card stack; no vertical overflow
   - Responsive tested at: desktop (1440px), tablet (900px, 768px), mobile (480px, 375px)
