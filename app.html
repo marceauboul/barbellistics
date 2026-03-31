@@ -761,9 +761,11 @@ input, select, textarea { font-size: 16px; }
 .cmp-period-right { min-width: 0; display: flex; flex-direction: column; }
 .cmp-period-right > div:last-child { flex: 1; min-height: 350px; }
 
-/* Summary cards */
+/* Summary cards (clickable metric selectors) */
 .cmp-summary-grid { display: flex; flex-direction: column; gap: 6px; }
-.cmp-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.cmp-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.cmp-summary-card:hover:not(.active) { border-color: var(--accent); }
+.cmp-summary-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .cmp-summary-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
 .cmp-summary-value { font-size: 17px; font-weight: 700; color: var(--text); }
 .cmp-summary-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
@@ -772,14 +774,8 @@ input, select, textarea { font-size: 16px; }
 .cmp-change-neg { background: rgba(239,68,68,0.12); color: #ef4444; }
 .cmp-change-zero { background: var(--surface2); color: var(--muted); }
 
-/* Metric selector pills */
-.cmp-metric-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.cmp-metric-pill { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; }
-.cmp-metric-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.cmp-metric-pill:hover:not(.active) { border-color: var(--accent); color: var(--text); }
-
 /* Comparison filters */
-.cmp-filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cmp-filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cmp-filter-row label { font-size: 11px; color: var(--muted); font-weight: 500; }
 .cmp-filter-row select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; max-width: 200px; }
 .cmp-muscle-pills { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -997,7 +993,7 @@ input, select, textarea { font-size: 16px; }
 
   <div class="tabs">
     <div class="tab active" onclick="switchTab('overview')">Overview</div>
-    <div class="tab" data-premium onclick="switchTab('volume')">Volume & Frequency <span class="pro-badge">Pro</span></div>
+    <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress <span class="pro-badge">Pro</span></div>
     <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training <span class="pro-badge">Pro</span></div>
@@ -1157,24 +1153,16 @@ input, select, textarea { font-size: 16px; }
       </div>
       <div id="cmp-no-period" class="cmp-no-data" style="display:none">Select a time period (e.g. 4 weeks, 12 weeks) to compare against the previous equivalent period.</div>
       <div id="cmp-period-content" style="display:none">
-        <div class="cmp-filter-row">
-          <div class="cmp-muscle-pills" id="cmp-muscle-pills"></div>
-          <select id="cmp-exercise-filter" onchange="setCmpExerciseFilter(this.value)">
-            <option value="">All exercises</option>
-          </select>
-        </div>
         <div class="cmp-period-layout">
           <div class="cmp-period-left">
             <div class="cmp-summary-grid" id="cmp-summary-grid"></div>
           </div>
           <div class="cmp-period-right">
-            <div class="cmp-metric-pills" id="cmp-metric-pills">
-              <button class="cmp-metric-pill active" onclick="setCmpMetric('volume',this)">Volume</button>
-              <button class="cmp-metric-pill" onclick="setCmpMetric('sets',this)">Sets</button>
-              <button class="cmp-metric-pill" onclick="setCmpMetric('reps',this)">Reps</button>
-              <button class="cmp-metric-pill" onclick="setCmpMetric('effort',this)">Effort</button>
-              <button class="cmp-metric-pill" onclick="setCmpMetric('workouts',this)">Workouts</button>
-              <button class="cmp-metric-pill" onclick="setCmpMetric('duration',this)">Duration</button>
+            <div class="cmp-filter-row" style="margin-bottom:10px">
+              <div class="cmp-muscle-pills" id="cmp-muscle-pills"></div>
+              <select id="cmp-exercise-filter" onchange="setCmpExerciseFilter(this.value)">
+                <option value="">All exercises</option>
+              </select>
             </div>
             <div style="position:relative;height:100%">
               <canvas id="cmpRaceChart"></canvas>
@@ -1744,7 +1732,7 @@ input, select, textarea { font-size: 16px; }
                 <tr><td>Calendar Heatmap</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>Connect Liftosaur, Hevy, Strava</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>Effort Scoring</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>Volume &amp; Frequency Analysis</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>Volume &amp; Frequency Analysis</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>PRs &amp; Records Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Strength Progress &amp; 1RM Charts</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Hybrid Training (Cardio + Lifting)</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
@@ -5951,7 +5939,7 @@ function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
   // Gate premium tabs
-  if (['volume','progress','cardio','comparison'].includes(name) && !isPremium()) {
+  if (['progress','cardio','comparison'].includes(name) && !isPremium()) {
     showUpgradePrompt();
     return;
   }
@@ -7435,7 +7423,8 @@ function renderCmpSummaryCards(cur, prev, days) {
     const pct = prevVal > 0 ? ((curVal - prevVal) / prevVal * 100) : (curVal > 0 ? 100 : 0);
     const changeClass = pct > 0 ? 'cmp-change-pos' : pct < 0 ? 'cmp-change-neg' : 'cmp-change-zero';
     const sign = pct > 0 ? '+' : '';
-    html += `<div class="cmp-summary-card">
+    const activeClass = m.key === _cmpMetric ? ' active' : '';
+    html += `<div class="cmp-summary-card${activeClass}" onclick="setCmpMetric('${m.key}')">
       <div class="cmp-summary-label">${m.label}</div>
       <div class="cmp-summary-value">${m.fmt(curVal)}<span class="cmp-change ${changeClass}">${sign}${Math.round(pct)}%</span></div>
       <div class="cmp-summary-sub">prev: ${m.fmt(prevVal)}</div>
@@ -7526,10 +7515,12 @@ function renderCmpRaceChart() {
   });
 }
 
-function setCmpMetric(metric, btn) {
+function setCmpMetric(metric) {
   _cmpMetric = metric;
-  document.querySelectorAll('.cmp-metric-pill').forEach(p => p.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.cmp-summary-card').forEach((c, i) => {
+    const keys = ['volume','sets','reps','effort','workouts','duration'];
+    c.classList.toggle('active', keys[i] === metric);
+  });
   renderCmpRaceChart();
 }
 
