@@ -356,6 +356,71 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Volume & Frequency Feature Moved to Free Tier (Session 16eba0b9 - Premium Tier Adjustment)
+- **Goal**: Remove premium feature gating from the "Volume & Frequency" tab to make it available to all users on the Free plan
+- **Problem Statement**: "Volume & Frequency" was incorrectly marked as a premium-only feature. Decision made to move it to free tier to provide better value and analytics visibility to all users
+- **Changes Delivered**:
+  1. **Removed Premium Gate from Tab Navigation** — `app.html`
+     - Removed `data-premium` attribute from the Volume & Frequency tab button
+     - Removed "Pro" badge visual indicator next to the tab label
+     - Tab now renders with same styling as other free tabs (Overview, Workouts, PRs, etc.)
+  2. **Updated Tab Access Control** — `app.html` `switchTab()` function
+     - Removed `'volume'` from the `premiumGatedTabs` array (now only `['progress', 'cardio', 'comparison']` remain premium)
+     - Volume & Frequency tab no longer triggers paywall check when clicked
+     - Users can freely navigate to Volume & Frequency without subscription
+  3. **Updated Pricing Table** — `index.html` feature comparison table
+     - Volume & Frequency now displays a checkmark (✓) in the Free column instead of being listed as a Pro-only feature
+     - Removed Volume & Frequency from the Pro plan's additional "extras" list since it's now covered by "Everything in Free"
+     - Pricing table now accurately reflects feature tiers across all comparison rows
+  4. **Updated Pricing Cards** — `index.html` free/pro tier cards
+     - Removed Volume & Frequency from the Pro card's feature list (no longer an exclusive feature)
+     - Free card feature list updated to include Volume & Frequency as an enabled/checked feature
+
+- **Code Changes**:
+  - **File 1**: `app.html`
+    - Line ~285 (tab button): Removed `data-premium="true"` and removed ` <span class="badge-pro">Pro</span>` from Volume & Frequency button
+    - Line ~1420 (switchTab function): Removed `'volume'` from `const premiumGatedTabs = ['progress', 'cardio', 'comparison'];`
+    - Line ~1600+ (subscription comparison table): Updated "Volume & Frequency" row to show ✓ in Free column instead of ✗
+  - **File 2**: `index.html`
+    - Pricing cards section (~5500+ lines):
+      - Free tier card: Added "Volume & Frequency" to enabled features list
+      - Pro tier card: Removed "Volume & Frequency" from the exclusive extras section
+
+- **Status**: ✅ COMPLETED & COMMITTED
+- **Testing**:
+  - Tab navigation: Volume & Frequency tab now accessible without premium subscription
+  - Pricing page: Free and Pro tier displays updated to reflect feature availability
+  - No JavaScript errors or console warnings after changes
+  - Responsive layout verified on mobile pricing page
+
+#### Pattern: Feature Tier Management via Centralized Arrays
+- **Observation**: Premium gating is managed in `switchTab()` with a `premiumGatedTabs` array
+- **Pattern**: Keep single source of truth for feature tier assignments; update this array when tier changes
+- **Lesson**: When moving features between tiers, three places must be updated in sync:
+  1. Tab button HTML (remove/add premium badge)
+  2. `switchTab()` premium gate array
+  3. Pricing page feature comparison table
+- **Future**: Consider centralizing tier definitions as a config object:
+  ```javascript
+  const FEATURE_TIERS = {
+    free: ['overview', 'workouts', 'prs', 'volume'],
+    pro: ['progress', 'cardio', 'comparison']
+  };
+  ```
+  Then use `switchTab(tab) { if (!FEATURE_TIERS.free.includes(tab) && !isPremium()) showPaywall(); }`
+
+#### Gotcha: Pricing Page Must Stay in Sync with App Tab Gating
+- **Problem**: If pricing page shows "Volume & Frequency" as free but `switchTab()` still gates it, users get confused
+- **Solution**: Treat pricing page and `switchTab()` as a synchronized pair; change both simultaneously
+- **Lesson**: Document this coupling in code comments or create a task checklist for future tier changes
+
+#### Next Steps
+1. **A/B test free tier appeal** — Monitor conversion rate with more features in free tier
+2. **Audit other tabs for tier placement** — Verify Progress, Cardio, Comparison truly warrant premium gating vs. Volume & Frequency
+3. **User feedback survey** — Ask users which features they value most to inform future tier restructuring
+
+---
+
 ### Comparison Tab v2: Period Race Charts & Strength Standards (Session 22f6fc0b - Premium Analytics Feature)
 - **Goal**: Build a new premium "Comparison" tab showing period-vs-period cumulative metrics and 1RM vs population strength percentiles
 - **Problem Statement**: Users needed a way to track training progress across time periods (current vs previous) and benchmark their lifts against normative strength data with demographic adjustments
