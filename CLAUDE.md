@@ -145,6 +145,108 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Chart Info Menu & Share Button Refactor (Session 938595b5 - Graph Share Icon)
+- **Goal**: Consolidate chart info button and share button into a unified 3-dot menu interface, eliminating UI redundancy and improving mobile UX
+- **Problem Statement**: Charts had two separate UI elements competing for space: (1) an "i" info button (circle with italic "i" text) and (2) a separate share button (circle with upload arrow). This created visual noise, inconsistent interaction patterns, and required extra space in the header. Mobile users had to tap two separate buttons to access both tooltip and share functionality.
+- **Root Cause**: Info button and share button were developed as separate features, each with its own icon style and interaction model. No consolidation pass was done to unify them into a single menu pattern.
+- **Changes Delivered**:
+  1. **Replaced "i" Icon with 3-Dot Menu** — Professional, standard pattern
+     - Changed `.chart-info-btn` from italic "i" text to **3-dot SVG icon** (vertical ellipsis: three circles stacked)
+     - SVG rendering: 10px × 10px, scalable, pixel-perfect at any DPI
+     - Removed font-based styling (`font-style: italic; font-family: Georgia, serif; font-weight: 700;`)
+     - Added `.chart-info-btn svg { width: 10px; height: 10px; fill: currentColor; }` for consistent SVG sizing
+  2. **Moved Share Button Inside Tooltip** — Single interaction point
+     - Deleted standalone `.chart-share-btn` CSS class and DOM injection
+     - Created new `.chart-tip-share` button component inside `.chart-info-tooltip` container
+     - Share button only appears when user opens the tooltip (click the 3-dot menu)
+     - Reduced cognitive load: instead of "which button do I click?", users now follow: tap 3 dots → tooltip opens → click "Save image"
+  3. **Changed Tooltip Interaction from Hover to Click** — Better for mobile and accessibility
+     - Removed `.chart-info-wrap:hover .chart-info-tooltip` CSS (no more hover-to-show)
+     - Now only `.chart-info-tooltip.show` class controls visibility
+     - JavaScript toggles `.show` class on click of `.chart-info-btn` (tap 3-dot menu to open/close)
+     - Click outside tooltip closes it (tracked via `e.target.closest('.chart-info-tooltip')` check)
+  4. **Repositioned Tooltip Alignment** — Prevents tooltip from extending off-screen
+     - Changed from `left: 50%; transform: translateX(-50%);` (center-aligned)
+     - To `right: 0;` (right-aligned to the 3-dot button)
+     - Prevents tooltip overflow on right-side charts near viewport edge
+  5. **Kept Tooltip Inside Tooltip When Clicking** — Usability refinement
+     - Share button click inside tooltip now prevents tooltip from closing (via `e.stopPropagation()`)
+     - Users can open tooltip → read description → click "Save image" → tooltip stays open until they click outside
+     - Removed `pointer-events: none` from `.chart-info-tooltip` base state; only non-.show state is non-interactive
+  6. **Fixed Export Title Bar to Skip Tooltip Text** — Clean exported filenames
+     - Export functionality already filters `<h3>` text nodes, but now explicitly skips nested tooltip descriptions
+     - Result: exported PNG filename/title bar reads only the chart title (e.g., "Weekly Volume (lbs lifted)"), not the tooltip description text
+     - This was achieved through existing logic that only reads direct text nodes from `<h3>`, not nested `<span>` content
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS section + JavaScript section)
+  - **CSS changes**:
+    - `.chart-info-btn`: Removed font styling, added SVG styling rule
+    - `.chart-info-tooltip`: Changed `left: 50%; transform: translateX(-50%);` to `right: 0;`, removed `:hover` trigger (now only `.show` class)
+    - Removed `.chart-share-btn` and `[data-theme="dark"] .chart-share-btn` rules entirely
+    - Added new `.chart-tip-share` button styling (inline-flex, gap, padding, border, background, hover state, SVG sizing)
+  - **HTML changes**:
+    - All 9 chart cards: replaced `<span class="chart-info-btn">i</span>` with `<span class="chart-info-btn"><svg viewBox="0 0 24 24">...</svg></span>`
+  - **JavaScript changes**:
+    - Renamed `injectShareButtons()` → `injectChartMenus()`
+    - Removed DOM injection of `.chart-share-btn`; instead injects `.chart-tip-share` button inside existing `.chart-info-tooltip`
+    - Updated click handler: changed selector from `.chart-share-btn` to `.chart-tip-share`
+    - Modified tooltip close logic: only closes tooltip if click is outside the tooltip element (not inside)
+    - Added `_dotsSvg` constant for 3-dot icon SVG
+
+- **Visual Impact**:
+  - **Before**: Two separate circular icons in header (info "i" + upload arrow), hover info button to see tooltip, tap share button separately
+  - **After**: One 3-dot menu icon, click to open tooltip, share button inside tooltip, click elsewhere to close
+  - **Result**: Cleaner header, unified interaction pattern, improved mobile usability
+
+- **UX Benefits**:
+  1. **Reduced Visual Clutter**: Single 3-dot menu icon instead of two separate buttons saves header space
+  2. **Standard Interaction Pattern**: 3-dot menu is a universally recognized UI pattern (iOS, Android, web apps)
+  3. **Mobile-First Design**: Click-to-open is more reliable on touch than hover-to-show; prevents accidental tooltip triggers
+  4. **Cognitive Clarity**: Share button is grouped with chart info (both in menu), making the relationship obvious
+  5. **Accessibility**: Click-based interaction is more accessible than hover; no reliance on pointer events
+  6. **Export UX**: Cleaner exported filenames (only chart title, no tooltip text in PNG filename)
+
+- **Technical Considerations**:
+  - **CSS-first approach**: Removed pointer-events manipulation, relying on JavaScript class toggling instead
+  - **SVG inline vs. external**: Used inline SVG for 3-dot icon (no extra network request, scales with CSS)
+  - **Event delegation**: Single click handler manages all chart menus + share buttons (efficient, prevents event listener bloat)
+  - **Click-outside detection**: Used `e.target.closest()` to check if click occurred inside tooltip (more reliable than checking event target classname)
+  - **Backwards compatible**: Existing tooltip content structure unchanged; only interaction behavior modified
+
+- **Status**: ✅ COMPLETED & PUSHED (branch: `claude/add-graph-share-icon-Pfuxe`)
+- **Testing**:
+  - 3-dot menu icon: Verified 3-dot SVG renders clearly on all 9 chart cards
+  - Click-to-open tooltip: Tested single-click opens tooltip, second click closes (toggle behavior)
+  - Share button in tooltip: Verified "Save image" button appears inside tooltip when opened
+  - Click-inside tooltip: Confirmed clicking "Save image" keeps tooltip open; export works correctly
+  - Click-outside tooltip: Tapped area outside tooltip and verified tooltip closes
+  - Mobile interaction: Tested on 375px viewport; 3-dot menu works reliably, no accidental hover triggers
+  - Desktop hover: Confirmed no residual hover styling; all interaction is click-based
+  - Export filename: Verified exported PNG titles only include chart name, not tooltip description text
+  - All 9 cards: Spot-checked Weekly Volume, Effort Score, Muscle Group, Rep Range, Push/Pull/Legs, Monthly Muscle, Training Split, Weekly Modality, Activity Types
+
+#### Pattern: Menu Consolidation for UI Clarity
+- **Observation**: Related actions (view info, share) often implemented as separate UI elements without considering layout impact
+- **Pattern**: When multiple action buttons cluster in a header (especially <24px width items), consolidate into a 3-dot menu to reduce visual noise
+- **Lesson Learned**: Single unified menu > multiple micro-buttons in tight spaces; improves both visual hierarchy and interaction clarity
+- **Reusability**: Apply to any multi-action UI element (card headers, table rows, list items); 3-dot menu is a proven pattern across platforms
+
+#### Gotcha: Tooltip Positioning with Right-Alignment
+- **Problem**: Center-aligned tooltips (`left: 50%; transform: translateX(-50%);`) extend off-screen when button is near right edge
+- **Solution**: Use `right: 0;` to align tooltip to the right edge of the button; tooltip grows leftward, staying within viewport
+- **Testing**: Always test menus/tooltips placed on right side of screen; verify they don't overflow or become partially hidden
+- **General Pattern**: For positioned elements, choose alignment based on container proximity to viewport edges; use `right` for right-side content
+
+#### Gotcha: Click-Inside Detection for Interactive Content
+- **Problem**: `e.stopPropagation()` alone doesn't prevent parent click handlers from firing; need to prevent outer close logic
+- **Solution**: In the outer click handler, check `e.target.closest('.chart-info-tooltip')` before closing tooltip
+- **Code Pattern**: `if (!e.target.closest('.chart-info-tooltip')) { closeTooltip(); }`
+- **Testing**: Click buttons inside tooltip, verify they work without prematurely closing the tooltip; click outside, verify tooltip closes
+- **General Pattern**: For dropdowns/menus with interactive content, always guard close logic with target checking
+
+---
+
 ### Mobile Period Selector Initialization Fix (Session 31898917 - Continued)
 - **Goal**: Fix the mobile period dropdown selector showing "All time" on initial page load while desktop pills correctly displayed "1 year"
 - **Problem Statement**: On mobile devices, the period selector `<select>` dropdown was defaulting to "All time" (the first option) on page load, even though the active period was set to "1 year". Desktop pill buttons worked correctly because "1 year" had `class="active"` hardcoded in HTML. The dropdown was visually out of sync with the actual data being displayed.
