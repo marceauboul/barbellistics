@@ -143,6 +143,63 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Chart Info Icons Content Refinement (Session 84116f60 - Chart UX Polish)
+- **Goal**: Refine chart info icon tooltips to show meaningful descriptions rather than legend lists
+- **Problem Statement**: Info icon tooltips were displaying legend items (dataset labels) which were redundant since legends could be restored; needed to display chart descriptions instead for better user education
+- **Changes Delivered**:
+  1. **Info Icon Tooltip Content Swap** — Tooltips now display chart description text instead of legend items
+     - Description text sourced from existing chart description metadata (e.g., "Weekly volume (sets × reps × load) is the primary driver of hypertrophy...")
+     - Applies to all 13 charts that had descriptions (effortTrend, weeklyVolume, freq, muscle, repRange, ppl, monthlyMuscle, weeklyOther, stravaType, etc.)
+     - Tooltip HTML regenerated to show only description text with proper formatting
+  2. **Chart Legends Restored** — Re-enabled all 13 chart legends after initial removal
+     - All legends set back to `display: true` with original styling (colored dots, positioned at bottom/top)
+     - Maintains visual completeness while info icon provides educational context
+  3. **Description Text Repositioning** — Removed `<p>` tags with description text that appeared below 6 specific charts
+     - Text moved entirely into tooltip; no longer appears as static page content
+     - Reduces visual clutter below charts while preserving information accessibility
+  4. **Hybrid Chart Descriptions** — Added descriptions for 3 hybrid/Strava charts that previously had none
+     - Training Split: "Breakdown of weekly training time spent on cardio vs strength"
+     - Weekly Modality Distribution: "Shows how training volume is distributed across different cardio types and strength patterns"
+     - Activity Types: "Distribution of cardio activities (running, cycling, etc.) from Strava imports"
+  5. **Tooltip UX Improvements** — Enhanced CSS for better readability
+     - `white-space: normal` for text wrapping in tooltip
+     - `max-width: 300px` to prevent overflow on narrow screens
+     - Muted color (`#666` or similar) for reduced visual weight vs. bold text
+
+- **Key Implementation Details**:
+  - Tooltip generation logic reads `chartDescriptions` object keyed by chart name
+  - Description text displayed with proper line breaks and paragraph spacing within tooltip
+  - Tooltip positioning unchanged; styling optimized for multi-line content
+  - Mobile tap handling unchanged; tooltips toggle on tap, close on backdrop click
+
+- **Testing & Validation**:
+  - All 13 charts verified to show descriptions in tooltip
+  - Legends visible on all 13 charts with correct styling and positioning
+  - No description `<p>` tags visible below any charts
+  - Tooltip display tested on desktop (hover) and mobile (tap)
+  - Content readability verified with muted color and 300px max-width
+
+- **Files Modified**: `app.html` (tooltip content generation logic, chart descriptions object)
+- **Status**: ✅ COMPLETED & PUSHED
+
+#### Pattern: Educational Tooltip vs Visual Legend Trade-Off
+- **Observation**: Info icons can surface educational content (chart meaning, methodology) rather than just legend duplication
+- **Pattern**: Legends → Dataset labels (visual), Tooltips → Description text (educational)
+- **Benefit**: Separates "what is shown" (legend) from "why it matters" (tooltip description)
+- **Reusability**: Apply same pattern to any domain where charts have descriptions or methodology that should be user-discoverable
+
+#### Gotcha: Tooltip Content Duplication
+- If both legend and tooltip show the same information (dataset labels), users find the redundancy confusing
+- **Prevention**: Define clear content boundaries: legend shows datasets, tooltip shows interpretation/methodology
+- Avoid showing legend items in tooltip; use tooltip for explanatory text instead
+
+#### Architectural Insight
+- **Chart metadata structure expanded**: Each chart now has name, legend config, **and description**
+- Descriptions should be treated as first-class metadata alongside data and visual config
+- Future charts should include description in initial scaffolding, not as an afterthought
+- Consider centralizing chart descriptions in a configuration file or database (migration-ready design)
+
+
 ### Chart Legends → Info Icons + PR Highlighting + Hybrid Tab Preference (Session 84116f60 - UI Refinements & Settings)
 - **Goal**: Implement three distinct UI/UX improvements to dashboard charts, progress visualization, and training mode preferences
 - **Problem Statements**:
