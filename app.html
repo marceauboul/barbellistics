@@ -32,6 +32,7 @@
   --red: #dc2626;
   --strava: #FC4C02;
   --hevy: #7c3aed;
+  --strong: #2563eb;
   --chart-grid: #dde1f0;
   --shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px var(--border);
   --cal-empty: #eef1f8;
@@ -58,6 +59,7 @@
   --red: #f44336;
   --strava: #FC4C02;
   --hevy: #9c27b0;
+  --strong: #3b82f6;
   --shadow: 0 1px 4px rgba(0,0,0,.4);
   --cal-empty: #22263a;
   --cal-workout-1: #7b2d00;
@@ -519,6 +521,7 @@ input, select, textarea { font-size: 16px; }
 .type-btn.cardio.active { background: #2196f3; border-color: #2196f3; }
 .type-btn.src-liftosaur.active { background: var(--accent); border-color: var(--accent); }
 .type-btn.src-hevy.active { background: var(--hevy); border-color: var(--hevy); }
+.type-btn.src-strong.active { background: var(--strong); border-color: var(--strong); }
 /* Sort & filter pills */
 .sort-btn { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .15s; font-family: inherit; }
 .sort-btn:hover { color: var(--text); border-color: var(--text); }
@@ -872,7 +875,7 @@ input, select, textarea { font-size: 16px; }
     <div class="landing-hero">
       <div class="landing-logo">Barbellistics</div>
       <p class="landing-tagline">Your complete training dashboard — strength, cardio,<br>hybrid &amp; CrossFit, all beautifully analyzed.</p>
-      <p class="landing-sub">Connect Liftosaur, Hevy, or Strava. Merge your data, track PRs, and sync lifting details back to Strava — all in seconds.</p>
+      <p class="landing-sub">Connect Liftosaur, Hevy, Strong, or Strava. Merge your data, track PRs, and sync lifting details back to Strava — all in seconds.</p>
     </div>
 
     <!-- Sources -->
@@ -880,6 +883,7 @@ input, select, textarea { font-size: 16px; }
       <span class="welcome-source-pill" style="color:var(--accent);border-color:var(--accent)">Liftosaur</span>
       <span class="welcome-source-pill" style="color:var(--strava);border-color:var(--strava)">Strava</span>
       <span class="welcome-source-pill" style="color:var(--hevy);border-color:var(--hevy)">Hevy</span>
+      <span class="welcome-source-pill" style="color:var(--strong);border-color:var(--strong)">Strong</span>
     </div>
 
     <!-- CTAs -->
@@ -1067,6 +1071,7 @@ input, select, textarea { font-size: 16px; }
         <button class="type-btn src-all active" id="src-btn-all" onclick="setWorkoutSourceFilter('all',this)">All Sources</button>
         <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
         <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
+        <button class="type-btn src-strong" id="src-btn-strong" onclick="setWorkoutSourceFilter('strong',this)">Strong</button>
       </span>
       <span class="type-filter-sep"></span>
       <span class="type-filter-label">Sort</span>
@@ -1358,6 +1363,35 @@ input, select, textarea { font-size: 16px; }
             <div class="api-error" id="hevy-error"></div>
           </div>
 
+          <!-- Strong -->
+          <div class="settings-section" id="strong-box">
+            <h3 style="color:var(--strong)">💪 Strong</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Import your <strong>Strong</strong> workout history from a <strong>CSV export</strong>. Strong → Settings → Export Workout Data.</p>
+            <div id="strong-import-form">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+                <span style="font-size:13px;color:var(--text);font-weight:500">CSV weight unit:</span>
+                <div class="unit-toggle" id="strong-unit-toggle">
+                  <button class="unit-btn active" data-unit="lb" onclick="setStrongUnit('lb')">lbs</button>
+                  <button class="unit-btn" data-unit="kg" onclick="setStrongUnit('kg')">kg</button>
+                </div>
+              </div>
+              <div class="drop-zone" id="strong-drop-zone" onclick="document.getElementById('strong-file-input').click()">
+                <div class="icon">📁</div>
+                <p><strong>Click to upload</strong> or drag &amp; drop your Strong CSV export</p>
+                <p style="margin-top:3px;font-size:11px;">Supports <code>.csv</code> files</p>
+              </div>
+              <input type="file" id="strong-file-input" accept=".csv" style="display:none">
+            </div>
+            <div id="strong-connected-state" style="display:none">
+              <div style="font-weight:700;color:var(--strong);margin-bottom:2px" id="strong-connected-info">Imported</div>
+              <div class="conn-actions">
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="document.getElementById('strong-file-input').click()">📁 Re-import CSV</button>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrong()">Clear data</button>
+              </div>
+            </div>
+            <div class="api-error" id="strong-error"></div>
+          </div>
+
         </div>
 
         <!-- ── PREFERENCES TAB ── -->
@@ -1487,6 +1521,13 @@ input, select, textarea { font-size: 16px; }
                   <div class="data-source-count" id="data-count-hevy"></div>
                 </div>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
+              </div>
+              <div class="data-source-row" id="data-row-strong" style="display:none">
+                <div>
+                  <div class="data-source-label">Strong workouts</div>
+                  <div class="data-source-count" id="data-count-strong"></div>
+                </div>
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStrongData()">Clear</button>
               </div>
               <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
             </div>
@@ -1879,8 +1920,9 @@ async function deleteWorkoutsFromCloud(source) {
 // ─────────────────────────────────────────────────────────────
 let workouts = [];          // all parsed Liftosaur workouts
 let hevyWorkouts = [];      // all parsed Hevy workouts
+let strongWorkouts = [];    // all parsed Strong CSV workouts
 let stravaActivities = [];  // all synced Strava activities
-let allWorkouts = [];       // merged Liftosaur + Hevy + Strava workouts
+let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava workouts
 let charts   = {};
 
 function upsertChart(id, config) {
@@ -2297,6 +2339,7 @@ function buildAllWorkouts() {
   // 1. Normalize all sources
   const liftosaurWs = workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' }));
   const hevyWs      = hevyWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })); // source already 'hevy'
+  const strongWs    = strongWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })); // source already 'strong'
   const stravaWs    = stravaActivities.map(a => ({
     date: new Date(a.start_date),
     source: 'strava',
@@ -2320,16 +2363,22 @@ function buildAllWorkouts() {
     stravaData: a,
   }));
 
-  // 2. Group lifting workouts by day (bucket: liftosaur | hevy)
+  // 2. Group lifting workouts by day (bucket: liftosaur | hevy | strong)
   const liftByDay = {};
+  const emptyBucket = () => ({ liftosaur: [], hevy: [], strong: [] });
   for (const w of liftosaurWs) {
     const k = dayKey(w.date);
-    (liftByDay[k] = liftByDay[k] || { liftosaur: [], hevy: [] }).liftosaur.push(w);
+    (liftByDay[k] = liftByDay[k] || emptyBucket()).liftosaur.push(w);
   }
   for (const w of hevyWs) {
     const k = dayKey(w.date);
-    if (!liftByDay[k]) liftByDay[k] = { liftosaur: [], hevy: [] };
+    if (!liftByDay[k]) liftByDay[k] = emptyBucket();
     liftByDay[k].hevy.push(w);
+  }
+  for (const w of strongWs) {
+    const k = dayKey(w.date);
+    if (!liftByDay[k]) liftByDay[k] = emptyBucket();
+    liftByDay[k].strong.push(w);
   }
 
   // 3. Group Strava by day
@@ -2344,8 +2393,9 @@ function buildAllWorkouts() {
 
   // 4. For each day that has lifting data, create one merged entry
   for (const [dk, buckets] of Object.entries(liftByDay)) {
-    // Liftosaur takes priority for exercise data; fall back to Hevy
-    const primarySource = buckets.liftosaur.length > 0 ? 'liftosaur' : 'hevy';
+    // Liftosaur takes priority for exercise data; fall back to Hevy, then Strong
+    const primarySource = buckets.liftosaur.length > 0 ? 'liftosaur'
+                        : buckets.hevy.length > 0 ? 'hevy' : 'strong';
     const primaryEntries = buckets[primarySource];
     const base = primaryEntries[0]; // first entry is the base object
 
@@ -2355,6 +2405,7 @@ function buildAllWorkouts() {
     // Track all contributing sources for display/filter
     const srcSet = new Set([primarySource]);
     if (primarySource === 'liftosaur' && buckets.hevy.length > 0) srcSet.add('hevy');
+    if (primarySource !== 'strong' && buckets.strong.length > 0) srcSet.add('strong');
 
     // Pick best Strava match for this day (closest duration to base lifting session)
     const stravaPool = stravaByDay[dk] || [];
@@ -2966,6 +3017,152 @@ function parseHevyWorkouts(rawWorkouts) {
       exercises,
     };
   });
+}
+
+// ─────────────────────────────────────────────────────────────
+// STRONG CSV PARSING
+// ─────────────────────────────────────────────────────────────
+function parseCSVRows(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else { field += ch; }
+    } else if (ch === '"') { inQuotes = true; }
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) {
+      if (ch === '\r') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else { field += ch; }
+  }
+  row.push(field);
+  if (row.length > 1 || row[0] !== '') rows.push(row);
+  return rows;
+}
+
+function parseStrongDate(dateStr) {
+  if (!dateStr) return null;
+  const s = dateStr.trim();
+  // ISO-like: "2025-01-15 10:30:00" or "2025-01-15T10:30:00"
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.replace(' ', 'T'));
+  // US: "1/15/2025 10:30:00 AM" or "01/15/2025"
+  const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*(.*)?$/);
+  if (slashMatch) {
+    const [, a, b, year, time] = slashMatch;
+    // If first part > 12, it must be day (DD/MM/YYYY)
+    const month = +a > 12 ? b : a;
+    const day   = +a > 12 ? a : b;
+    const iso = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    if (time) {
+      // Handle "10:30:00 AM" style
+      const t = time.trim();
+      const ampm = t.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+      if (ampm) {
+        let h = +ampm[1];
+        if (ampm[4] && ampm[4].toUpperCase() === 'PM' && h < 12) h += 12;
+        if (ampm[4] && ampm[4].toUpperCase() === 'AM' && h === 12) h = 0;
+        return new Date(`${iso}T${String(h).padStart(2,'0')}:${ampm[2]}:${ampm[3] || '00'}`);
+      }
+      return new Date(`${iso}T${t}`);
+    }
+    return new Date(iso + 'T00:00:00');
+  }
+  return new Date(s);
+}
+
+function parseStrongDuration(durStr) {
+  if (!durStr) return null;
+  const s = durStr.trim();
+  // "1h 23m 45s" or "45m 30s" or "1h 0m"
+  const hm = s.match(/(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?/);
+  if (hm && (hm[1] || hm[2] || hm[3])) {
+    return (+hm[1] || 0) * 3600 + (+hm[2] || 0) * 60 + (+hm[3] || 0);
+  }
+  // Pure numeric = seconds
+  const num = parseFloat(s);
+  return isNaN(num) ? null : Math.round(num);
+}
+
+let _strongUnit = null;
+function setStrongUnit(unit) {
+  _strongUnit = unit;
+  document.querySelectorAll('#strong-unit-toggle .unit-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.unit === unit));
+}
+
+function parseStrongCSV(csvText, unit) {
+  const rows = parseCSVRows(csvText);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.trim());
+  const col = {};
+  ['Date', 'Workout Name', 'Duration', 'Exercise Name', 'Set Order',
+   'Weight', 'Reps', 'Distance', 'Seconds', 'Notes', 'Workout No.'].forEach(h => {
+    col[h] = headers.indexOf(h);
+  });
+  if (col['Date'] < 0 || col['Exercise Name'] < 0) return [];
+
+  // Group rows by workout (Workout No. or Date+Workout Name)
+  const workoutGroups = {};
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.length <= 1 && !r[0]) continue;
+    const wn = (col['Workout No.'] >= 0 ? r[col['Workout No.']] : '') || '';
+    const key = wn || (r[col['Date']] + '||' + (r[col['Workout Name']] || ''));
+    (workoutGroups[key] = workoutGroups[key] || []).push(r);
+  }
+
+  return Object.values(workoutGroups).map(group => {
+    const first = group[0];
+    const date = parseStrongDate(first[col['Date']]);
+    if (!date || isNaN(date.getTime())) return null;
+    const duration = parseStrongDuration(col['Duration'] >= 0 ? first[col['Duration']] : null);
+
+    // Group sets by exercise
+    const exerciseMap = {};
+    const exerciseOrder = [];
+    for (const r of group) {
+      const exRaw = (col['Exercise Name'] >= 0 ? r[col['Exercise Name']] : '') || 'Unknown';
+      if (!exerciseMap[exRaw]) { exerciseMap[exRaw] = { sets: [], notes: [] }; exerciseOrder.push(exRaw); }
+      const w = parseFloat(col['Weight'] >= 0 ? r[col['Weight']] : 0) || 0;
+      const reps = parseInt(col['Reps'] >= 0 ? r[col['Reps']] : 0) || 0;
+      exerciseMap[exRaw].sets.push({ reps, weight: w, unit, rpe: null, amrap: false });
+      const note = col['Notes'] >= 0 ? (r[col['Notes']] || '').trim() : '';
+      if (note) exerciseMap[exRaw].notes.push(note);
+    }
+
+    const exercises = exerciseOrder.map(exRaw => {
+      const name = parseHevyExerciseName(exRaw);
+      const equipment = parseHevyEquipment(exRaw);
+      const info = exerciseMap[exRaw];
+      const uniqueNotes = [...new Set(info.notes)];
+      return {
+        name, equipment,
+        muscleGroup: getMuscleGroup(name, equipment),
+        note: uniqueNotes.length ? uniqueNotes.join('; ') : null,
+        sets: info.sets,
+        warmupSets: [],
+        targetSets: [],
+      };
+    });
+
+    const wno = col['Workout No.'] >= 0 ? first[col['Workout No.']] : '';
+    return {
+      date,
+      dayName: (col['Workout Name'] >= 0 ? first[col['Workout Name']] : null) || null,
+      program: null, week: null, dayInWeek: null,
+      duration,
+      note: null,
+      source: 'strong',
+      _sourceId: 'strong-' + (wno || date.toISOString()),
+      exercises,
+    };
+  }).filter(Boolean).sort((a, b) => a.date - b.date);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4805,8 +5002,16 @@ function setWorkoutSourceFilter(source, btn) {
 function updateSourceFilterVisibility() {
   const hasHevy = _workoutsListFW.some(w => (w._sources || [w.source]).includes('hevy'));
   const hasLift = _workoutsListFW.some(w => (w._sources || [w.source]).includes('liftosaur'));
+  const hasStrong = _workoutsListFW.some(w => (w._sources || [w.source]).includes('strong'));
+  const sources = [hasLift, hasHevy, hasStrong].filter(Boolean).length;
   const row = document.getElementById('source-filter-inline');
-  if (row) row.style.display = (hasHevy && hasLift) ? '' : 'none';
+  if (row) row.style.display = sources >= 2 ? '' : 'none';
+  const sBtn = document.getElementById('src-btn-strong');
+  if (sBtn) sBtn.style.display = hasStrong ? '' : 'none';
+  const hBtn = document.getElementById('src-btn-hevy');
+  if (hBtn) hBtn.style.display = hasHevy ? '' : 'none';
+  const lBtn = document.getElementById('src-btn-liftosaur');
+  if (lBtn) lBtn.style.display = hasLift ? '' : 'none';
 }
 
 function renderWorkoutsStats(fw) {
@@ -5319,7 +5524,7 @@ function formatWorkoutForStrava(w) {
 }
 
 function _buildWorkoutFooter(w, idx) {
-  const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strava: 'Strava' };
+  const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strong: 'Strong', strava: 'Strava' };
   const sources = w._sources || [w.source];
   // Build source labels with links where available
   const sourceLinks = sources.map(s => {
@@ -5590,23 +5795,28 @@ function updateDataSection() {
   const rowLift  = document.getElementById('data-row-liftosaur');
   const rowStrava = document.getElementById('data-row-strava');
   const rowHevy  = document.getElementById('data-row-hevy');
+  const rowStrong = document.getElementById('data-row-strong');
   const emptyMsg = document.getElementById('data-empty-msg');
   const countLift  = document.getElementById('data-count-liftosaur');
   const countStrava = document.getElementById('data-count-strava');
   const countHevy  = document.getElementById('data-count-hevy');
+  const countStrong = document.getElementById('data-count-strong');
 
   const hasLift  = workouts.length > 0;
   const hasStrava = stravaActivities.length > 0;
   const hasHevy  = hevyWorkouts.length > 0;
+  const hasStrong = strongWorkouts.length > 0;
 
   if (rowLift)  rowLift.style.display  = hasLift  ? '' : 'none';
   if (rowStrava) rowStrava.style.display = hasStrava ? '' : 'none';
   if (rowHevy)  rowHevy.style.display  = hasHevy  ? '' : 'none';
-  if (emptyMsg) emptyMsg.style.display = (!hasLift && !hasStrava && !hasHevy) ? '' : 'none';
+  if (rowStrong) rowStrong.style.display = hasStrong ? '' : 'none';
+  if (emptyMsg) emptyMsg.style.display = (!hasLift && !hasStrava && !hasHevy && !hasStrong) ? '' : 'none';
 
   if (countLift)  countLift.textContent  = `${workouts.length} workout${workouts.length !== 1 ? 's' : ''}`;
   if (countStrava) countStrava.textContent = `${stravaActivities.length} activit${stravaActivities.length !== 1 ? 'ies' : 'y'}`;
   if (countHevy)  countHevy.textContent  = `${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''}`;
+  if (countStrong) countStrong.textContent = `${strongWorkouts.length} workout${strongWorkouts.length !== 1 ? 's' : ''}`;
 }
 
 async function clearLiftosaurData() {
@@ -5637,7 +5847,7 @@ async function clearHevyData() {
 }
 
 function resetApp() {
-  workouts = []; hevyWorkouts = []; allWorkouts = []; activePeriod = 365;
+  workouts = []; hevyWorkouts = []; strongWorkouts = []; allWorkouts = []; activePeriod = 365;
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -5658,7 +5868,18 @@ function resetApp() {
   // Note: Strava and Hevy credentials/API keys are preserved across resets
   updateStravaUIState();
   updateHevyUI();
+  updateStrongUI();
   updateDataSection();
+}
+
+async function clearStrongData() {
+  strongWorkouts = [];
+  await deleteWorkoutsFromCloud('strong');
+  buildAllWorkouts();
+  if (workouts.length || hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
+  else resetApp();
+  updateDataSection();
+  updateStrongUI();
 }
 
 // ── Clear all cloud data (without deleting account) ──────────
@@ -5666,6 +5887,7 @@ async function clearAllCloudData() {
   await clearLiftosaurData();
   await clearStravaData();
   await clearHevyData();
+  await clearStrongData();
 }
 
 // ── Account deletion ─────────────────────────────────────────
@@ -6028,7 +6250,7 @@ async function connectHevy(fullResync = false) {
     await syncWorkoutsToCloud('hevy', hevyWorkouts);
 
     buildAllWorkouts();
-    if (workouts.length || hevyWorkouts.length || stravaActivities.length) showDashboard();
+    if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) showDashboard();
     await updateHevyUI();
     if (progress) progress.style.display = 'none';
     updateActivityBar('hevy', `Hevy — ✅ ${hevyWorkouts.length} workouts synced`, 100);
@@ -7230,9 +7452,10 @@ async function initApp() {
   syncMoreBtnHighlight();
 
   // ── Load workouts from Supabase (parallel) ──
-  [workouts, hevyWorkouts, stravaActivities] = await Promise.all([
+  [workouts, hevyWorkouts, strongWorkouts, stravaActivities] = await Promise.all([
     loadWorkoutsFromCloud('liftosaur'),
     loadWorkoutsFromCloud('hevy'),
+    loadWorkoutsFromCloud('strong'),
     loadWorkoutsFromCloud('strava')
   ]);
 
@@ -7246,6 +7469,9 @@ async function initApp() {
   // ── Hevy UI ──
   await updateHevyUI();
 
+  // ── Strong UI ──
+  updateStrongUI();
+
   // ── Show dashboard if we have data ──
   const arPrefs = getAutoReloadPrefs();
   const liftAutoReload = arPrefs.liftosaur !== false;
@@ -7253,7 +7479,7 @@ async function initApp() {
   const stravaAutoReload = arPrefs.strava === true;
   const savedKey = _creds.liftosaur?.api_key;
 
-  if (workouts.length || hevyWorkouts.length || stravaActivities.length) {
+  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) {
     buildAllWorkouts();
     showDashboard();
     updateLiftosaurSettingsUI();
@@ -7427,6 +7653,75 @@ function readFile(file) {
     loadData(e.target.result).then(() => switchTab('overview'));
   };
   reader.readAsText(file);
+}
+
+// ── Strong CSV file handlers ──
+const strongDropZone = document.getElementById('strong-drop-zone');
+const strongFileInput = document.getElementById('strong-file-input');
+if (strongDropZone) {
+  strongDropZone.addEventListener('dragover', e => { e.preventDefault(); strongDropZone.classList.add('drag-over'); });
+  strongDropZone.addEventListener('dragleave', () => strongDropZone.classList.remove('drag-over'));
+  strongDropZone.addEventListener('drop', e => {
+    e.preventDefault(); strongDropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0]; if (file) readStrongFile(file);
+  });
+}
+if (strongFileInput) {
+  strongFileInput.addEventListener('change', e => { if (e.target.files[0]) readStrongFile(e.target.files[0]); });
+}
+
+async function readStrongFile(file) {
+  const unit = _strongUnit || dispUnit();
+  const errEl = document.getElementById('strong-error');
+  if (errEl) errEl.textContent = '';
+  try {
+    const text = await file.text();
+    const parsed = parseStrongCSV(text, unit);
+    if (!parsed.length) {
+      if (errEl) errEl.textContent = 'No workout data found in CSV. Check the file format.';
+      return;
+    }
+    strongWorkouts = parsed;
+    await syncWorkoutsToCloud('strong', strongWorkouts);
+    updateStrongUI();
+    showDashboard();
+  } catch (err) {
+    console.error('Strong CSV import error:', err);
+    if (errEl) errEl.textContent = 'Import error: ' + err.message;
+  }
+}
+
+function updateStrongUI() {
+  const form = document.getElementById('strong-import-form');
+  const state = document.getElementById('strong-connected-state');
+  const info = document.getElementById('strong-connected-info');
+  if (strongWorkouts.length) {
+    if (form) form.style.display = 'none';
+    if (state) state.style.display = '';
+    if (info) info.textContent = `Imported — ${strongWorkouts.length} workouts`;
+  } else {
+    if (form) form.style.display = '';
+    if (state) state.style.display = 'none';
+  }
+}
+
+async function disconnectStrong() {
+  if (!confirm('Clear all Strong data?')) return;
+  strongWorkouts = [];
+  if (_sbSession) {
+    await _sbClient.from('workouts').delete()
+      .eq('user_id', _sbSession.user.id).eq('source', 'strong');
+  }
+  updateStrongUI();
+  buildAllWorkouts();
+  if (workouts.length || hevyWorkouts.length || stravaActivities.length) {
+    const fw = getFilteredWorkouts();
+    refreshAllCharts(fw);
+  } else {
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('import-section').style.display = '';
+  }
+  updateDataSection();
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -8226,7 +8521,8 @@ function _initSettingsUI() {
   apply1RMFormulaSetting();
   applyHybridTabSetting();
   updateDataSection();
-  document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
+  document.querySelectorAll('#unit-toggle .unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
+  if (!_strongUnit) setStrongUnit(dispUnit());
 }
 
 function switchSettingsTab(section) {
