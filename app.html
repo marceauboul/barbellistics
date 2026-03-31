@@ -110,7 +110,8 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .settings-sidebar-item:hover { background: var(--surface2); color: var(--text); border-color: var(--muted); }
 .settings-sidebar-item.active { background: var(--surface); color: var(--accent); font-weight: 600; border-color: var(--accent); box-shadow: var(--shadow); }
 .tab.premium-locked { opacity: 0.55; position: relative; }
-.tab.premium-locked::after { content: '⭐'; font-size: 9px; margin-left: 3px; }
+.pro-badge { display: inline-block; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 1px 4px; margin-left: 4px; vertical-align: middle; line-height: 1.4; }
+[data-theme="dark"] .pro-badge { background: rgba(255,255,255,0.35); color: var(--bg); }
 
 /* ── Subscription tab styles ── */
 .sub-status-banner { display:flex; align-items:center; gap:14px; padding:16px 20px; border-radius:14px; margin-bottom:18px; border:1px solid var(--border); background:var(--surface); box-shadow:var(--shadow); }
@@ -795,8 +796,8 @@ input, select, textarea { font-size: 16px; }
     </div>
   </div>
   <div class="header-right">
-    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
-    <button class="theme-btn" onclick="switchTab('settings')" title="Settings">⚙️</button>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
+    <button class="theme-btn" onclick="switchTab('settings')" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <div id="header-actions"></div>
   </div>
 </header>
@@ -806,7 +807,7 @@ input, select, textarea { font-size: 16px; }
 <!-- ═══════════════════════════════ DELETE ACCOUNT MODAL ═══════════════════════════════ -->
 <div id="delete-account-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);align-items:center;justify-content:center">
   <div style="background:var(--surface);border-radius:12px;padding:24px;max-width:420px;width:90%;margin:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">
-    <h3 style="color:var(--red);margin-bottom:12px;font-size:18px">⚠️ Delete Account Permanently</h3>
+    <h3 style="color:var(--red);margin-bottom:12px;font-size:18px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Delete Account Permanently</h3>
     <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px">
       This will <strong style="color:var(--red)">permanently delete</strong> the following:
     </p>
@@ -888,8 +889,8 @@ input, select, textarea { font-size: 16px; }
 
     <!-- CTAs -->
     <div class="landing-ctas">
-      <button class="btn btn-primary" onclick="document.getElementById('import-section').style.display='none';document.getElementById('dashboard').style.display='block';switchTab('settings');switchSettingsTab('sources')">⚙️ Connect your data</button>
-      <button class="btn btn-secondary" onclick="loadSampleData()">📊 Try with sample data</button>
+      <button class="btn btn-primary" onclick="document.getElementById('import-section').style.display='none';document.getElementById('dashboard').style.display='block';switchTab('settings');switchSettingsTab('sources')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Connect your data</button>
+      <button class="btn btn-secondary" onclick="loadSampleData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Try with sample data</button>
     </div>
     <p class="landing-hint">Open the <strong>Settings</strong> tab to connect via API key, link Strava, or import a Liftosaur export file.</p>
 
@@ -901,10 +902,10 @@ input, select, textarea { font-size: 16px; }
 
   <div class="tabs">
     <div class="tab active" onclick="switchTab('overview')">Overview</div>
-    <div class="tab" data-premium onclick="switchTab('volume')">Volume & Frequency</div>
-    <div class="tab" data-premium onclick="switchTab('prs')">PRs & Records</div>
-    <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress</div>
-    <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training</div>
+    <div class="tab" data-premium onclick="switchTab('volume')">Volume & Frequency <span class="pro-badge">Pro</span></div>
+    <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
+    <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress <span class="pro-badge">Pro</span></div>
+    <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training <span class="pro-badge">Pro</span></div>
     <div class="tab" onclick="switchTab('workouts')">All Workouts</div>
     <div class="tab" onclick="switchTab('settings')">Settings</div>
   </div>
@@ -920,9 +921,9 @@ input, select, textarea { font-size: 16px; }
       <div class="cal-legend">
         <div class="cal-legend-item active" data-filter="all" onclick="setCalFilter('all')">All</div>
         <div class="cal-legend-item" data-filter="rest" onclick="setCalFilter('rest')"><div class="cal-legend-swatch" style="background:var(--cal-empty);border:1px solid var(--border)"></div> Rest</div>
-        <div class="cal-legend-item" data-filter="lifting" onclick="setCalFilter('lifting')"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> 🏋️ Lifting</div>
-        <div class="cal-legend-item" data-filter="cardio" onclick="setCalFilter('cardio')"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> 🏃 Cardio</div>
-        <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> ⚡ <span class="hiit-label">HIIT</span></div>
+        <div class="cal-legend-item" data-filter="lifting" onclick="setCalFilter('lifting')"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> Lifting</div>
+        <div class="cal-legend-item" data-filter="cardio" onclick="setCalFilter('cardio')"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> Cardio</div>
+        <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> <span class="hiit-label">HIIT</span></div>
         <div class="cal-legend-item" data-filter="mixed" onclick="setCalFilter('mixed')"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
       </div>
       <p class="chart-desc">Consistency is the strongest predictor of long-term progress. Aim for an even distribution of training stimulus across the week.</p>
@@ -1059,9 +1060,9 @@ input, select, textarea { font-size: 16px; }
         <div class="search-suggestions" id="search-suggestions" style="display:none"></div>
       </div>
       <button class="type-btn active" onclick="setWorkoutTypeFilter('all',this)">All</button>
-      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">🏋️ Lifting</button>
-      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)">⚡ <span class="hiit-label">HIIT</span></button>
-      <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">🏃 Cardio</button>
+      <button class="type-btn wl" onclick="setWorkoutTypeFilter('weightlifting',this)">Lifting</button>
+      <button class="type-btn hiit" onclick="setWorkoutTypeFilter('hiit',this)"><span class="hiit-label">HIIT</span></button>
+      <button class="type-btn cardio" onclick="setWorkoutTypeFilter('cardio',this)">Cardio</button>
       <span id="source-filter-inline" style="display:none">
         <span class="type-filter-sep"></span>
         <button class="type-btn src-all active" id="src-btn-all" onclick="setWorkoutSourceFilter('all',this)">All Sources</button>
@@ -1200,16 +1201,16 @@ input, select, textarea { font-size: 16px; }
     <div class="settings-body">
       <nav class="settings-sidebar">
         <button class="settings-sidebar-item active" onclick="switchSettingsTab('preferences')">
-          <span class="sidebar-icon">⚙️</span> Preferences
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Preferences
         </button>
         <button class="settings-sidebar-item" onclick="switchSettingsTab('sources')">
-          <span class="sidebar-icon">🔗</span> Data Sources
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> Data Sources
         </button>
         <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
-          <span class="sidebar-icon">🗂️</span> Data Management
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Data Management
         </button>
         <button class="settings-sidebar-item" onclick="switchSettingsTab('subscription')">
-          <span class="sidebar-icon">⭐</span> Subscription
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span> Subscription
         </button>
       </nav>
       <div class="settings-content">
@@ -1219,7 +1220,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Liftosaur API -->
           <div class="settings-section" id="liftosaur-box">
-            <h3 style="color:var(--accent)">🔗 Liftosaur API</h3>
+            <h3 style="color:var(--accent)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>Liftosaur API</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
             <div id="liftosaur-auth-form">
               <div class="api-key-row">
@@ -1266,7 +1267,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Strava -->
           <div class="settings-section" id="strava-box">
-            <h3 style="color:var(--strava)">🟠 Strava</h3>
+            <h3 style="color:var(--strava)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Strava</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
             <div id="strava-auth-form">
               <p class="api-hint" style="margin-bottom:10px">
@@ -1300,7 +1301,7 @@ input, select, textarea { font-size: 16px; }
                 <button class="auto-reload-btn" id="strava-period-null" onclick="setStravaPeriod(null)">All</button>
               </div>
               <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-                <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)">📋 Push lifting data to Strava notes</div>
+                <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Push lifting data to Strava notes</div>
                 <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push <strong>exercise details</strong> (sets, reps, weights) from Hevy or Liftosaur into the <strong>description</strong> of each linked Strava activity. You can also push individual workouts from the workout card.</div>
                 <div class="auto-reload-row">
                   <span class="auto-reload-label">Auto-push new:</span>
@@ -1328,7 +1329,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Hevy -->
           <div class="settings-section" id="hevy-box">
-            <h3 style="color:var(--hevy)">🟣 Hevy</h3>
+            <h3 style="color:var(--hevy)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Hevy</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
             <div id="hevy-auth-form">
               <div class="api-key-row">
@@ -1359,7 +1360,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Strong -->
           <div class="settings-section" id="strong-box">
-            <h3 style="color:var(--strong)">💪 Strong</h3>
+            <h3 style="color:var(--strong)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Strong</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Import your <strong>Strong</strong> workout history from a <strong>CSV export</strong>. Strong → Settings → Export Workout Data.</p>
             <div id="strong-import-form">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
@@ -1393,7 +1394,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Account -->
           <div class="settings-section">
-            <h3>👤 Account</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
               You are logged in as <strong id="settings-user-email"></strong>
             </p>
@@ -1402,7 +1403,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Weight unit -->
           <div class="settings-section">
-            <h3>⚖️ Weight Unit</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M12 3v18"/><path d="M2 12h4l4-9 4 9h8"/></svg>Weight Unit</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
             <div class="unit-toggle" id="unit-toggle">
               <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
@@ -1412,12 +1413,12 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Bodyweight volume -->
           <div class="settings-section">
-            <h3>🏋️ Bodyweight Volume</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Bodyweight Volume</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
               Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
             </p>
             <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-              💡 <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
             </p>
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
               <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
@@ -1436,12 +1437,12 @@ input, select, textarea { font-size: 16px; }
 
           <!-- HIIT label -->
           <div class="settings-section">
-            <h3>⚡ High-Intensity Label</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>High-Intensity Label</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
               Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
             </p>
             <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-              💡 Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
             </p>
             <div style="display:flex;gap:8px">
               <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
@@ -1454,12 +1455,12 @@ input, select, textarea { font-size: 16px; }
 
           <!-- 1RM Formula -->
           <div class="settings-section full-width">
-            <h3>📐 1RM Estimation Formula</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M2 20h20"/><path d="M2 20L9 4l5 8 4-4 4 12"/></svg>1RM Estimation Formula</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
               Choose the formula used to estimate your <strong>one-rep max (1RM)</strong> from multi-rep sets. This applies everywhere in the app — charts, PRs, and stats.
             </p>
             <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-              💡 <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
             </p>
             <select id="settings-1rm-formula" onchange="save1RMFormula(this.value)"
               style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
@@ -1473,7 +1474,7 @@ input, select, textarea { font-size: 16px; }
 
           <!-- Hybrid Training Tab -->
           <div class="settings-section full-width">
-            <h3>🏋️ Hybrid Training Tab</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Hybrid Training Tab</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
               Show or hide the <strong>Hybrid Training</strong> tab. When set to <em>Auto</em>, it appears only if Strava is connected.
             </p>
@@ -1491,7 +1492,7 @@ input, select, textarea { font-size: 16px; }
         <div class="settings-tab-content" id="settings-data">
 
           <div class="settings-section">
-            <h3>🗂️ Cloud Data</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Cloud Data</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
 
             <div id="data-source-list" style="margin-bottom:14px">
@@ -1530,7 +1531,7 @@ input, select, textarea { font-size: 16px; }
           </div>
 
           <div class="settings-section" style="border-top:2px solid var(--red)">
-            <h3 style="color:var(--red)">⚠️ Danger Zone</h3>
+            <h3 style="color:var(--red)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Danger Zone</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
               <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
             </p>
@@ -1581,7 +1582,7 @@ input, select, textarea { font-size: 16px; }
                 <tr><td>Connect Liftosaur, Hevy, Strava</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>Effort Scoring</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Volume &amp; Frequency Analysis</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>PRs &amp; Records Tracking</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>PRs &amp; Records Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Strength Progress &amp; 1RM Charts</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Hybrid Training (Cardio + Lifting)</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Push Lifting Data to Strava</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
@@ -2209,7 +2210,9 @@ function effectiveSetWeight(exerciseName, weight, unit) {
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('theme-btn').textContent = theme === 'dark' ? '🌙' : '☀️';
+  document.getElementById('theme-btn').innerHTML = theme === 'dark'
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
   _prefs.theme = theme;
   if (_sbSession) savePreferencesToCloud({ theme });
   // Update Chart.js global defaults for new theme colors
@@ -2282,16 +2285,7 @@ function classifyStravaActivity(type) {
 
 // Icon for activity type
 function activityIcon(type) {
-  const icons = {
-    Run:'🏃',VirtualRun:'🏃',Ride:'🚴',VirtualRide:'🚴',EBikeRide:'🚴',
-    Swim:'🏊',Walk:'🚶',Hike:'🥾',Rowing:'🚣',
-    Kayaking:'🛶',Canoeing:'🛶',Soccer:'⚽',Tennis:'🎾',Golf:'⛳',
-    Surfing:'🏄',Basketball:'🏀',Football:'🏈',Yoga:'🧘',
-    Pilates:'🧘',CrossFit:'💪',Workout:'💪',WeightTraining:'🏋️',
-    HIIT:'⚡',Elliptical:'🔄',StairStepper:'🪜',Boxing:'🥊',
-    Snowboard:'🏂',AlpineSki:'⛷️',NordicSki:'⛷️',IceSkate:'⛸️',
-  };
-  return icons[type] || '🏃';
+  return '';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3965,26 +3959,26 @@ function renderCalendar(fw) {
         cls = 'cardio-' + level;
       }
       const tipLines = ws.map(w => {
-        const eff = w.effortScore != null ? `\n   ⚡ Effort: ${w.effortScore}/100` : '';
+        const eff = w.effortScore != null ? `\n   Effort: ${w.effortScore}/100` : '';
         if (w.workoutType === 'weightlifting') {
           const exList = w.exercises.slice(0,4).map(e=>e.name).join(', ');
           const wVol = workoutVolume(w);
-          return `🏋️ ${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${wVol>0?'\n   '+fmtNum(wVol)+' '+dispUnit():''}${eff}`;
+          return `${w.dayName||w.program||'Workout'}${exList ? '\n   '+exList : ''}${wVol>0?'\n   '+fmtNum(wVol)+' '+dispUnit():''}${eff}`;
         }
         const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
         const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
-        return `${activityIcon(w.stravaType)} ${w.name||w.stravaType||'Activity'}${dist}${hr}${eff}`;
+        return `${w.name||w.stravaType||'Activity'}${dist}${hr}${eff}`;
       }).join('\n');
       const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed' : hasLift ? 'lifting' : hasHiit ? 'hiit' : 'cardio';
       const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
       const oopClass = !inPeriod ? ' cal-oop' : '';
-      const tip = `📅 ${ds}\n${tipLines}`;
+      const tip = `${ds}\n${tipLines}`;
       const clickable = inPeriod && !dimDay;
 
       let innerHtml;
       if (weeklyMode) {
         // Rich weekly cell: number + icon + name + stat
-        const icon = hasLift ? '🏋️' : hasHiit ? '⚡' : '🏃';
+        const icon = '';
         const primaryW = ws.find(w => w.workoutType === 'weightlifting') || ws[0];
         const name = primaryW.workoutType === 'weightlifting'
           ? (primaryW.dayName || primaryW.program || 'Workout')
@@ -3995,7 +3989,7 @@ function renderCalendar(fw) {
           ? fmtNum(pVol) + ' ' + dispUnit()
           : pDur > 0 ? fmtDuration(pDur) : '';
         // If mixed day, show both icons
-        const icons = [hasLift ? '🏋️' : null, hasHiit ? '⚡' : null, (!hasLift && hasCardio) ? '🏃' : null].filter(Boolean).join('');
+        const icons = '';
         innerHtml = `<span class="cwk-num">${displayLabel}</span><span class="cwk-ico">${icons}</span><span class="cwk-txt">${name}</span>${stat ? `<span class="cwk-stat">${stat}</span>` : ''}`;
       } else {
         innerHtml = displayLabel;
@@ -5182,10 +5176,10 @@ function _buildWorkoutCard(w, i) {
 
   let typeBadgeHtml = '';
   if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${escapeHtml(w.stravaType || 'Cardio')}</span>`;
-  else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">⚡ ${escapeHtml(w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel()))}</span>`;
-  else if (w.workoutType === 'weightlifting' && isStrava) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ ${escapeHtml(w.stravaType || 'Weight Training')}</span>`;
-  else if (w.isMerged && (w._sources || []).includes('strava')) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️ + ${activityIcon(w.stravaType)}</span>`;
-  else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">🏋️</span>`;
+  else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">${escapeHtml(w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel()))}</span>`;
+  else if (w.workoutType === 'weightlifting' && isStrava) typeBadgeHtml = `<span class="activity-badge ab-wl">${escapeHtml(w.stravaType || 'Weight Training')}</span>`;
+  else if (w.isMerged && (w._sources || []).includes('strava')) typeBadgeHtml = `<span class="activity-badge ab-wl">Lifting + ${escapeHtml(w.stravaType || 'Cardio')}</span>`;
+  else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">Lifting</span>`;
 
   const pillsHtml = isStrava
     ? typeBadgeHtml
@@ -5500,10 +5494,10 @@ function _buildWorkoutFooter(w, idx) {
   const showPush = w.stravaId && hasLifts && idx != null;
   const pushBtn = showPush
     ? ` <button class="strava-push-btn strava-push-btn-sm" id="strava-push-${idx}" onclick="event.stopPropagation();pushWorkoutToStrava(${idx})">
-           <span class="sp-label">📋 Push to Strava</span>
+           <span class="sp-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Push to Strava</span>
          </button><span class="sp-status" id="strava-push-status-${idx}"></span>`
     : '';
-  return (w.note ? `<div class="workout-note">📝 ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
+  return (w.note ? `<div class="workout-note"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
        + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}</div>`;
 }
 
@@ -5673,7 +5667,7 @@ function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
   // Gate premium tabs
-  if (['volume','prs','progress','cardio'].includes(name) && !isPremium()) {
+  if (['volume','progress','cardio'].includes(name) && !isPremium()) {
     showUpgradePrompt();
     return;
   }
@@ -6216,13 +6210,13 @@ async function connectHevy(fullResync = false) {
     if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) showDashboard();
     await updateHevyUI();
     if (progress) progress.style.display = 'none';
-    updateActivityBar('hevy', `Hevy — ✅ ${hevyWorkouts.length} workouts synced`, 100);
+    updateActivityBar('hevy', `Hevy — ${hevyWorkouts.length} workouts synced`, 100);
     hideActivityBar('hevy', 2000);
 
   } catch (e) {
     showHevyError(`Network error: ${e.message}`);
     if (progress) progress.style.display = 'none';
-    updateActivityBar('hevy', 'Hevy — ❌ sync failed', 100);
+    updateActivityBar('hevy', 'Hevy — sync failed', 100);
     hideActivityBar('hevy', 3000);
   }
 }
@@ -6347,10 +6341,10 @@ async function pushWorkoutToStrava(idx) {
     const pids = _getPushedIds(); pids.add(w.stravaId); _savePushedIds(pids);
     btn.classList.remove('sp-loading');
     btn.classList.add('sp-success');
-    btn.querySelector('.sp-label').textContent = '✅ Copied to Strava!';
+    btn.querySelector('.sp-label').textContent = 'Copied to Strava!';
     setTimeout(() => {
       btn.classList.remove('sp-success');
-      btn.querySelector('.sp-label').textContent = '📋 Copy to Strava Notes';
+      btn.querySelector('.sp-label').textContent = 'Copy to Strava Notes';
       btn.disabled = false;
     }, 3000);
 
@@ -6358,10 +6352,10 @@ async function pushWorkoutToStrava(idx) {
     btn.classList.remove('sp-loading');
     btn.classList.add('sp-error');
     if (err && err.reauth) {
-      btn.querySelector('.sp-label').textContent = '⚠️ Re-auth needed';
+      btn.querySelector('.sp-label').textContent = 'Re-auth needed';
       if (statusEl) statusEl.innerHTML = `<a href="#" onclick="reauthorizeStrava();return false" class="sp-reauth-link">Re-authorize Strava ↗</a>`;
     } else {
-      btn.querySelector('.sp-label').textContent = '❌ Failed';
+      btn.querySelector('.sp-label').textContent = 'Failed';
       if (statusEl) statusEl.textContent = err.message || 'Unknown error';
     }
     btn.disabled = false;
@@ -6411,7 +6405,7 @@ const _gabSources = {};        // key → { text, pct, done, shownAt, hideTimer 
 let _gabEl = null;             // single DOM element
 const GAB_MIN_SHOW_MS = 2500;
 const GAB_COLORS = { liftosaur: 'var(--accent)', strava: '#fc4c02', 'strava-sync': '#fc4c02', 'strava-push': '#fc4c02', hevy: '#7c3aed' };
-const GAB_ICONS  = { liftosaur: '🔗', strava: '🟠', 'strava-sync': '🟠', 'strava-push': '📋', hevy: '🟣' };
+const GAB_ICONS  = { liftosaur: '', strava: '', 'strava-sync': '', 'strava-push': '', hevy: '' };
 const GAB_LABELS = { liftosaur: 'Liftosaur', hevy: 'Hevy', 'strava-sync': 'Strava', 'strava-push': 'Strava Push', strava: 'Strava' };
 
 function _gabEnsureEl() {
@@ -6460,7 +6454,7 @@ function _gabRender() {
     const parts = keys.map(k => {
       const s = _gabSources[k];
       const label = GAB_LABELS[k] || k;
-      if (s.done) return `${label} ✅`;
+      if (s.done) return `${label} done`;
       return `${label} ${Math.round(s.pct || 0)}%`;
     });
     statusText = `Syncing — ${parts.join(' · ')}`;
@@ -6607,9 +6601,9 @@ async function _pushWorkoutsToStrava(eligible, label) {
     }
   }
 
-  const parts = [`✅ ${pushed} pushed`];
-  if (skipped) parts.push(`⏭ ${skipped} up-to-date`);
-  if (failed) parts.push(`❌ ${failed} failed`);
+  const parts = [`${pushed} pushed`];
+  if (skipped) parts.push(`${skipped} up-to-date`);
+  if (failed) parts.push(`${failed} failed`);
   updateGlobalBar(`${label}: ${parts.join(', ')}`, 100);
   setTimeout(hideGlobalBar, 5000);
 }
@@ -6733,7 +6727,7 @@ async function syncStravaActivities(forceFullResync = false) {
       statusEl.textContent = `All ${summaries.length} activities already synced.`;
       stravaActivities = existing;
       await updateStravaConnectUI();
-      updateActivityBar('strava-sync', `Strava — ✅ ${summaries.length} activities up to date`, 100);
+      updateActivityBar('strava-sync', `Strava — ${summaries.length} activities up to date`, 100);
       setTimeout(() => { progress.style.display = 'none'; }, 2000);
       hideActivityBar('strava-sync', 2000);
       showDashboard();
@@ -6754,7 +6748,7 @@ async function syncStravaActivities(forceFullResync = false) {
     stravaActivities = allActivities;
     await updateStravaConnectUI();
     await syncWorkoutsToCloud('strava', stravaActivities);
-    updateActivityBar('strava-sync', `Strava — ✅ ${allActivities.length} activities synced`, 100);
+    updateActivityBar('strava-sync', `Strava — ${allActivities.length} activities synced`, 100);
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
     hideActivityBar('strava-sync', 2000);
     showDashboard();
@@ -6762,7 +6756,7 @@ async function syncStravaActivities(forceFullResync = false) {
   } catch (e) {
     showStravaError(`Sync error: ${e.message}`);
     progress.style.display = 'none';
-    updateActivityBar('strava-sync', 'Strava — ❌ sync failed', 100);
+    updateActivityBar('strava-sync', 'Strava — sync failed', 100);
     hideActivityBar('strava-sync', 3000);
   } finally {
     _stravaIsSyncing = false;
@@ -7549,14 +7543,14 @@ async function connectAPI() {
       showDashboard();
       updateLiftosaurSettingsUI();
       progress.style.display = 'none';
-      updateActivityBar('liftosaur', `Liftosaur — ✅ ${workouts.length} workouts synced`, 100);
+      updateActivityBar('liftosaur', `Liftosaur — ${workouts.length} workouts synced`, 100);
       hideActivityBar('liftosaur', 2000);
     }, 300);
 
   } catch (e) {
     showApiError(`Network error: ${e.message}\n\nIf CORS is blocked, use the file export fallback below.`);
     progress.style.display = 'none';
-    updateActivityBar('liftosaur', 'Liftosaur — ❌ sync failed', 100);
+    updateActivityBar('liftosaur', 'Liftosaur — sync failed', 100);
     hideActivityBar('liftosaur', 3000);
   }
 }
