@@ -997,7 +997,7 @@ input, select, textarea { font-size: 16px; }
 
   <div class="tabs">
     <div class="tab active" onclick="switchTab('overview')">Overview</div>
-    <div class="tab" data-premium onclick="switchTab('volume')">Volume & Frequency <span class="pro-badge">Pro</span></div>
+    <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress <span class="pro-badge">Pro</span></div>
     <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training <span class="pro-badge">Pro</span></div>
@@ -1744,7 +1744,7 @@ input, select, textarea { font-size: 16px; }
                 <tr><td>Calendar Heatmap</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>Connect Liftosaur, Hevy, Strava</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>Effort Scoring</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>Volume &amp; Frequency Analysis</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
+                <tr><td>Volume &amp; Frequency Analysis</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr><td>PRs &amp; Records Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Strength Progress &amp; 1RM Charts</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
                 <tr class="sub-pro-row"><td>Hybrid Training (Cardio + Lifting)</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
@@ -5951,7 +5951,7 @@ function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
   // Gate premium tabs
-  if (['volume','progress','cardio','comparison'].includes(name) && !isPremium()) {
+  if (['progress','cardio','comparison'].includes(name) && !isPremium()) {
     showUpgradePrompt();
     return;
   }
