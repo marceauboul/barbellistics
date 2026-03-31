@@ -1,0 +1,1 @@
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS show_hybrid_tab BOOLEAN DEFAULT NULL;
