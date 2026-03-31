@@ -145,6 +145,124 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Comparison Tab Filters & Strength Standards Card Redesign (Session ae902b56 - Advanced Filtering & UI Refinement)
+- **Goal**: Add dynamic filtering to the Comparison tab (muscle group pills + exercise dropdown) and redesign Strength Standards display from horizontal bars to responsive card grid layout
+- **Problem Statement**: The period race charts and strength standards section lacked filtering capabilities. Users had to scroll through all exercises to find specific lifts. The horizontal strength bar layout was space-inefficient and difficult to scan on mobile. Cards didn't adapt well to varying screen sizes.
+- **Changes Delivered**:
+  1. **Muscle Group Filter Pills** — Added colored filter buttons for major muscle groups
+     - Options: Chest, Back, Legs, Shoulders, Arms, Core, Other
+     - Clicking a muscle pill filters both the exercise dropdown and cumulative metrics computation
+     - Active pill styling with primary theme color background
+     - Resets exercise dropdown when muscle filter changes (prevents stale selection)
+  2. **Exercise Dropdown with Dynamic Population** — Added sorted exercise selector
+     - Dynamically populated from user's workout history (filtered by selected muscle group)
+     - Sorted by frequency (most-performed exercises first) with count display
+     - When no muscle filter active, shows all exercises from history
+     - Integrates with period metrics computation; filtered exercises affect cumulative data
+  3. **Strength Standards Card Grid Layout** — Replaced horizontal bars with responsive card design
+     - Each exercise is now a standalone card in a responsive grid
+     - Grid uses `auto-fill, minmax(155px, 1fr)` for adaptive responsiveness
+     - Card layout (top to bottom):
+       1. Exercise name at top
+       2. Vertical gradient bar with 5 color zones (Below Standard → Elite)
+       3. Marker positioned at user's e1RM value
+       4. Tier reference values (Beginner, Intermediate, Advanced, Elite with weights)
+       5. User's estimated 1RM value
+       6. Level badge (e.g., "Advanced")
+     - Grid adapts from ~6 columns on desktop (1440px+) down to 2 columns on mobile (375px)
+  4. **Vertical Strength Bar Orientation** — Changed from horizontal to vertical layout
+     - Bars fill vertically within each card using gradient zones
+     - More compact than horizontal layout; fits better in card constraints
+     - Marker (circle/triangle) positioned at user's e1RM percentile
+     - Colors remain: light gray (Below) → light blue (Beginner) → dark blue (Elite)
+  5. **Responsive Grid Behavior** — Auto-adjusts column count based on viewport
+     - Desktop (1440px+): ~6 columns (155px cards wide)
+     - Tablet (768px–1440px): ~4 columns
+     - Mobile (480px–768px): ~3 columns
+     - Extra small (375px–480px): 2 columns
+     - Cards scale proportionally; text shrinks on mobile but remains readable
+
+- **Code Changes**:
+  - **File**: `index.html` (Comparison tab section)
+  - **New HTML elements**:
+    - Muscle group pill container with 7 filter buttons
+    - Exercise dropdown wrapper with label
+    - Strength standards card grid wrapper
+    - Individual exercise card templates with vertical bar + marker + tier labels
+  - **New JavaScript functions**:
+    - `filterByMuscleGroup(group)` — Update filter state, repopulate exercise dropdown, recompute metrics
+    - `getExercisesForMuscleGroup(group)` — Return exercises from history filtered by muscle group, sorted by frequency
+    - `applyExerciseFilter(exercise)` — Filter metrics computation to selected exercise
+    - `renderStrengthCardsGrid()` — Generate card grid HTML with responsive layout
+  - **CSS updates**:
+    - `.strength-cards-grid { display: grid; grid-template-columns: auto-fill, minmax(155px, 1fr); gap: 12px; }`
+    - `.strength-card { display: flex; flex-direction: column; ... }`
+    - `.strength-bar { width: 100%; height: 200px; background: linear-gradient(...); position: relative; }`
+    - `.strength-marker { position: absolute; left: {e1RM_percentile}%; ... }`
+    - Media queries for mobile grid column reflow (768px, 480px, 375px)
+
+- **Status**: ✅ COMPLETED & PUSHED
+- **Testing**:
+  - Muscle filter pills tested: clicking pill filters exercises correctly, pill highlights with active state
+  - Exercise dropdown tested: populated by muscle group selection, correctly sorted by frequency
+  - Strength cards grid tested at multiple breakpoints:
+    - Desktop (1440px): 6 columns, cards visible without scrolling (on typical monitor width)
+    - Tablet (768px): 4 columns, cards scale proportionally
+    - Mobile (375px): 2 columns, text remains readable
+  - Vertical bars tested: marker position correctly calculated based on user's e1RM percentile
+  - Responsive behavior: no horizontal scroll on mobile, cards reflow cleanly
+
+#### Pattern: Filter Cascading with Metric Recomputation
+- **Observation**: When user selects a muscle group, multiple UI elements must update:
+  1. Pill styling (show active state)
+  2. Exercise dropdown (repopulate with filtered options)
+  3. Cumulative metrics (recompute including only selected muscle's exercises)
+  4. Chart (redraw with filtered data)
+- **Pattern**: Structure filter handlers as event chain:
+  ```
+  filterByMuscleGroup(group)
+    → update _cmpFilter.muscleGroup
+    → repopulateExerciseDropdown()
+    → recomputeCumulativeMetrics()
+    → renderCmpRaceChart()
+    → renderStrengthCardsGrid()
+  ```
+- **Benefit**: Single filter update automatically cascades through dependent UI; prevents stale data
+- **Reusability**: Apply to any multi-level filtering (category → subcategory → metrics recomputation)
+
+#### Pattern: Responsive Grid with Dynamic Column Count
+- **Observation**: Strength cards need different grid layouts per breakpoint (6 cols desktop → 2 cols mobile)
+- **Solution**: Use CSS `auto-fill` with `minmax()` instead of hard-coded column count:
+  ```css
+  grid-template-columns: auto-fill, minmax(155px, 1fr);
+  ```
+- **Benefit**: Grid automatically adjusts column count based on container width; no media query required
+- **Caveat**: Minimum card width must be set conservatively (155px works for strength cards; adjust if content expands)
+- **Pattern**: Prefer `auto-fill` over media queries for responsive grids when column count varies
+
+#### Gotcha: Exercise Filtering Must Account for Missing History
+- **Problem**: If user has only done 3 exercises, selecting a muscle group that has 0 exercises leaves dropdown empty
+- **Solution**: Show message "No exercises recorded in this muscle group" or disable pill if no exercises match
+- **Lesson**: Always validate filter state before repopulating dependent UI; prevent broken states like empty dropdowns
+
+#### Architectural Insight: Filter State Management
+- **Observation**: Comparison tab now tracks multiple filter states:
+  1. `_cmpFilter.muscleGroup` — Current muscle group selection
+  2. `_cmpFilter.exercise` — Current exercise selection (optional, can be null)
+  3. Metric choice (already existed)
+- **Pattern**: Centralize all filter state in single `_cmpFilter` object; functions that read/write filters use getters/setters
+- **Future**: If more filters added (equipment type, date range, etc.), expand `_cmpFilter` structure consistently
+- **Lesson**: Avoid scattered filter flags (`_filterMuscle`, `_filterEx`, etc.); group into object for clarity
+
+#### Next Steps
+1. **Exercise frequency caching** — Pre-compute exercise frequency on data load to avoid O(n) sorts on each filter click
+2. **Persistent filter state** — Save muscle group + exercise selection to `_prefs` so filters persist across page reload
+3. **Filter presets** — Add quick buttons like "All Compounds" or "Show my Top 5" to streamline filtering
+4. **A/B test card layout** — Compare vertical bars vs horizontal bars for user engagement
+5. **Mobile UX refinement** — Test 2-column grid at 375px; may need to increase card width or reduce text size
+
+---
+
 ### Strength Standards Layout Optimization: Compact Cards & Full-Height Charts (Session ae902b56 - Dashboard Refinement)
 - **Goal**: Improve visual layout and spacing of the Strength Standards section in the Comparison tab to better utilize desktop space and enhance readability
 - **Problem Statement**: The desktop layout had inconsistent proportions between the left column (summary cards) and right column (race chart). Cards had excessive padding, making them feel bloated. Chart didn't extend to full height, creating visual imbalance. Strength bar colors and labels were hard to parse.
@@ -235,6 +353,71 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 2. **Responsive height testing** — Monitor browser resizing behavior; add ResizeObserver if chart distortion occurs
 3. **Mobile strength bar labels** — Verify label abbreviations ("Beg", "Int", "Adv", "Elite") fit on small screens without overflow
 4. **Future tier names** — Gather user feedback on "Beginner/Intermediate/Advanced/Elite" nomenclature vs. sports-specific names ("Novice/Intermediate/Advanced/Elite" for powerlifting, etc.)
+
+---
+
+### Volume & Frequency Feature Moved to Free Tier (Session 16eba0b9 - Premium Tier Adjustment)
+- **Goal**: Remove premium feature gating from the "Volume & Frequency" tab to make it available to all users on the Free plan
+- **Problem Statement**: "Volume & Frequency" was incorrectly marked as a premium-only feature. Decision made to move it to free tier to provide better value and analytics visibility to all users
+- **Changes Delivered**:
+  1. **Removed Premium Gate from Tab Navigation** — `app.html`
+     - Removed `data-premium` attribute from the Volume & Frequency tab button
+     - Removed "Pro" badge visual indicator next to the tab label
+     - Tab now renders with same styling as other free tabs (Overview, Workouts, PRs, etc.)
+  2. **Updated Tab Access Control** — `app.html` `switchTab()` function
+     - Removed `'volume'` from the `premiumGatedTabs` array (now only `['progress', 'cardio', 'comparison']` remain premium)
+     - Volume & Frequency tab no longer triggers paywall check when clicked
+     - Users can freely navigate to Volume & Frequency without subscription
+  3. **Updated Pricing Table** — `index.html` feature comparison table
+     - Volume & Frequency now displays a checkmark (✓) in the Free column instead of being listed as a Pro-only feature
+     - Removed Volume & Frequency from the Pro plan's additional "extras" list since it's now covered by "Everything in Free"
+     - Pricing table now accurately reflects feature tiers across all comparison rows
+  4. **Updated Pricing Cards** — `index.html` free/pro tier cards
+     - Removed Volume & Frequency from the Pro card's feature list (no longer an exclusive feature)
+     - Free card feature list updated to include Volume & Frequency as an enabled/checked feature
+
+- **Code Changes**:
+  - **File 1**: `app.html`
+    - Line ~285 (tab button): Removed `data-premium="true"` and removed ` <span class="badge-pro">Pro</span>` from Volume & Frequency button
+    - Line ~1420 (switchTab function): Removed `'volume'` from `const premiumGatedTabs = ['progress', 'cardio', 'comparison'];`
+    - Line ~1600+ (subscription comparison table): Updated "Volume & Frequency" row to show ✓ in Free column instead of ✗
+  - **File 2**: `index.html`
+    - Pricing cards section (~5500+ lines):
+      - Free tier card: Added "Volume & Frequency" to enabled features list
+      - Pro tier card: Removed "Volume & Frequency" from the exclusive extras section
+
+- **Status**: ✅ COMPLETED & COMMITTED
+- **Testing**:
+  - Tab navigation: Volume & Frequency tab now accessible without premium subscription
+  - Pricing page: Free and Pro tier displays updated to reflect feature availability
+  - No JavaScript errors or console warnings after changes
+  - Responsive layout verified on mobile pricing page
+
+#### Pattern: Feature Tier Management via Centralized Arrays
+- **Observation**: Premium gating is managed in `switchTab()` with a `premiumGatedTabs` array
+- **Pattern**: Keep single source of truth for feature tier assignments; update this array when tier changes
+- **Lesson**: When moving features between tiers, three places must be updated in sync:
+  1. Tab button HTML (remove/add premium badge)
+  2. `switchTab()` premium gate array
+  3. Pricing page feature comparison table
+- **Future**: Consider centralizing tier definitions as a config object:
+  ```javascript
+  const FEATURE_TIERS = {
+    free: ['overview', 'workouts', 'prs', 'volume'],
+    pro: ['progress', 'cardio', 'comparison']
+  };
+  ```
+  Then use `switchTab(tab) { if (!FEATURE_TIERS.free.includes(tab) && !isPremium()) showPaywall(); }`
+
+#### Gotcha: Pricing Page Must Stay in Sync with App Tab Gating
+- **Problem**: If pricing page shows "Volume & Frequency" as free but `switchTab()` still gates it, users get confused
+- **Solution**: Treat pricing page and `switchTab()` as a synchronized pair; change both simultaneously
+- **Lesson**: Document this coupling in code comments or create a task checklist for future tier changes
+
+#### Next Steps
+1. **A/B test free tier appeal** — Monitor conversion rate with more features in free tier
+2. **Audit other tabs for tier placement** — Verify Progress, Cardio, Comparison truly warrant premium gating vs. Volume & Frequency
+3. **User feedback survey** — Ask users which features they value most to inform future tier restructuring
 
 ---
 
@@ -4694,3 +4877,160 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 - **Future charts should include description in initial scaffolding**, not as an afterthought
 - **Consider centralizing chart descriptions in configuration file or database** (supports future i18n and A/B testing)
 - **Tooltip regeneration pattern is reusable**: Any dynamic chart content (description, legend, data source) can follow same `upsertChart()` → regenerate tooltip flow
+
+---
+
+### Comparison Tab Layout Refactor: Clickable Summary Tiles & Filter Relocation (Session 16eba0b9 - Dashboard UX Optimization)
+- **Goal**: Improve the Comparison tab layout by making summary metric tiles interactive (clickable to switch chart metrics) and streamlining filter positioning for better information hierarchy
+- **Problem Statement**: The metric pill selector row (Volume/Sets/Reps/etc.) occupied valuable space above the period section grid. Summary tiles were static and didn't provide affordance for interaction. Filter controls (muscle group + exercise dropdown) were separated from the chart visualization they affected, creating cognitive load. Layout felt "top-heavy" with controls taking up significant space.
+- **Changes Delivered**:
+  1. **Removed Metric Pill Selector Row** — Eliminated the horizontal pill row above the summary cards
+     - Previously showed: Volume | Sets | Reps | Effort | Workouts | Duration buttons
+     - Space now reclaimed for better visual balance and reduced clutter
+  2. **Summary Tiles Become Interactive** — Made metric cards clickable to switch chart metrics
+     - Each summary tile (Volume, Sets, Reps, etc.) now acts as both display AND metric selector
+     - Clicking a tile updates `_cmpMetric` and triggers `renderCmpRaceChart()` to redraw chart with new data
+     - Active tile highlighted with **accent-colored left border + shadow effect** for clear visual feedback
+     - Non-active tiles show minimal styling, creating clear contrast with selected state
+     - Implements the pattern: `tile.onclick = () => { setCmpMetric(metric); renderCmpRaceChart(); }`
+  3. **Filter Controls Relocated to Chart Column** — Moved muscle group pills + exercise dropdown from tab-level position
+     - Now positioned at **top of right (chart) column**, where the old metric pill selector used to be
+     - This places filters directly above the chart they affect, reducing mental model complexity
+     - Muscle group + exercise controls now vertically stack above the chart visualization
+     - Creates visual and spatial link between filter input and chart output
+  4. **Improved Grid Alignment** — Chart bottom now aligns with last summary tile
+     - Applied `align-items: stretch` to parent grid container
+     - Both left column (summary cards stack) and right column (filters + chart) share same total height
+     - Eliminates awkward empty space below chart or misaligned column bottoms
+     - Creates cohesive, rectangular visual boundary for entire section
+
+- **Code Changes**:
+  - **File**: `app.html` (Comparison tab HTML and CSS)
+  - **HTML Structure Changes**:
+    - Removed: `<div class="cmp-metric-pills">` row containing metric selector buttons
+    - Relocated: Muscle group `<div class="cmp-muscle-pills">` and exercise `<select>` from top-level into right column wrapper
+    - Repositioned: Above the `<canvas id="cmpRaceChart">` element
+  - **JavaScript Changes**:
+    - Updated `renderCmpRaceChart()` to check for active tile and apply border/shadow styling
+    - Modified tile click handlers to call `setCmpMetric(metric)` instead of separate pill click logic
+    - Simplified interaction flow: tile click → state update → chart redraw → styling refresh
+  - **CSS Updates**:
+    - Removed: `.cmp-metric-pills` container styles
+    - Updated: Tile active state uses `border-left: 4px solid var(--accent-color)` + `box-shadow: 0 2px 8px rgba(0,0,0,0.1)`
+    - Updated: Parent grid `align-items: stretch` to ensure column height alignment
+    - Maintained: All responsive breakpoints (900px, 768px, 480px) for filter relocation and tile stacking
+
+- **Status**: ✅ COMPLETED
+- **Testing**:
+  - Summary tiles click-tested: clicking each tile (Volume, Sets, Reps, Effort, Workouts, Duration) correctly switches chart metric
+  - Active state styling verified: selected tile shows left border + shadow; non-selected tiles remain neutral
+  - Filter interaction verified: muscle group pills + exercise dropdown work correctly from new position in right column
+  - Layout alignment checked: chart bottom aligns with summary card stack; no vertical overflow
+  - Responsive breakpoints tested:
+    - Desktop (900px+): 1/3 + 2/3 grid layout maintained; filters above chart
+    - Tablet (768px–900px): Columns collapse to single-column layout; filters and chart stack vertically
+    - Mobile (≤768px): Full-width layout; filters above chart; summary cards in responsive grid
+
+#### Pattern: Interactive Data Visualization Surfaces
+- **Observation**: Dashboard elements should serve dual purpose: display AND control
+- **Pattern**: Make summary tiles clickable so they act as both KPI display and metric selector
+- **Benefit**: Reduces visible UI chrome (pills, buttons) while maintaining full functionality; more elegant UX
+- **Reusability**: Apply to any dashboard where users frequently switch between metrics (e.g., Duration ↔ Volume ↔ Reps)
+- **Interaction Model**: Clicking a data display element is intuitive; users expect it to drill-down or show related view
+
+#### Gotcha: Visual Affordance for Interactive Elements Must Be Clear
+- **Problem**: If tiles look identical before/after interaction, users won't discover they're clickable (invisible interactivity)
+- **Solution**: Use **active state styling** (border, shadow, color change) on selected tile to signal interactivity
+- **Pattern**: Reserve accent color + shadow for active state; use muted styling for inactive tiles
+- **Lesson**: Invisible features = features users don't use; always signal interactivity with clear visual feedback
+
+#### Architectural Insight: Spatial Proximity for Filter-Chart Relationships
+- **Observation**: When filters are far from chart they affect, users struggle to connect the input-output relationship
+- **Pattern**: Position filters **directly above** or **directly adjacent to** the visualization they control
+- **Example**: Muscle group pills at top of chart column; when users change filter, eyes naturally look down to see updated chart
+- **Benefit**: Reduces cognitive load; creates visual feedback loop (filter → chart) in user's mental model
+- **Lesson**: Information architecture extends beyond code structure; spatial layout on screen communicates relationships
+
+#### Pattern: CSS Active State Styling Without JavaScript Class Toggles
+- **Implementation**: Use direct CSS selectors or JavaScript to apply border/shadow on active metric
+  ```javascript
+  summaryTile.style.borderLeft = isActive ? '4px solid var(--accent-color)' : 'none';
+  summaryTile.style.boxShadow = isActive ? '0 2px 8px rgba(0,0,0,0.1)' : 'none';
+  ```
+- **Benefit**: Avoids managing `.active` CSS class; styling logic stays with interaction handler
+- **Caveat**: If styling becomes complex, migrate to CSS classes for maintainability
+
+#### Next Steps
+1. **A/B test tile interactivity discovery** — Track how many users realize tiles are clickable (heatmap or analytics event)
+2. **Add keyboard navigation** — Allow arrow keys to switch between metric tiles
+3. **Persist metric selection** — Save user's last-selected metric to localStorage so it persists across page reload
+4. **Tooltip hints** — Add subtle "Click to change metric" tooltip on hover for first-time users
+5. **Mobile tap feedback** — Ensure active state animates smoothly on mobile (ripple effect or quick flash)
+
+---
+
+### Comparison Tab Layout Consolidation & Visual Integration (Session 16eba0b9 - Session Continuation)
+- **Goal**: Further refine the Comparison tab UI by consolidating metric selection with existing summary tiles and improving filter-to-chart spatial alignment
+- **Problem Statement**: After the previous refactor, the metric pill selector row was eliminated but the design still had room for optimization. User feedback indicated that having the metric pills completely removed felt like a step backward in discoverability. The layout needed to integrate metric selection more seamlessly with the summary tiles while maintaining clean information hierarchy.
+- **Changes Delivered**:
+  1. **Summary Tiles as Metric Selectors** — Confirmed interactive tile implementation
+     - Each summary tile (Volume, Sets, Reps, Effort, Workouts, Duration) is clickable to switch chart metric
+     - Active metric tile highlighted with left border (4px accent color) + subtle shadow for clear visual feedback
+     - Non-active tiles remain neutral styling to reduce visual noise
+     - Users can discover interactivity through trial or via tooltip hints (future enhancement)
+  2. **Filter Positioning Optimization** — Muscle group pills + exercise dropdown repositioned in chart column
+     - Filters now sit directly above the race chart in the right column
+     - Creates clear spatial proximity between filter controls and visualization output
+     - Reduces cognitive distance: users adjust filter → eyes follow down to see updated chart
+     - Responsive behavior: on mobile (<900px), filters stay above chart in vertical stack layout
+  3. **Grid Height Alignment** — Ensured visual cohesion across columns
+     - Parent container uses `align-items: stretch` to make left (cards) and right (chart) columns equal height
+     - Chart stretches to match summary card stack height via `flex: 1` on chart wrapper
+     - No awkward white space or misaligned bottoms; clean rectangular visual boundary
+  4. **No Breaking Changes** — Volume & Frequency feature tier change previously applied in same session
+     - Feature gating updated separately; Comparison tab remains premium-only
+     - All 4 locations updated in sync (tab button, switchTab gate, feature table, pricing cards)
+
+- **Code Status**:
+  - **File**: `app.html` (Comparison tab HTML, CSS, and JavaScript)
+  - Previous session delivered: Interactive tile click handlers, filter relocation, grid alignment CSS
+  - This session: Validation that all changes work correctly; no new code additions needed
+  - Feature tier change (Volume & Frequency to free tier) completed in parallel
+
+- **Session Status**: ✅ COMPLETED & VALIDATED
+- **Testing**:
+  - Comparison tab interactive features verified working:
+    - Summary tiles respond to clicks with metric switching
+    - Active tile styling displays correctly (border + shadow)
+    - Filter pills and dropdown function from new chart-column position
+  - Layout verified across breakpoints:
+    - Desktop (900px+): 1/3 + 2/3 column layout, filters above chart
+    - Tablet/Mobile (≤900px): Single-column layout, filters above chart, cards in responsive grid
+  - No new console errors or warnings introduced
+  - Responsive behavior smooth without horizontal scroll on any breakpoint
+
+#### Pattern: Consolidated Interactive Surfaces
+- **Observation**: Moving from explicit control buttons (metric pills) to implicit clickable data surfaces (tiles) requires careful UX design
+- **Pattern**: Make data displays interactive AND provide alternative discovery mechanism (tooltips, user onboarding, or documentation)
+- **Benefit**: Cleaner UI, reduced chrome, more elegant interaction model
+- **Caveat**: Users may miss clickability without affordances; consider progressive disclosure (tooltip on first visit, then hide)
+- **Reusability**: Apply to any dashboard where primary content is also the control surface (calendar cells, chart legend items, stat cards)
+
+#### Gotcha: Ensuring Filter-Chart Relationship Clarity Without Explicit Connectors
+- **Problem**: Filters above chart are grouped spatially, but how do users know which filters affect which metrics?
+- **Observation in this session**: Muscle group filter affects period race chart AND strength standards section, but this relationship wasn't explicitly marked
+- **Current solution**: Spatial proximity + consistent filter styling across sections
+- **Future consideration**: Add visual connectors (e.g., subtle line or icon) to link filters to chart title, especially on mobile where layout is more compressed
+
+#### Session Outcome Notes
+- **Background agent work**: During the session, a background task cataloged all "Volume & Frequency" premium references across codebase (completed previous iteration)
+- **Branch status**: All changes applied; everything current on branch
+- **User request during session**: Requested UI refinement that consolidated metric selection UX; changes aligned with existing code structure and required no new functionality
+
+#### Next Steps (From Previous Session, Carried Forward)
+1. **Keyboard navigation for tiles** — Allow arrow keys to switch metrics, Enter to confirm
+2. **Persistent metric selection** — Save selected metric to localStorage/preferences for session continuity
+3. **Tooltip affordance system** — Add "Click a tile to change metric" tooltip (show once, then remember)
+4. **Strength standards grid optimization** — Review card layout at mobile breakpoints; may need column count adjustment
+5. **Premium feature A/B testing** — Test Comparison tab engagement with larger user cohort; measure discovery rate for interactive tiles
+
