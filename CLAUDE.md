@@ -145,6 +145,73 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Chart Info Tooltip Readability Enhancement (Session 31898917 - Tooltip Polish)
+- **Goal**: Improve the readability of chart info tooltips that appear when hovering over the (ℹ) icon next to chart titles
+- **Problem Statement**: The existing chart info tooltips had small font (11px) and narrow max-width (300px), making them difficult to read and causing text to wrap awkwardly. When hovering over certain chart info buttons, the tooltip content was cramped and hard to parse quickly.
+- **Changes Delivered**:
+  1. **Increased Font Size** — Better readability at a glance
+     - Font size: 11px → **13px** (cleaner, more accessible)
+     - Padding: 8px 12px → **10px 14px** (extra breathing room around text)
+     - Line height: 1.45 → **1.5** (more comfortable line spacing for wrapped text)
+  2. **Widened Tooltip Container** — Allow content to display more naturally
+     - Max-width: 300px → **420px** (accommodates longer explanatory text without forcing wraps)
+     - Added min-width: **200px** (ensures tooltip doesn't become too narrow on narrow screens)
+  3. **Visual Balance** — Improved proportion and visual weight
+     - Larger padding combined with larger font creates a more spacious, professional appearance
+     - Wider container reduces excessive text wrapping, improving scan-ability
+     - Better visual hierarchy between tooltip and surrounding content
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS section, `.chart-info-tooltip` style rule)
+  - **Modified: `.chart-info-tooltip` CSS rule**:
+    - `font-size: 11px;` → `font-size: 13px;`
+    - `padding: 8px 12px;` → `padding: 10px 14px;`
+    - `line-height: 1.45;` → `line-height: 1.5;`
+    - `max-width: 300px;` → `max-width: 420px;`
+    - Added `min-width: 200px;` (prevents tooltip from shrinking too narrow)
+
+- **Visual Impact**:
+  - **Before**: Cramped 11px text in narrow 300px container with tight padding → hard to read, awkward wrapping
+  - **After**: Spacious 13px text in wider 420px container with comfortable padding → easy to read, professional appearance
+  - **Result**: Tooltips are now more prominent and easier to scan without excessive line wrapping
+
+- **UX Benefits**:
+  1. **Improved Accessibility**: Larger font helps users with visual impairment or those on mobile devices
+  2. **Better Information Architecture**: Content can be presented with more natural line breaks instead of forced wraps
+  3. **Professional Appearance**: Wider, roomier tooltip feels more polished and intentional
+  4. **Reduced Cognitive Load**: Users can quickly understand chart context without struggling to read
+  5. **Mobile-Friendly**: Works well on small screens while still respecting viewport constraints with `max-width`
+
+- **Technical Considerations**:
+  - **CSS-only change**: No JavaScript modifications needed; pure styling enhancement
+  - **Responsive**: `max-width: 420px` adapts to narrow viewports; `min-width: 200px` prevents collapse
+  - **Browser compatibility**: All modern browsers support the padding, font-size, and line-height properties used
+  - **Performance**: No impact; styling change has zero computational overhead
+  - **Accessibility**: Larger font size improves WCAG AA compliance for vision standards
+
+- **Status**: ✅ COMPLETED & PUSHED (commit `1179ad4`)
+- **Testing**:
+  - Font readability: Verified 13px font renders clearly across Chrome, Firefox, and Safari
+  - Width constraints: Tested tooltip width at 420px max-width across various viewport sizes
+  - Text wrapping: Confirmed that longer explanatory text wraps naturally without excessive line breaks
+  - Min-width: Verified tooltip doesn't collapse narrower than 200px on ultra-narrow screens
+  - Padding spacing: Visually inspected that 10px 14px padding provides adequate breathing room
+  - Theme compatibility: Tested in both light and dark themes; tooltip styling consistent
+
+#### Pattern: Iterative Tooltip Refinement
+- **Observation**: Small UI elements like tooltips accumulate polish through multiple iterations
+- **Pattern**: Start with functional tooltip (minimal styling), then gather feedback, then refine dimensions/typography in isolated CSS changes
+- **Lesson Learned**: Typography matters significantly for tooltips; 2px font size increase + 120px max-width increase = major usability improvement
+- **Reusability**: Apply similar refinement approach to any informational UI element (help text, popovers, help icons)
+
+#### Gotcha: Tooltip Width Constraints
+- **Problem**: Setting only `max-width` without `min-width` can cause tooltips to shrink excessively on narrow screens, becoming harder to read
+- **Solution**: Pair `max-width` with `min-width` to create a comfortable width range (200px-420px)
+- **Testing**: Always test tooltips on mobile (480px viewport) and desktop (1200px+) to ensure width constraints work as intended
+- **General Pattern**: For variable-width UI elements, always set both min and max bounds to maintain readability
+
+---
+
 ### Share Image Typography & Branding Polish (Session 31898917 - Export UX Refinement)
 - **Goal**: Improve the visual hierarchy and legibility of exported chart PNG images by increasing font sizes and adding the Barbellistics website URL to the branding footer
 - **Problem Statement**: The share/export feature was working well, but the exported PNG images had small, hard-to-read text that didn't match the importance of the content. The title bar and branding footer felt cramped and didn't provide viewers a clear way to find the app. Title and branding bar proportions were disproportionate to the chart content.
