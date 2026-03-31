@@ -59,7 +59,6 @@ a:hover { text-decoration: underline; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
 .nav-cta { background: var(--accent); color: #fff !important; padding: 8px 20px; border-radius: 8px; font-weight: 600; font-size: 13px; -webkit-text-fill-color: #fff; }
 .nav-cta:hover { opacity: .9; text-decoration: none; }
-.nav-theme { background: none; border: none; font-size: 18px; cursor: pointer; padding: 4px; line-height: 1; }
 
 /* ── HERO ── */
 .hero { padding: 140px 24px 80px; text-align: center; background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); }
@@ -142,6 +141,14 @@ a:hover { text-decoration: underline; }
 .check { color: var(--green); font-weight: 700; }
 .cross { color: var(--muted); opacity: .4; }
 .partial { color: var(--muted); font-size: 11px; }
+
+/* ── MOBILE COMPARISON (replaces table on small screens) ── */
+.comparison-mobile { display: none; max-width: 500px; margin: 0 auto; }
+.comparison-mobile-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 14px; }
+.comparison-mobile-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.comparison-mobile-card h4 .check-circle { width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.comparison-mobile-card .comp-others { font-size: 13px; color: var(--muted); line-height: 1.7; }
+.comparison-mobile-card .comp-others span { display: inline-block; background: var(--surface2); padding: 2px 8px; border-radius: 6px; font-size: 12px; margin: 2px 2px; white-space: nowrap; }
 
 /* ── HOW IT WORKS ── */
 .steps { display: flex; gap: 32px; max-width: 960px; margin: 0 auto; justify-content: center; flex-wrap: nowrap; }
@@ -295,13 +302,14 @@ a:hover { text-decoration: underline; }
 
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
-  .nav-links a:not(.nav-cta):not(.nav-login) { display: none; }
+  .nav-links a:not(.nav-cta) { display: none; }
   .hero { padding: 120px 20px 60px; }
   .section { padding: 56px 20px; }
   .features-grid { grid-template-columns: 1fr; }
   .audience-grid { grid-template-columns: 1fr; }
   .audience-card-img { height: 160px; }
-  .comparison-wrap { margin: 0 -20px; padding: 0 20px; }
+  .comparison-wrap { display: none; }
+  .comparison-mobile { display: block; }
   .steps { flex-direction: column; align-items: center; flex-wrap: wrap; }
   .step { min-width: unset; max-width: 300px; }
   .sources-logos { gap: 24px; }
@@ -330,7 +338,6 @@ a:hover { text-decoration: underline; }
     <a href="#compare">Compare</a>
     <a href="#how-it-works">How It Works</a>
     <a href="#pricing">Pricing</a>
-    <button class="nav-theme" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
     <a href="#auth" class="nav-login" onclick="if(typeof toggleAuthMode==='function'&&_authIsSignUp)toggleAuthMode()">Log in</a>
     <a href="#auth" class="nav-cta">Get Started</a>
   </div>
@@ -716,6 +723,38 @@ a:hover { text-decoration: underline; }
       </tbody>
     </table>
   </div>
+
+  <!-- Mobile-friendly comparison (shown only on small screens) -->
+  <div class="comparison-mobile reveal-stagger">
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> Merge data from multiple apps</h4>
+      <div class="comp-others">Others: <span>TrainingPeaks (limited)</span> &middot; everyone else can't</div>
+    </div>
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> Effort score across all modalities</h4>
+      <div class="comp-others">Others: <span>Strava (cardio only)</span> <span>Whoop (strain)</span> &middot; lifting apps don't score</div>
+    </div>
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> See cardio + lifting on the same day</h4>
+      <div class="comp-others">Others: <span>Garmin (separate views)</span> &middot; no app merges them</div>
+    </div>
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> Deep volume &amp; muscle analytics</h4>
+      <div class="comp-others">Others: <span>Hevy (limited)</span> <span>Strong (limited)</span> &middot; cardio apps don't track this</div>
+    </div>
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> Push lifting data to Strava</h4>
+      <div class="comp-others">No other app does this</div>
+    </div>
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> Strength PR tracking &amp; 1RM charts</h4>
+      <div class="comp-others">Others: <span>Hevy (limited)</span> <span>Liftosaur (limited)</span> &middot; no cross-exercise view</div>
+    </div>
+    <div class="comparison-mobile-card reveal">
+      <h4><span class="check-circle">&#10003;</span> Free to start</h4>
+      <div class="comp-others">Others: <span>Whoop (paid only)</span> <span>TrainingPeaks (trial)</span></div>
+    </div>
+  </div>
 </section>
 
 <!-- ═══ HOW IT WORKS ═══ -->
@@ -1024,14 +1063,6 @@ function applyPricingPeriod(isYearly) {
   }, 150);
 }
 
-// ── Theme toggle ──
-function toggleTheme() {
-  const html = document.documentElement;
-  const current = html.getAttribute('data-theme');
-  const next = current === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  localStorage.setItem('theme', next);
-}
 // Apply saved theme
 (function() {
   const saved = localStorage.getItem('theme');
