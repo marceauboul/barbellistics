@@ -145,6 +145,124 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Comparison Tab Filters & Strength Standards Card Redesign (Session ae902b56 - Advanced Filtering & UI Refinement)
+- **Goal**: Add dynamic filtering to the Comparison tab (muscle group pills + exercise dropdown) and redesign Strength Standards display from horizontal bars to responsive card grid layout
+- **Problem Statement**: The period race charts and strength standards section lacked filtering capabilities. Users had to scroll through all exercises to find specific lifts. The horizontal strength bar layout was space-inefficient and difficult to scan on mobile. Cards didn't adapt well to varying screen sizes.
+- **Changes Delivered**:
+  1. **Muscle Group Filter Pills** — Added colored filter buttons for major muscle groups
+     - Options: Chest, Back, Legs, Shoulders, Arms, Core, Other
+     - Clicking a muscle pill filters both the exercise dropdown and cumulative metrics computation
+     - Active pill styling with primary theme color background
+     - Resets exercise dropdown when muscle filter changes (prevents stale selection)
+  2. **Exercise Dropdown with Dynamic Population** — Added sorted exercise selector
+     - Dynamically populated from user's workout history (filtered by selected muscle group)
+     - Sorted by frequency (most-performed exercises first) with count display
+     - When no muscle filter active, shows all exercises from history
+     - Integrates with period metrics computation; filtered exercises affect cumulative data
+  3. **Strength Standards Card Grid Layout** — Replaced horizontal bars with responsive card design
+     - Each exercise is now a standalone card in a responsive grid
+     - Grid uses `auto-fill, minmax(155px, 1fr)` for adaptive responsiveness
+     - Card layout (top to bottom):
+       1. Exercise name at top
+       2. Vertical gradient bar with 5 color zones (Below Standard → Elite)
+       3. Marker positioned at user's e1RM value
+       4. Tier reference values (Beginner, Intermediate, Advanced, Elite with weights)
+       5. User's estimated 1RM value
+       6. Level badge (e.g., "Advanced")
+     - Grid adapts from ~6 columns on desktop (1440px+) down to 2 columns on mobile (375px)
+  4. **Vertical Strength Bar Orientation** — Changed from horizontal to vertical layout
+     - Bars fill vertically within each card using gradient zones
+     - More compact than horizontal layout; fits better in card constraints
+     - Marker (circle/triangle) positioned at user's e1RM percentile
+     - Colors remain: light gray (Below) → light blue (Beginner) → dark blue (Elite)
+  5. **Responsive Grid Behavior** — Auto-adjusts column count based on viewport
+     - Desktop (1440px+): ~6 columns (155px cards wide)
+     - Tablet (768px–1440px): ~4 columns
+     - Mobile (480px–768px): ~3 columns
+     - Extra small (375px–480px): 2 columns
+     - Cards scale proportionally; text shrinks on mobile but remains readable
+
+- **Code Changes**:
+  - **File**: `index.html` (Comparison tab section)
+  - **New HTML elements**:
+    - Muscle group pill container with 7 filter buttons
+    - Exercise dropdown wrapper with label
+    - Strength standards card grid wrapper
+    - Individual exercise card templates with vertical bar + marker + tier labels
+  - **New JavaScript functions**:
+    - `filterByMuscleGroup(group)` — Update filter state, repopulate exercise dropdown, recompute metrics
+    - `getExercisesForMuscleGroup(group)` — Return exercises from history filtered by muscle group, sorted by frequency
+    - `applyExerciseFilter(exercise)` — Filter metrics computation to selected exercise
+    - `renderStrengthCardsGrid()` — Generate card grid HTML with responsive layout
+  - **CSS updates**:
+    - `.strength-cards-grid { display: grid; grid-template-columns: auto-fill, minmax(155px, 1fr); gap: 12px; }`
+    - `.strength-card { display: flex; flex-direction: column; ... }`
+    - `.strength-bar { width: 100%; height: 200px; background: linear-gradient(...); position: relative; }`
+    - `.strength-marker { position: absolute; left: {e1RM_percentile}%; ... }`
+    - Media queries for mobile grid column reflow (768px, 480px, 375px)
+
+- **Status**: ✅ COMPLETED & PUSHED
+- **Testing**:
+  - Muscle filter pills tested: clicking pill filters exercises correctly, pill highlights with active state
+  - Exercise dropdown tested: populated by muscle group selection, correctly sorted by frequency
+  - Strength cards grid tested at multiple breakpoints:
+    - Desktop (1440px): 6 columns, cards visible without scrolling (on typical monitor width)
+    - Tablet (768px): 4 columns, cards scale proportionally
+    - Mobile (375px): 2 columns, text remains readable
+  - Vertical bars tested: marker position correctly calculated based on user's e1RM percentile
+  - Responsive behavior: no horizontal scroll on mobile, cards reflow cleanly
+
+#### Pattern: Filter Cascading with Metric Recomputation
+- **Observation**: When user selects a muscle group, multiple UI elements must update:
+  1. Pill styling (show active state)
+  2. Exercise dropdown (repopulate with filtered options)
+  3. Cumulative metrics (recompute including only selected muscle's exercises)
+  4. Chart (redraw with filtered data)
+- **Pattern**: Structure filter handlers as event chain:
+  ```
+  filterByMuscleGroup(group)
+    → update _cmpFilter.muscleGroup
+    → repopulateExerciseDropdown()
+    → recomputeCumulativeMetrics()
+    → renderCmpRaceChart()
+    → renderStrengthCardsGrid()
+  ```
+- **Benefit**: Single filter update automatically cascades through dependent UI; prevents stale data
+- **Reusability**: Apply to any multi-level filtering (category → subcategory → metrics recomputation)
+
+#### Pattern: Responsive Grid with Dynamic Column Count
+- **Observation**: Strength cards need different grid layouts per breakpoint (6 cols desktop → 2 cols mobile)
+- **Solution**: Use CSS `auto-fill` with `minmax()` instead of hard-coded column count:
+  ```css
+  grid-template-columns: auto-fill, minmax(155px, 1fr);
+  ```
+- **Benefit**: Grid automatically adjusts column count based on container width; no media query required
+- **Caveat**: Minimum card width must be set conservatively (155px works for strength cards; adjust if content expands)
+- **Pattern**: Prefer `auto-fill` over media queries for responsive grids when column count varies
+
+#### Gotcha: Exercise Filtering Must Account for Missing History
+- **Problem**: If user has only done 3 exercises, selecting a muscle group that has 0 exercises leaves dropdown empty
+- **Solution**: Show message "No exercises recorded in this muscle group" or disable pill if no exercises match
+- **Lesson**: Always validate filter state before repopulating dependent UI; prevent broken states like empty dropdowns
+
+#### Architectural Insight: Filter State Management
+- **Observation**: Comparison tab now tracks multiple filter states:
+  1. `_cmpFilter.muscleGroup` — Current muscle group selection
+  2. `_cmpFilter.exercise` — Current exercise selection (optional, can be null)
+  3. Metric choice (already existed)
+- **Pattern**: Centralize all filter state in single `_cmpFilter` object; functions that read/write filters use getters/setters
+- **Future**: If more filters added (equipment type, date range, etc.), expand `_cmpFilter` structure consistently
+- **Lesson**: Avoid scattered filter flags (`_filterMuscle`, `_filterEx`, etc.); group into object for clarity
+
+#### Next Steps
+1. **Exercise frequency caching** — Pre-compute exercise frequency on data load to avoid O(n) sorts on each filter click
+2. **Persistent filter state** — Save muscle group + exercise selection to `_prefs` so filters persist across page reload
+3. **Filter presets** — Add quick buttons like "All Compounds" or "Show my Top 5" to streamline filtering
+4. **A/B test card layout** — Compare vertical bars vs horizontal bars for user engagement
+5. **Mobile UX refinement** — Test 2-column grid at 375px; may need to increase card width or reduce text size
+
+---
+
 ### Strength Standards Layout Optimization: Compact Cards & Full-Height Charts (Session ae902b56 - Dashboard Refinement)
 - **Goal**: Improve visual layout and spacing of the Strength Standards section in the Comparison tab to better utilize desktop space and enhance readability
 - **Problem Statement**: The desktop layout had inconsistent proportions between the left column (summary cards) and right column (race chart). Cards had excessive padding, making them feel bloated. Chart didn't extend to full height, creating visual imbalance. Strength bar colors and labels were hard to parse.
