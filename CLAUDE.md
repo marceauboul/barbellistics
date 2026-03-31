@@ -146,6 +146,121 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 ---
 
 ### Mobile Logo Centering & Sizing (Session 938595b5 - Continued)
+### UI Chart Menu Consolidation & Polish (Session cb40387d - Calendar/Chart Refinement)
+- **Goal**: Clean up and consolidate chart UI controls: remove redundant filters, standardize menu styling, move chart descriptions into tooltips, enable legends, and add effort distribution chart to Hybrid tab
+- **Problem Statement**: The chart interface had several inconsistencies and UX rough edges:
+  1. Calendar filter included a non-actionable "Rest" button (no filtering functionality)
+  2. Chart info buttons and share buttons were scattered (3-dot menu styling inconsistent)
+  3. Chart descriptions lived as `<p>` text below each chart, wasting screen real estate
+  4. Legend dots weren't shown for PPL Balance and Rep Range doughnut charts
+  5. Hybrid tab showed "Most Intense Sessions" table which wasn't as insightful as an effort distribution view
+- **Root Cause**: UI refinements and new features added incrementally without a consolidation pass; no unified design system for menus/tooltips; chart descriptions added as static text instead of on-demand tooltips
+- **Changes Delivered**:
+  1. **Removed "Rest" Filter Button** — Eliminated non-actionable UI element
+     - Deleted the "Rest" pill button from calendar filter control
+     - Calendar filter now only shows Mon-Sun (actionable day filters), no non-functional elements
+     - Reduces cognitive load: only meaningful filters available
+  2. **Restyle 3-Dot Chart Menu** — Professional, minimal appearance
+     - Changed background styling: removed `background-color: rgba(...)` circle
+     - Set text color to dark grey (not white on circle)
+     - Absolutely positioned to top-right corner of each chart card
+     - SVG-based 3-dot ellipsis icon (previously had mixed icon styles)
+     - Result: clean, unobtrusive menu indicator in consistent position across all 9 charts
+  3. **Move Chart Descriptions into Tooltips** — Reduce below-chart clutter
+     - Moved 8 chart description `<p>` tags into `.chart-info-tooltip` elements:
+       - Calendar view
+       - Workouts/Week stats
+       - Top 10 Exercises by Volume
+       - Strength Progression (1RM trends)
+       - Avg Weekly Sets
+       - Training Frequency
+       - Volume Change (week-over-week)
+       - Workout Density (sets/hour)
+     - Info tooltip now shows on 3-dot menu click, keeping descriptions accessible but hidden by default
+     - Saves ~8 lines of below-chart text, makes dashboard less scrolly
+  4. **Enable Colored Legends** — Better data interpretation
+     - Added legend dots + labels for "Push/Pull/Legs Balance" doughnut chart
+     - Added legend dots + labels for "Rep Range Distribution" doughnut chart
+     - Colors match pie slices: blue/orange/purple for PPL; red/yellow/green for rep ranges
+     - Makes chart easier to parse at a glance
+  5. **Replace "Most Intense Sessions" Table with Effort Distribution Chart** — More actionable insight
+     - Deleted the "Most Intense Sessions" table showing individual high-effort workouts
+     - Added "Effort Distribution" doughnut chart showing session count across 4 tiers:
+       - Low: <25 effort score (grey)
+       - Moderate: 25-50 (blue)
+       - High: 50-75 (orange)
+       - Intense: >75 (red)
+     - Better summary-level view than listing individual sessions
+     - Fits the Hybrid tab's purpose of showing training distribution
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS section + HTML chart containers)
+  - **CSS**:
+    - `.chart-info-btn`: Removed circle background styling, updated color to dark grey
+    - `.chart-info-btn`: Positioned absolutely at top-right of chart container
+    - `.chart-info-tooltip`: Updated to show on click (already had menu behavior from prior session)
+    - Removed `<p>` text styling for chart descriptions (now in tooltips)
+  - **HTML**:
+    - Calendar filter: Removed `<span>Rest</span>` pill
+    - 8 chart cards: Moved description `<p>` into `.chart-info-tooltip > div` content
+    - Hybrid tab: Deleted `<table>` for "Most Intense Sessions"
+    - Hybrid tab: Added new doughnut chart container for "Effort Distribution"
+  - **JavaScript**:
+    - Effort Distribution chart: New doughnut config with 4 labels (Low/Moderate/High/Intense)
+    - Chart rendering: Calculates session count by effort percentile bucket
+    - Colors: grey/blue/orange/red for visual clarity
+
+- **Visual Impact**:
+  - **Before**: Left-aligned menus, inconsistent styling, chart descriptions below charts, missing legends, "Most Intense Sessions" table taking space
+  - **After**: Right-aligned 3-dot menus (consistent style), descriptions on-demand in tooltips, legends visible on doughnut charts, "Effort Distribution" doughnut shows summary instead of table
+  - **Result**: Cleaner, more cohesive UI; less visual clutter; better information hierarchy
+
+- **UX Benefits**:
+  1. **Reduced Visual Noise**: Removing chart descriptions frees vertical space, makes dashboard less overwhelming
+  2. **Consistent Menu Styling**: All charts now have unified 3-dot menu appearance and positioning
+  3. **On-Demand Info**: Chart descriptions still available via tooltip (doesn't clutter view by default)
+  4. **Better Chart Readability**: Legends on doughnut charts reduce ambiguity; users don't have to hover to see labels
+  5. **Effort Insights**: Doughnut chart shows training intensity distribution at a glance (summary > individual rows)
+  6. **Mobile UX**: Less scrolling, tooltips work on tap, no table overflow issues
+
+- **Technical Considerations**:
+  - **Tooltip positioning**: 3-dot menu positioned absolutely to top-right; tooltip aligned right to prevent overflow
+  - **Chart legend**: Doughnut charts now use `options.plugins.legend.display = true` instead of custom legend rendering
+  - **Effort calculation**: Reuses existing effort score percentile logic; buckets sessions into 4 tiers
+  - **Clean removals**: Calendar "Rest" filter and "Most Intense Sessions" table completely removed; no hidden logic to maintain
+  - **CSS-only styling**: No JavaScript changes to menu behavior (click-to-open already implemented)
+
+- **Status**: ✅ COMPLETED & PUSHED (branch: `claude/fix-ui-calendar-menu-Qu4l1`)
+- **Testing**:
+  - Calendar filter: Verified "Rest" button removed, only Mon-Sun filters present
+  - 3-dot menus: Confirmed all 9 charts have consistent right-aligned 3-dot menu styling
+  - Tooltips: Verified chart descriptions show when clicking 3-dot menu, hide when clicking elsewhere
+  - Legends: Confirmed colored dots appear for PPL Balance and Rep Range charts
+  - Effort chart: Verified Effort Distribution doughnut shows 4 slices with correct colors and counts
+  - No regressions: All existing chart data and interactions working as expected
+  - Responsive: Tested on mobile (375px), tablet (768px), and desktop (1440px)
+
+- **Commit Stats**: 36 insertions, 52 deletions — net reduction in code/markup, cleaner visual appearance
+
+#### Pattern: Tooltip Migration for Space Efficiency
+- **Observation**: Chart descriptions as static text below charts cause excessive scrolling on dense dashboards
+- **Pattern**: Move non-essential explanatory text into on-demand tooltips (click/hover) triggered by menu icons
+- **Lesson Learned**: Always ask "do users need to see this all the time?" before placing text in primary view; consider tooltip/modal for explanatory content
+- **Reusability**: Apply to any dashboard with multiple cards + text descriptions; consolidate into menu-triggered tooltips to reduce vertical scrolling
+
+#### Pattern: Effort Distribution via Percentile Buckets
+- **Observation**: "Most Intense Sessions" table was event-driven (individual rows) rather than summary-driven (aggregated view)
+- **Pattern**: Replace individual-session tables with bucketed summary charts when trying to show distribution or trends
+- **Lesson Learned**: Percentile-based bucketing (Low/Moderate/High/Intense) shows training intensity balance better than listing outlier workouts
+- **Reusability**: When users ask "how intense are my workouts overall?", use distribution charts instead of top-N tables; distributions answer the aggregated question
+
+#### Gotcha: Absolutely Positioned Elements in Right-Aligned Containers
+- **Problem**: If chart container has `justify-content: flex-end`, absolutely positioned 3-dot menu (top-right) may shift based on container width
+- **Solution**: Use `position: absolute; right: 0; top: 0;` on menu within a `position: relative;` parent; menu aligns to visual right edge, not text direction
+- **Testing**: Test 3-dot menu position on cards of varying widths (short titles vs. long titles); verify menu stays in corner
+- **General Pattern**: For absolutely positioned elements in flex containers, always establish clear positioning relative to parent (use `right`, `top`, not `left`)
+
+---
 - **Goal**: Center the "Barbellistics" logo on mobile screens (≤768px) and increase its font size for better visibility
 - **Problem Statement**: The logo was left-aligned and small on mobile devices (26px at base, 20px at ≤480px), making it less prominent and not utilizing the full header width. On desktop, the layout could accommodate left-aligned text, but on mobile with limited width, centering the logo creates a stronger visual hierarchy and improves mobile-first perception.
 - **Root Cause**: The header used flexbox with `justify-content: flex-start` by default, keeping all items aligned to the left. No responsive rule existed to center the logo on mobile or increase its size proportionally.
