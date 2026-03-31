@@ -440,6 +440,13 @@ tr:hover td { background: var(--surface2); }
 .effort-badge.eb-hi  { color: var(--red); border-color: var(--red); background: rgba(244,67,54,.08); }
 .effort-info-btn { cursor: pointer; opacity: .6; font-size: 14px; vertical-align: middle; }
 .effort-info-btn:hover { opacity: 1; }
+/* Chart info icon + tooltip */
+.chart-info-wrap { position: relative; display: inline-flex; align-items: center; margin-left: 6px; }
+.chart-info-btn { width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; font-size: 10px; font-style: italic; font-family: Georgia, serif; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
+[data-theme="dark"] .chart-info-btn { background: rgba(255,255,255,0.3); }
+.chart-info-tooltip { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: nowrap; font-size: 11px; color: var(--text); pointer-events: none; }
+.chart-info-wrap:hover .chart-info-tooltip, .chart-info-tooltip.show { display: flex; flex-wrap: wrap; gap: 4px 2px; pointer-events: auto; }
+@keyframes pr-pulse { 0% { opacity: .6; } 50% { opacity: 0; } 100% { opacity: .6; } }
 .workout-chevron { color: var(--muted); font-size: 11px; margin-left: 4px; transition: transform .2s; flex-shrink: 0; }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
@@ -920,7 +927,7 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card">
         <div class="chart-hdr">
-          <h3 id="weeklyvol-title">Weekly Volume (lbs lifted)</h3><!-- title updated by JS -->
+          <h3 id="weeklyvol-title">Weekly Volume (lbs lifted) <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-weeklyVolume"></span></span></h3><!-- title updated by JS -->
           <div class="metric-toggle">
             <button class="mtog active" onclick="setWeeklyVolMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setWeeklyVolMetric('sets',this)">Sets</button>
@@ -938,7 +945,7 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card" style="grid-column: 1 / -1">
         <div class="chart-hdr">
-          <h3>Effort Score Trend</h3>
+          <h3>Effort Score Trend <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-effortTrend"></span></span></h3>
           <span class="effort-info-btn" onclick="openEffortInfo()" title="How is this calculated?">&#8505;&#65039;</span>
         </div>
         <div class="chart-wrap"><canvas id="effortTrendChart"></canvas></div>
@@ -959,7 +966,7 @@ input, select, textarea { font-size: 16px; }
       </div>
       <div class="chart-card">
         <div class="chart-hdr">
-          <h3 id="muscle-title">Muscle Group Distribution by Volume</h3>
+          <h3 id="muscle-title">Muscle Group Distribution by Volume <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-muscle"></span></span></h3>
           <div class="metric-toggle">
             <button class="mtog active" onclick="setMuscleMetric('volume',this)">Volume</button>
             <button class="mtog" onclick="setMuscleMetric('sets',this)">Sets</button>
@@ -1010,7 +1017,7 @@ input, select, textarea { font-size: 16px; }
     </div>
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Rep Range Distribution</h3>
+        <h3>Rep Range Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-repRange"></span></span></h3>
         <div class="chart-wrap"><canvas id="repRangeChart"></canvas></div>
         <p class="chart-desc">1–5 reps builds maximal strength (neural); 6–12 reps maximises hypertrophy; 12+ reps builds muscular endurance.</p>
       </div>
@@ -1125,14 +1132,14 @@ input, select, textarea { font-size: 16px; }
         <p class="chart-desc">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</p>
       </div>
       <div class="chart-card">
-        <h3>Push / Pull / Legs Balance</h3>
+        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-ppl"></span></span></h3>
         <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
         <p class="chart-desc">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</p>
       </div>
     </div>
 
     <div class="chart-card" style="margin-bottom:20px">
-      <h3>Monthly Volume by Muscle Group</h3>
+      <h3>Monthly Volume by Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-monthlyMuscle"></span></span></h3>
       <div class="chart-wrap tall"><canvas id="monthlyMuscleChart"></canvas></div>
       <p class="chart-desc">Monthly view helps spot long-term trends in volume distribution across muscle groups — useful for identifying deload periods or training blocks.</p>
     </div>
@@ -1146,8 +1153,8 @@ input, select, textarea { font-size: 16px; }
       <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Overall</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
-        <div class="chart-card"><h3>Training Split</h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
-        <div class="chart-card"><h3>Weekly Modality Distribution</h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
+        <div class="chart-card"><h3>Training Split <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-hybridSplit"></span></span></h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
+        <div class="chart-card"><h3>Weekly Modality Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-hybridWeekly"></span></span></h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
       </div>
     </div>
     <!-- CrossFit / HIIT section -->
@@ -1179,7 +1186,7 @@ input, select, textarea { font-size: 16px; }
       <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Endurance Activities</h3>
       <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
-        <div class="chart-card"><h3>Activity Types</h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
+        <div class="chart-card"><h3>Activity Types <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0">i</span><span class="chart-info-tooltip" id="info-tip-stravaType"></span></span></h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
         <div class="chart-card"><h3>Weekly Distance</h3><div class="chart-wrap"><canvas id="stravaDistChart"></canvas></div></div>
       </div>
       <div class="charts-row">
@@ -1433,6 +1440,20 @@ input, select, textarea { font-size: 16px; }
               <option value="lombardi">Lombardi — weight × reps ^ 0.10</option>
               <option value="oconner">O'Conner — weight × (1 + reps / 40)</option>
               <option value="mayhew">Mayhew — 100 × weight / (52.2 + 41.9 × e^(−0.055 × reps))</option>
+            </select>
+          </div>
+
+          <!-- Hybrid Training Tab -->
+          <div class="settings-section full-width">
+            <h3>🏋️ Hybrid Training Tab</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+              Show or hide the <strong>Hybrid Training</strong> tab. When set to <em>Auto</em>, it appears only if Strava is connected.
+            </p>
+            <select id="settings-hybrid-tab" onchange="saveHybridTabPref(this.value)"
+              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+              <option value="auto">Auto (show when Strava connected)</option>
+              <option value="true">Always show</option>
+              <option value="false">Always hide</option>
             </select>
           </div>
 
@@ -1708,6 +1729,7 @@ let _prefs = {
   strava_autopush: false,
   strava_pushed_ids: [],
   orm_formula: 'epley',
+  show_hybrid_tab: null,
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -1762,6 +1784,7 @@ async function loadPreferencesFromCloud() {
     if (data.strava_autopush != null) _prefs.strava_autopush = !!data.strava_autopush;
     if (data.strava_pushed_ids) _prefs.strava_pushed_ids = data.strava_pushed_ids;
     if (data.orm_formula) _prefs.orm_formula = data.orm_formula;
+    if (data.show_hybrid_tab != null) _prefs.show_hybrid_tab = data.show_hybrid_tab;
   }
 }
 
@@ -1875,6 +1898,11 @@ function upsertChart(id, config) {
         if (ds.backgroundColor !== undefined) oldDs[i].backgroundColor = ds.backgroundColor;
         if (ds.borderColor     !== undefined) oldDs[i].borderColor     = ds.borderColor;
         if (ds.borderRadius    !== undefined) oldDs[i].borderRadius    = ds.borderRadius;
+        if (ds.pointRadius !== undefined) oldDs[i].pointRadius = ds.pointRadius;
+        if (ds.pointBackgroundColor !== undefined) oldDs[i].pointBackgroundColor = ds.pointBackgroundColor;
+        if (ds.pointBorderColor !== undefined) oldDs[i].pointBorderColor = ds.pointBorderColor;
+        if (ds.pointBorderWidth !== undefined) oldDs[i].pointBorderWidth = ds.pointBorderWidth;
+        if (ds.pointHoverRadius !== undefined) oldDs[i].pointHoverRadius = ds.pointHoverRadius;
       });
     } else {
       // Dataset count changed (e.g. muscle groups) — replace the whole array.
@@ -1900,6 +1928,42 @@ function upsertChart(id, config) {
   charts[id] = new Chart(el, config);
   return charts[id];
 }
+
+function updateChartInfoTooltip(chartId) {
+  const chart = charts[chartId];
+  if (!chart) return;
+  const el = document.getElementById('info-tip-' + chartId);
+  if (!el) return;
+  const ds = chart.data.datasets;
+  let html = '';
+  if (['doughnut','pie'].includes(chart.config.type)) {
+    const colors = ds[0].backgroundColor;
+    chart.data.labels.forEach((label, i) => {
+      const c = Array.isArray(colors) ? colors[i] : colors;
+      html += '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px"><span style="width:8px;height:8px;border-radius:50%;background:' + c + ';flex-shrink:0"></span>' + escapeHtml(label) + '</span>';
+    });
+  } else {
+    ds.forEach(d => {
+      if (!d.label) return;
+      const raw = d.backgroundColor || d.borderColor || '#888';
+      const c = typeof raw === 'string' ? raw.replace(/[0-9a-f]{2}$/i, '') : raw;
+      html += '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px"><span style="width:8px;height:8px;border-radius:50%;background:' + c + ';flex-shrink:0"></span>' + escapeHtml(d.label) + '</span>';
+    });
+  }
+  el.innerHTML = html;
+}
+
+// Mobile: toggle chart info tooltip on tap
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.chart-info-btn');
+  if (btn) {
+    const tip = btn.nextElementSibling;
+    if (tip) { tip.classList.toggle('show'); e.stopPropagation(); }
+    return;
+  }
+  document.querySelectorAll('.chart-info-tooltip.show').forEach(t => t.classList.remove('show'));
+});
+
 let activePeriod = 365;  // default 1 year; null = all, number = days back, or named string
 let _customStart = null, _customEnd = null;  // for 'custom' period
 
@@ -1997,6 +2061,30 @@ function save1RMFormula(val) {
 function apply1RMFormulaSetting() {
   const sel = document.getElementById('settings-1rm-formula');
   if (sel) sel.value = _prefs.orm_formula || 'epley';
+}
+
+// ─────────────────────────────────────────────────────────────
+// HYBRID TRAINING TAB PREFERENCE
+// ─────────────────────────────────────────────────────────────
+function shouldShowHybridTab() {
+  if (_prefs.show_hybrid_tab !== null) return _prefs.show_hybrid_tab;
+  return !!(_creds.strava && _creds.strava.access_token);
+}
+
+function updateHybridTabVisibility() {
+  const tabBtn = document.querySelector('.tab[onclick*="cardio"]');
+  if (tabBtn) tabBtn.style.display = shouldShowHybridTab() ? '' : 'none';
+}
+
+function saveHybridTabPref(val) {
+  _prefs.show_hybrid_tab = val === 'auto' ? null : val === 'true';
+  savePreferencesToCloud({ show_hybrid_tab: _prefs.show_hybrid_tab });
+  updateHybridTabVisibility();
+}
+
+function applyHybridTabSetting() {
+  const sel = document.getElementById('settings-hybrid-tab');
+  if (sel) sel.value = _prefs.show_hybrid_tab === null ? 'auto' : String(_prefs.show_hybrid_tab);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3153,6 +3241,37 @@ function fmtDuration(s) {
   return m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`;
 }
 
+// ── Plugin: pulsing ring around PR point on progress chart ──
+Chart.register({
+  id: 'prPulse',
+  _frame: 0,
+  afterDraw(chart) {
+    if (chart.canvas.id !== 'progressChart') return;
+    const meta = chart.getDatasetMeta(0);
+    if (!meta || !meta.data.length) return;
+    const ds = chart.data.datasets[0];
+    if (!ds || !ds.data || ds.data.length < 2) return;
+    const maxVal = Math.max(...ds.data);
+    const maxIdx = ds.data.indexOf(maxVal);
+    if (maxIdx < 0) return;
+    const pt = meta.data[maxIdx];
+    if (!pt) return;
+    const ctx = chart.ctx;
+    const t = (Date.now() % 1500) / 1500;
+    const radius = 7 + t * 14;
+    const alpha = 1 - t;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(232, 93, 4, ' + (alpha * 0.5) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    cancelAnimationFrame(this._frame);
+    this._frame = requestAnimationFrame(() => { if (!chart.ctx) return; chart.draw(); });
+  }
+});
+
 const CHART_COLORS = ['#e85d04','#2196f3','#4caf50','#9c27b0','#f59e0b','#00bcd4','#f44336','#ff9800'];
 const MUSCLE_COLORS = { Chest:'#e85d04', Back:'#2196f3', Legs:'#4caf50', Shoulders:'#9c27b0', Arms:'#f59e0b', Core:'#00bcd4', Other:'#8892b0' };
 
@@ -3403,7 +3522,7 @@ function renderEffortTrend(fw) {
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { display: true, position: 'top', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: false },
           tooltip: {
             callbacks: {
               label: (item) => `${item.dataset.label}: ${item.raw.y}`
@@ -3417,6 +3536,7 @@ function renderEffortTrend(fw) {
       }
     };
     upsertChart('effortTrend', config);
+    updateChartInfoTooltip('effortTrend');
   } else {
     // ── Per-workout scatter mode (<1 yr) ──
     const liftData = [], hiitData = [], cardioData = [];
@@ -3455,7 +3575,7 @@ function renderEffortTrend(fw) {
         onClick: (e, elements) => { if (elements.length) { const pt = elements[0]; const dateStr = config.data.datasets[pt.datasetIndex].data[pt.index].x; gotoWorkout(dateStr); } },
         onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
         plugins: {
-          legend: { display: true, position: 'top', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: false },
           tooltip: {
             callbacks: {
               title: (items) => items[0]?.raw?.x || '',
@@ -3473,6 +3593,7 @@ function renderEffortTrend(fw) {
     const allDates = [...new Set(scored.map(w => localDateStr(w.date)))].sort();
     config.data.labels = allDates;
     upsertChart('effortTrend', config);
+    updateChartInfoTooltip('effortTrend');
   }
 }
 
@@ -3536,7 +3657,7 @@ function renderWeeklyCharts(fw) {
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: false },
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -3545,6 +3666,7 @@ function renderWeeklyCharts(fw) {
         }
       }
     });
+    updateChartInfoTooltip('weeklyVolume');
 
     const counts = monthKeys.map(mk => mCount[mk] || 0);
     upsertChart('freq', {
@@ -3594,7 +3716,7 @@ function renderWeeklyCharts(fw) {
         responsive: true, maintainAspectRatio: false,
         onClick: weeklyOnClick, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: false },
           tooltip: { callbacks: { label: ctx => isVol ? ` ${ctx.dataset.label}: ${fmtNum(ctx.raw)} ${dispUnit()}` : ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -3603,6 +3725,7 @@ function renderWeeklyCharts(fw) {
         }
       }
     });
+    updateChartInfoTooltip('weeklyVolume');
 
     const counts = weekKeys.map(wk => weekCounts[wk] || 0);
     upsertChart('freq', {
@@ -3872,12 +3995,13 @@ function renderMuscleChart(fw) {
     options: { responsive: true, maintainAspectRatio: false,
       cutout: '40%',
       plugins: {
-        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+        legend: { display: false },
         tooltip: { callbacks: { label: ctx => { const t = ctx.chart.data.datasets[0].data.reduce((a,b) => a+b, 0); return ` ${ctx.label}: ${muscleMetric === 'sets' ? ctx.raw + ' sets' : fmtNum(ctx.raw) + ' ' + dispUnit()} (${((ctx.raw/t)*100).toFixed(1)}%)`; } } },
         doughnutOuterLabels: { enabled: false }
       }
     }
   });
+  updateChartInfoTooltip('muscle');
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4075,9 +4199,17 @@ function renderProgressChart() {
   const sessionOnClick = (e, elements) => { if (elements.length) gotoWorkout(labels[elements[0].index]); };
   const progressOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
 
+  // Highlight PR (max) point
+  const maxVal = data.length ? Math.max(...data) : 0;
+  const maxIdx = data.indexOf(maxVal);
+  const prRadius = data.map((_, i) => i === maxIdx ? 7 : 3);
+  const prHoverRadius = data.map((_, i) => i === maxIdx ? 9 : 6);
+  const prBorderColor = data.map((_, i) => i === maxIdx ? cv('--accent') : 'transparent');
+  const prBorderWidth = data.map((_, i) => i === maxIdx ? 2 : 0);
+
   upsertChart('progress', {
     type: 'line',
-    data: { labels, datasets: [{ data, borderColor: cv('--accent'), backgroundColor: cv('--accent') + '22', fill: true, tension: 0.3, pointRadius: 3, pointHoverRadius: 6 }] },
+    data: { labels, datasets: [{ data, borderColor: cv('--accent'), backgroundColor: cv('--accent') + '22', fill: true, tension: 0.3, pointRadius: prRadius, pointHoverRadius: prHoverRadius, pointBackgroundColor: cv('--accent'), pointBorderColor: prBorderColor, pointBorderWidth: prBorderWidth }] },
     options: {
       ...chartOpts(),
       onClick: sessionOnClick, onHover: progressOnHover,
@@ -4130,12 +4262,13 @@ function renderProgressChart() {
       },
       onHover: progressOnHover,
       plugins: {
-        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+        legend: { display: false },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw / allSets.length) * 100).toFixed(1)}%)` } },
         doughnutOuterLabels: { enabled: false }
       }
     }
   });
+  updateChartInfoTooltip('repRange');
 
   // Weight frequency
   const weightCounts = {};
@@ -4542,11 +4675,12 @@ function renderPPLChart(fw) {
     options: { responsive: true, maintainAspectRatio: false,
       cutout: '40%',
       plugins: {
-        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+        legend: { display: false },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
   });
+  updateChartInfoTooltip('ppl');
 }
 
 function renderMuscleVolumeChart(fw) {
@@ -4637,13 +4771,14 @@ function renderMonthlyMuscleChart(fw) {
       responsive: true, maintainAspectRatio: false,
       onClick: (e, elements) => { if (elements.length) gotoMonth(allMonths[elements[0].index]); },
       onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
-      plugins: { legend: { position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
+      plugins: { legend: { display: false } },
       scales: {
         x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } },
         y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
       }
     }
   });
+  updateChartInfoTooltip('monthlyMuscle');
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -5250,7 +5385,7 @@ function renderSetsPerMuscleChart(fw) {
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: false },
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -5283,7 +5418,7 @@ function renderSetsPerMuscleChart(fw) {
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
         plugins: {
-          legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+          legend: { display: false },
           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw} set${ctx.raw !== 1 ? 's' : ''}` } }
         },
         scales: {
@@ -5708,6 +5843,7 @@ async function disconnectStrava() {
   stravaActivities = [];
   allWorkouts = [];
   await updateStravaConnectUI();
+  updateHybridTabVisibility();
   if (workouts.length) refreshAllCharts();
 }
 
@@ -6673,8 +6809,9 @@ function renderHybridSection() {
         borderColor: ['#e85d04', '#7c3aed', '#06b6d4'], borderWidth: 2 }]
     },
     options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } } }
+      plugins: { legend: { display: false } } }
   });
+  updateChartInfoTooltip('hybridSplit');
 
   // ── Weekly Modality Distribution stacked bar ──────────────
   const { start: pStart, end: pEnd } = getPeriodRange();
@@ -6716,10 +6853,11 @@ function renderHybridSection() {
       ]
     },
     options: { responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
+      plugins: { legend: { display: false } },
       scales: { x: { stacked: true, ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 16 } },
                 y: { stacked: true, ticks: { color: cv('--muted') }, beginAtZero: true } } }
   });
+  updateChartInfoTooltip('hybridWeekly');
 }
 
 // ── Rendering ─────────────────────────────────────────────────
@@ -6817,7 +6955,7 @@ function renderCardioCharts() {
     },
     options: { responsive: true, maintainAspectRatio: false,
       cutout: '40%',
-      plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
+      plugins: { legend: { display: false } },
       onClick: (e, elements) => {
         if (!elements.length) return;
         const type = typeLabels[elements[0].index];
@@ -6827,6 +6965,7 @@ function renderCardioCharts() {
       },
       onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; } }
   });
+  updateChartInfoTooltip('stravaType');
 
   // Compute period bounds for Strava charts (linear x-axis + monthly-mode logic)
   const { start: stravaStart, end: stravaEnd } = getPeriodRange();
@@ -7087,6 +7226,7 @@ async function initApp() {
   applyTheme(_prefs.theme || 'light');
   applyHiitLabel();
   apply1RMFormulaSetting();
+  updateHybridTabVisibility();
   syncMoreBtnHighlight();
 
   // ── Load workouts from Supabase (parallel) ──
@@ -7099,6 +7239,7 @@ async function initApp() {
   // ── Strava: handle OAuth callback ──
   const stravaJustConnected = await handleStravaCallback();
   await updateStravaConnectUI();
+  if (stravaJustConnected) updateHybridTabVisibility();
   const uriEl = document.getElementById('strava-redirect-uri');
   if (uriEl) uriEl.textContent = window.location.href.split('?')[0].split('#')[0];
 
@@ -8083,6 +8224,7 @@ function _initSettingsUI() {
   applyHiitLabel();
   applyBodyweightDisplay();
   apply1RMFormulaSetting();
+  applyHybridTabSetting();
   updateDataSection();
   document.querySelectorAll('.unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
 }
