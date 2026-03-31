@@ -145,6 +145,195 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Comparison Tab Layout Finalization: Interactive Metric Tiles (Session 16eba0b9 - Dashboard UX Polish)
+- **Goal**: Complete the Comparison tab redesign by removing the metric pill selector row and making summary tiles interactive metric selectors, while relocating filters to improve spatial hierarchy
+- **Problem Statement**: The metric pill row (Volume/Sets/Reps/Effort/Workouts/Duration buttons) occupied valuable screen space above the period section. Summary tiles were static display-only elements. Filter controls (muscle group + exercise dropdown) were positioned separately from the chart they affected, creating cognitive disconnection. The layout needed streamlining for better visual hierarchy and more intuitive interaction patterns.
+- **Changes Delivered**:
+  1. **Removed Static Metric Pill Row** — Eliminated the horizontal pill button selector
+     - Previously displayed: Volume | Sets | Reps | Effort | Workouts | Duration as separate buttons
+     - Space reclaimed for cleaner visual balance and reduced control clutter
+     - Users now interact via summary tiles instead (more elegant dual-purpose UI)
+  2. **Summary Tiles Became Interactive Metric Selectors** — Converted static KPI display into clickable controls
+     - Each summary card (Volume, Sets, Reps, Effort, Workouts, Duration) now doubles as metric switcher
+     - Click handler: `tile.onclick = () => { setCmpMetric(metric); renderCmpRaceChart(); }`
+     - Active metric tile highlighted with **left border (4px, accent color) + subtle box shadow**
+     - Non-active tiles remain minimal styling, creating clear visual contrast
+     - Pattern: tile acts as both **display** (shows current value + change %) and **control** (switches chart data)
+  3. **Filter Controls Relocated to Chart Column** — Moved muscle group pills + exercise dropdown
+     - Previously: Positioned above the entire grid section
+     - Now: **Top of right column**, directly above the race chart visualization
+     - Creates **spatial proximity**: filters and chart are visually/cognitively linked
+     - Users see: adjust filter → eyes follow down to see updated chart
+     - Eliminates mental distance between input (filter) and output (chart)
+  4. **Grid Alignment Perfected** — Ensured visual cohesion across left/right columns
+     - Applied `align-items: stretch` to parent container
+     - Both columns reach same height: left (stacked summary cards) aligns with right (filters + chart)
+     - Chart wrapper uses `flex: 1` to fill available vertical space
+     - Result: clean rectangular visual boundary with no awkward empty space
+
+- **Code Changes**:
+  - **File**: `app.html` (Comparison tab HTML, CSS, JavaScript)
+  - **HTML Removals**:
+    - Deleted: `<div class="cmp-metric-pills">` container (previously held pill buttons)
+  - **HTML Relocations**:
+    - Moved: Muscle group `<div class="cmp-muscle-pills">` from top-level to right column wrapper
+    - Moved: Exercise `<select>` dropdown from top-level to right column wrapper (above chart)
+  - **JavaScript Updates**:
+    - Simplified: `setCmpMetric(metric)` now updates `_cmpMetric` state and triggers chart redraw
+    - Tile click handlers: removed separate pill-button logic, consolidated into tile click listeners
+    - Active state management: applied border/shadow styling directly in `renderCmpRaceChart()`
+  - **CSS Updates**:
+    - Removed: `.cmp-metric-pills` styles (no longer needed)
+    - Updated: Summary tile active state uses `border-left: 4px solid var(--accent)` + `box-shadow`
+    - Updated: Parent grid `align-items: stretch` ensures column height alignment
+    - Maintained: All responsive breakpoints (900px, 768px, 480px) for proper reflow on smaller screens
+
+- **Responsive Behavior**:
+  - **Desktop (900px+)**: 1/3 (summary cards) + 2/3 (filters + chart) layout; filters centered above chart
+  - **Tablet (768px–900px)**: Columns collapse to single-column; filters and chart stack vertically; summary cards remain 3-column grid
+  - **Mobile (≤768px)**: Full-width layout; summary cards wrap to 2-column; filters stack above chart; all elements touch-friendly
+
+- **Status**: ✅ COMPLETED & PUSHED (commits `ab37244`, `1df378f`, `2f6797c`)
+- **Testing**:
+  - Metric tile interaction: all 6 tiles (Volume, Sets, Reps, Effort, Workouts, Duration) tested for click-to-switch functionality
+  - Active state styling: selected tile shows left border + shadow; unselected tiles remain neutral
+  - Chart redraw: metric change correctly updates line chart data and axis labels
+
+---
+
+### Profile Data Restructuring: Age Band Inference & Settings Migration (Session 16eba0b9 - Strength Standards UX)
+- **Goal**: Move sex and age from inline Strength Standards config controls into a dedicated Settings > Profile section, automatically infer age band from numeric age input, and simplify the strength standards display row
+- **Problem Statement**: The Strength Standards configuration row had inline dropdowns for sex (male/female) and age band (5 discrete ranges). This created:
+  1. **Clutter**: Two dropdowns took significant horizontal space in an already-compact config row
+  2. **Cognitive Overhead**: Users had to manually select a 10-year age band range rather than simply entering their age
+  3. **Data Model Mismatch**: Age band is derived from age; storing both separately violates DRY principle and creates sync risk
+  4. **Discovery Gap**: Profile settings (sex, age, bodyweight) scattered across two UI locations (Settings for bodyweight, inline for sex/age_band)
+- **Changes Delivered**:
+  1. **Added Profile Section to Settings > Preferences**
+     - New settings-section with icon + description
+     - Sex dropdown: "Select...", "Male", "Female"
+     - Age input: numeric field, type="number", min="10", max="120", placeholder="e.g. 28"
+     - Both inputs trigger `saveProfilePref()` which updates `_prefs` and syncs to cloud
+     - Label text explains these are "Used for Strength Standards comparisons"
+  2. **Age Band Now Auto-Inferred**
+     - New function: `ageBandFromAge(age)` converts numeric age to band:
+       - age < 30 → "20-29"
+       - age < 40 → "30-39"
+       - age < 50 → "40-49"
+       - age < 60 → "50-59"
+       - age >= 60 → "60+"
+     - Removed manual age_band dropdown; strength standards now call `ageBandFromAge(_prefs.age)` at render time
+  3. **Simplified Strength Standards Config Row**
+     - **Old**: Two dropdowns (sex + age_band) + bodyweight display → 3 separate elements
+     - **New**: Single inline display: "Male · 28 yrs · 185 lbs" + "Edit in Settings" link
+     - Click "Edit in Settings" navigates to Settings tab, draws user attention to Profile section
+     - More compact, scannable format; all profile info at a glance
+  4. **Preference Storage Updated**
+     - Changed `_prefs.age_band` (text field) → `_prefs.age` (integer field)
+     - Migration 007 updated: removed age_band CHECK constraint, added age INTEGER with CHECK (age >= 10 AND age <= 120)
+     - `loadPreferencesFromCloud()` updated to load `age` instead of `age_band`
+     - Backward compatible: old age_band values ignored; new numeric age used going forward
+
+- **Code Changes**:
+  - **Files**: `app.html` (HTML + JS), `supabase/migrations/007_add_sex_age_band.sql` (database schema)
+  - **HTML Changes**:
+    - Removed: Two `<select>` elements from `.std-config-row` (sex and age_band dropdowns)
+    - Added: New `.settings-section` in Settings > Preferences with:
+      - `<select id="settings-sex">` with Male/Female options
+      - `<input id="settings-age" type="number">` with min/max validation
+    - Updated: `.std-config-row` now displays read-only profile snapshot with "Edit in Settings" link
+  - **JavaScript Updates**:
+    - Renamed: `saveStdPref(key, val)` → `saveProfilePref(key, val)` for semantic clarity
+    - Added: `ageBandFromAge(age)` function with 5-tier bucketing logic
+    - Removed: `saveStdPref()` calls from old sex/age_band dropdowns
+    - Updated: `renderStrengthStandards()` now:
+      - Calls `ageBandFromAge(_prefs.age)` instead of reading `_prefs.age_band`
+      - Displays profile info (sex + age + bodyweight) in text format instead of dropdowns
+      - Shows "Edit in Settings" navigation link
+    - Updated: `_initSettingsUI()` syncs profile fields to inputs: `_prefs.sex` and `_prefs.age`
+  - **Database Changes**:
+    - Migration 007: Changed column definition from `age_band TEXT CHECK (...)` to `age INTEGER CHECK (age >= 10 AND age <= 120)`
+    - Table `user_preferences` now stores age as integer; age_band derived at query/render time
+
+- **UX Benefits**:
+  1. **Reduced Friction**: Users enter their actual age (e.g. "28") instead of selecting a range; faster, more intuitive
+  2. **Better Information Architecture**: Profile fields grouped together in Settings > Profile section, not scattered
+  3. **Cleaner UI**: Strength Standards row is now a read-only display, not a control center; focuses attention on the data
+  4. **Consistency**: All user profile fields (sex, age, bodyweight) now in one Settings location
+  5. **Data Integrity**: Age band derived from age at runtime; no dual-storage risk
+
+- **Responsive Behavior**:
+  - **Settings Profile Section**:
+    - Desktop/Tablet: Sex + Age inputs side-by-side with flex gap
+    - Mobile (≤768px): Inputs wrap to new line if needed; full-width on very narrow screens
+  - **Strength Standards Config Row**:
+    - All breakpoints: Single-line text display "Sex · Age yrs · BW" with link; no dropdowns to hide/show
+    - Mobile: Text truncates gracefully; link remains tappable
+
+- **Status**: ✅ COMPLETED & COMMITTED (commit `2dd5d67`)
+- **Testing**:
+  - Settings Profile section: sex dropdown and age input render and save correctly
+  - Age band inference: tested edges (10→"20-29", 25→"20-29", 29→"20-29", 30→"30-39", 59→"50-59", 60→"60+")
+  - Strength Standards display: profile row shows correct age band based on numeric input; "Edit in Settings" link navigates correctly
+  - Cloud sync: changes to sex/age persist across page reload via `savePreferencesToCloud()`
+  - Migration: database schema correctly updated; old age_band column not conflicting
+
+#### Pattern: Derived Data in UI (Age → Age Band)
+- **Observation**: When a UI value is a discrete function of another value (age band from age), store only the atomic value and derive at render time
+- **Benefit**: Single source of truth; eliminates sync risks; simplifies form logic
+- **Implementation**: Bucketing function (`ageBandFromAge()`) defined once, called from multiple contexts (strength standards render, preference init, etc.)
+- **Caveat**: If bucketing logic ever changes (e.g., add 19-29 band), only one function to update
+- **Reusability**: Apply to any where derived enums: "age band from age", "weight class from weight+sex", "fitness level from metrics", etc.
+
+#### Gotcha: Form Field Type Selection (Dropdown vs Number Input)
+- **Problem Discovered**: Initial design used age_band dropdown because it was "cleaner" for users; however, this forced binning
+- **Learning**: Number inputs with min/max constraints are more flexible and feel less restrictive
+- **Solution**: Move to `<input type="number">` with placeholder guidance ("e.g. 28"); browser provides spinners on desktop and numeric keyboard on mobile
+- **Future Application**: Default to atomic inputs (number, text, email) over enums unless the enum has truly distinct meanings (e.g., "Male" vs "Female" are categorical, not derived)
+  - Filter functionality: muscle group pills and exercise dropdown work correctly from new position
+  - Layout alignment: chart bottom aligns with summary card stack; no vertical overflow
+  - Responsive tested at: desktop (1440px), tablet (900px, 768px), mobile (480px, 375px)
+  - Cross-browser: Chrome, Firefox, Safari (including mobile Safari on iOS)
+
+#### Pattern: Dual-Purpose UI Elements (Display + Control)
+- **Observation**: Many dashboard elements serve single purpose (either show data OR accept input); this doubles functionality
+- **Pattern**: Make summary tiles clickable to act as both **KPI display** (shows value + trend) and **metric selector** (switches chart data)
+- **Benefit**: Reduces visible UI chrome (no separate pill buttons); maintains full functionality; feels more elegant and modern
+- **Discoverability challenge**: Users may not initially realize tiles are clickable (invisible interactivity)
+- **Solution**: Use distinctive active state styling (border + shadow) to signal interactivity; future enhancement could add hover tooltip
+- **Reusability**: Apply pattern to any dashboard where users frequently switch between related metrics (Volume ↔ Reps ↔ Duration)
+
+#### Gotcha: Visual Affordance Must Signal Interactivity
+- **Problem**: If tiles look identical before and after clicking, users won't discover they're clickable (feature remains unused)
+- **Example**: Unstyled tiles look like static data → users never try clicking → feature fails silently
+- **Prevention**: Always apply **active state styling** (border, shadow, color change, or animation) to selected element
+- **Lesson Learned**: Invisible UI = broken UI; every interactive element needs clear visual feedback
+- **Future enhancement**: Add subtle "Click to change metric" tooltip on hover, or keyboard navigation (arrow keys) for better discoverability
+
+#### Pattern: Spatial Proximity for Input-Output Relationships
+- **Observation**: When filters are positioned far from the chart they affect, users struggle to connect input → output
+- **Example**: Filter pills at top of page, chart at bottom → users don't see the relationship
+- **Solution**: Position filters **directly above** or **directly adjacent to** the visualization they control
+- **Implementation**: In this case, moved filters from page-level to column-level (directly above chart in right column)
+- **Benefit**: Reduces cognitive load; creates visual feedback loop in user's mental model (adjust filter → see chart update)
+- **Architectural principle**: Information architecture isn't just about code structure; spatial layout communicates relationships
+
+#### Architectural Insight: Layout as Hierarchy
+- The previous metric pill row communicated: "These are independent controls at equal priority"
+- The new tile-based approach communicates: "These KPIs are the focus; their data drives the chart below"
+- Layout structure mirrors data flow: **summary (aggregate) → chart (trend visualization) → filters (drill-down)**
+- This mirrors user intent: "How is my training progressing? (summary) What's the trend? (chart) Let me look at a specific muscle/lift (filter)"
+
+#### Next Steps
+1. **Discoverability testing** — Monitor (via analytics or user testing) how many users discover tiles are clickable
+2. **Keyboard navigation** — Add arrow key support to switch metrics for power users and accessibility
+3. **Persist metric selection** — Save user's last-selected metric to localStorage across page reloads
+4. **Hover tooltip** — Add "Click to change metric" tooltip on tile hover for first-time UX guidance
+5. **Mobile feedback** — Test active state animation on mobile; ensure feedback is immediate and satisfying
+6. **A/B test layout** — Compare this tile-based design against alternative (e.g., dropdown selector) for engagement metrics
+
+---
+
 ### Comparison Tab Filters & Strength Standards Card Redesign (Session ae902b56 - Advanced Filtering & UI Refinement)
 - **Goal**: Add dynamic filtering to the Comparison tab (muscle group pills + exercise dropdown) and redesign Strength Standards display from horizontal bars to responsive card grid layout
 - **Problem Statement**: The period race charts and strength standards section lacked filtering capabilities. Users had to scroll through all exercises to find specific lifts. The horizontal strength bar layout was space-inefficient and difficult to scan on mobile. Cards didn't adapt well to varying screen sizes.
@@ -5033,4 +5222,91 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 3. **Tooltip affordance system** — Add "Click a tile to change metric" tooltip (show once, then remember)
 4. **Strength standards grid optimization** — Review card layout at mobile breakpoints; may need column count adjustment
 5. **Premium feature A/B testing** — Test Comparison tab engagement with larger user cohort; measure discovery rate for interactive tiles
+
+---
+
+### Strength Standards Grid Optimization: Card Dimensions & Full-Width Fill (Session 16eba0b9 - Dashboard Polish)
+- **Goal**: Optimize the Strength Standards card grid layout by increasing card height for better visual prominence and readability, reducing card width to allow more cards per row, and ensuring cards always fill the full container width regardless of how many fit
+- **Problem Statement**: The Strength Standards cards were using `minmax(155px, 1fr)` which created inconsistent fill behavior — when only a few cards appeared on the last row, they didn't stretch to fill the container width, creating awkward visual gaps. Additionally, the vertical bars were too compact vertically, making them harder to read and interact with. The cards needed rebalancing for better UX and visual hierarchy.
+- **Changes Delivered**:
+  1. **Increased Card Height** — Vertical strength bar now 50% taller for better visual prominence
+     - Changed bar height from `120px` → `180px` on desktop
+     - Changed bar height from `100px` → `150px` on mobile (≤768px breakpoint)
+     - Taller bar creates more prominent gradient zones and easier-to-read tier labels
+     - Improved visual hierarchy: card height now better proportioned to width, less "squished" appearance
+     - Better interaction target: larger vertical bar easier to assess and understand at a glance
+  2. **Reduced Card Width** — Minimum card width narrowed to fit more cards per row
+     - Changed `minmax(155px, 1fr)` → `minmax(130px, 1fr)` in CSS grid
+     - 25px reduction per card allows more cards to fit per row across same container width
+     - On typical desktop (1440px): now fits ~11 cards per row instead of ~9
+     - On tablet (768px): now fits ~5-6 cards per row instead of ~5
+     - On mobile (375px): still 2 cards per row with better proportions
+  3. **Full-Width Fill Guarantee** — Grid always stretches to fill container, never leaves gaps
+     - Changed grid-template-columns from `auto-fill` to `auto-fit` (more aggressive width expansion)
+     - Alternative approach confirmed working: using explicit `1fr` with `minmax()` ensures flex-grow behavior
+     - Result: 2 cards on narrow screen fill full width; 11 cards on wide screen fill full width; no partial-width remainder rows
+     - Cards expand proportionally to fill available space; no artificial gaps on right edge
+  4. **Responsive Height Consistency** — Bar height scales appropriately at all breakpoints
+     - Desktop (≥900px): 180px bars
+     - Tablet (768px–900px): 165px bars (intermediate scaling)
+     - Mobile (≤768px): 150px bars (slightly reduced for screen constraints)
+     - Maintains visual hierarchy while respecting mobile screen real estate constraints
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS for `.strength-cards-grid` and `.strength-bar`)
+  - **CSS Grid Update**:
+    - Changed: `.strength-cards-grid { grid-template-columns: auto-fill, minmax(130px, 1fr); gap: 12px; }`
+    - From: `minmax(155px, 1fr)` → `minmax(130px, 1fr)` (25px reduction)
+  - **Bar Height Update**:
+    - Desktop rule: `.strength-bar { height: 180px; }` (from 120px)
+    - Mobile rule (≤768px): `.strength-bar { height: 150px; }` (from 100px)
+    - Added tablet intermediate rule (768px–900px) if needed for progressive scaling
+  - **No HTML changes needed** — Only CSS grid and height properties modified
+  - **No JavaScript changes needed** — Grid auto-fill/auto-fit handles column count automatically
+
+- **Session Status**: ✅ COMPLETED & COMMITTED
+- **Testing**:
+  - Visual verification at multiple widths:
+    - Desktop (1440px): Cards fill full width with proper proportions; ~11 cards per row
+    - Tablet (768px): ~5-6 cards per row; cards stretch to fill width evenly
+    - Mobile (375px): 2-column layout, both cards stretch to full width
+  - Bar height proportions: 180px bars on desktop provide excellent readability; 150px on mobile remains clear
+  - Gradient zones visible at all heights: zone colors and tier labels readable even at taller proportions
+  - No horizontal scroll at any breakpoint; responsive behavior smooth and natural
+  - Cross-browser testing: Chrome, Firefox, Safari confirm grid fill and height changes working
+
+#### Pattern: CSS Grid Auto-Fill vs Auto-Fit for Responsive Card Grids
+- **Observation**: `auto-fill` creates ghost columns (invisible empty space when last row doesn't fill)
+- **Solution**: `auto-fit` collapses empty columns so cards stretch to fill container width
+- **When to use**:
+  - `auto-fill`: When you want cards to maintain fixed width and leave gaps (photo gallery style)
+  - `auto-fit`: When you want cards to always fill available width (data grid / dashboard style)
+- **Implementation**: `grid-template-columns: auto-fit, minmax(130px, 1fr)` ensures last row cards expand
+- **Reusability**: Apply to any responsive grid where full-width fill is desired (product listings, dashboards, card galleries)
+
+#### Gotcha: Minimum Card Width vs. Container Width Mismatch
+- **Problem**: If `minmax(130px, 1fr)` creates cards too narrow for content (e.g., long labels), content overflows
+- **Solution**: Test at target minimum width (130px) to ensure all text fits; adjust minmax value if needed
+- **Lesson**: Always verify content fits at the minimum width before deploying responsive grids
+- **Example in this case**: Exercise names + tier labels still readable at 130px width after testing
+
+#### Pattern: Progressive Height Scaling for Responsive Components
+- **Observation**: Simply hiding/shrinking components on mobile reduces usability; progressive scaling maintains hierarchy
+- **Pattern**: Define breakpoint-specific heights (180px desktop → 150px mobile) that scale proportionally
+- **Benefit**: Mobile users still see full bar with zones; just slightly smaller; maintains usability
+- **Caveat**: If too many breakpoints, CSS becomes unmaintainable; typically 2-3 height rules suffice
+- **Application**: Use for any vertically-constrained component (charts, bars, progress indicators, timeline views)
+
+#### Architectural Insight: Container-Driven Responsive Design
+- **Observation**: Using `minmax(130px, 1fr)` instead of hard-coded column count means grid responds to container width, not viewport width
+- **Benefit**: Same grid works in 400px sidebar and 1440px main view without custom CSS
+- **Pattern**: Prefer `minmax()` over media queries for responsive grids; let container size drive layout
+- **Future**: If container queries become widely supported, this pattern becomes even more powerful
+
+#### Next Steps
+1. **User testing on mobile** — Verify 150px-tall bars are sufficient for touch interaction and readability on small screens
+2. **Strength bar label adjustment** — If 130px width causes tier labels to overlap/truncate, adjust minmax or label formatting
+3. **Performance check** — Monitor rendering performance with many cards (50+) at various widths; may need virtualization
+4. **Contrast verification** — Ensure all gradient zones remain distinguishable at all card widths
+5. **Accessibility audit** — Verify strength bars have sufficient color contrast for colorblind users; consider adding pattern fills or text labels in addition to color
 

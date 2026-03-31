@@ -789,11 +789,11 @@ input, select, textarea { font-size: 16px; }
 .std-info { font-size: 11px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
 
 /* Strength Standards: column card grid */
-.std-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; }
+.std-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
 .std-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
 .std-card-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; min-height: 30px; display: flex; align-items: center; }
 .std-card-note { font-size: 9px; color: var(--muted); font-weight: 400; }
-.std-card-bar-wrap { position: relative; width: 28px; height: 120px; border-radius: 14px; overflow: hidden; background: var(--surface2); }
+.std-card-bar-wrap { position: relative; width: 28px; height: 180px; border-radius: 14px; overflow: hidden; background: var(--surface2); }
 .std-card-zone { position: absolute; left: 0; width: 100%; }
 .std-card-zone-below { background: #e2e8f0; }
 [data-theme="dark"] .std-card-zone-below { background: #334155; }
@@ -817,13 +817,14 @@ input, select, textarea { font-size: 16px; }
   .cmp-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
   .cmp-summary-card { padding: 10px 12px; }
   .cmp-summary-value { font-size: 18px; }
-  .std-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .std-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
 }
 @media (max-width: 480px) {
   .cmp-summary-grid { grid-template-columns: repeat(2, 1fr); }
   .cmp-summary-value { font-size: 16px; }
-  .std-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .std-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
   .std-card { padding: 10px 8px; }
+  .std-card-bar-wrap { height: 150px; }
 }
 
 </style>
@@ -1179,23 +1180,10 @@ input, select, textarea { font-size: 16px; }
         Strength Standards
       </div>
       <div class="std-config-row">
-        <label>Sex
-          <select id="std-sex" onchange="saveStdPref('sex',this.value)">
-            <option value="">Select...</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-          </select>
-        </label>
-        <label>Age
-          <select id="std-age" onchange="saveStdPref('age_band',this.value)">
-            <option value="20-29">20-29</option>
-            <option value="30-39">30-39</option>
-            <option value="40-49">40-49</option>
-            <option value="50-59">50-59</option>
-            <option value="60+">60+</option>
-          </select>
-        </label>
-        <span class="std-info" style="margin-bottom:0">Your bodyweight: <strong id="std-bw-display">--</strong></span>
+        <span class="std-info" style="margin-bottom:0">
+          <strong id="std-sex-display">--</strong> · <strong id="std-age-display">--</strong> · <strong id="std-bw-display">--</strong>
+          <a href="#" onclick="event.preventDefault();switchTab('settings')" style="margin-left:8px;color:var(--accent);font-size:11px;text-decoration:none">Edit in Settings</a>
+        </span>
       </div>
       <div class="std-info">Percentile data from StrengthLevel.com (153M+ lifts), competition records from OpenPowerlifting &amp; IPF. Dumbbell values are per hand. Weighted pull-up/dip values are total load (bodyweight + added).</div>
       <div id="std-bars-container"></div>
@@ -1586,6 +1574,30 @@ input, select, textarea { font-size: 16px; }
             </label>
           </div>
 
+          <!-- Sex & Age (for Strength Standards) -->
+          <div class="settings-section">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+              Used for <strong>Strength Standards</strong> comparisons on the Comparison tab. Percentile data is adjusted based on your sex and age.
+            </p>
+            <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+              <label style="font-size:12px;color:var(--muted);font-weight:500">Sex
+                <select id="settings-sex" onchange="saveProfilePref('sex',this.value)"
+                  style="display:block;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:120px;cursor:pointer">
+                  <option value="">Select...</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </label>
+              <label style="font-size:12px;color:var(--muted);font-weight:500">Age
+                <input id="settings-age" type="number" min="10" max="120" placeholder="e.g. 28"
+                  style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                  onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+                  onchange="saveProfilePref('age',this.value?parseInt(this.value):null)" />
+              </label>
+            </div>
+          </div>
+
           <!-- HIIT label -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>High-Intensity Label</h3>
@@ -1918,7 +1930,7 @@ let _prefs = {
   orm_formula: 'epley',
   show_hybrid_tab: null,
   sex: null,
-  age_band: null,
+  age: null,
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -1975,7 +1987,7 @@ async function loadPreferencesFromCloud() {
     if (data.orm_formula) _prefs.orm_formula = data.orm_formula;
     if (data.show_hybrid_tab != null) _prefs.show_hybrid_tab = data.show_hybrid_tab;
     if (data.sex) _prefs.sex = data.sex;
-    if (data.age_band) _prefs.age_band = data.age_band;
+    if (data.age != null) _prefs.age = data.age;
   }
 }
 
@@ -7526,11 +7538,20 @@ function setCmpMetric(metric) {
 
 // ── Strength Standards ────────────────────────────────────────
 
-function saveStdPref(key, val) {
+function saveProfilePref(key, val) {
   _prefs[key] = val || null;
   savePreferencesToCloud({ [key]: val || null });
   const fw = getFilteredWorkouts();
   renderStrengthStandards(fw);
+}
+
+function ageBandFromAge(age) {
+  if (!age || age < 20) return '20-29';
+  if (age < 30) return '20-29';
+  if (age < 40) return '30-39';
+  if (age < 50) return '40-49';
+  if (age < 60) return '50-59';
+  return '60+';
 }
 
 function findWeightClass(sex, bwKg) {
@@ -7567,31 +7588,29 @@ function renderStrengthStandards(fw) {
   const container = document.getElementById('std-bars-container');
   if (!container) return;
 
-  // Sync config dropdowns
-  const sexSel = document.getElementById('std-sex');
-  const ageSel = document.getElementById('std-age');
-  if (sexSel) sexSel.value = _prefs.sex || '';
-  if (ageSel) ageSel.value = _prefs.age_band || '20-29';
-
-  // Display bodyweight
+  // Display profile info
+  const sexDisplay = document.getElementById('std-sex-display');
+  const ageDisplay = document.getElementById('std-age-display');
   const bwDisplay = document.getElementById('std-bw-display');
   const bwKg = getBodyweightKg();
+  if (sexDisplay) sexDisplay.textContent = _prefs.sex ? (_prefs.sex === 'male' ? 'Male' : 'Female') : 'Sex not set';
+  if (ageDisplay) ageDisplay.textContent = _prefs.age ? _prefs.age + ' yrs' : 'Age not set';
   if (bwDisplay) {
     if (bwKg) {
       const isKg = dispUnit() === 'kg';
       bwDisplay.textContent = isKg ? Math.round(bwKg) + ' kg' : Math.round(bwKg * 2.205) + ' lbs';
     } else {
-      bwDisplay.textContent = 'not set';
+      bwDisplay.textContent = 'BW not set';
     }
   }
 
   if (!_prefs.sex || !bwKg) {
-    container.innerHTML = '<div class="std-prompt">Set your <strong>sex</strong> above and <strong>bodyweight</strong> in Settings to see how you compare.</div>';
+    container.innerHTML = '<div class="std-prompt">Set your <strong>sex</strong>, <strong>age</strong>, and <strong>bodyweight</strong> in <a href="#" onclick="event.preventDefault();switchTab(\'settings\')" style="color:var(--accent)">Settings</a> to see how you compare.</div>';
     return;
   }
 
   const sex = _prefs.sex;
-  const ageBand = _prefs.age_band || '20-29';
+  const ageBand = ageBandFromAge(_prefs.age);
   const wc = findWeightClass(sex, bwKg);
   const unit = dispUnit();
 
@@ -7609,7 +7628,13 @@ function renderStrengthStandards(fw) {
     const std = getAdjustedStandards(stdName, sex, wc, ageBand);
     if (!std) continue;
 
-    const userVal = Math.round(pr.e1rm);
+    let userVal = pr.e1rm;
+    // Weighted bodyweight exercises: add user's bodyweight to the external load
+    if ((stdName === 'Weighted Pull-Up' || stdName === 'Weighted Dip') && bwKg) {
+      const bwDisp = unit === 'kg' ? bwKg : bwKg * 2.205;
+      userVal += bwDisp;
+    }
+    userVal = Math.round(userVal);
     matched.push({ name: pr.name, stdName, userVal, std, pr });
   }
 
@@ -9231,6 +9256,11 @@ function _initSettingsUI() {
   updateDataSection();
   document.querySelectorAll('#unit-toggle .unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
   if (!_strongUnit) setStrongUnit(dispUnit());
+  // Profile fields
+  const sexSel = document.getElementById('settings-sex');
+  const ageInp = document.getElementById('settings-age');
+  if (sexSel) sexSel.value = _prefs.sex || '';
+  if (ageInp) ageInp.value = _prefs.age || '';
 }
 
 function switchSettingsTab(section) {
