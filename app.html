@@ -2411,93 +2411,52 @@ const BW_MULTIPLIER = {
 
 // ─────────────────────────────────────────────────────────────
 // NORMATIVE STRENGTH STANDARDS (P25/P50/P75/P100 in kg)
-// Source: StrengthLevel.com (153M+ lifts), OpenPowerlifting, IPF records
-// ─────────────────────────────────────────────────────────────
-// Each entry: [P25_kg, P50_kg, P75_kg, P100_kg]
-// 120+ weight class stored as key 121
-const STRENGTH_STANDARDS = {
-  'Back Squat': {
-    male: {59:[68,95,127,288],66:[77,106,139,300],74:[89,120,155,341],83:[102,135,171,366],93:[116,150,189,401],105:[131,167,209,420],120:[149,188,231,480],121:[156,197,243,525]},
-    female: {47:[37,57,82,163],52:[41,63,89,178],57:[45,67,94,198],63:[49,72,100,200],69:[52,77,105,226],76:[57,82,111,225],84:[61,87,118,238],85:[65,91,123,315]}
-  },
-  'Bench Press': {
-    male: {59:[51,72,96,193],66:[58,80,106,214],74:[67,90,118,223],83:[77,102,131,238],93:[87,114,145,268],105:[99,128,160,295],120:[113,143,177,295],121:[119,150,186,355]},
-    female: {47:[23,38,55,102],52:[25,41,61,108],57:[28,45,65,108],63:[31,49,70,140],69:[34,52,74,154],76:[37,57,79,150],84:[41,61,85,135],85:[44,64,89,208]}
-  },
-  'Deadlift': {
-    male: {59:[83,114,149,301],66:[93,125,162,345],74:[106,140,179,365],83:[121,156,198,405],93:[135,173,216,413],105:[152,192,237,468],120:[171,213,261,488],121:[180,224,274,501]},
-    female: {47:[46,69,96,213],52:[51,75,104,205],57:[55,80,110,225],63:[59,85,116,233],69:[63,90,122,260],76:[68,96,128,255],84:[73,102,135,270],85:[77,106,140,290]}
-  },
-  'Overhead Press': {
-    male: {59:[33,47,65,null],66:[38,53,73,null],74:[43,59,81,null],83:[49,66,87,null],93:[55,74,96,null],105:[63,84,106,null],120:[73,96,120,null],121:[77,101,126,null]},
-    female: {47:[16,24,35,null],52:[18,26,39,null],57:[20,29,43,null],63:[22,32,47,null],69:[24,35,52,null],76:[27,38,57,null],84:[29,42,63,null],85:[32,45,67,null]}
-  },
-  'Barbell Row': {
-    male: {59:[44,63,86,null],66:[50,70,94,null],74:[57,79,104,null],83:[66,89,115,null],93:[74,99,126,null],105:[84,111,141,null],120:[95,126,159,null],121:[100,132,167,null]},
-    female: {47:[19,30,43,null],52:[21,33,47,null],57:[23,36,52,null],63:[25,40,57,null],69:[28,43,63,null],76:[30,48,69,null],84:[34,53,76,null],85:[36,57,82,null]}
-  },
-  'Front Squat': {
-    male: {59:[58,79,104,null],66:[65,87,113,null],74:[73,97,125,null],83:[82,107,137,null],93:[92,118,148,null],105:[102,131,164,null],120:[116,149,187,null],121:[122,156,196,null]},
-    female: {47:[36,51,68,null],52:[39,55,73,null],57:[42,58,77,null],63:[45,62,81,null],69:[48,65,84,null],76:[50,68,89,null],84:[55,73,94,null],85:[58,77,99,null]}
-  },
-  'Incline Bench Press': {
-    male: {59:[46,63,83,null],66:[53,71,92,null],74:[61,81,104,null],83:[70,92,116,null],93:[81,104,129,null],105:[91,116,144,null],120:[103,132,164,null],121:[108,139,172,null]},
-    female: {47:[18,31,48,null],52:[20,34,53,null],57:[23,38,57,null],63:[26,42,62,null],69:[29,45,66,null],76:[31,50,71,null],84:[35,55,77,null],85:[37,58,81,null]}
-  },
-  'Romanian Deadlift': {
-    male: {59:[62,90,124,null],66:[70,100,135,null],74:[80,112,150,null],83:[92,126,166,null],93:[104,140,181,null],105:[118,156,200,null],120:[134,178,228,null],121:[141,187,239,null]},
-    female: {47:[37,56,78,null],52:[40,60,83,null],57:[43,63,86,null],63:[45,66,90,null],69:[48,69,93,null],76:[50,72,97,null],84:[53,76,101,null],85:[55,78,104,null]}
-  },
-  'Sumo Deadlift': {
-    male: {59:[95,128,167,301],66:[106,141,181,345],74:[118,154,200,365],83:[134,174,219,405],93:[152,193,240,413],105:[168,213,264,468],120:[191,243,301,488],121:[201,255,316,501]},
-    female: {47:[58,80,105,213],52:[62,85,113,205],57:[65,89,117,225],63:[69,93,121,233],69:[72,97,126,260],76:[76,102,131,255],84:[80,106,136,270],85:[82,109,140,290]}
-  },
-  'Hip Thrust': {
-    male: {59:[55,96,149,null],66:[65,109,165,null],74:[77,126,186,null],83:[92,144,208,null],93:[108,163,233,null],105:[121,183,261,null],120:[139,210,299,506],121:[146,221,314,506]},
-    female: {47:[47,80,120,null],52:[51,86,129,null],57:[54,90,134,null],63:[58,94,139,null],69:[61,97,144,null],76:[64,102,149,null],84:[68,106,155,null],85:[70,110,159,null]}
-  },
-  'Barbell Curl': {
-    male: {59:[23,37,54,114],66:[25,41,58,114],74:[29,45,63,114],83:[33,50,69,114],93:[37,55,75,114],105:[42,61,83,114],120:[48,70,95,114],121:[50,74,100,114]},
-    female: {47:[10,18,28,53],52:[11,20,31,53],57:[13,22,34,53],63:[14,24,38,53],69:[15,26,41,53],76:[17,29,46,53],84:[18,32,50,53],85:[20,34,54,53]}
-  },
-  'Close-Grip Bench Press': {
-    male: {59:[47,65,85,null],66:[54,73,95,null],74:[63,83,107,null],83:[73,95,120,null],93:[84,108,133,null],105:[95,122,150,null],120:[108,139,171,null],121:[113,146,180,null]},
-    female: {47:[21,35,51,null],52:[23,38,56,null],57:[26,41,60,null],63:[29,45,64,null],69:[31,48,68,null],76:[34,52,73,null],84:[38,56,78,null],85:[40,59,82,null]}
-  },
-  'Pendlay Row': {
-    male: {59:[48,66,87,null],66:[55,73,95,null],74:[63,83,106,null],83:[72,93,118,null],93:[81,104,129,null],105:[90,115,143,null],120:[103,131,163,null],121:[108,138,171,null]},
-    female: {47:[27,38,50,null],52:[30,42,55,null],57:[32,46,60,null],63:[36,50,67,null],69:[39,55,73,null],76:[43,61,81,null],84:[48,67,89,null],85:[51,72,95,null]}
-  },
-  'Leg Press': {
-    male: {59:[104,165,239,null],66:[119,184,262,null],74:[139,209,291,null],83:[160,233,321,null],93:[183,260,352,null],105:[204,290,393,null],120:[233,331,449,1120],121:[245,348,471,1120]},
-    female: {47:[59,102,155,null],52:[66,113,171,null],57:[72,124,187,null],63:[79,137,207,null],69:[87,150,227,null],76:[96,165,250,null],84:[106,182,276,null],85:[113,195,296,null]}
-  },
-  'Lat Pulldown': {
-    male: {59:[47,67,92,null],66:[51,72,97,null],74:[57,80,107,null],83:[63,87,116,null],93:[69,93,123,null],105:[74,99,131,null],120:[84,112,149,null],121:[88,118,156,null]},
-    female: {47:[26,39,54,null],52:[28,42,58,null],57:[29,43,60,null],63:[31,45,62,null],69:[32,47,65,null],76:[34,49,67,null],84:[36,51,69,null],85:[37,53,71,null]}
-  },
-  'Dumbbell Bench Press': {
-    male: {59:[20,32,46,null],66:[22,35,50,null],74:[26,39,54,null],83:[29,43,60,null],93:[33,48,65,null],105:[37,54,73,null],120:[42,61,83,null],121:[44,64,87,null]},
-    female: {47:[9,15,23,null],52:[9,17,25,null],57:[10,18,28,null],63:[11,20,31,null],69:[12,22,34,null],76:[14,24,37,null],84:[15,27,41,null],85:[16,29,44,null]}
-  },
-  'Dumbbell Shoulder Press': {
-    male: {59:[15,24,34,null],66:[17,27,38,null],74:[21,31,42,null],83:[24,34,47,null],93:[27,38,52,null],105:[31,43,58,null],120:[35,49,66,null],121:[37,51,69,null]},
-    female: {47:[7,12,17,null],52:[8,13,19,null],57:[9,14,21,null],63:[9,16,23,null],69:[10,17,26,null],76:[11,19,28,null],84:[13,21,31,null],85:[14,23,33,null]}
-  },
-  'Weighted Pull-Up': {
-    male: {59:[62,71,89,222],66:[69,79,99,222],74:[78,89,111,222],83:[87,100,125,222],93:[98,112,140,222],105:[110,126,158,222],120:[126,144,180,222],121:[142,162,203,222]},
-    female: {47:[38,47,52,null],52:[42,52,57,null],57:[46,57,63,null],63:[50,63,69,null],69:[55,69,76,null],76:[61,76,84,null],84:[67,84,92,null],85:[72,90,99,null]}
-  },
-  'Weighted Dip': {
-    male: {59:[74,98,126,null],66:[84,109,138,null],74:[95,122,153,null],83:[107,136,168,null],93:[120,150,184,null],105:[135,167,201,null],120:[152,186,222,null],121:[168,203,240,null]},
-    female: {47:[47,49,56,null],52:[52,55,62,null],57:[57,60,68,null],63:[63,66,76,null],69:[69,72,83,null],76:[76,80,91,null],84:[84,88,101,null],85:[90,95,108,null]}
-  }
+// ── Strength Standards & Age Multipliers ───────────────────────
+// Primary source: Supabase tables (strength_standards, age_multipliers)
+// Fallback: inline defaults below (used if DB fetch fails)
+const _FALLBACK_AGE_MULTIPLIERS = {
+  male:   {'20-29':1,'30-39':1,'40-49':0.95,'50-59':0.85,'60-69':0.72,'70+':0.58},
+  female: {'20-29':1,'30-39':1,'40-49':0.95,'50-59':0.86,'60-69':0.74,'70+':0.60}
 };
+// Populated from DB via loadStrengthStandards(); falls back to inline data
+let _strengthStandards = null; // { exercise: { sex: { weightClass: [p25,p50,p75,p100] } } }
+let _ageMultipliers = null;    // { sex: { ageBand: multiplier } }
 
-const AGE_MULTIPLIERS = {
-  male:   {'20-29':1,'30-39':1,'40-49':0.95,'50-59':0.89,'60+':0.75},
-  female: {'20-29':1,'30-39':1,'40-49':0.95,'50-59':0.90,'60+':0.78}
-};
+async function loadStrengthStandards() {
+  try {
+    // Load strength standards
+    const { data: stdRows, error: stdErr } = await _sbClient
+      .from('strength_standards')
+      .select('exercise, sex, weight_class, p25, p50, p75, p100');
+    if (!stdErr && stdRows && stdRows.length > 0) {
+      _strengthStandards = {};
+      for (const r of stdRows) {
+        if (!_strengthStandards[r.exercise]) _strengthStandards[r.exercise] = {};
+        if (!_strengthStandards[r.exercise][r.sex]) _strengthStandards[r.exercise][r.sex] = {};
+        _strengthStandards[r.exercise][r.sex][r.weight_class] = [
+          Number(r.p25), Number(r.p50), Number(r.p75), r.p100 != null ? Number(r.p100) : null
+        ];
+      }
+    }
+    // Load age multipliers
+    const { data: ageRows, error: ageErr } = await _sbClient
+      .from('age_multipliers')
+      .select('sex, age_band, multiplier');
+    if (!ageErr && ageRows && ageRows.length > 0) {
+      _ageMultipliers = {};
+      for (const r of ageRows) {
+        if (!_ageMultipliers[r.sex]) _ageMultipliers[r.sex] = {};
+        _ageMultipliers[r.sex][r.age_band] = Number(r.multiplier);
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to load strength standards from DB, using fallback:', e);
+  }
+  // Apply fallbacks if DB fetch returned nothing
+  if (!_ageMultipliers) _ageMultipliers = _FALLBACK_AGE_MULTIPLIERS;
+}
+function _getStrengthStandards() { return _strengthStandards; }
+function _getAgeMultipliers() { return _ageMultipliers || _FALLBACK_AGE_MULTIPLIERS; }
 
 // Map user exercise names → normative lift names (case-insensitive lookup)
 const _EXERCISE_TO_STANDARD_RAW = {
@@ -7778,7 +7737,8 @@ function ageBandFromAge(age) {
   if (age < 40) return '30-39';
   if (age < 50) return '40-49';
   if (age < 60) return '50-59';
-  return '60+';
+  if (age < 70) return '60-69';
+  return '70+';
 }
 
 function findWeightClass(sex, bwKg) {
@@ -7794,12 +7754,15 @@ function findWeightClass(sex, bwKg) {
 }
 
 function getAdjustedStandards(lift, sex, weightClass, ageBand) {
-  const liftData = STRENGTH_STANDARDS[lift];
+  const standards = _getStrengthStandards();
+  if (!standards) return null;
+  const liftData = standards[lift];
   if (!liftData || !liftData[sex]) return null;
   const raw = liftData[sex][weightClass];
   if (!raw) return null;
 
-  const mult = (AGE_MULTIPLIERS[sex] && AGE_MULTIPLIERS[sex][ageBand]) || 1.0;
+  const ageM = _getAgeMultipliers();
+  const mult = (ageM[sex] && ageM[sex][ageBand]) || 1.0;
   const isKg = dispUnit() === 'kg';
   const conv = isKg ? 1 : 2.205;
 
@@ -8398,10 +8361,10 @@ async function initApp() {
   // Load exercise DB from built-in (refreshed from API after credentials load)
   _exerciseDB = BUILTIN_EXERCISE_DB;
 
-  // Load preferences, credentials, and subscription status from Supabase
+  // Load preferences, credentials, subscription status, and strength standards from Supabase
   await loadPreferencesFromCloud();
   await loadCredentialsFromCloud();
-  await loadSubscriptionStatus();
+  await Promise.all([loadSubscriptionStatus(), loadStrengthStandards()]);
 
   // Now that session is established, refresh exercise DB in background
   refreshExerciseDBFromAPI();
