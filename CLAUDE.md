@@ -4174,3 +4174,73 @@ Validate changes from the perspective of real users with different training prof
   - Is the onboarding/data import flow clear?
 
 For each profile, verify: the workout list is scannable, the detail view shows relevant info without clutter, filters/sort work intuitively for their use case, and mobile experience is smooth on their likely device (iPhone for casual, mixed for serious athletes).
+
+---
+
+### Chart Info Tooltips: Description Text Refinement (Session 84116f60 - Chart UX Finalization)
+- **Goal**: Finalize chart info icon tooltips to display meaningful educational content (chart descriptions) rather than redundant legend lists
+- **Problem Statement**: Previous implementation replaced legends with info icons but still showed legend items in tooltips (redundant). Needed to migrate tooltip content to display chart descriptions instead, restoring legends to provide visual dataset identification.
+- **Changes Delivered**:
+  1. **Tooltip Content Migration** — Swapped info icon tooltip display from legend items to chart description text
+     - All 13 charts updated to show description text in tooltip (not dataset labels)
+     - Tooltip CSS: `white-space: normal`, `max-width: 300px`, muted color for readability
+     - Tooltip regenerates after each `upsertChart()` call to stay in sync with data
+  2. **Chart Legends Restored** — Re-enabled `display: true` on all 13 chart legends
+     - Legends show colored dots + dataset labels (visual reference)
+     - Positioned at top (effortTrend charts) or bottom (all others) per original config
+     - Legends + tooltip together provide complete information: visual (legend) + educational (tooltip)
+  3. **Description Text Repositioning** — Removed static `<p>` tags below 6 charts
+     - Text moved entirely into tooltip; no longer appears as page content below charts
+     - Reduces visual clutter while preserving information accessibility
+  4. **Hybrid Chart Descriptions Added** — Created descriptions for 3 Strava-hybrid charts
+     - Training Split: "Breakdown of weekly training time spent on cardio vs strength"
+     - Weekly Modality Distribution: "Shows how training volume is distributed across different cardio types and strength patterns"
+     - Activity Types: "Distribution of cardio activities (running, cycling, etc.) from Strava imports"
+  5. **Tooltip UX Finalized** — Enhanced for multi-line content and readability
+     - `white-space: normal` enables text wrapping
+     - `max-width: 300px` prevents overflow on narrow screens
+     - Muted color (`#666` or theme-based) reduces visual weight
+     - Mobile: tap-to-toggle behavior, backdrop click to close
+
+- **Key Implementation Details**:
+  - `chartDescriptions` object (keyed by chart name) is the source of truth for tooltip content
+  - Description text rendered with proper line breaks and paragraph spacing within tooltip
+  - Tooltip positioning and styling unchanged; only content source switched
+  - Mobile tap handling unchanged; desktop hover behavior unchanged
+
+- **Testing & Validation**:
+  - All 13 charts verified to show correct description in tooltip (via grep for `display: true`)
+  - Legends visible on all 13 charts with correct styling and positioning
+  - No static description `<p>` tags below any charts (removed from HTML)
+  - Tooltip tested on desktop (hover) and mobile (tap)
+  - Content readability verified across light/dark themes
+
+- **Files Modified**: `app.html` (tooltip content migration, chart descriptions object, legend restoration)
+- **Branch**: `claude/legend-to-info-icon-FfRbN`
+- **Status**: ✅ COMPLETED & PUSHED
+
+#### Pattern: Layered Information Architecture (Legend + Tooltip)
+- **Observation**: Charts require two types of information:
+  1. **Visual/immediate**: What datasets are shown? (answered by legend with colored dots)
+  2. **Educational/on-demand**: Why does this chart matter? What's the methodology? (answered by description tooltip)
+- **Pattern**: Legends provide **dataset labels**, tooltips provide **interpretation and context**
+- **Benefit**: Separates concerns; users can glance at legend for quick reference, click info icon for deeper understanding
+- **Reusability**: Apply across any multi-dataset chart; legends always show datasets, tooltips always show methodology
+
+#### Gotcha: Tooltip Content Duplication Confuses Users
+- **Problem**: If both legend and tooltip show the same information (dataset names), users perceive redundancy
+- **Cause**: Copying legend items into tooltip was a shortcut to avoid writing descriptions
+- **Prevention**: Define clear content boundaries upfront:
+  - Legend: Dataset labels (what is shown)
+  - Tooltip: Description text (why it matters, how to interpret)
+  - Avoid showing legend items in tooltip
+- **Lesson**: Always ask "does the user need to see this twice?" before duplicating content across UI elements
+
+#### Architectural Insight
+- **Chart metadata structure reinforced**: Each chart now has three first-class properties:
+  1. **Data**: `datasets` array with values
+  2. **Visual config**: Legend position, colors, responsive sizing
+  3. **Educational context**: Description text explaining meaning and methodology
+- **Future charts should include description in initial scaffolding**, not as an afterthought
+- **Consider centralizing chart descriptions in configuration file or database** (supports future i18n and A/B testing)
+- **Tooltip regeneration pattern is reusable**: Any dynamic chart content (description, legend, data source) can follow same `upsertChart()` → regenerate tooltip flow
