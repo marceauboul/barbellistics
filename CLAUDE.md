@@ -143,6 +143,120 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+### Chart Legends → Info Icons + PR Highlighting + Hybrid Tab Preference (Session 84116f60 - UI Refinements & Settings)
+- **Goal**: Implement three distinct UI/UX improvements to dashboard charts, progress visualization, and training mode preferences
+- **Problem Statements**:
+  1. Chart legends were visually dominant and space-consuming; needed compact alternative
+  2. Personal Records on Strength Progress charts weren't visually distinct or highlighted
+  3. Hybrid Training tab visibility should respect user preference and Strava connection state
+- **Changes Delivered**:
+  1. **Chart Legend Replacement** (13 charts affected) — All chart legends hidden, replaced with compact "i" button positioned next to chart titles
+     - On hover (desktop): Shows tooltip with colored dots + dataset labels
+     - On tap (mobile): Toggles tooltip visibility
+     - Tooltip HTML dynamically generated from `chart.data.datasets[]` after each render
+     - Applies to: effortTrend, weeklyVolume, freq, muscle, repRange, ppl, monthlyMuscle, weeklyOther, hybridSplit, hybridWeekly, stravaType, and more
+  2. **PR Point Visual Highlighting** — Max value on Strength Progress chart gets distinctive styling
+     - Larger point radius: 7px (vs. normal 3px); hover radius: 9px
+     - Accent-colored border (2px solid) on max point only
+     - Continuously pulsing ring animation via custom Chart.js plugin (`prPulse`)
+     - Works for any metric selected (e1rm, weight, volume, reps, maxRepsInSet) since it reads max from dataset
+     - Plugin uses `requestAnimationFrame` and radius expansion math: `radius = 7 + t*14` where `t = (Date.now() % 1500) / 1500`
+     - `upsertChart()` enhanced to propagate point styling arrays (radius, borderColor, borderWidth, etc.)
+  3. **Hybrid Training Tab Preference** — New database column + settings UI
+     - Added `show_hybrid_tab` BOOLEAN column to `user_preferences` (migration `006`, defaults to NULL)
+     - Three modes: Auto (null, shows only if Strava connected), Always show (true), Always hide (false)
+     - Settings dropdown added under Preferences section
+     - Tab visibility updates on: app init, Strava connect, Strava disconnect, preference change
+     - Selector: `.tab[onclick*="cardio"]` targets the Hybrid Training tab button
+
+- **Key Implementation Details**:
+  - Chart info tooltip updates called after every `upsertChart()` to regenerate from live data
+  - PR pulse plugin registered with Chart.js once (not per chart) to avoid duplicate renders
+  - Hybrid tab visibility logic: `shouldShowHybridTab()` returns `_prefs.show_hybrid_tab ?? !!stravaConnected`
+  - Mobile touch handling via document-level click listener that toggled `.chart-info-tooltip.show` class
+
+- **Testing & Validation**:
+  - All 13 charts verified to have legends hidden and info tooltips working
+  - PR highlighting tested across all metrics in Strength Progress
+  - Hybrid tab visibility toggled through all three preference states + Strava connect/disconnect flows
+  - Mobile tap behavior verified (tooltips toggle, backdrop tap closes)
+  - Desktop hover behavior verified (tooltips appear/disappear on mouse enter/leave)
+
+- **Branch**: `claude/legend-to-info-icon-FfRbN`
+- **Files Modified**: `app.html` (single-file app), `supabase/migrations/006_add_show_hybrid_tab.sql`
+- **Status**: ✅ COMPLETED & PUSHED
+
+#### Patterns Discovered
+
+**Pattern 1: Chart Legend Replacement via Info Icon Tooltip**:
+- Legend content (dataset labels + colors) can be dynamically extracted from `chart.data.datasets[].label` and `backgroundColor`/`borderColor`
+- No need for static legend; regenerate tooltip on each chart update to stay in sync with data
+- Tooltip positioning: absolute near chart title, small fixed dimensions (fits on mobile)
+- **Reusability**: Apply same pattern to any Chart.js chart (line, bar, doughnut, scatter, etc.)
+
+**Pattern 2: Custom Chart.js Plugins for Animated Effects**:
+- Pulse animation can be implemented via plugin's `afterDraw()` hook
+- Use `requestAnimationFrame` to trigger continuous redraws without blocking the main thread
+- Math for pulsing: `radius = baseRadius + (animation_progress * expandAmount)`
+- Store animation frame ID on plugin object to clean up on canvas destroy
+- **Advantage**: Plugin approach keeps animation logic isolated, doesn't pollute dataset config
+
+**Pattern 3: Point Styling Arrays for Differentiation**:
+- Chart.js supports per-point styling via array properties: `pointRadius: [3, 3, 7, 3]`, `pointBorderColor: ['transparent', 'transparent', '#accent', 'transparent']`
+- Find max value, track its index, build arrays with special value at that index
+- During `upsertChart()` updates, always propagate styling arrays if chart has custom point styling
+- **Gotcha**: Must update arrays when dataset data changes, else highlighting persists on wrong point
+
+**Pattern 4: Three-State User Preference (Auto/Always/Never)**:
+- Null-based enum (null=auto, true=always, false=never) saves database space vs. string enum
+- UI represents as dropdown with values: 'auto', 'true', 'false'
+- In settings handler: `_prefs.show_hybrid_tab = val === 'auto' ? null : val === 'true'`
+- Logic gate: `showFeature() { return _prefs.featureAuto !== null ? _prefs.featureAuto : defaultBehavior() }`
+
+#### Gotchas & Prevention
+
+**Gotcha 1: Chart Tooltip Timing — Data Not Yet Available**:
+- If `updateChartInfoTooltip()` is called before chart renders, dataset may be undefined
+- **Prevention**: Call tooltip update inside `upsertChart()` after config is fully built, or in a `callback` after chart draws
+- Current fix: Called tooltip update after `upsertChart()` returns, ensuring chart is instantiated
+
+**Gotcha 2: PR Highlighting Index Out of Sync**:
+- If dataset is sparse (some undefined values), `Math.max(...data)` and `indexOf()` can mismatch
+- Sparse arrays: `[100, undefined, 120, 100]` → max is 120 at index 2, but indexOf might skip undefined
+- **Prevention**: Filter data before finding max: `data.filter(v => v !== undefined && v !== null)`
+- **Better**: Store max point index during data calculation, pass it to chart config
+
+**Gotcha 3: Mobile Tooltip Tap-to-Close Not Working on Nested Elements**:
+- Click listener checks `e.target.closest('.chart-info-btn')` but if user taps nested span, it might miss
+- **Prevention**: Ensure click handler is on body/document, use event delegation with proper selector chain
+- Current implementation: Document-level listener with `nextElementSibling` to find tooltip (assumes DOM structure)
+
+**Gotcha 4: Hybrid Tab Visibility Not Updating on Strava Events**:
+- Strava connect/disconnect must explicitly call `updateHybridTabVisibility()`
+- If omitted, tab stays hidden even after user connects, creating confusion
+- **Prevention**: Create event emitter or callback system so preference changes trigger visibility update
+- Current implementation: Added calls in `connectStrava()`, `disconnectStrava()`, `initApp()`, and preference save handler
+
+#### Architectural Impact
+
+**UI Density & Information Architecture**:
+- Legend removal saves ~40-60px height per chart
+- Tooltip-on-demand pattern applies across dashboard for compact yet discoverable UI
+- Reduces perceived clutter while maintaining all information accessibility
+
+**Database & State Management**:
+- `user_preferences` table now spans 6 columns (orm_formula, bw_volume_enabled, hiit_label, show_hybrid_tab, theme, and others)
+- Three-state preferences should be documented in migration comments for future maintainers
+- NULL defaults require explicit handling: always use nullish coalescing (`??`) not truthy checks (`||`)
+
+**Chart.js Plugin Architecture**:
+- Custom plugins (prPulse) extend Chart.js without forking or modifying library
+- Multiple plugins can coexist; ensure unique IDs to prevent collisions
+- Plugins have lifecycle: register once, instantiate per chart, cleanup on destroy
+- Future plugins (e.g., zoom, annotation, custom legends) follow same pattern
+
+
+
 ### Claude Code Insights & Usage Analytics Report Generation (Session 9852eba7 - Analytics & Observability)
 - **Goal**: Generate comprehensive usage report analyzing Claude Code session patterns, tool usage, interaction styles, and workflow friction
 - **Problem Statement**: No structured visibility into how Claude Code is being used across sessions — needed analytics to identify patterns, friction points, and optimization opportunities
