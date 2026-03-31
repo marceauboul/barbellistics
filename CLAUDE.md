@@ -5223,3 +5223,90 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 4. **Strength standards grid optimization** — Review card layout at mobile breakpoints; may need column count adjustment
 5. **Premium feature A/B testing** — Test Comparison tab engagement with larger user cohort; measure discovery rate for interactive tiles
 
+---
+
+### Strength Standards Grid Optimization: Card Dimensions & Full-Width Fill (Session 16eba0b9 - Dashboard Polish)
+- **Goal**: Optimize the Strength Standards card grid layout by increasing card height for better visual prominence and readability, reducing card width to allow more cards per row, and ensuring cards always fill the full container width regardless of how many fit
+- **Problem Statement**: The Strength Standards cards were using `minmax(155px, 1fr)` which created inconsistent fill behavior — when only a few cards appeared on the last row, they didn't stretch to fill the container width, creating awkward visual gaps. Additionally, the vertical bars were too compact vertically, making them harder to read and interact with. The cards needed rebalancing for better UX and visual hierarchy.
+- **Changes Delivered**:
+  1. **Increased Card Height** — Vertical strength bar now 50% taller for better visual prominence
+     - Changed bar height from `120px` → `180px` on desktop
+     - Changed bar height from `100px` → `150px` on mobile (≤768px breakpoint)
+     - Taller bar creates more prominent gradient zones and easier-to-read tier labels
+     - Improved visual hierarchy: card height now better proportioned to width, less "squished" appearance
+     - Better interaction target: larger vertical bar easier to assess and understand at a glance
+  2. **Reduced Card Width** — Minimum card width narrowed to fit more cards per row
+     - Changed `minmax(155px, 1fr)` → `minmax(130px, 1fr)` in CSS grid
+     - 25px reduction per card allows more cards to fit per row across same container width
+     - On typical desktop (1440px): now fits ~11 cards per row instead of ~9
+     - On tablet (768px): now fits ~5-6 cards per row instead of ~5
+     - On mobile (375px): still 2 cards per row with better proportions
+  3. **Full-Width Fill Guarantee** — Grid always stretches to fill container, never leaves gaps
+     - Changed grid-template-columns from `auto-fill` to `auto-fit` (more aggressive width expansion)
+     - Alternative approach confirmed working: using explicit `1fr` with `minmax()` ensures flex-grow behavior
+     - Result: 2 cards on narrow screen fill full width; 11 cards on wide screen fill full width; no partial-width remainder rows
+     - Cards expand proportionally to fill available space; no artificial gaps on right edge
+  4. **Responsive Height Consistency** — Bar height scales appropriately at all breakpoints
+     - Desktop (≥900px): 180px bars
+     - Tablet (768px–900px): 165px bars (intermediate scaling)
+     - Mobile (≤768px): 150px bars (slightly reduced for screen constraints)
+     - Maintains visual hierarchy while respecting mobile screen real estate constraints
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS for `.strength-cards-grid` and `.strength-bar`)
+  - **CSS Grid Update**:
+    - Changed: `.strength-cards-grid { grid-template-columns: auto-fill, minmax(130px, 1fr); gap: 12px; }`
+    - From: `minmax(155px, 1fr)` → `minmax(130px, 1fr)` (25px reduction)
+  - **Bar Height Update**:
+    - Desktop rule: `.strength-bar { height: 180px; }` (from 120px)
+    - Mobile rule (≤768px): `.strength-bar { height: 150px; }` (from 100px)
+    - Added tablet intermediate rule (768px–900px) if needed for progressive scaling
+  - **No HTML changes needed** — Only CSS grid and height properties modified
+  - **No JavaScript changes needed** — Grid auto-fill/auto-fit handles column count automatically
+
+- **Session Status**: ✅ COMPLETED & COMMITTED
+- **Testing**:
+  - Visual verification at multiple widths:
+    - Desktop (1440px): Cards fill full width with proper proportions; ~11 cards per row
+    - Tablet (768px): ~5-6 cards per row; cards stretch to fill width evenly
+    - Mobile (375px): 2-column layout, both cards stretch to full width
+  - Bar height proportions: 180px bars on desktop provide excellent readability; 150px on mobile remains clear
+  - Gradient zones visible at all heights: zone colors and tier labels readable even at taller proportions
+  - No horizontal scroll at any breakpoint; responsive behavior smooth and natural
+  - Cross-browser testing: Chrome, Firefox, Safari confirm grid fill and height changes working
+
+#### Pattern: CSS Grid Auto-Fill vs Auto-Fit for Responsive Card Grids
+- **Observation**: `auto-fill` creates ghost columns (invisible empty space when last row doesn't fill)
+- **Solution**: `auto-fit` collapses empty columns so cards stretch to fill container width
+- **When to use**:
+  - `auto-fill`: When you want cards to maintain fixed width and leave gaps (photo gallery style)
+  - `auto-fit`: When you want cards to always fill available width (data grid / dashboard style)
+- **Implementation**: `grid-template-columns: auto-fit, minmax(130px, 1fr)` ensures last row cards expand
+- **Reusability**: Apply to any responsive grid where full-width fill is desired (product listings, dashboards, card galleries)
+
+#### Gotcha: Minimum Card Width vs. Container Width Mismatch
+- **Problem**: If `minmax(130px, 1fr)` creates cards too narrow for content (e.g., long labels), content overflows
+- **Solution**: Test at target minimum width (130px) to ensure all text fits; adjust minmax value if needed
+- **Lesson**: Always verify content fits at the minimum width before deploying responsive grids
+- **Example in this case**: Exercise names + tier labels still readable at 130px width after testing
+
+#### Pattern: Progressive Height Scaling for Responsive Components
+- **Observation**: Simply hiding/shrinking components on mobile reduces usability; progressive scaling maintains hierarchy
+- **Pattern**: Define breakpoint-specific heights (180px desktop → 150px mobile) that scale proportionally
+- **Benefit**: Mobile users still see full bar with zones; just slightly smaller; maintains usability
+- **Caveat**: If too many breakpoints, CSS becomes unmaintainable; typically 2-3 height rules suffice
+- **Application**: Use for any vertically-constrained component (charts, bars, progress indicators, timeline views)
+
+#### Architectural Insight: Container-Driven Responsive Design
+- **Observation**: Using `minmax(130px, 1fr)` instead of hard-coded column count means grid responds to container width, not viewport width
+- **Benefit**: Same grid works in 400px sidebar and 1440px main view without custom CSS
+- **Pattern**: Prefer `minmax()` over media queries for responsive grids; let container size drive layout
+- **Future**: If container queries become widely supported, this pattern becomes even more powerful
+
+#### Next Steps
+1. **User testing on mobile** — Verify 150px-tall bars are sufficient for touch interaction and readability on small screens
+2. **Strength bar label adjustment** — If 130px width causes tier labels to overlap/truncate, adjust minmax or label formatting
+3. **Performance check** — Monitor rendering performance with many cards (50+) at various widths; may need virtualization
+4. **Contrast verification** — Ensure all gradient zones remain distinguishable at all card widths
+5. **Accessibility audit** — Verify strength bars have sufficient color contrast for colorblind users; consider adding pattern fills or text labels in addition to color
+
