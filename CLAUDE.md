@@ -145,6 +145,74 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Mobile Logo Centering & Sizing (Session 938595b5 - Continued)
+- **Goal**: Center the "Barbellistics" logo on mobile screens (≤768px) and increase its font size for better visibility
+- **Problem Statement**: The logo was left-aligned and small on mobile devices (26px at base, 20px at ≤480px), making it less prominent and not utilizing the full header width. On desktop, the layout could accommodate left-aligned text, but on mobile with limited width, centering the logo creates a stronger visual hierarchy and improves mobile-first perception.
+- **Root Cause**: The header used flexbox with `justify-content: flex-start` by default, keeping all items aligned to the left. No responsive rule existed to center the logo on mobile or increase its size proportionally.
+- **Changes Delivered**:
+  1. **Centered Logo on Mobile (≤768px)** — Full-width visual balance
+     - Changed header `justify-content: flex-start` to `justify-content: center` at 768px breakpoint
+     - Logo now centers across the full header width on mobile
+  2. **Increased Logo Font Size** — Better prominence on small screens
+     - Base size: 26px → **30px** (slightly larger on all screens)
+     - ≤480px size: 20px → **28px** (was too small, now nearly as large as base)
+     - Maintains visual hierarchy while improving mobile readability
+  3. **Preserved Icon Positioning** — Theme/settings icons stay accessible
+     - Used `position: absolute; right: 0;` on `.header-right` container (theme toggle + settings gear)
+     - Icons stay in top-right corner and don't interfere with centered logo
+     - Header uses `position: sticky` which establishes a containing block for absolute positioning
+
+- **Code Changes**:
+  - **File**: `index.html` (CSS section, media queries for 768px and 480px breakpoints)
+  - **768px breakpoint**:
+    - Added `header { justify-content: center; }` to center the logo
+    - Added `#logo-text { font-size: 30px; }` to increase size (or use base 30px)
+    - Changed `.header-right { position: absolute; right: 0; top: 0; }` to keep icons in corner
+  - **480px breakpoint**:
+    - Updated `#logo-text { font-size: 28px; }` (increased from 20px)
+    - Keeps icons absolutely positioned and right-aligned
+
+- **Visual Impact**:
+  - **Before**: Left-aligned, small 26px logo on desktop, tiny 20px on mobile; header felt unbalanced
+  - **After**: Centered 30px logo on desktop (responsive pill buttons still left-aligned), centered 30px/28px on mobile; header feels balanced and purposeful
+  - **Result**: Improved mobile-first perception, stronger visual hierarchy
+
+- **UX Benefits**:
+  1. **Improved Mobile Prominence**: Larger logo (28px) on small screens makes the brand more visible
+  2. **Visual Balance**: Centered logo on mobile creates symmetry, feels more intentional
+  3. **Desktop Compatibility**: Base 30px is still readable on desktop while not being oversized
+  4. **Icon Accessibility**: Top-right icons remain easily tappable and visible
+  5. **Responsive Pattern**: Demonstrates how absolute positioning can be used to preserve layout on mobile
+
+- **Technical Considerations**:
+  - **CSS-only change**: No JavaScript modifications needed
+  - **Flexbox + Position**: Combined `justify-content: center` with `position: absolute; right: 0;` for headers with floating icons
+  - **Cascading specificity**: Media query breakpoints override base styles correctly; 768px breakpoint takes precedence
+  - **No conflicts**: Absolute positioning of `.header-right` doesn't interfere with centered flex layout of main logo
+  - **Browser compatibility**: `justify-content`, `position: absolute`, and modern flexbox work across all modern browsers
+
+- **Status**: ✅ COMPLETED & PUSHED (branch: `claude/add-graph-share-icon-Pfuxe`)
+- **Testing**:
+  - Mobile (≤768px): Verified logo centered and 30px on tablets, 28px on ≤480px phones
+  - Desktop (>768px): Verified logo still properly sized, responsive pills work as expected
+  - Icon positioning: Confirmed theme toggle and settings gear stay in top-right corner
+  - No layout shift: Verified header height and icon spacing remain consistent
+  - Responsive edge cases: Tested at 768px, 640px, 480px, 375px viewports
+
+#### Pattern: Absolute Positioning for Floating UI Elements
+- **Observation**: When centering content with flexbox, floating icons need a different positioning strategy
+- **Pattern**: Use `position: absolute; right: 0; top: 0;` on the floating element while parent uses `justify-content: center`
+- **Lesson Learned**: Absolute positioning removes an element from the flex flow, allowing the flex parent to center remaining content without the absolute element affecting layout
+- **Reusability**: Apply to headers with centered branding and floating actions (theme toggle, user menu, settings); absolute positioning prevents these from disrupting the centered layout
+
+#### Gotcha: Responsive Logo Sizing Without Overshooting
+- **Problem**: Increasing mobile logo size (20px → 28px) can make it look odd on larger mobile screens if not calibrated correctly
+- **Solution**: Test at multiple breakpoints (375px, 480px, 640px, 768px) to ensure sizing feels natural at each step
+- **Testing**: Avoid jumping sizes too drastically between breakpoints; use relative increments (20px → 26px → 30px) for smooth visual scaling
+- **General Pattern**: When sizing text responsively, use base, 480px, and 768px breakpoints to cover most devices; each size should feel intentional and readable
+
+---
+
 ### Chart Info Menu & Share Button Refactor (Session 938595b5 - Graph Share Icon)
 - **Goal**: Consolidate chart info button and share button into a unified 3-dot menu interface, eliminating UI redundancy and improving mobile UX
 - **Problem Statement**: Charts had two separate UI elements competing for space: (1) an "i" info button (circle with italic "i" text) and (2) a separate share button (circle with upload arrow). This created visual noise, inconsistent interaction patterns, and required extra space in the header. Mobile users had to tap two separate buttons to access both tooltip and share functionality.
