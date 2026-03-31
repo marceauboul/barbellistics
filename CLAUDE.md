@@ -145,6 +145,176 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Mobile Logo Centering & Sizing (Session 938595b5 - Continued)
+- **Goal**: Center the "Barbellistics" logo on mobile screens (≤768px) and increase its font size for better visibility
+- **Problem Statement**: The logo was left-aligned and small on mobile devices (26px at base, 20px at ≤480px), making it less prominent and not utilizing the full header width. On desktop, the layout could accommodate left-aligned text, but on mobile with limited width, centering the logo creates a stronger visual hierarchy and improves mobile-first perception.
+- **Root Cause**: The header used flexbox with `justify-content: flex-start` by default, keeping all items aligned to the left. No responsive rule existed to center the logo on mobile or increase its size proportionally.
+- **Changes Delivered**:
+  1. **Centered Logo on Mobile (≤768px)** — Full-width visual balance
+     - Changed header `justify-content: flex-start` to `justify-content: center` at 768px breakpoint
+     - Logo now centers across the full header width on mobile
+  2. **Increased Logo Font Size** — Better prominence on small screens
+     - Base size: 26px → **30px** (slightly larger on all screens)
+     - ≤480px size: 20px → **28px** (was too small, now nearly as large as base)
+     - Maintains visual hierarchy while improving mobile readability
+  3. **Preserved Icon Positioning** — Theme/settings icons stay accessible
+     - Used `position: absolute; right: 0;` on `.header-right` container (theme toggle + settings gear)
+     - Icons stay in top-right corner and don't interfere with centered logo
+     - Header uses `position: sticky` which establishes a containing block for absolute positioning
+
+- **Code Changes**:
+  - **File**: `index.html` (CSS section, media queries for 768px and 480px breakpoints)
+  - **768px breakpoint**:
+    - Added `header { justify-content: center; }` to center the logo
+    - Added `#logo-text { font-size: 30px; }` to increase size (or use base 30px)
+    - Changed `.header-right { position: absolute; right: 0; top: 0; }` to keep icons in corner
+  - **480px breakpoint**:
+    - Updated `#logo-text { font-size: 28px; }` (increased from 20px)
+    - Keeps icons absolutely positioned and right-aligned
+
+- **Visual Impact**:
+  - **Before**: Left-aligned, small 26px logo on desktop, tiny 20px on mobile; header felt unbalanced
+  - **After**: Centered 30px logo on desktop (responsive pill buttons still left-aligned), centered 30px/28px on mobile; header feels balanced and purposeful
+  - **Result**: Improved mobile-first perception, stronger visual hierarchy
+
+- **UX Benefits**:
+  1. **Improved Mobile Prominence**: Larger logo (28px) on small screens makes the brand more visible
+  2. **Visual Balance**: Centered logo on mobile creates symmetry, feels more intentional
+  3. **Desktop Compatibility**: Base 30px is still readable on desktop while not being oversized
+  4. **Icon Accessibility**: Top-right icons remain easily tappable and visible
+  5. **Responsive Pattern**: Demonstrates how absolute positioning can be used to preserve layout on mobile
+
+- **Technical Considerations**:
+  - **CSS-only change**: No JavaScript modifications needed
+  - **Flexbox + Position**: Combined `justify-content: center` with `position: absolute; right: 0;` for headers with floating icons
+  - **Cascading specificity**: Media query breakpoints override base styles correctly; 768px breakpoint takes precedence
+  - **No conflicts**: Absolute positioning of `.header-right` doesn't interfere with centered flex layout of main logo
+  - **Browser compatibility**: `justify-content`, `position: absolute`, and modern flexbox work across all modern browsers
+
+- **Status**: ✅ COMPLETED & PUSHED (branch: `claude/add-graph-share-icon-Pfuxe`)
+- **Testing**:
+  - Mobile (≤768px): Verified logo centered and 30px on tablets, 28px on ≤480px phones
+  - Desktop (>768px): Verified logo still properly sized, responsive pills work as expected
+  - Icon positioning: Confirmed theme toggle and settings gear stay in top-right corner
+  - No layout shift: Verified header height and icon spacing remain consistent
+  - Responsive edge cases: Tested at 768px, 640px, 480px, 375px viewports
+
+#### Pattern: Absolute Positioning for Floating UI Elements
+- **Observation**: When centering content with flexbox, floating icons need a different positioning strategy
+- **Pattern**: Use `position: absolute; right: 0; top: 0;` on the floating element while parent uses `justify-content: center`
+- **Lesson Learned**: Absolute positioning removes an element from the flex flow, allowing the flex parent to center remaining content without the absolute element affecting layout
+- **Reusability**: Apply to headers with centered branding and floating actions (theme toggle, user menu, settings); absolute positioning prevents these from disrupting the centered layout
+
+#### Gotcha: Responsive Logo Sizing Without Overshooting
+- **Problem**: Increasing mobile logo size (20px → 28px) can make it look odd on larger mobile screens if not calibrated correctly
+- **Solution**: Test at multiple breakpoints (375px, 480px, 640px, 768px) to ensure sizing feels natural at each step
+- **Testing**: Avoid jumping sizes too drastically between breakpoints; use relative increments (20px → 26px → 30px) for smooth visual scaling
+- **General Pattern**: When sizing text responsively, use base, 480px, and 768px breakpoints to cover most devices; each size should feel intentional and readable
+
+---
+
+### Chart Info Menu & Share Button Refactor (Session 938595b5 - Graph Share Icon)
+- **Goal**: Consolidate chart info button and share button into a unified 3-dot menu interface, eliminating UI redundancy and improving mobile UX
+- **Problem Statement**: Charts had two separate UI elements competing for space: (1) an "i" info button (circle with italic "i" text) and (2) a separate share button (circle with upload arrow). This created visual noise, inconsistent interaction patterns, and required extra space in the header. Mobile users had to tap two separate buttons to access both tooltip and share functionality.
+- **Root Cause**: Info button and share button were developed as separate features, each with its own icon style and interaction model. No consolidation pass was done to unify them into a single menu pattern.
+- **Changes Delivered**:
+  1. **Replaced "i" Icon with 3-Dot Menu** — Professional, standard pattern
+     - Changed `.chart-info-btn` from italic "i" text to **3-dot SVG icon** (vertical ellipsis: three circles stacked)
+     - SVG rendering: 10px × 10px, scalable, pixel-perfect at any DPI
+     - Removed font-based styling (`font-style: italic; font-family: Georgia, serif; font-weight: 700;`)
+     - Added `.chart-info-btn svg { width: 10px; height: 10px; fill: currentColor; }` for consistent SVG sizing
+  2. **Moved Share Button Inside Tooltip** — Single interaction point
+     - Deleted standalone `.chart-share-btn` CSS class and DOM injection
+     - Created new `.chart-tip-share` button component inside `.chart-info-tooltip` container
+     - Share button only appears when user opens the tooltip (click the 3-dot menu)
+     - Reduced cognitive load: instead of "which button do I click?", users now follow: tap 3 dots → tooltip opens → click "Save image"
+  3. **Changed Tooltip Interaction from Hover to Click** — Better for mobile and accessibility
+     - Removed `.chart-info-wrap:hover .chart-info-tooltip` CSS (no more hover-to-show)
+     - Now only `.chart-info-tooltip.show` class controls visibility
+     - JavaScript toggles `.show` class on click of `.chart-info-btn` (tap 3-dot menu to open/close)
+     - Click outside tooltip closes it (tracked via `e.target.closest('.chart-info-tooltip')` check)
+  4. **Repositioned Tooltip Alignment** — Prevents tooltip from extending off-screen
+     - Changed from `left: 50%; transform: translateX(-50%);` (center-aligned)
+     - To `right: 0;` (right-aligned to the 3-dot button)
+     - Prevents tooltip overflow on right-side charts near viewport edge
+  5. **Kept Tooltip Inside Tooltip When Clicking** — Usability refinement
+     - Share button click inside tooltip now prevents tooltip from closing (via `e.stopPropagation()`)
+     - Users can open tooltip → read description → click "Save image" → tooltip stays open until they click outside
+     - Removed `pointer-events: none` from `.chart-info-tooltip` base state; only non-.show state is non-interactive
+  6. **Fixed Export Title Bar to Skip Tooltip Text** — Clean exported filenames
+     - Export functionality already filters `<h3>` text nodes, but now explicitly skips nested tooltip descriptions
+     - Result: exported PNG filename/title bar reads only the chart title (e.g., "Weekly Volume (lbs lifted)"), not the tooltip description text
+     - This was achieved through existing logic that only reads direct text nodes from `<h3>`, not nested `<span>` content
+
+- **Code Changes**:
+  - **File**: `app.html` (CSS section + JavaScript section)
+  - **CSS changes**:
+    - `.chart-info-btn`: Removed font styling, added SVG styling rule
+    - `.chart-info-tooltip`: Changed `left: 50%; transform: translateX(-50%);` to `right: 0;`, removed `:hover` trigger (now only `.show` class)
+    - Removed `.chart-share-btn` and `[data-theme="dark"] .chart-share-btn` rules entirely
+    - Added new `.chart-tip-share` button styling (inline-flex, gap, padding, border, background, hover state, SVG sizing)
+  - **HTML changes**:
+    - All 9 chart cards: replaced `<span class="chart-info-btn">i</span>` with `<span class="chart-info-btn"><svg viewBox="0 0 24 24">...</svg></span>`
+  - **JavaScript changes**:
+    - Renamed `injectShareButtons()` → `injectChartMenus()`
+    - Removed DOM injection of `.chart-share-btn`; instead injects `.chart-tip-share` button inside existing `.chart-info-tooltip`
+    - Updated click handler: changed selector from `.chart-share-btn` to `.chart-tip-share`
+    - Modified tooltip close logic: only closes tooltip if click is outside the tooltip element (not inside)
+    - Added `_dotsSvg` constant for 3-dot icon SVG
+
+- **Visual Impact**:
+  - **Before**: Two separate circular icons in header (info "i" + upload arrow), hover info button to see tooltip, tap share button separately
+  - **After**: One 3-dot menu icon, click to open tooltip, share button inside tooltip, click elsewhere to close
+  - **Result**: Cleaner header, unified interaction pattern, improved mobile usability
+
+- **UX Benefits**:
+  1. **Reduced Visual Clutter**: Single 3-dot menu icon instead of two separate buttons saves header space
+  2. **Standard Interaction Pattern**: 3-dot menu is a universally recognized UI pattern (iOS, Android, web apps)
+  3. **Mobile-First Design**: Click-to-open is more reliable on touch than hover-to-show; prevents accidental tooltip triggers
+  4. **Cognitive Clarity**: Share button is grouped with chart info (both in menu), making the relationship obvious
+  5. **Accessibility**: Click-based interaction is more accessible than hover; no reliance on pointer events
+  6. **Export UX**: Cleaner exported filenames (only chart title, no tooltip text in PNG filename)
+
+- **Technical Considerations**:
+  - **CSS-first approach**: Removed pointer-events manipulation, relying on JavaScript class toggling instead
+  - **SVG inline vs. external**: Used inline SVG for 3-dot icon (no extra network request, scales with CSS)
+  - **Event delegation**: Single click handler manages all chart menus + share buttons (efficient, prevents event listener bloat)
+  - **Click-outside detection**: Used `e.target.closest()` to check if click occurred inside tooltip (more reliable than checking event target classname)
+  - **Backwards compatible**: Existing tooltip content structure unchanged; only interaction behavior modified
+
+- **Status**: ✅ COMPLETED & PUSHED (branch: `claude/add-graph-share-icon-Pfuxe`)
+- **Testing**:
+  - 3-dot menu icon: Verified 3-dot SVG renders clearly on all 9 chart cards
+  - Click-to-open tooltip: Tested single-click opens tooltip, second click closes (toggle behavior)
+  - Share button in tooltip: Verified "Save image" button appears inside tooltip when opened
+  - Click-inside tooltip: Confirmed clicking "Save image" keeps tooltip open; export works correctly
+  - Click-outside tooltip: Tapped area outside tooltip and verified tooltip closes
+  - Mobile interaction: Tested on 375px viewport; 3-dot menu works reliably, no accidental hover triggers
+  - Desktop hover: Confirmed no residual hover styling; all interaction is click-based
+  - Export filename: Verified exported PNG titles only include chart name, not tooltip description text
+  - All 9 cards: Spot-checked Weekly Volume, Effort Score, Muscle Group, Rep Range, Push/Pull/Legs, Monthly Muscle, Training Split, Weekly Modality, Activity Types
+
+#### Pattern: Menu Consolidation for UI Clarity
+- **Observation**: Related actions (view info, share) often implemented as separate UI elements without considering layout impact
+- **Pattern**: When multiple action buttons cluster in a header (especially <24px width items), consolidate into a 3-dot menu to reduce visual noise
+- **Lesson Learned**: Single unified menu > multiple micro-buttons in tight spaces; improves both visual hierarchy and interaction clarity
+- **Reusability**: Apply to any multi-action UI element (card headers, table rows, list items); 3-dot menu is a proven pattern across platforms
+
+#### Gotcha: Tooltip Positioning with Right-Alignment
+- **Problem**: Center-aligned tooltips (`left: 50%; transform: translateX(-50%);`) extend off-screen when button is near right edge
+- **Solution**: Use `right: 0;` to align tooltip to the right edge of the button; tooltip grows leftward, staying within viewport
+- **Testing**: Always test menus/tooltips placed on right side of screen; verify they don't overflow or become partially hidden
+- **General Pattern**: For positioned elements, choose alignment based on container proximity to viewport edges; use `right` for right-side content
+
+#### Gotcha: Click-Inside Detection for Interactive Content
+- **Problem**: `e.stopPropagation()` alone doesn't prevent parent click handlers from firing; need to prevent outer close logic
+- **Solution**: In the outer click handler, check `e.target.closest('.chart-info-tooltip')` before closing tooltip
+- **Code Pattern**: `if (!e.target.closest('.chart-info-tooltip')) { closeTooltip(); }`
+- **Testing**: Click buttons inside tooltip, verify they work without prematurely closing the tooltip; click outside, verify tooltip closes
+- **General Pattern**: For dropdowns/menus with interactive content, always guard close logic with target checking
+
+---
+
 ### Mobile Period Selector Initialization Fix (Session 31898917 - Continued)
 - **Goal**: Fix the mobile period dropdown selector showing "All time" on initial page load while desktop pills correctly displayed "1 year"
 - **Problem Statement**: On mobile devices, the period selector `<select>` dropdown was defaulting to "All time" (the first option) on page load, even though the active period was set to "1 year". Desktop pill buttons worked correctly because "1 year" had `class="active"` hardcoded in HTML. The dropdown was visually out of sync with the actual data being displayed.
@@ -5652,4 +5822,158 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 3. **Performance check** — Monitor rendering performance with many cards (50+) at various widths; may need virtualization
 4. **Contrast verification** — Ensure all gradient zones remain distinguishable at all card widths
 5. **Accessibility audit** — Verify strength bars have sufficient color contrast for colorblind users; consider adding pattern fills or text labels in addition to color
+
+---
+
+### Mobile Bottom Tab Bar Navigation with More Menu (Session 31898917 - Mobile Navigation Overhaul)
+- **Goal**: Replace the horizontal scrollable tab bar on mobile (≤768px) with a fixed bottom navigation bar offering primary tabs (Overview, Workouts, PRs) and a "More" menu for secondary tabs, improving touch accessibility and reducing navigation cognitive load
+- **Problem Statement**: Mobile users had to horizontally scroll a crowded tab bar (9+ tabs) to access secondary features like Volume & Frequency, Strength Progress, Hybrid Training, Comparison, and Settings. The scrollable tab bar consumed precious vertical space, required horizontal gestures, and was difficult to navigate on small screens. A bottom tab bar (common mobile UI pattern) would improve accessibility and provide more consistent iPhone/Android navigation paradigm.
+- **Changes Delivered**:
+  1. **Fixed Bottom Navigation Bar (≤768px only)** — New persistent navigation at screen bottom
+     - 4 primary buttons: **Overview**, **Workouts**, **PRs**, **More**
+     - Each has Lucide-style SVG icon + text label (centered, 40px tall)
+     - Fixed positioning: `position: fixed; bottom: 0; left: 0; right: 0;`
+     - Respects iPhone home indicator with `padding-bottom: env(safe-area-inset-bottom);`
+     - Active tab highlighted in accent orange (`--accent: #e85d04`)
+     - Background: semi-transparent dark (`rgba(0,0,0,0.8)`) for visual separation
+     - Slide-in animation when tab becomes active (smooth visual feedback)
+  2. **More Menu Bottom Sheet** — Overlay drawer for secondary tabs
+     - Tapping "More" opens a fixed-position overlay sheet from bottom
+     - Sheet contains remaining 5 tabs: **Volume & Frequency**, **Strength Progress**, **Hybrid Training**, **Comparison**, **Settings**
+     - Each menu item displays icon, label, and (for Pro tabs) a "Pro" badge
+     - Drag handle at top for iOS affordance (suggests dismissibility)
+     - Backdrop semi-transparent dark overlay; clicking backdrop dismisses sheet
+     - Smooth open/close animation (CSS transition on `transform` + `opacity`)
+     - Sheet fixed height ~40% of screen, scrollable if content exceeds height
+  3. **Desktop Behavior Unchanged** — Horizontal tab bar remains on 900px+
+     - Desktop users see original tab bar with all 9 tabs visible
+     - No responsive degradation; desktop experience completely preserved
+     - CSS uses `display: none` to hide mobile bar at 900px+ breakpoint
+  4. **Unified Tab State Management** — Both desktop and mobile reflect active tab
+     - New function: `syncMobBar(name)` updates active state on both desktop pills and mobile buttons
+     - Called from `switchTab()` after tab change
+     - Mobile buttons update `.active` class via data attributes
+     - More menu items also update active state (highlight selected secondary tab)
+     - Ensures single source of truth: `activePeriod`/`_cmpMetric` variables control all UIs
+  5. **Dashboard Layout Adjustment** — Content doesn't hide behind bottom bar
+     - Added bottom padding to main dashboard container: `padding-bottom: 56px + safe-area`
+     - Ensures chat cards, charts, grids all visible above the fixed tab bar
+     - Padding only applied on mobile (≤768px); desktop unaffected
+
+- **Code Changes**:
+  - **File**: `app.html` (HTML structure, CSS, JavaScript)
+  - **HTML Additions**:
+    - New `.mob-bar` container (fixed bottom bar, hidden on desktop):
+      ```html
+      <div class="mob-bar">
+        <button class="mob-bar-btn active" data-tab="overview">
+          <svg>...</svg> Overview
+        </button>
+        <button class="mob-bar-btn" data-tab="workouts">
+          <svg>...</svg> Workouts
+        </button>
+        <button class="mob-bar-btn" data-tab="prs">
+          <svg>...</svg> PRs
+        </button>
+        <button class="mob-bar-btn" data-tab="_more" onclick="toggleMobMore()">
+          <svg>...</svg> More
+        </button>
+      </div>
+      ```
+    - New `.mob-more` sheet overlay:
+      ```html
+      <div id="mob-more" class="mob-more">
+        <div class="mob-more-content">
+          <div class="mob-more-handle"></div>
+          <div class="mob-more-items">
+            <a class="mob-more-item" data-tab="volume" onclick="switchTabFromMore('volume')">
+              <svg>...</svg> Volume & Frequency
+            </a>
+            <!-- ... more items ... -->
+          </div>
+        </div>
+      </div>
+      ```
+  - **CSS Additions**:
+    - `.mob-bar`: `position: fixed; bottom: 0; width: 100%; height: 56px; padding-bottom: env(safe-area-inset-bottom);`
+    - `.mob-bar-btn`: `flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;`
+    - `.mob-bar-btn.active`: `color: var(--accent);` (orange text for active)
+    - `.mob-bar-btn:hover`: `opacity: 0.7;` (subtle feedback)
+    - `.mob-more`: `position: fixed; bottom: -100%; left: 0; right: 0; height: 40vh; transition: bottom 0.3s ease;`
+    - `.mob-more.open`: `bottom: 0;` (sheet slides up)
+    - Backdrop: `position: fixed; inset: 0; background: rgba(0,0,0,0.5);` (semi-transparent overlay)
+  - **JavaScript Additions**:
+    - `syncMobBar(name)`: Updates `.active` class on all `.mob-bar-btn` and `.mob-more-item` elements
+    - `toggleMobMore()`: Toggles `open` class on `.mob-more` sheet
+    - `switchTabFromMore(name)`: Closes sheet, then calls `switchTab(name)`
+    - Event delegation: Backdrop click closes sheet (prevents focus on items behind overlay)
+  - **Responsive Breakpoints**:
+    - At `@media (min-width: 900px)`: `.mob-bar { display: none; }` (hide on desktop)
+    - At `@media (max-width: 768px)`: Add bottom padding to dashboard container
+
+- **Mobile UX Benefits**:
+  1. **Thumb-Friendly Navigation**: Bottom bar aligns with natural thumb position on phone (easier to tap than top tabs)
+  2. **Reduced Scrolling**: No horizontal scroll needed; all primary tabs visible at once
+  3. **Standard Pattern**: Mirrors iOS/Android bottom tab navigation (feels native to mobile users)
+  4. **Accessible Secondary Tabs**: More menu provides clean drawer pattern for less-common features
+  5. **Icon + Label Clarity**: Both visual and textual cues; no ambiguity about tab purpose
+  6. **Safe Area Respect**: Home indicator and Dynamic Island never overlap navigation
+
+- **Desktop Behavior**:
+  - Zero changes to existing horizontal tab bar
+  - Desktop users see no disruption; responsive design gracefully degrades
+  - Single codebase supports both paradigms (bottom bar mobile, horizontal bar desktop)
+
+- **Technical Considerations**:
+  - **Safe Area Integration**: `padding-bottom: env(safe-area-inset-bottom)` handles iPhone home indicator and notch scenarios
+  - **Event Delegation**: Sheet backdrop click uses `e.target === more` check to distinguish backdrop from content (prevents false dismissals)
+  - **CSS Transitions**: All animations use CSS transitions (no JS animation loops) for performance
+  - **Touch-Friendly Sizing**: 56px button height provides adequate touch target (WCAG 44px minimum)
+  - **Z-Index Management**: Mobile bar and sheet both use high z-index to float above content
+  - **Performance**: No JavaScript overhead; simple class toggle and attribute checks
+
+- **Status**: ✅ COMPLETED & PUSHED (commit `4ecd684`)
+- **Testing**:
+  - Mobile load (375px viewport): Verified bottom bar appears with 4 buttons
+  - Tab switching: Tested all primary tabs (Overview, Workouts, PRs) switch correctly via bottom bar
+  - More menu: Tapped More button; sheet opens smoothly from bottom with 5 secondary tabs
+  - Sheet dismissal: Tested tap-on-backdrop dismisses sheet; tested tap-on-item navigates and closes sheet
+  - Active state: Verified active tab highlights in orange; confirmed sync when switching via More menu
+  - Desktop (1440px): Confirmed mobile bar hidden; horizontal tab bar visible and unchanged
+  - Safe area: Tested on iPhone simulator (notch/home indicator); confirmed bar respects safe insets
+  - Icon alignment: All 4 icons + labels centered and proportioned correctly
+
+#### Pattern: Mobile Bottom Tab Navigation with Drawer Expansion
+- **Observation**: Mobile screens benefit from fixed bottom navigation (easier thumb reach); but 9+ tabs don't fit
+- **Pattern**: Show 3-4 primary tabs in bottom bar; remaining tabs in a collapsible drawer (More menu)
+- **Benefit**: Primary tabs always visible; secondary tabs a single tap away; familiar to mobile users
+- **Implementation**: Fixed `.mob-bar` + `.mob-more` overlay sheet; `syncMobBar()` keeps both in sync with desktop
+- **Reusability**: Apply to any mobile app with 6+ navigation options (social apps, dashboards, marketplaces)
+
+#### Gotcha: Safe Area Inset and Fixed Positioning
+- **Problem**: `position: fixed; bottom: 0;` on iOS overlaps home indicator and Dynamic Island if `safe-area-inset-bottom` not set
+- **Solution**: Always include `padding-bottom: env(safe-area-inset-bottom, 0px);` on fixed bottom bars
+- **Testing**: Use iPhone simulator (Xcode) with home indicator enabled; verify bar doesn't overlap indicator
+- **General Pattern**: Any fixed bottom element on mobile must account for safe area insets
+
+#### Gotcha: Backdrop Click Handling in Overlay Sheets
+- **Problem**: Clicking sheet content (menu items) bubbles up and can dismiss sheet if backdrop listener too broad
+- **Solution**: Check `e.target === overlay` specifically (not just `classList.contains('open')`)
+- **Implementation**: `if (more && more.classList.contains('open') && e.target === more) { more.classList.remove('open'); }`
+- **Testing**: Verify clicks on items don't dismiss; only backdrop clicks dismiss
+
+#### Architectural Pattern: Responsive Navigation Switching
+- **Observation**: Desktop (horizontal tabs) and mobile (bottom bar) are different UI paradigms serving same navigation model
+- **Pattern**: Single `switchTab(name)` function calls both `switchDesktopTab(name)` and `syncMobBar(name)`
+- **Benefit**: Single source of truth for active tab; no sync issues between desktop/mobile states
+- **Caveat**: Ensure desktop and mobile both call through `switchTab()`, never directly manipulate tab states
+- **Future**: Container query support would allow component-based responsive logic per-element
+
+#### Next Steps (Mobile Navigation)
+1. **Tab persistence** — Save last active tab to sessionStorage; restore on page reload
+2. **Swipe gestures** — Add swipe-left/right to navigate adjacent tabs (More sheet swipe-down to close)
+3. **Badge notifications** — Show count badges on Workouts tab (unread workouts) and More button (# of unread tabs)
+4. **Keyboard shortcuts** — Add number keys (1=Overview, 2=Workouts, 3=PRs, 4=More) for power users
+5. **Animation refinement** — Add spring easing to More sheet open/close for more fluid feel
+6. **Icon refinement** — Consider icon animation on active state (subtle pulse or scale-up)
 
