@@ -750,6 +750,63 @@ input, select, textarea { font-size: 16px; }
 .gab-close:hover { color: var(--text); }
 @keyframes gabSlideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
+/* ── Comparison Tab ─────────────────────────────────────── */
+.cmp-section { margin-bottom: 32px; }
+.cmp-section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.cmp-no-data { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+
+/* Summary cards */
+.cmp-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.cmp-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.cmp-summary-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.cmp-summary-value { font-size: 22px; font-weight: 700; color: var(--text); }
+.cmp-summary-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.cmp-change { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+.cmp-change-pos { background: rgba(34,197,94,0.12); color: #22c55e; }
+.cmp-change-neg { background: rgba(239,68,68,0.12); color: #ef4444; }
+.cmp-change-zero { background: var(--surface2); color: var(--muted); }
+
+/* Metric selector pills */
+.cmp-metric-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.cmp-metric-pill { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; }
+.cmp-metric-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cmp-metric-pill:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+
+/* Strength Standards */
+.std-config-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.std-config-row label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.std-config-row select { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; }
+.std-info { font-size: 11px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+
+.std-exercise-row { margin-bottom: 18px; }
+.std-exercise-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; flex-wrap: wrap; gap: 4px; }
+.std-exercise-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.std-exercise-value { font-size: 12px; color: var(--muted); }
+.std-exercise-pct { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 8px; }
+
+.std-bar-track { position: relative; height: 22px; border-radius: 6px; overflow: visible; display: flex; background: var(--surface2); }
+.std-zone { height: 100%; position: relative; }
+.std-zone:first-child { border-radius: 6px 0 0 6px; }
+.std-zone:last-child { border-radius: 0 6px 6px 0; }
+.std-zone-below { background: var(--surface2); }
+.std-zone-p25 { background: #3b82f6; opacity: 0.7; }
+.std-zone-p50 { background: #22c55e; opacity: 0.7; }
+.std-zone-p75 { background: var(--accent); opacity: 0.7; }
+.std-zone-beyond { background: #a855f7; opacity: 0.7; }
+
+.std-bar-marker { position: absolute; top: -4px; width: 3px; height: 30px; background: var(--text); border-radius: 2px; transform: translateX(-1px); z-index: 5; box-shadow: 0 0 0 2px var(--surface); }
+.std-bar-labels { display: flex; justify-content: space-between; margin-top: 3px; font-size: 10px; color: var(--muted); }
+.std-bar-label { position: absolute; bottom: -16px; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.std-prompt { text-align: center; padding: 30px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .cmp-summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .cmp-summary-grid { grid-template-columns: 1fr; }
+  .cmp-summary-value { font-size: 18px; }
+}
 
 </style>
 </head>
@@ -922,6 +979,7 @@ input, select, textarea { font-size: 16px; }
     <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
     <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress <span class="pro-badge">Pro</span></div>
     <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training <span class="pro-badge">Pro</span></div>
+    <div class="tab" data-premium onclick="switchTab('comparison')">Comparison <span class="pro-badge">Pro</span></div>
     <div class="tab" onclick="switchTab('workouts')">All Workouts</div>
     <div class="tab" onclick="switchTab('settings')">Settings</div>
   </div>
@@ -1064,6 +1122,61 @@ input, select, textarea { font-size: 16px; }
           <tbody id="pr-table-body"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TAB -->
+  <div class="tab-content" id="tab-comparison">
+    <!-- Section 1: Period Comparison -->
+    <div class="cmp-section" id="cmp-period-section">
+      <div class="cmp-section-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Period vs Period
+      </div>
+      <div id="cmp-no-period" class="cmp-no-data" style="display:none">Select a time period (e.g. 4 weeks, 12 weeks) to compare against the previous equivalent period.</div>
+      <div id="cmp-period-content" style="display:none">
+        <div class="cmp-summary-grid" id="cmp-summary-grid"></div>
+        <div class="cmp-metric-pills" id="cmp-metric-pills">
+          <button class="cmp-metric-pill active" onclick="setCmpMetric('volume',this)">Volume</button>
+          <button class="cmp-metric-pill" onclick="setCmpMetric('sets',this)">Sets</button>
+          <button class="cmp-metric-pill" onclick="setCmpMetric('reps',this)">Reps</button>
+          <button class="cmp-metric-pill" onclick="setCmpMetric('effort',this)">Effort</button>
+          <button class="cmp-metric-pill" onclick="setCmpMetric('workouts',this)">Workouts</button>
+          <button class="cmp-metric-pill" onclick="setCmpMetric('duration',this)">Duration</button>
+        </div>
+        <div style="position:relative">
+          <canvas id="cmpRaceChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Strength Standards -->
+    <div class="cmp-section">
+      <div class="cmp-section-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        Strength Standards
+      </div>
+      <div class="std-config-row">
+        <label>Sex
+          <select id="std-sex" onchange="saveStdPref('sex',this.value)">
+            <option value="">Select...</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </label>
+        <label>Age
+          <select id="std-age" onchange="saveStdPref('age_band',this.value)">
+            <option value="20-29">20-29</option>
+            <option value="30-39">30-39</option>
+            <option value="40-49">40-49</option>
+            <option value="50-59">50-59</option>
+            <option value="60+">60+</option>
+          </select>
+        </label>
+        <span class="std-info" style="margin-bottom:0">Your bodyweight: <strong id="std-bw-display">--</strong></span>
+      </div>
+      <div class="std-info">Percentile data from StrengthLevel.com (153M+ lifts), competition records from OpenPowerlifting &amp; IPF. Dumbbell values are per hand. Weighted pull-up/dip values are total load (bodyweight + added).</div>
+      <div id="std-bars-container"></div>
     </div>
   </div>
 
@@ -1782,6 +1895,8 @@ let _prefs = {
   strava_pushed_ids: [],
   orm_formula: 'epley',
   show_hybrid_tab: null,
+  sex: null,
+  age_band: null,
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -1837,6 +1952,8 @@ async function loadPreferencesFromCloud() {
     if (data.strava_pushed_ids) _prefs.strava_pushed_ids = data.strava_pushed_ids;
     if (data.orm_formula) _prefs.orm_formula = data.orm_formula;
     if (data.show_hybrid_tab != null) _prefs.show_hybrid_tab = data.show_hybrid_tab;
+    if (data.sex) _prefs.sex = data.sex;
+    if (data.age_band) _prefs.age_band = data.age_band;
   }
 }
 
@@ -2012,7 +2129,7 @@ let _tabDirty    = {};     // tab name → bool; true = needs re-render
 function invalidateRenderCache() {
   _fwCache = null; _fwCacheKey = null;
   _statsCache = {};
-  const tabs = ['overview','progress','prs','volume','cardio','workouts'];
+  const tabs = ['overview','progress','prs','volume','cardio','comparison','workouts'];
   for (const t of tabs) _tabDirty[t] = true;
 }
 
@@ -2052,6 +2169,122 @@ const BW_MULTIPLIER = {
   'Single Leg Glute Bridge Bent Knee':0.5,'Single Leg Hip Thrust':0.5,
   'Pull Ups':1,'Chin Ups':1,'Tricep Dips':1,
 };
+
+// ─────────────────────────────────────────────────────────────
+// NORMATIVE STRENGTH STANDARDS (P25/P50/P75/P100 in kg)
+// Source: StrengthLevel.com (153M+ lifts), OpenPowerlifting, IPF records
+// ─────────────────────────────────────────────────────────────
+// Each entry: [P25_kg, P50_kg, P75_kg, P100_kg]
+// 120+ weight class stored as key 121
+const STRENGTH_STANDARDS = {
+  'Back Squat': {
+    male: {59:[68,95,127,288],66:[77,106,139,300],74:[89,120,155,341],83:[102,135,171,366],93:[116,150,189,401],105:[131,167,209,420],120:[149,188,231,480],121:[156,197,243,525]},
+    female: {47:[37,57,82,163],52:[41,63,89,178],57:[45,67,94,198],63:[49,72,100,200],69:[52,77,105,226],76:[57,82,111,225],84:[61,87,118,238],85:[65,91,123,315]}
+  },
+  'Bench Press': {
+    male: {59:[51,72,96,193],66:[58,80,106,214],74:[67,90,118,223],83:[77,102,131,238],93:[87,114,145,268],105:[99,128,160,295],120:[113,143,177,295],121:[119,150,186,355]},
+    female: {47:[23,38,55,102],52:[25,41,61,108],57:[28,45,65,108],63:[31,49,70,140],69:[34,52,74,154],76:[37,57,79,150],84:[41,61,85,135],85:[44,64,89,208]}
+  },
+  'Deadlift': {
+    male: {59:[83,114,149,301],66:[93,125,162,345],74:[106,140,179,365],83:[121,156,198,405],93:[135,173,216,413],105:[152,192,237,468],120:[171,213,261,488],121:[180,224,274,501]},
+    female: {47:[46,69,96,213],52:[51,75,104,205],57:[55,80,110,225],63:[59,85,116,233],69:[63,90,122,260],76:[68,96,128,255],84:[73,102,135,270],85:[77,106,140,290]}
+  },
+  'Overhead Press': {
+    male: {59:[33,47,65,null],66:[38,53,73,null],74:[43,59,81,null],83:[49,66,87,null],93:[55,74,96,null],105:[63,84,106,null],120:[73,96,120,null],121:[77,101,126,null]},
+    female: {47:[16,24,35,null],52:[18,26,39,null],57:[20,29,43,null],63:[22,32,47,null],69:[24,35,52,null],76:[27,38,57,null],84:[29,42,63,null],85:[32,45,67,null]}
+  },
+  'Barbell Row': {
+    male: {59:[44,63,86,null],66:[50,70,94,null],74:[57,79,104,null],83:[66,89,115,null],93:[74,99,126,null],105:[84,111,141,null],120:[95,126,159,null],121:[100,132,167,null]},
+    female: {47:[19,30,43,null],52:[21,33,47,null],57:[23,36,52,null],63:[25,40,57,null],69:[28,43,63,null],76:[30,48,69,null],84:[34,53,76,null],85:[36,57,82,null]}
+  },
+  'Front Squat': {
+    male: {59:[58,79,104,null],66:[65,87,113,null],74:[73,97,125,null],83:[82,107,137,null],93:[92,118,148,null],105:[102,131,164,null],120:[116,149,187,null],121:[122,156,196,null]},
+    female: {47:[36,51,68,null],52:[39,55,73,null],57:[42,58,77,null],63:[45,62,81,null],69:[48,65,84,null],76:[50,68,89,null],84:[55,73,94,null],85:[58,77,99,null]}
+  },
+  'Incline Bench Press': {
+    male: {59:[46,63,83,null],66:[53,71,92,null],74:[61,81,104,null],83:[70,92,116,null],93:[81,104,129,null],105:[91,116,144,null],120:[103,132,164,null],121:[108,139,172,null]},
+    female: {47:[18,31,48,null],52:[20,34,53,null],57:[23,38,57,null],63:[26,42,62,null],69:[29,45,66,null],76:[31,50,71,null],84:[35,55,77,null],85:[37,58,81,null]}
+  },
+  'Romanian Deadlift': {
+    male: {59:[62,90,124,null],66:[70,100,135,null],74:[80,112,150,null],83:[92,126,166,null],93:[104,140,181,null],105:[118,156,200,null],120:[134,178,228,null],121:[141,187,239,null]},
+    female: {47:[37,56,78,null],52:[40,60,83,null],57:[43,63,86,null],63:[45,66,90,null],69:[48,69,93,null],76:[50,72,97,null],84:[53,76,101,null],85:[55,78,104,null]}
+  },
+  'Sumo Deadlift': {
+    male: {59:[95,128,167,301],66:[106,141,181,345],74:[118,154,200,365],83:[134,174,219,405],93:[152,193,240,413],105:[168,213,264,468],120:[191,243,301,488],121:[201,255,316,501]},
+    female: {47:[58,80,105,213],52:[62,85,113,205],57:[65,89,117,225],63:[69,93,121,233],69:[72,97,126,260],76:[76,102,131,255],84:[80,106,136,270],85:[82,109,140,290]}
+  },
+  'Hip Thrust': {
+    male: {59:[55,96,149,null],66:[65,109,165,null],74:[77,126,186,null],83:[92,144,208,null],93:[108,163,233,null],105:[121,183,261,null],120:[139,210,299,506],121:[146,221,314,506]},
+    female: {47:[47,80,120,null],52:[51,86,129,null],57:[54,90,134,null],63:[58,94,139,null],69:[61,97,144,null],76:[64,102,149,null],84:[68,106,155,null],85:[70,110,159,null]}
+  },
+  'Barbell Curl': {
+    male: {59:[23,37,54,114],66:[25,41,58,114],74:[29,45,63,114],83:[33,50,69,114],93:[37,55,75,114],105:[42,61,83,114],120:[48,70,95,114],121:[50,74,100,114]},
+    female: {47:[10,18,28,53],52:[11,20,31,53],57:[13,22,34,53],63:[14,24,38,53],69:[15,26,41,53],76:[17,29,46,53],84:[18,32,50,53],85:[20,34,54,53]}
+  },
+  'Close-Grip Bench Press': {
+    male: {59:[47,65,85,null],66:[54,73,95,null],74:[63,83,107,null],83:[73,95,120,null],93:[84,108,133,null],105:[95,122,150,null],120:[108,139,171,null],121:[113,146,180,null]},
+    female: {47:[21,35,51,null],52:[23,38,56,null],57:[26,41,60,null],63:[29,45,64,null],69:[31,48,68,null],76:[34,52,73,null],84:[38,56,78,null],85:[40,59,82,null]}
+  },
+  'Pendlay Row': {
+    male: {59:[48,66,87,null],66:[55,73,95,null],74:[63,83,106,null],83:[72,93,118,null],93:[81,104,129,null],105:[90,115,143,null],120:[103,131,163,null],121:[108,138,171,null]},
+    female: {47:[27,38,50,null],52:[30,42,55,null],57:[32,46,60,null],63:[36,50,67,null],69:[39,55,73,null],76:[43,61,81,null],84:[48,67,89,null],85:[51,72,95,null]}
+  },
+  'Leg Press': {
+    male: {59:[104,165,239,null],66:[119,184,262,null],74:[139,209,291,null],83:[160,233,321,null],93:[183,260,352,null],105:[204,290,393,null],120:[233,331,449,1120],121:[245,348,471,1120]},
+    female: {47:[59,102,155,null],52:[66,113,171,null],57:[72,124,187,null],63:[79,137,207,null],69:[87,150,227,null],76:[96,165,250,null],84:[106,182,276,null],85:[113,195,296,null]}
+  },
+  'Lat Pulldown': {
+    male: {59:[47,67,92,null],66:[51,72,97,null],74:[57,80,107,null],83:[63,87,116,null],93:[69,93,123,null],105:[74,99,131,null],120:[84,112,149,null],121:[88,118,156,null]},
+    female: {47:[26,39,54,null],52:[28,42,58,null],57:[29,43,60,null],63:[31,45,62,null],69:[32,47,65,null],76:[34,49,67,null],84:[36,51,69,null],85:[37,53,71,null]}
+  },
+  'Dumbbell Bench Press': {
+    male: {59:[20,32,46,null],66:[22,35,50,null],74:[26,39,54,null],83:[29,43,60,null],93:[33,48,65,null],105:[37,54,73,null],120:[42,61,83,null],121:[44,64,87,null]},
+    female: {47:[9,15,23,null],52:[9,17,25,null],57:[10,18,28,null],63:[11,20,31,null],69:[12,22,34,null],76:[14,24,37,null],84:[15,27,41,null],85:[16,29,44,null]}
+  },
+  'Dumbbell Shoulder Press': {
+    male: {59:[15,24,34,null],66:[17,27,38,null],74:[21,31,42,null],83:[24,34,47,null],93:[27,38,52,null],105:[31,43,58,null],120:[35,49,66,null],121:[37,51,69,null]},
+    female: {47:[7,12,17,null],52:[8,13,19,null],57:[9,14,21,null],63:[9,16,23,null],69:[10,17,26,null],76:[11,19,28,null],84:[13,21,31,null],85:[14,23,33,null]}
+  },
+  'Weighted Pull-Up': {
+    male: {59:[62,71,89,222],66:[69,79,99,222],74:[78,89,111,222],83:[87,100,125,222],93:[98,112,140,222],105:[110,126,158,222],120:[126,144,180,222],121:[142,162,203,222]},
+    female: {47:[38,47,52,null],52:[42,52,57,null],57:[46,57,63,null],63:[50,63,69,null],69:[55,69,76,null],76:[61,76,84,null],84:[67,84,92,null],85:[72,90,99,null]}
+  },
+  'Weighted Dip': {
+    male: {59:[74,98,126,null],66:[84,109,138,null],74:[95,122,153,null],83:[107,136,168,null],93:[120,150,184,null],105:[135,167,201,null],120:[152,186,222,null],121:[168,203,240,null]},
+    female: {47:[47,49,56,null],52:[52,55,62,null],57:[57,60,68,null],63:[63,66,76,null],69:[69,72,83,null],76:[76,80,91,null],84:[84,88,101,null],85:[90,95,108,null]}
+  }
+};
+
+const AGE_MULTIPLIERS = {
+  male:   {'20-29':1,'30-39':1,'40-49':0.95,'50-59':0.89,'60+':0.75},
+  female: {'20-29':1,'30-39':1,'40-49':0.95,'50-59':0.90,'60+':0.78}
+};
+
+// Map user exercise names → normative lift names (case-insensitive lookup)
+const _EXERCISE_TO_STANDARD_RAW = {
+  'Squat':'Back Squat','Back Squat':'Back Squat','Barbell Squat':'Back Squat','Low Bar Squat':'Back Squat','High Bar Squat':'Back Squat','Barbell Back Squat':'Back Squat',
+  'Bench Press':'Bench Press','Flat Bench Press':'Bench Press','Barbell Bench Press':'Bench Press','Flat Barbell Bench Press':'Bench Press',
+  'Deadlift':'Deadlift','Conventional Deadlift':'Deadlift','Barbell Deadlift':'Deadlift',
+  'Overhead Press':'Overhead Press','OHP':'Overhead Press','Military Press':'Overhead Press','Standing Press':'Overhead Press','Barbell Overhead Press':'Overhead Press','Shoulder Press':'Overhead Press','Standing Barbell Overhead Press':'Overhead Press',
+  'Front Squat':'Front Squat','Barbell Front Squat':'Front Squat',
+  'Sumo Deadlift':'Sumo Deadlift','Barbell Sumo Deadlift':'Sumo Deadlift',
+  'Romanian Deadlift':'Romanian Deadlift','RDL':'Romanian Deadlift','Barbell Romanian Deadlift':'Romanian Deadlift',
+  'Barbell Row':'Barbell Row','Bent Over Row':'Barbell Row','Bent Over Barbell Row':'Barbell Row','Barbell Bent Over Row':'Barbell Row',
+  'Incline Bench Press':'Incline Bench Press','Incline Barbell Bench Press':'Incline Bench Press',
+  'Hip Thrust':'Hip Thrust','Barbell Hip Thrust':'Hip Thrust',
+  'Barbell Curl':'Barbell Curl','Curl':'Barbell Curl','EZ Bar Curl':'Barbell Curl',
+  'Close Grip Bench Press':'Close-Grip Bench Press','Close-Grip Bench Press':'Close-Grip Bench Press','Close Grip Barbell Bench Press':'Close-Grip Bench Press',
+  'Pendlay Row':'Pendlay Row','Barbell Pendlay Row':'Pendlay Row',
+  'Leg Press':'Leg Press','Machine Leg Press':'Leg Press',
+  'Lat Pulldown':'Lat Pulldown','Cable Lat Pulldown':'Lat Pulldown','Machine Lat Pulldown':'Lat Pulldown',
+  'Dumbbell Bench Press':'Dumbbell Bench Press','DB Bench Press':'Dumbbell Bench Press','Dumbbell Flat Bench Press':'Dumbbell Bench Press',
+  'Dumbbell Shoulder Press':'Dumbbell Shoulder Press','DB Shoulder Press':'Dumbbell Shoulder Press','Dumbbell Overhead Press':'Dumbbell Shoulder Press','Seated Dumbbell Shoulder Press':'Dumbbell Shoulder Press',
+  'Pull Up':'Weighted Pull-Up','Weighted Pull Up':'Weighted Pull-Up','Weighted Pull-Up':'Weighted Pull-Up','Pull Ups':'Weighted Pull-Up','Chin Up':'Weighted Pull-Up','Chin Ups':'Weighted Pull-Up','Weighted Chin Up':'Weighted Pull-Up',
+  'Dip':'Weighted Dip','Weighted Dip':'Weighted Dip','Weighted Dips':'Weighted Dip','Dips':'Weighted Dip','Tricep Dip':'Weighted Dip','Tricep Dips':'Weighted Dip',
+};
+// Build case-insensitive lookup
+const EXERCISE_TO_STANDARD = {};
+for (const [k, v] of Object.entries(_EXERCISE_TO_STANDARD_RAW)) EXERCISE_TO_STANDARD[k.toLowerCase()] = v;
 
 const HIIT_LABEL_DEFAULT = 'Crossfit';
 function getHiitLabel() { return _prefs.hiit_label || HIIT_LABEL_DEFAULT; }
@@ -2674,6 +2907,7 @@ function _renderForTab(name, fw) {
   if (name === 'prs')       renderPRTable(lfw);
   if (name === 'workouts')  renderWorkoutsList(fw);
   if (name === 'cardio')    renderCardioTab();
+  if (name === 'comparison') renderComparisonTab(fw);
 }
 
 function refreshAllCharts() {
@@ -5677,13 +5911,13 @@ function gotoMonth(monthStr) {
   });
 }
 
-const _validTabs = new Set(['overview','progress','prs','volume','cardio','workouts','settings']);
+const _validTabs = new Set(['overview','progress','prs','volume','cardio','comparison','workouts','settings']);
 
 function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
   // Gate premium tabs
-  if (['volume','progress','cardio'].includes(name) && !isPremium()) {
+  if (['volume','progress','cardio','comparison'].includes(name) && !isPremium()) {
     showUpgradePrompt();
     return;
   }
@@ -6952,6 +7186,419 @@ function renderCrossfitCharts(acts) {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
       scales: { x: { ticks: { color: cv('--muted'), maxRotation: 45, maxTicksLimit: 12 } }, y: { ticks: { color: cv('--muted') }, beginAtZero: true } } }
   });
+}
+
+// ── Comparison Tab ────────────────────────────────────────────
+
+let _cmpMetric = 'volume';
+let _cmpCumulData = null; // cached cumulative data for metric switching
+
+function getPreviousPeriodRange() {
+  if (!activePeriod) return null; // all-time: no comparison
+
+  const { start, end } = getPeriodRange();
+  if (!start) return null;
+
+  if (typeof activePeriod === 'number') {
+    const prevStart = new Date(start);
+    prevStart.setDate(prevStart.getDate() - activePeriod);
+    return { start: prevStart, end: new Date(start.getTime() - 1) };
+  }
+
+  if (activePeriod === 'this-week') {
+    const prevStart = new Date(start);
+    prevStart.setDate(prevStart.getDate() - 7);
+    const prevEnd = new Date(start.getTime() - 1);
+    return { start: prevStart, end: prevEnd };
+  }
+
+  if (activePeriod === 'last-week') {
+    const prevStart = new Date(start);
+    prevStart.setDate(prevStart.getDate() - 7);
+    const prevEnd = new Date(start.getTime() - 1);
+    return { start: prevStart, end: prevEnd };
+  }
+
+  if (activePeriod === 'custom' && start) {
+    const dur = (end || new Date()).getTime() - start.getTime();
+    const prevStart = new Date(start.getTime() - dur);
+    const prevEnd = new Date(start.getTime() - 1);
+    return { start: prevStart, end: prevEnd };
+  }
+
+  return null;
+}
+
+function computeCumulativeMetrics(ws, periodStart, periodDays) {
+  const buckets = { volume: new Array(periodDays).fill(0), sets: new Array(periodDays).fill(0),
+    reps: new Array(periodDays).fill(0), effort: new Array(periodDays).fill(0),
+    workouts: new Array(periodDays).fill(0), duration: new Array(periodDays).fill(0) };
+
+  for (const w of ws) {
+    const dayOffset = Math.floor((w.date.getTime() - periodStart.getTime()) / 86400000);
+    if (dayOffset < 0 || dayOffset >= periodDays) continue;
+
+    buckets.workouts[dayOffset] += 1;
+    buckets.effort[dayOffset] += (w.effortScore || 0);
+    buckets.duration[dayOffset] += (w.duration || w.movingTime || 0);
+
+    if (w.exercises) {
+      for (const ex of w.exercises) {
+        for (const s of ex.sets) {
+          buckets.sets[dayOffset] += 1;
+          buckets.reps[dayOffset] += (s.reps || 0);
+          buckets.volume[dayOffset] += effectiveSetWeight(ex.name, s.weight, s.unit) * (s.reps || 0);
+        }
+      }
+    }
+  }
+
+  // Convert to cumulative
+  for (const key of Object.keys(buckets)) {
+    for (let i = 1; i < periodDays; i++) {
+      buckets[key][i] += buckets[key][i - 1];
+    }
+  }
+
+  return buckets;
+}
+
+function renderComparisonTab(fw) {
+  const prevRange = getPreviousPeriodRange();
+  const noPeriodEl = document.getElementById('cmp-no-period');
+  const contentEl = document.getElementById('cmp-period-content');
+
+  if (!prevRange) {
+    if (noPeriodEl) noPeriodEl.style.display = '';
+    if (contentEl) contentEl.style.display = 'none';
+  } else {
+    if (noPeriodEl) noPeriodEl.style.display = 'none';
+    if (contentEl) contentEl.style.display = '';
+
+    const { start: curStart, end: curEnd } = getPeriodRange();
+    const now = curEnd || new Date();
+    const periodDays = Math.ceil((now.getTime() - curStart.getTime()) / 86400000) + 1;
+
+    const src = allWorkouts.length ? allWorkouts : workouts;
+    const curWs = src.filter(w => w.date >= curStart && w.date <= now);
+    const prevWs = src.filter(w => w.date >= prevRange.start && w.date <= prevRange.end);
+
+    const curCumul = computeCumulativeMetrics(curWs, curStart, periodDays);
+    const prevCumul = computeCumulativeMetrics(prevWs, prevRange.start, periodDays);
+
+    _cmpCumulData = { curCumul, prevCumul, periodDays };
+
+    // Render summary cards
+    renderCmpSummaryCards(curCumul, prevCumul, periodDays);
+
+    // Render race chart
+    renderCmpRaceChart();
+  }
+
+  // Always render strength standards
+  renderStrengthStandards(fw);
+}
+
+function renderCmpSummaryCards(cur, prev, days) {
+  const grid = document.getElementById('cmp-summary-grid');
+  if (!grid) return;
+
+  const unit = dispUnit();
+  const metrics = [
+    { key: 'volume', label: 'Volume', fmt: v => fmtNum(v) + ' ' + unit },
+    { key: 'sets', label: 'Sets', fmt: v => fmtNum(v) },
+    { key: 'reps', label: 'Reps', fmt: v => fmtNum(v) },
+    { key: 'effort', label: 'Effort', fmt: v => Math.round(v) },
+    { key: 'workouts', label: 'Workouts', fmt: v => v },
+    { key: 'duration', label: 'Duration', fmt: v => fmtDuration(v) },
+  ];
+
+  let html = '';
+  for (const m of metrics) {
+    const curVal = cur[m.key][days - 1] || 0;
+    const prevVal = prev[m.key][days - 1] || 0;
+    const pct = prevVal > 0 ? ((curVal - prevVal) / prevVal * 100) : (curVal > 0 ? 100 : 0);
+    const changeClass = pct > 0 ? 'cmp-change-pos' : pct < 0 ? 'cmp-change-neg' : 'cmp-change-zero';
+    const sign = pct > 0 ? '+' : '';
+    html += `<div class="cmp-summary-card">
+      <div class="cmp-summary-label">${m.label}</div>
+      <div class="cmp-summary-value">${m.fmt(curVal)}<span class="cmp-change ${changeClass}">${sign}${Math.round(pct)}%</span></div>
+      <div class="cmp-summary-sub">prev: ${m.fmt(prevVal)}</div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function renderCmpRaceChart() {
+  if (!_cmpCumulData) return;
+  const { curCumul, prevCumul, periodDays } = _cmpCumulData;
+  const metric = _cmpMetric;
+
+  const labels = [];
+  for (let i = 0; i < periodDays; i++) labels.push('Day ' + (i + 1));
+
+  const curData = curCumul[metric];
+  const prevData = prevCumul[metric];
+
+  const unit = dispUnit();
+  const metricLabels = {
+    volume: 'Volume (' + unit + ')', sets: 'Sets', reps: 'Reps',
+    effort: 'Effort Score', workouts: 'Workouts', duration: 'Duration (min)'
+  };
+
+  // For duration, convert seconds to minutes for display
+  const displayCur = metric === 'duration' ? curData.map(v => Math.round(v / 60)) : curData;
+  const displayPrev = metric === 'duration' ? prevData.map(v => Math.round(v / 60)) : prevData;
+
+  upsertChart('cmpRace', {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Current Period',
+          data: displayCur,
+          borderColor: cv('--accent'),
+          backgroundColor: cv('--accent') + '1a',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 2.5,
+        },
+        {
+          label: 'Previous Period',
+          data: displayPrev,
+          borderColor: cv('--muted'),
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          borderWidth: 2,
+          borderDash: [6, 3],
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const val = ctx.raw;
+              if (metric === 'volume') return ctx.dataset.label + ': ' + fmtNum(val) + ' ' + unit;
+              if (metric === 'duration') return ctx.dataset.label + ': ' + val + ' min';
+              return ctx.dataset.label + ': ' + fmtNum(val);
+            },
+            afterBody: ctx => {
+              if (ctx.length < 2) return '';
+              const diff = ctx[0].raw - ctx[1].raw;
+              const sign = diff >= 0 ? '+' : '';
+              return 'Gap: ' + sign + fmtNum(diff);
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: cv('--muted'), maxTicksLimit: 14, font: { size: 10 } }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: cv('--muted'), callback: v => metric === 'volume' ? fmtNum(v) : v } }
+      }
+    }
+  });
+}
+
+function setCmpMetric(metric, btn) {
+  _cmpMetric = metric;
+  document.querySelectorAll('.cmp-metric-pill').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderCmpRaceChart();
+}
+
+// ── Strength Standards ────────────────────────────────────────
+
+function saveStdPref(key, val) {
+  _prefs[key] = val || null;
+  savePreferencesToCloud({ [key]: val || null });
+  const fw = getFilteredWorkouts();
+  renderStrengthStandards(fw);
+}
+
+function findWeightClass(sex, bwKg) {
+  const classes = sex === 'male'
+    ? [59, 66, 74, 83, 93, 105, 120, 121]
+    : [47, 52, 57, 63, 69, 76, 84, 85];
+
+  // Find the bracket the user falls into
+  for (let i = 0; i < classes.length; i++) {
+    if (bwKg <= classes[i]) return classes[i];
+  }
+  return classes[classes.length - 1]; // heaviest class
+}
+
+function getAdjustedStandards(lift, sex, weightClass, ageBand) {
+  const liftData = STRENGTH_STANDARDS[lift];
+  if (!liftData || !liftData[sex]) return null;
+  const raw = liftData[sex][weightClass];
+  if (!raw) return null;
+
+  const mult = (AGE_MULTIPLIERS[sex] && AGE_MULTIPLIERS[sex][ageBand]) || 1.0;
+  const isKg = dispUnit() === 'kg';
+  const conv = isKg ? 1 : 2.205;
+
+  return {
+    p25: Math.round(raw[0] * mult * conv),
+    p50: Math.round(raw[1] * mult * conv),
+    p75: Math.round(raw[2] * mult * conv),
+    p100: raw[3] != null ? Math.round(raw[3] * conv) : null, // P100 not age-adjusted
+  };
+}
+
+function renderStrengthStandards(fw) {
+  const container = document.getElementById('std-bars-container');
+  if (!container) return;
+
+  // Sync config dropdowns
+  const sexSel = document.getElementById('std-sex');
+  const ageSel = document.getElementById('std-age');
+  if (sexSel) sexSel.value = _prefs.sex || '';
+  if (ageSel) ageSel.value = _prefs.age_band || '20-29';
+
+  // Display bodyweight
+  const bwDisplay = document.getElementById('std-bw-display');
+  const bwKg = getBodyweightKg();
+  if (bwDisplay) {
+    if (bwKg) {
+      const isKg = dispUnit() === 'kg';
+      bwDisplay.textContent = isKg ? Math.round(bwKg) + ' kg' : Math.round(bwKg * 2.205) + ' lbs';
+    } else {
+      bwDisplay.textContent = 'not set';
+    }
+  }
+
+  if (!_prefs.sex || !bwKg) {
+    container.innerHTML = '<div class="std-prompt">Set your <strong>sex</strong> above and <strong>bodyweight</strong> in Settings to see how you compare.</div>';
+    return;
+  }
+
+  const sex = _prefs.sex;
+  const ageBand = _prefs.age_band || '20-29';
+  const wc = findWeightClass(sex, bwKg);
+  const unit = dispUnit();
+
+  // Get all PRs
+  const prs = getAllPRs(fw);
+
+  // Match PRs to normative data
+  const matched = [];
+  for (const pr of prs) {
+    const stdName = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
+    if (!stdName) continue;
+    // Avoid duplicates (same standard lift)
+    if (matched.some(m => m.stdName === stdName)) continue;
+
+    const std = getAdjustedStandards(stdName, sex, wc, ageBand);
+    if (!std) continue;
+
+    const userVal = Math.round(pr.e1rm);
+    matched.push({ name: pr.name, stdName, userVal, std, pr });
+  }
+
+  if (!matched.length) {
+    container.innerHTML = '<div class="std-prompt">No exercises in your history match the 19 tracked lifts. Log some compound lifts (squat, bench, deadlift, etc.) to see your rankings.</div>';
+    return;
+  }
+
+  // Sort by estimated percentile (higher = user is stronger relative to standards)
+  matched.sort((a, b) => {
+    const pctA = a.userVal / a.std.p50;
+    const pctB = b.userVal / b.std.p50;
+    return pctB - pctA;
+  });
+
+  let html = '';
+  for (const m of matched) {
+    const { userVal, std } = m;
+    const maxVal = std.p100 != null ? Math.max(std.p100 * 1.05, userVal * 1.05) : Math.max(std.p75 * 1.35, userVal * 1.1);
+
+    // Calculate percentile estimate
+    let pctLabel, pctClass;
+    if (userVal < std.p25) {
+      const pct = Math.round((userVal / std.p25) * 25);
+      pctLabel = '~' + pct + 'th';
+      pctClass = 'background:var(--surface2);color:var(--muted)';
+    } else if (userVal < std.p50) {
+      const pct = 25 + Math.round(((userVal - std.p25) / (std.p50 - std.p25)) * 25);
+      pctLabel = '~' + pct + 'th';
+      pctClass = 'background:rgba(59,130,246,0.15);color:#3b82f6';
+    } else if (userVal < std.p75) {
+      const pct = 50 + Math.round(((userVal - std.p50) / (std.p75 - std.p50)) * 25);
+      pctLabel = '~' + pct + 'th';
+      pctClass = 'background:rgba(34,197,94,0.15);color:#22c55e';
+    } else if (std.p100 != null && userVal < std.p100) {
+      const pct = 75 + Math.round(((userVal - std.p75) / (std.p100 - std.p75)) * 25);
+      pctLabel = '~' + Math.min(pct, 99) + 'th';
+      pctClass = 'background:rgba(232,93,4,0.15);color:var(--accent)';
+    } else if (std.p100 == null) {
+      const pct = 75 + Math.min(24, Math.round(((userVal - std.p75) / (std.p75 * 0.35)) * 25));
+      pctLabel = '~' + Math.min(pct, 99) + 'th';
+      pctClass = 'background:rgba(232,93,4,0.15);color:var(--accent)';
+    } else {
+      pctLabel = '99th+';
+      pctClass = 'background:rgba(168,85,247,0.15);color:#a855f7';
+    }
+
+    // Zone widths as percentage of maxVal
+    const z1W = (std.p25 / maxVal * 100).toFixed(1);
+    const z2W = ((std.p50 - std.p25) / maxVal * 100).toFixed(1);
+    const z3W = ((std.p75 - std.p50) / maxVal * 100).toFixed(1);
+    let z4W;
+    if (std.p100 != null) {
+      z4W = ((std.p100 - std.p75) / maxVal * 100).toFixed(1);
+    } else {
+      z4W = ((maxVal - std.p75) / maxVal * 100).toFixed(1);
+    }
+    const remainW = Math.max(0, 100 - parseFloat(z1W) - parseFloat(z2W) - parseFloat(z3W) - parseFloat(z4W)).toFixed(1);
+
+    // Marker position
+    const markerPos = Math.min(100, Math.max(0, (userVal / maxVal * 100))).toFixed(1);
+
+    // Dumbbell note
+    const isDumbbell = m.stdName.startsWith('Dumbbell');
+    const noteHtml = isDumbbell ? ' <span style="font-size:10px;color:var(--muted)">(per hand)</span>' : '';
+    const isWeighted = m.stdName.startsWith('Weighted');
+    const noteHtml2 = isWeighted ? ' <span style="font-size:10px;color:var(--muted)">(total load)</span>' : '';
+
+    html += `<div class="std-exercise-row">
+      <div class="std-exercise-header">
+        <span class="std-exercise-name">${escapeHtml(m.stdName)}${noteHtml}${noteHtml2}</span>
+        <span>
+          <span class="std-exercise-value">${userVal} ${unit}</span>
+          <span class="std-exercise-pct" style="${pctClass}">${pctLabel}</span>
+        </span>
+      </div>
+      <div class="std-bar-track">
+        <div class="std-zone std-zone-below" style="width:${z1W}%"></div>
+        <div class="std-zone std-zone-p25" style="width:${z2W}%"></div>
+        <div class="std-zone std-zone-p50" style="width:${z3W}%"></div>
+        <div class="std-zone std-zone-p75" style="width:${z4W}%"></div>
+        ${parseFloat(remainW) > 0 ? `<div class="std-zone std-zone-beyond" style="width:${remainW}%"></div>` : ''}
+        <div class="std-bar-marker" style="left:${markerPos}%"></div>
+      </div>
+      <div class="std-bar-labels">
+        <span>0</span>
+        <span style="position:relative;left:${z1W}%">P25: ${std.p25}</span>
+        <span>P50: ${std.p50}</span>
+        <span>P75: ${std.p75}</span>
+        ${std.p100 != null ? `<span>P100: ${std.p100}</span>` : '<span></span>'}
+      </div>
+    </div>`;
+  }
+
+  container.innerHTML = html;
 }
 
 // ── Hybrid Training Overview ───────────────────────────────────
