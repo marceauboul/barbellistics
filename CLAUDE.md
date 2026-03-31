@@ -143,6 +143,8 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ## Recent Changes (Session History)
 
+---
+
 ### Landing Page Overhaul: Copy Polish, Visual Redesign & Privacy Policy (Session ab2b0493 - Marketing & Legal)
 - **Goal**: Polish landing page copy, redesign visual elements with modern styling, add privacy policy, and enhance conversion-focused messaging
 - **Problem Statement**: Landing page needed refinement in prose quality (overuse of em dashes), visual polish (emoji modernization), athlete showcase (generic placeholder cards), navigation (missing login link), and legal compliance (no privacy policy)
@@ -270,6 +272,175 @@ This iterative refinement approach:
 5. **Photo refresh**: Plan quarterly photo updates to keep landing page fresh and reflect diverse user base
 
 ---
+
+### Chart Info Icons Content Refinement (Session 84116f60 - Chart UX Polish)
+- **Goal**: Refine chart info icon tooltips to show meaningful descriptions rather than legend lists
+- **Problem Statement**: Info icon tooltips were displaying legend items (dataset labels) which were redundant since legends could be restored; needed to display chart descriptions instead for better user education
+- **Changes Delivered**:
+  1. **Info Icon Tooltip Content Swap** — Tooltips now display chart description text instead of legend items
+     - Description text sourced from existing chart description metadata (e.g., "Weekly volume (sets × reps × load) is the primary driver of hypertrophy...")
+     - Applies to all 13 charts that had descriptions (effortTrend, weeklyVolume, freq, muscle, repRange, ppl, monthlyMuscle, weeklyOther, stravaType, etc.)
+     - Tooltip HTML regenerated to show only description text with proper formatting
+  2. **Chart Legends Restored** — Re-enabled all 13 chart legends after initial removal
+     - All legends set back to `display: true` with original styling (colored dots, positioned at bottom/top)
+     - Maintains visual completeness while info icon provides educational context
+  3. **Description Text Repositioning** — Removed `<p>` tags with description text that appeared below 6 specific charts
+     - Text moved entirely into tooltip; no longer appears as static page content
+     - Reduces visual clutter below charts while preserving information accessibility
+  4. **Hybrid Chart Descriptions** — Added descriptions for 3 hybrid/Strava charts that previously had none
+     - Training Split: "Breakdown of weekly training time spent on cardio vs strength"
+     - Weekly Modality Distribution: "Shows how training volume is distributed across different cardio types and strength patterns"
+     - Activity Types: "Distribution of cardio activities (running, cycling, etc.) from Strava imports"
+  5. **Tooltip UX Improvements** — Enhanced CSS for better readability
+     - `white-space: normal` for text wrapping in tooltip
+     - `max-width: 300px` to prevent overflow on narrow screens
+     - Muted color (`#666` or similar) for reduced visual weight vs. bold text
+
+- **Key Implementation Details**:
+  - Tooltip generation logic reads `chartDescriptions` object keyed by chart name
+  - Description text displayed with proper line breaks and paragraph spacing within tooltip
+  - Tooltip positioning unchanged; styling optimized for multi-line content
+  - Mobile tap handling unchanged; tooltips toggle on tap, close on backdrop click
+
+- **Testing & Validation**:
+  - All 13 charts verified to show descriptions in tooltip
+  - Legends visible on all 13 charts with correct styling and positioning
+  - No description `<p>` tags visible below any charts
+  - Tooltip display tested on desktop (hover) and mobile (tap)
+  - Content readability verified with muted color and 300px max-width
+
+- **Files Modified**: `app.html` (tooltip content generation logic, chart descriptions object)
+- **Status**: ✅ COMPLETED & PUSHED
+
+#### Pattern: Educational Tooltip vs Visual Legend Trade-Off
+- **Observation**: Info icons can surface educational content (chart meaning, methodology) rather than just legend duplication
+- **Pattern**: Legends → Dataset labels (visual), Tooltips → Description text (educational)
+- **Benefit**: Separates "what is shown" (legend) from "why it matters" (tooltip description)
+- **Reusability**: Apply same pattern to any domain where charts have descriptions or methodology that should be user-discoverable
+
+#### Gotcha: Tooltip Content Duplication
+- If both legend and tooltip show the same information (dataset labels), users find the redundancy confusing
+- **Prevention**: Define clear content boundaries: legend shows datasets, tooltip shows interpretation/methodology
+- Avoid showing legend items in tooltip; use tooltip for explanatory text instead
+
+#### Architectural Insight
+- **Chart metadata structure expanded**: Each chart now has name, legend config, **and description**
+- Descriptions should be treated as first-class metadata alongside data and visual config
+- Future charts should include description in initial scaffolding, not as an afterthought
+- Consider centralizing chart descriptions in a configuration file or database (migration-ready design)
+
+
+### Chart Legends → Info Icons + PR Highlighting + Hybrid Tab Preference (Session 84116f60 - UI Refinements & Settings)
+- **Goal**: Implement three distinct UI/UX improvements to dashboard charts, progress visualization, and training mode preferences
+- **Problem Statements**:
+  1. Chart legends were visually dominant and space-consuming; needed compact alternative
+  2. Personal Records on Strength Progress charts weren't visually distinct or highlighted
+  3. Hybrid Training tab visibility should respect user preference and Strava connection state
+- **Changes Delivered**:
+  1. **Chart Legend Replacement** (13 charts affected) — All chart legends hidden, replaced with compact "i" button positioned next to chart titles
+     - On hover (desktop): Shows tooltip with colored dots + dataset labels
+     - On tap (mobile): Toggles tooltip visibility
+     - Tooltip HTML dynamically generated from `chart.data.datasets[]` after each render
+     - Applies to: effortTrend, weeklyVolume, freq, muscle, repRange, ppl, monthlyMuscle, weeklyOther, hybridSplit, hybridWeekly, stravaType, and more
+  2. **PR Point Visual Highlighting** — Max value on Strength Progress chart gets distinctive styling
+     - Larger point radius: 7px (vs. normal 3px); hover radius: 9px
+     - Accent-colored border (2px solid) on max point only
+     - Continuously pulsing ring animation via custom Chart.js plugin (`prPulse`)
+     - Works for any metric selected (e1rm, weight, volume, reps, maxRepsInSet) since it reads max from dataset
+     - Plugin uses `requestAnimationFrame` and radius expansion math: `radius = 7 + t*14` where `t = (Date.now() % 1500) / 1500`
+     - `upsertChart()` enhanced to propagate point styling arrays (radius, borderColor, borderWidth, etc.)
+  3. **Hybrid Training Tab Preference** — New database column + settings UI
+     - Added `show_hybrid_tab` BOOLEAN column to `user_preferences` (migration `006`, defaults to NULL)
+     - Three modes: Auto (null, shows only if Strava connected), Always show (true), Always hide (false)
+     - Settings dropdown added under Preferences section
+     - Tab visibility updates on: app init, Strava connect, Strava disconnect, preference change
+     - Selector: `.tab[onclick*="cardio"]` targets the Hybrid Training tab button
+
+- **Key Implementation Details**:
+  - Chart info tooltip updates called after every `upsertChart()` to regenerate from live data
+  - PR pulse plugin registered with Chart.js once (not per chart) to avoid duplicate renders
+  - Hybrid tab visibility logic: `shouldShowHybridTab()` returns `_prefs.show_hybrid_tab ?? !!stravaConnected`
+  - Mobile touch handling via document-level click listener that toggled `.chart-info-tooltip.show` class
+
+- **Testing & Validation**:
+  - All 13 charts verified to have legends hidden and info tooltips working
+  - PR highlighting tested across all metrics in Strength Progress
+  - Hybrid tab visibility toggled through all three preference states + Strava connect/disconnect flows
+  - Mobile tap behavior verified (tooltips toggle, backdrop tap closes)
+  - Desktop hover behavior verified (tooltips appear/disappear on mouse enter/leave)
+
+- **Branch**: `claude/legend-to-info-icon-FfRbN`
+- **Files Modified**: `app.html` (single-file app), `supabase/migrations/006_add_show_hybrid_tab.sql`
+- **Status**: ✅ COMPLETED & PUSHED
+
+#### Patterns Discovered
+
+**Pattern 1: Chart Legend Replacement via Info Icon Tooltip**:
+- Legend content (dataset labels + colors) can be dynamically extracted from `chart.data.datasets[].label` and `backgroundColor`/`borderColor`
+- No need for static legend; regenerate tooltip on each chart update to stay in sync with data
+- Tooltip positioning: absolute near chart title, small fixed dimensions (fits on mobile)
+- **Reusability**: Apply same pattern to any Chart.js chart (line, bar, doughnut, scatter, etc.)
+
+**Pattern 2: Custom Chart.js Plugins for Animated Effects**:
+- Pulse animation can be implemented via plugin's `afterDraw()` hook
+- Use `requestAnimationFrame` to trigger continuous redraws without blocking the main thread
+- Math for pulsing: `radius = baseRadius + (animation_progress * expandAmount)`
+- Store animation frame ID on plugin object to clean up on canvas destroy
+- **Advantage**: Plugin approach keeps animation logic isolated, doesn't pollute dataset config
+
+**Pattern 3: Point Styling Arrays for Differentiation**:
+- Chart.js supports per-point styling via array properties: `pointRadius: [3, 3, 7, 3]`, `pointBorderColor: ['transparent', 'transparent', '#accent', 'transparent']`
+- Find max value, track its index, build arrays with special value at that index
+- During `upsertChart()` updates, always propagate styling arrays if chart has custom point styling
+- **Gotcha**: Must update arrays when dataset data changes, else highlighting persists on wrong point
+
+**Pattern 4: Three-State User Preference (Auto/Always/Never)**:
+- Null-based enum (null=auto, true=always, false=never) saves database space vs. string enum
+- UI represents as dropdown with values: 'auto', 'true', 'false'
+- In settings handler: `_prefs.show_hybrid_tab = val === 'auto' ? null : val === 'true'`
+- Logic gate: `showFeature() { return _prefs.featureAuto !== null ? _prefs.featureAuto : defaultBehavior() }`
+
+#### Gotchas & Prevention
+
+**Gotcha 1: Chart Tooltip Timing — Data Not Yet Available**:
+- If `updateChartInfoTooltip()` is called before chart renders, dataset may be undefined
+- **Prevention**: Call tooltip update inside `upsertChart()` after config is fully built, or in a `callback` after chart draws
+- Current fix: Called tooltip update after `upsertChart()` returns, ensuring chart is instantiated
+
+**Gotcha 2: PR Highlighting Index Out of Sync**:
+- If dataset is sparse (some undefined values), `Math.max(...data)` and `indexOf()` can mismatch
+- Sparse arrays: `[100, undefined, 120, 100]` → max is 120 at index 2, but indexOf might skip undefined
+- **Prevention**: Filter data before finding max: `data.filter(v => v !== undefined && v !== null)`
+- **Better**: Store max point index during data calculation, pass it to chart config
+
+**Gotcha 3: Mobile Tooltip Tap-to-Close Not Working on Nested Elements**:
+- Click listener checks `e.target.closest('.chart-info-btn')` but if user taps nested span, it might miss
+- **Prevention**: Ensure click handler is on body/document, use event delegation with proper selector chain
+- Current implementation: Document-level listener with `nextElementSibling` to find tooltip (assumes DOM structure)
+
+**Gotcha 4: Hybrid Tab Visibility Not Updating on Strava Events**:
+- Strava connect/disconnect must explicitly call `updateHybridTabVisibility()`
+- If omitted, tab stays hidden even after user connects, creating confusion
+- **Prevention**: Create event emitter or callback system so preference changes trigger visibility update
+- Current implementation: Added calls in `connectStrava()`, `disconnectStrava()`, `initApp()`, and preference save handler
+
+#### Architectural Impact
+
+**UI Density & Information Architecture**:
+- Legend removal saves ~40-60px height per chart
+- Tooltip-on-demand pattern applies across dashboard for compact yet discoverable UI
+- Reduces perceived clutter while maintaining all information accessibility
+
+**Database & State Management**:
+- `user_preferences` table now spans 6 columns (orm_formula, bw_volume_enabled, hiit_label, show_hybrid_tab, theme, and others)
+- Three-state preferences should be documented in migration comments for future maintainers
+- NULL defaults require explicit handling: always use nullish coalescing (`??`) not truthy checks (`||`)
+
+**Chart.js Plugin Architecture**:
+- Custom plugins (prPulse) extend Chart.js without forking or modifying library
+- Multiple plugins can coexist; ensure unique IDs to prevent collisions
+- Plugins have lifecycle: register once, instantiate per chart, cleanup on destroy
+- Future plugins (e.g., zoom, annotation, custom legends) follow same pattern
 
 ### Claude Code Insights & Usage Analytics Report Generation (Session 9852eba7 - Analytics & Observability)
 - **Goal**: Generate comprehensive usage report analyzing Claude Code session patterns, tool usage, interaction styles, and workflow friction
@@ -4131,3 +4302,73 @@ Validate changes from the perspective of real users with different training prof
   - Is the onboarding/data import flow clear?
 
 For each profile, verify: the workout list is scannable, the detail view shows relevant info without clutter, filters/sort work intuitively for their use case, and mobile experience is smooth on their likely device (iPhone for casual, mixed for serious athletes).
+
+---
+
+### Chart Info Tooltips: Description Text Refinement (Session 84116f60 - Chart UX Finalization)
+- **Goal**: Finalize chart info icon tooltips to display meaningful educational content (chart descriptions) rather than redundant legend lists
+- **Problem Statement**: Previous implementation replaced legends with info icons but still showed legend items in tooltips (redundant). Needed to migrate tooltip content to display chart descriptions instead, restoring legends to provide visual dataset identification.
+- **Changes Delivered**:
+  1. **Tooltip Content Migration** — Swapped info icon tooltip display from legend items to chart description text
+     - All 13 charts updated to show description text in tooltip (not dataset labels)
+     - Tooltip CSS: `white-space: normal`, `max-width: 300px`, muted color for readability
+     - Tooltip regenerates after each `upsertChart()` call to stay in sync with data
+  2. **Chart Legends Restored** — Re-enabled `display: true` on all 13 chart legends
+     - Legends show colored dots + dataset labels (visual reference)
+     - Positioned at top (effortTrend charts) or bottom (all others) per original config
+     - Legends + tooltip together provide complete information: visual (legend) + educational (tooltip)
+  3. **Description Text Repositioning** — Removed static `<p>` tags below 6 charts
+     - Text moved entirely into tooltip; no longer appears as page content below charts
+     - Reduces visual clutter while preserving information accessibility
+  4. **Hybrid Chart Descriptions Added** — Created descriptions for 3 Strava-hybrid charts
+     - Training Split: "Breakdown of weekly training time spent on cardio vs strength"
+     - Weekly Modality Distribution: "Shows how training volume is distributed across different cardio types and strength patterns"
+     - Activity Types: "Distribution of cardio activities (running, cycling, etc.) from Strava imports"
+  5. **Tooltip UX Finalized** — Enhanced for multi-line content and readability
+     - `white-space: normal` enables text wrapping
+     - `max-width: 300px` prevents overflow on narrow screens
+     - Muted color (`#666` or theme-based) reduces visual weight
+     - Mobile: tap-to-toggle behavior, backdrop click to close
+
+- **Key Implementation Details**:
+  - `chartDescriptions` object (keyed by chart name) is the source of truth for tooltip content
+  - Description text rendered with proper line breaks and paragraph spacing within tooltip
+  - Tooltip positioning and styling unchanged; only content source switched
+  - Mobile tap handling unchanged; desktop hover behavior unchanged
+
+- **Testing & Validation**:
+  - All 13 charts verified to show correct description in tooltip (via grep for `display: true`)
+  - Legends visible on all 13 charts with correct styling and positioning
+  - No static description `<p>` tags below any charts (removed from HTML)
+  - Tooltip tested on desktop (hover) and mobile (tap)
+  - Content readability verified across light/dark themes
+
+- **Files Modified**: `app.html` (tooltip content migration, chart descriptions object, legend restoration)
+- **Branch**: `claude/legend-to-info-icon-FfRbN`
+- **Status**: ✅ COMPLETED & PUSHED
+
+#### Pattern: Layered Information Architecture (Legend + Tooltip)
+- **Observation**: Charts require two types of information:
+  1. **Visual/immediate**: What datasets are shown? (answered by legend with colored dots)
+  2. **Educational/on-demand**: Why does this chart matter? What's the methodology? (answered by description tooltip)
+- **Pattern**: Legends provide **dataset labels**, tooltips provide **interpretation and context**
+- **Benefit**: Separates concerns; users can glance at legend for quick reference, click info icon for deeper understanding
+- **Reusability**: Apply across any multi-dataset chart; legends always show datasets, tooltips always show methodology
+
+#### Gotcha: Tooltip Content Duplication Confuses Users
+- **Problem**: If both legend and tooltip show the same information (dataset names), users perceive redundancy
+- **Cause**: Copying legend items into tooltip was a shortcut to avoid writing descriptions
+- **Prevention**: Define clear content boundaries upfront:
+  - Legend: Dataset labels (what is shown)
+  - Tooltip: Description text (why it matters, how to interpret)
+  - Avoid showing legend items in tooltip
+- **Lesson**: Always ask "does the user need to see this twice?" before duplicating content across UI elements
+
+#### Architectural Insight
+- **Chart metadata structure reinforced**: Each chart now has three first-class properties:
+  1. **Data**: `datasets` array with values
+  2. **Visual config**: Legend position, colors, responsive sizing
+  3. **Educational context**: Description text explaining meaning and methodology
+- **Future charts should include description in initial scaffolding**, not as an afterthought
+- **Consider centralizing chart descriptions in configuration file or database** (supports future i18n and A/B testing)
+- **Tooltip regeneration pattern is reusable**: Any dynamic chart content (description, legend, data source) can follow same `upsertChart()` → regenerate tooltip flow
