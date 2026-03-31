@@ -394,7 +394,7 @@ tr:hover td { background: var(--surface2); }
 .workout-center { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .workout-title { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workout-pills { display: flex; gap: 5px; flex-wrap: wrap; }
-.workout-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; border: 1px solid; }
+.workout-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; border: 1px solid; line-height: 1; display: inline-flex; align-items: center; }
 .workout-stats-col { display: flex; gap: 16px; align-items: center; text-align: right; }
 .workout-stat { }
 .workout-stat .ws-val { font-size: 14px; font-weight: 700; color: var(--text); }
@@ -3831,7 +3831,6 @@ function renderMuscleChart(fw) {
     labels = Object.keys(mg); values = Object.values(mg);
   }
   const total = values.reduce((a, b) => a + b, 0);
-  const fmt = muscleMetric === 'sets' ? v => v + ' sets' : v => fmtNum(v) + ' ' + dispUnit();
   upsertChart('muscle', {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => MUSCLE_COLORS[l] || '#8892b0'), borderWidth: 0 }] },
@@ -3839,7 +3838,7 @@ function renderMuscleChart(fw) {
       cutout: '40%',
       plugins: {
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } },
+        tooltip: { callbacks: { label: ctx => { const t = ctx.chart.data.datasets[0].data.reduce((a,b) => a+b, 0); return ` ${ctx.label}: ${muscleMetric === 'sets' ? ctx.raw + ' sets' : fmtNum(ctx.raw) + ' ' + dispUnit()} (${((ctx.raw/t)*100).toFixed(1)}%)`; } } },
         doughnutOuterLabels: { enabled: false }
       }
     }
