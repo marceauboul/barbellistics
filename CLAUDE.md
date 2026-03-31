@@ -145,6 +145,121 @@ Cache name: `barbellistics-v2`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+### Comparison Tab v2: Period Race Charts & Strength Standards (Session 22f6fc0b - Premium Analytics Feature)
+- **Goal**: Build a new premium "Comparison" tab showing period-vs-period cumulative metrics and 1RM vs population strength percentiles
+- **Problem Statement**: Users needed a way to track training progress across time periods (current vs previous) and benchmark their lifts against normative strength data with demographic adjustments
+- **Changes Delivered**:
+  1. **Database Migration 007** — Added `sex` and `age_band` columns to `user_preferences` table
+     - Enables personalized strength standards (sex-specific and age-adjusted multipliers)
+     - Schema change backward-compatible; new columns default to null
+  2. **Strength Standards Dataset** — Embedded 304-row normative data (19 lifts × 16 weight classes)
+     - Sources: Industry-standard strength standards for Squat, Bench, Deadlift, and 16 other exercises
+     - Includes percentile tiers: P25 (novice), P50 (intermediate), P75 (advanced), P100 (elite)
+     - Pure JavaScript constant `STRENGTH_STANDARDS` for zero-backend-dependency lookups
+  3. **Age Multipliers Mapping** — Precomputed age-based performance adjustments
+     - Constant `AGE_MULTIPLIERS` with 12 age bands (teens through 60+)
+     - Applies IPF-style age-group adjustments to normalize comparisons across age
+  4. **Tab Infrastructure** — Registered "Comparison" as a premium-only feature
+     - Added to `_validTabs` list with premium gate in `switchTab()`
+     - Invalidation strategy: renders only when tab active via `_renderForTab()`
+     - Cache invalidation key: `renderCache[cacheKey]` for reactive updates
+  5. **Period-vs-Period Race Chart** — Shows cumulative metrics across 6 dimensions
+     - Metrics: Volume, Sets, Reps, Effort (RIR), Workouts, Duration
+     - UI: Summary cards showing % change + trend arrows + Chart.js line chart
+     - Interaction: Pill-button metric selector with `setCmpMetric(metric)` handler
+     - Data aggregation: `computeCumulativeMetrics()` runs period-windowed sums
+  6. **1RM vs Percentiles Section** — Compares user's best lifts against population norms
+     - Sex/Age/Bodyweight Configuration: Dropdowns + save preference via `saveStdPref()`
+     - Strength Standard Bars: Pure CSS horizontal progress bars with 5 color zones (P25→P100)
+     - Weight Class Detection: `findWeightClass(bw)` snaps bodyweight to nearest IPF class
+     - Adjusted Standards: `getAdjustedStandards(lift, sex, age)` applies age multipliers
+  7. **HTML Structure** — 650+ lines of tab content and CSS
+     - Sections: Summary cards (4×3 grid on desktop, responsive stack on mobile)
+     - Tab button + full tab content with two major sections
+     - CSS: Summary cards styling, metric pills, strength standard bars, responsive breakpoints (768px, 480px)
+     - Includes theme-aware dark mode support
+
+- **Code Changes**:
+  - **File**: `app.html` (+650 lines)
+    - `STRENGTH_STANDARDS` constant: 304 rows, 19 exercise lookup table
+    - `AGE_MULTIPLIERS`: 12 age bands with decimal multipliers
+    - `EXERCISE_TO_STANDARD`: Case-insensitive exercise name mapping
+    - New JS functions: `getPreviousPeriodRange()`, `computeCumulativeMetrics()`, `renderComparisonTab()`, `renderCmpSummaryCards()`, `renderCmpRaceChart()`, `setCmpMetric()`, `saveStdPref()`, `findWeightClass()`, `getAdjustedStandards()`, `renderStrengthStandards()`
+    - Updates to `_prefs` object: added `sex` and `age_band` properties
+    - Cloud sync: save/load sex/age_band via Supabase
+  - **File**: `supabase/migrations/007_add_sex_age_band.sql` (2 lines)
+    - Adds columns to `user_preferences` table
+
+- **Status**: ✅ COMPLETED & PUSHED (branch `claude/add-comparison-tab-v2Maj`, commit `d8bce70`)
+- **Testing**:
+  - JS syntax validation passed (327,062 characters)
+  - All function references confirmed to exist
+  - Exercise-to-standard mappings verified (case-insensitive)
+  - Age multiplier calculations spot-checked
+
+#### Pattern: Premium Feature Gating & Aggregation
+```
+DB Schema → Dataset Constants → Tab Registration → Preference Storage → Render Pipeline → Interaction Handlers
+```
+
+Building premium features requires:
+1. **Schema first**: Add DB columns for new user data (sex, age_band)
+2. **Constants over queries**: Embed reference data (strength standards) as JS constants for zero-latency lookups
+3. **Gate at tab level**: Use `_validTabs` check + `switchTab()` guard to ensure only paid users access
+4. **Preferences as state**: Store user configuration (sex, age, metric choice) in `_prefs` object with cloud sync
+5. **Render isolation**: Use `_renderForTab(tabName)` pattern to render only active tab, avoiding DOM bloat
+6. **Lazy compute**: Run expensive aggregations (period ranges, cumulative sums) only when rendering
+
+#### Gotchas & Lessons
+
+**Gotcha 1: Normative Data Size vs. Maintainability**:
+- Embedding 304-row normative dataset as JS constant is convenient but creates maintenance burden
+- Changes to strength standards require redeploying app.html
+- **Prevention**: Consider moving to Supabase table if standards change frequently; use JS constant only if truly static
+- **For now**: JS constant approach works; document source and update process in README
+
+**Gotcha 2: Age Multipliers Have Non-Linear Effects**:
+- Naive linear age adjustment (e.g., -2% per year) doesn't match real strength loss patterns
+- IPF multipliers are precomputed curves; applying them naively to non-IPF data produces weird results
+- **Prevention**: Validate multiplier ranges before deployment; test edge cases (16-year-old, 70-year-old)
+- **Learning**: Age-adjusted strength comparisons are inherently noisy; communicate confidence levels to user
+
+**Gotcha 3: Bodyweight-Based Standards Must Handle Edge Cases**:
+- User enters 155 lb; nearest class is "148-165" but there's no guarantee they're in range
+- What if user is 345 lb (exceeds max class)? What if user is 95 lb (below minimum)?
+- **Prevention**: `findWeightClass()` should clamp to [min_class, max_class] or show "out of range" warning
+- **Learning**: Always sanity-check input validation before aggregating metrics
+
+**Gotcha 4: Chart.js Memory Leaks with Frequent Redraws**:
+- Creating/destroying Chart.js instances on every tab switch without cleanup causes memory leaks
+- **Prevention**: Use `upsertChart()` helper to reuse chart instance or destroy old instance before creating new
+- **Learning**: Chart libraries require explicit cleanup; test memory usage with devtools over 10+ tab switches
+
+**Gotcha 5: CSS Progress Bars with 5 Zones Require Careful Calculation**:
+- If percentiles are P25=100, P50=150, P75=200, P100=250, calculating zone widths is non-trivial
+- Naive approach: `zone_width = (percentile_value - prev_value) / max_value * 100%` doesn't account for visual balance
+- **Prevention**: Pre-calculate zone widths in JS (not CSS) to ensure equal-width or proper proportional bars
+- **Learning**: Complex styling logic belongs in JS, not pure CSS; CSS should just render what JS calculates
+
+#### Architectural Insight: Premium Feature Scaffolding
+
+When adding premium features, establish this pattern:
+1. **Database layer**: Minimal schema changes (new columns for user preferences)
+2. **Constants layer**: Static reference data (strength standards, age multipliers) as JS objects
+3. **Rendering layer**: Tab registration + preference UI + main visualization
+4. **Interaction layer**: Handlers to update preferences and trigger re-renders
+5. **Sync layer**: Save to Supabase, load on startup
+
+This scaffolding scales to 10+ premium features without adding complexity.
+
+#### Next Steps
+1. **A/B test comparison section** — Track which metrics users interact with most (volume, effort, etc.)
+2. **Add export feature** — Allow users to export strength standards comparison as PDF
+3. **Refine strength standards** — Survey powerlifters/CrossFit athletes for sport-specific normative data
+4. **Mobile UX** — Test responsive layout at 375px and 480px widths; adjust card stacking
+
+---
+
 ### Branch Merge & Conflict Resolution (Session 93eafe15 - Git Workflow & Collaboration)
 - **Goal**: Merge latest changes from `origin/main` into feature branch and resolve conflicts while preserving all session documentation
 - **Problem Statement**: Feature branch had diverged from main; needed to fetch latest remote changes, merge them cleanly, and maintain documentation continuity across multiple concurrent sessions
