@@ -644,9 +644,11 @@ input, select, textarea { font-size: 16px; }
 
   /* Header */
   .tagline { display: none; }
-  header { padding: 10px 14px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); gap: 8px; }
+  header { padding: 10px 14px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .logo-group { width: 100%; text-align: center; order: -1; }
+  .logo { font-size: 30px; }
   .header-period { width: 100%; order: 10; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; margin-left: 0; }
-  .header-right { margin-left: auto; }
+  .header-right { position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 10px); }
   .header-period .period-pills { display: none; }
   .header-period .period-select { display: block; font-size: 14px; padding: 6px 10px; min-height: auto; flex: 1; }
 
@@ -733,7 +735,7 @@ input, select, textarea { font-size: 16px; }
   .set-chip { font-size: 9px; padding: 1px 4px; margin: 1px 1px 1px 0; }
 
   /* Header */
-  .logo { font-size: 20px; }
+  .logo { font-size: 28px; }
   .header-right { gap: 4px; }
   .theme-btn { width: 30px; height: 30px; font-size: 14px; }
 }
