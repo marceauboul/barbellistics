@@ -6124,6 +6124,7 @@ async function loadData(text) {
 let _autoPushTimer = null;
 function showDashboard() {
   buildAllWorkouts(); // merge Liftosaur + Strava
+  syncPeriodSelect(); // sync mobile <select> with activePeriod on initial load
   // Schedule auto-push for net new workouts (debounced so concurrent syncs settle)
   if (_autoPushTimer) clearTimeout(_autoPushTimer);
   _autoPushTimer = setTimeout(() => { _autoPushTimer = null; autoPushNewToStrava(); }, 2000);
