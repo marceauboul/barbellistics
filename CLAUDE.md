@@ -308,6 +308,112 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### Session: Security Vulnerabilities Remediation & CSP Hardening (d862aa52)
+**Goal**: Deploy Codex-identified security audit fixes (credential encryption, webhook error handling, CSP pinning) and resolve resulting CSP/service worker deployment issues.
+
+**Security Vulnerabilities Fixed** (3 high/medium priority):
+
+**Fix 1: Secrets Exposure to Browser (High)**
+- **Problem**: Strava `client_secret` and `refresh_token` were loaded into browser-side `_creds` object from `connected_services` table
+- **Solution**: Strip sensitive fields after DB fetch in `loadCredentialsFromCloud()` (app.html)
+- **Code Pattern**: Destructure to remove secrets: `const { client_secret, refresh_token, ...safeCreds } = creds; _creds.strava = safeCreds;`
+- **Result**: Strava tokens never reach browser; edge function `strava-auth` reads from `service_secrets` table instead
+
+**Fix 2: Webhook Error Swallowing (Medium)**
+- **Problem**: Stripe webhook handler returned HTTP 200 even on errors, preventing Stripe from retrying failed subscription syncs
+- **Solution**: Return HTTP 500 on errors (not 200) in catch block of `stripe-webhook` edge function
+- **Code Change**: `new Response(JSON.stringify({ ok: false }), { status: 200 })` → `new Response(..., { status: 500 })`
+- **Result**: Transient failures (DB down, code bugs) now trigger Stripe retry with exponential backoff (up to 3 days), ensuring eventual consistency
+
+**Fix 3: CSP Content-Source Pinning (Medium)**
+- **Problem**: CSP allowed broad `cdn.jsdelivr.net/*` in `script-src` and `connect-src`, increasing XSS blast radius
+- **Solution**: Pin exact library versions in `_headers` file
+- **Before**: `script-src ... https://cdn.jsdelivr.net`
+- **After**: `script-src ... https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/`
+- **Result**: Prevents XSS attacker from loading arbitrary scripts from same CDN
+
+**Database-Side Credential Encryption** (implementation + deployment):
+- **New table**: `service_secrets` (RLS enabled, no policies) — stores encrypted credentials via pgcrypto `pgp_sym_encrypt()`
+- **Encryption key**: `CREDENTIALS_ENCRYPTION_KEY` environment variable (hex string)
+- **Helper functions**: `store_encrypted_secret()`, `get_decrypted_secret()`, `delete_encrypted_secret()` (all `SECURITY DEFINER`, service_role only)
+- **Automatic cleanup**: `AFTER DELETE` trigger on `connected_services` cascades delete to `service_secrets` without edge function call
+- **Data migration**: 009 migration encrypts existing plaintext API keys; plaintext fields removed from `connected_services`
+- **Edge function reads**: `proxy-api` v10 and `strava-auth` v10 decrypt server-side via RPC calls; frontend never sees raw keys
+
+**CSP Debugging & Fixes**:
+- **Discovery**: Service worker fetch failures when fetching CDN scripts from precache
+- **Root cause**: CSP directives are independent pathways. `<script>` tags use `script-src`; `fetch()` calls use `connect-src`. Needed both.
+- **Fix sequence**:
+  1. Initial fix: added chart.js and Supabase versions to `script-src` (9dec9ac)
+  2. Service worker still failed: missing `connect-src` entries (78190ae)
+  3. Added `static.cloudflareinsights.com` to `connect-src` (Cloudflare beacon fetches)
+  4. Added `/sm/` path to `connect-src` (source map fetches for dev debugging)
+- **Final CSP**: Pinned versions in both `script-src` and `connect-src`; removed blanket CDN entries
+
+**Deployment Status**:
+- ✅ Migration 009 applied (pgcrypto enabled, service_secrets table created, data encrypted)
+- ✅ Edge functions deployed (strava-auth v10, proxy-api v10, stripe-webhook v6 with 500 error handling)
+- ✅ `_headers` CSP updated with pinned CDN versions + `connect-src` fixes
+- ✅ Service worker cache bumped to v5 (forces re-precache on next visit)
+- ✅ Branch pushed: `claude/fix-security-vulnerabilities-eB4eq`
+
+**Patterns Discovered**:
+
+1. **Secret lifecycle in OAuth**: Client secrets must stay server-side (edge functions). Frontend holds only user-facing tokens (access_token). Metadata-only connection status (`{ connected: true }`) in plaintext table works fine.
+
+2. **Webhook error semantics**: HTTP 200 = "I processed this successfully". HTTP 5xx = "Something went wrong, retry later". Returning 200 on error silently breaks downstream state. Let providers retry; your DB will recover.
+
+3. **CSP directive independence**: Same URL can need entries in multiple directives. `script-src` for `<script>` tags, `connect-src` for `fetch()`, `img-src` for images. Can't just pin one directive and assume all uses are covered.
+
+4. **Service worker precache timing**: Service worker runs in background thread. Fetch errors don't appear in main console; must check DevTools > Service Workers panel. Failures are silent unless explicitly logged.
+
+5. **Encryption key as env var**: Supabase injects secrets into edge function environment automatically. Key rotation just updates the secret in dashboard; edge functions pick up new value on next invocation (no redeploy needed). But missing secret causes cryptic runtime errors (attempt to decrypt with null key fails silently).
+
+6. **Trigger-based cleanup is atomic**: Database trigger fires in same transaction as parent DELETE. No orphaned encrypted rows if disconnect fails. More reliable than application-layer cleanup calls.
+
+7. **Metadata-data split**: Keep user-visible metadata (connection status, last sync, athlete name) in plaintext. Encrypt only actual secrets. Reduces encryption overhead, improves query performance, cleaner RLS architecture.
+
+**Gotchas Encountered**:
+
+- **CSP version mismatch**: app.html says `chart.js@4.4.0` but CSP pins `@4.3.0` → script blocks silently. Versions must match exactly (major.minor.patch).
+  
+- **Service worker cache persistence**: Old service worker (v4) can stay active for hours/days if user doesn't reload. Bumping version forces re-fetch, but doesn't immediately clear old cache. Users on old version see old behavior until they reload manually or cache expires.
+
+- **Edge function secret propagation delay**: Setting `CREDENTIALS_ENCRYPTION_KEY` in Supabase dashboard doesn't instantly propagate. May take 5+ minutes for edge functions to read new value. Causes cryptic "Server misconfigured" 500 errors if you test immediately after setting secret.
+
+- **Cloudflare _headers caching**: Changes to `_headers` file are cached at edge; may take 1-2 minutes to propagate. Test with incognito window to bypass browser cache.
+
+- **Upstream API 404 errors unrelated to changes**: Liftosaur `/exercises` endpoint returns 404; this same error existed on v9 (before encryption work). Not caused by security fixes; appears to be upstream Liftosaur API issue or endpoint relocation. Actual workout syncs return 200 successfully. Consider adding graceful error handling to `refreshExerciseDBFromAPI()` to silently fail instead of logging 404.
+
+**Architecture Notes**:
+
+- Single-file PWA still justifies `unsafe-inline` in CSP—extraction cost (bundler setup, build step, hashing) outweighs security benefit for solo project
+- Encryption at-rest + server-side decryption + zero frontend access is better defense-in-depth than RLS alone
+- Postgres triggers with `SECURITY DEFINER` context can enforce security invariants (cascade deletes, referential integrity) without exposing encrypted data to application code
+- Edge functions serve as credential middleware: browser → edge function → external API. Adds latency but eliminates plaintext exposure to browser context
+
+**Testing Performed**:
+- ✅ Verified migration 009 applied and encrypted existing credentials
+- ✅ Confirmed edge functions deployable with encryption key in environment
+- ✅ Tested Liftosaur sync with encrypted credentials (browser receives workout data successfully)
+- ✅ Verified CSP changes don't break script/fetch loading in service worker precache
+- ✅ Confirmed API keys no longer visible in browser network tab or localStorage
+
+**User Impact**:
+- **Security improvement**: API keys encrypted at-rest, never exposed to browser
+- **UX change**: Input fields for API keys no longer populate with saved values (write-only pattern); shows "Connected · API key saved" status instead
+- **Sync continues**: Credential decryption happens server-side; users don't notice the difference except improved security
+- **Webhook reliability**: Stripe retries now work correctly, preventing subscription state drift
+
+**Optional Follow-up**:
+- Add graceful error handling to `refreshExerciseDBFromAPI()` to silently catch upstream 404 errors instead of logging to console
+- Implement encryption key versioning/rotation mechanism (currently requires dashboard update + edge function re-read)
+- Monitor webhook success rates to confirm 500 error handling is triggering Stripe retries correctly
+
+**Learning**: Security vulnerabilities often aren't design flaws—they're implementation gaps. The BYO Strava model is valid; the issue was unnecessary exposure in the credentials object. Webhook error handling has social contract semantics: fail loud and let providers retry. CSP is granular—each directive controls different loading paths; pinning one doesn't cover all uses. Database encryption at-rest is easier than client-side encryption for this architecture (avoids key distribution to browser). Triggers replace application-layer orchestration for security-critical cleanup operations.
+
+---
+
 ### Session: Liftosaur & Hevy Connection State Fallback (015QnrZMy21X25q91qQVg7Gi)
 **Goal**: Fix UI feedback when API key is saved but workouts haven't synced yet.
 
