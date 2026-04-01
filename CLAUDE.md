@@ -478,8 +478,8 @@ Before finalizing changes, verify:
 
 ---
 
-### Session: Database-Side Credential Encryption & Cascade Cleanup (current)
-**Goal**: Encrypt API credentials at-rest in Supabase with PGP encryption via `pgcrypto` extension, plus automated cascading cleanup on disconnect.
+### Session: Database-Side Credential Encryption & Deployment (9ec2f9d)
+**Goal**: Encrypt API credentials at-rest in Supabase with PGP encryption via `pgcrypto` extension, plus automated cascading cleanup on disconnect. Deploy all changes to production.
 
 **Changes Made** (3 files, 2 commits):
 
@@ -496,7 +496,7 @@ Before finalizing changes, verify:
 - Migration helper function `migrate_credentials_to_secrets()` moves plaintext keys from `connected_services` into `service_secrets` (must be run post-migration, then dropped)
 - Encryption key passed via `CREDENTIALS_ENCRYPTION_KEY` environment variable (Supabase secrets)
 
-**Edge Function Updates** (`strava-auth` and `proxy-api`):
+**Edge Function Updates** (`strava-auth` v10 and `proxy-api` v10):
 - Both functions now create **two Supabase clients**: JWT user client + service_role admin client (via `rpc()` calls)
 - `proxy-api`: 
   - Reads credentials via `get_decrypted_secret()` RPC call
@@ -515,25 +515,32 @@ Before finalizing changes, verify:
 - **Simplified `deleteCredentialFromCloud()`**: Only deletes from `connected_services`; trigger automatically cascades to `service_secrets` via `SECURITY DEFINER` function (no edge function calls needed)
 - Service worker cache bumped to v5
 
+**Deployment Status** (✅ Complete):
+- ✅ Migration 009 applied to production database
+- ✅ All 3 edge functions deployed (strava-auth v10, proxy-api v10, stripe-webhook v6)
+- ✅ Branch pushed to remote (`claude/fix-security-vulnerabilities-eB4eq`)
+- ⚠️ **Pending**: User must set `CREDENTIALS_ENCRYPTION_KEY` secret in Supabase dashboard before functions become operational. Until then, `strava-auth` and `proxy-api` will return 500 errors. Use:
+  ```bash
+  supabase secrets set CREDENTIALS_ENCRYPTION_KEY=d6c2695bd85524776488250092aee93b127c488030d2118d6108033953842b45
+  ```
+- ⚠️ **Pending**: Deploy updated `app.html` via Cloudflare Workers after secret is confirmed
+
 **Patterns Discovered**:
 - **RLS + SECURITY DEFINER combo**: Can implement fine-grained access control (normal RLS on services table, but encrypted data locked behind functions) while maintaining zero-trust architecture
 - **Postgres triggers for cascading cleanup**: AFTER DELETE triggers with `SECURITY DEFINER` bypass RLS and can enforce referential integrity at database layer — simpler than application-level cleanup routines
-- **Encryption key rotation**: Storing key in Supabase secrets means rotation requires environment variable update + function redeploy (not atomic; consider key versioning in future)
+- **Encryption key storage in Supabase secrets**: Environment variable approach works, but rotation requires edge function redeploy (not atomic; consider key versioning with rotation timestamp in future)
 - **Metadata-data split**: Keep service metadata (connection status, last sync) in plaintext table (visible to authenticated users), but move actual secrets to encrypted table (invisible except via functions)
+- **Edge function credential reads**: RPC calls to `get_decrypted_secret()` inside edge functions provide secure access to encrypted data without exposing plaintext to browser or logs
 
 **Architecture Notes**:
 - `connected_services` table now contains only metadata (`connected: true`, timestamps, sync state) — no actual credentials
 - `service_secrets` table is the single source of truth for encrypted credentials, backed by admin-only functions
 - Trigger executes with `SECURITY DEFINER` context, so it can delete from `service_secrets` even though authenticated users have no direct access
-- Migration path: existing plaintext credentials automatically migrated on first deploy; admin must run migration helper to complete, then drop it
+- Migration path: existing plaintext credentials automatically migrated on first deploy via helper function (must be run manually, then dropped)
 - All credential reads/writes cross edge function boundary: browser can never see unencrypted secrets
 - Disconnect flow simplified: frontend deletes one row, database cascade handles both cleanup steps
 
-**Deployment Checklist**:
-1. Deploy migration 009 to production database
-2. Run `SELECT migrate_credentials_to_secrets('YOUR_ENCRYPTION_KEY');` then `DROP FUNCTION migrate_credentials_to_secrets;`
-3. Set `supabase secrets set CREDENTIALS_ENCRYPTION_KEY=<your-key>` in Supabase CLI
-4. Deploy updated edge functions (`strava-auth`, `proxy-api`)
-5. Deploy updated `app.html`
+**Key Gotcha: Missing Encryption Key**:
+If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions calling `get_decrypted_secret()` will fail with cryptic "Server misconfigured" 500 errors. The migration will run fine (data encrypted at rest), but decryption on read will fail. Always set the secret immediately after deploying migration 009.
 
-**Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Postgres triggers with `SECURITY DEFINER` context are powerful for cascading operations that would otherwise require application-layer orchestration — especially useful when the cascade bypasses normal RLS policies.
+**Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Postgres triggers with `SECURITY DEFINER` context are powerful for cascading operations that would otherwise require application-layer orchestration. Edge functions act as the decrypt boundary—no plaintext ever reaches browser or unauthenticated code paths.
