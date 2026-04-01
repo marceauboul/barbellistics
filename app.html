@@ -6626,8 +6626,9 @@ async function updateHevyUI() {
   const connState  = document.getElementById('hevy-connected-state');
   if (!authForm) return;
   if (connected) {
+    const n = hevyWorkouts.length;
     document.getElementById('hevy-connected-info').textContent =
-      `Connected · ${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''} synced`;
+      n ? `Connected · ${n} workout${n !== 1 ? 's' : ''} synced` : 'Connected · API key saved';
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
@@ -6643,9 +6644,10 @@ function updateLiftosaurSettingsUI() {
   const authForm  = document.getElementById('liftosaur-auth-form');
   const connState = document.getElementById('liftosaur-connected-state');
   if (!authForm) return;
-  if (connected && workouts.length) {
+  if (connected) {
+    const n = workouts.length;
     document.getElementById('liftosaur-connected-info').textContent =
-      `Connected · ${workouts.length} workout${workouts.length !== 1 ? 's' : ''} synced`;
+      n ? `Connected · ${n} workout${n !== 1 ? 's' : ''} synced` : 'Connected · API key saved';
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
