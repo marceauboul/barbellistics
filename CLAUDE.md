@@ -789,3 +789,69 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 **Learning**: Single-file architecture is valid for small-team, non-framework PWAs. The decision to split should be **capability-driven** (can't test, can't deploy, can't refactor) not **perception-driven** (feels big). Code organization through comments, clear structure, and editor navigation is often a better ROI than file split. Bundlers are powerful but expensive (setup time, build complexity, cache strategy). For projects without heavy framework scaffolding, staying single-file is a pragmatic choice.
 
 ---
+
+### Session: CSP Security Hardening & Service Worker Fetch Fix (015QnrZMy21X25q91qQVg7Gi)
+**Goal**: Fix Content Security Policy violations and service worker fetch errors during security audit.
+
+**Security Vulnerabilities Identified & Fixed**:
+
+**1. Secrets Exposure (High Priority)**
+- **Issue**: Strava `client_secret` and `refresh_token` were loaded into browser-side `_creds` object, exposing them to XSS or session compromise
+- **Root Cause**: Full credentials object from `connected_services` table was transferred to frontend without filtering
+- **Fix** (app.html): Strip sensitive fields after DB load:
+  ```javascript
+  if (row.service === 'strava' && row.credentials) {
+    const { client_secret, refresh_token, ...safeCreds } = row.credentials;
+    _creds[row.service] = safeCreds;
+  }
+  ```
+- **Pattern**: Destructure to remove sensitive keys; token refresh already handled by edge function reading from DB
+- **Result**: Browser never holds `client_secret` or `refresh_token`; only safe credential fields (access_token with no expiry logic) reach frontend
+
+**2. Stripe Webhook Silent Failures (Medium Priority)**
+- **Issue**: All exceptions in `stripe-webhook` caught and returned HTTP 200, preventing Stripe from retrying failed events
+- **Impact**: Subscription state could silently drift (users incorrectly keep/lose Pro access)
+- **Fix** (supabase/functions/stripe-webhook/index.ts): Return HTTP 500 on error so Stripe retries with exponential backoff (up to 3 days)
+- **Code Change**: `status: 500` instead of `status: 200` in catch block
+- **Pattern**: Fail loud and retry rather than fail silent; Stripe has robust retry logic built-in
+
+**3. CSP Over-Permissive & Fetch Misrouting (Medium Priority)**
+- **Initial CSP Policy**: `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net` (blanket CDN)
+- **Problems Discovered**:
+  1. Service worker fetches scripts via `fetch()` which uses `connect-src`, not `script-src`
+  2. Pinned CSP removed CDN from `connect-src` to tighten, but worker needs CDN access
+  3. Static Cloudflare Insights beacon is loaded via `<script>` but pinning wasn't explicit
+- **First Fix** (commit 9dec9ac): Pin CSP to exact versioned paths:
+  - `script-src`: `https://cdn.jsdelivr.net/npm/chart.js@4.4.0/` + `@supabase/supabase-js@2/` + `static.cloudflareinsights.com`
+  - Removed broad `cdn.jsdelivr.net` from `connect-src`
+  - **Result**: Browser CSP errors (worker couldn't fetch pinned CDNs)
+- **Second Fix** (commit 78190ae): Restore CDN paths to `connect-src` for service worker:
+  - `connect-src` now includes: `https://cdn.jsdelivr.net/npm/chart.js@4.4.0/`, `@supabase/supabase-js@2/`, `static.cloudflareinsights.com`
+  - Keeps `script-src` pinned (tighter); allows worker to `fetch()` via `connect-src`
+  - **Gotcha**: `fetch()` uses `connect-src`, not `script-src`—need both directives if script comes from pinned source but is dynamically fetched
+
+**Deployment Impact**:
+- Edge functions deployed (strava-auth, proxy-api, stripe-webhook) with secrets encrypted
+- `_headers` file updated via Cloudflare Workers (`wrangler deploy`)
+- Users may need to **clear service worker cache** (or automatic update on next visit, bumped to v5)
+- `app.html` must be deployed to Cloudflare to serve updated version
+
+**Patterns Discovered**:
+1. **Secrets architecture**: Database stores sensitive keys; frontend loads only non-secret metadata. Edge functions have full access via env vars.
+2. **CSP directives are path-specific**: `script-src` controls inline + policy-specified sources; `connect-src` controls `fetch()`, `<link>`, etc.
+3. **Dual-directive pinning**: When script is both embedded AND dynamically fetched, it needs entries in both `script-src` and `connect-src`
+4. **Webhook retry strategy**: Return 5xx on failure (Stripe retries); return 200 only on success. Never swallow errors with 200 OK.
+
+**Gotchas**:
+- Service worker `fetch()` violations won't show in browser console CSP errors—they appear in **service worker console** or fail silently
+- Pinning to major versions (e.g., `@supabase/supabase-js@2`) requires **re-pin on major version bump**
+- Cloudflare Workers caches `_headers` file; changes don't propagate instantly; may need cache clear or wait for TTL
+
+**Security Decisions Made**:
+- Keep `unsafe-inline` in `script-src` (justified by single-file architecture; no bundler for CSP nonce generation)
+- Pin to exact minor versions for CDN scripts (trade-off: tighter security vs. manual updates on library version bumps)
+- Edge functions handle token refresh server-side; never return refresh tokens to browser
+
+**Learning**: CSP is directive-specific and transport-agnostic. `script-src` gates inline scripts and static sources; `connect-src` gates fetch/XHR/beacon. Secrets should be server-side with database-level RLS; frontend loads only what it needs to render. Webhook handlers should fail loudly and let providers retry; silent failures are worse than cascading errors.
+
+---
