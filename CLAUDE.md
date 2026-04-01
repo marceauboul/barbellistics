@@ -688,3 +688,60 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 **Learning**: Encryption at-rest changes visible behavior (empty input fields) but doesn't break user workflows. Plan UI messaging carefully: "Connected" should mean credentials are securely stored, not "visible in UI". The security improvement is transparent to users once they understand the input field is intentionally empty.
 
 ---
+
+### Session: API Key Input UI Improvements & "Change Key" Button (d4df5457)
+**Goal**: Improve API key input UX post-encryption by adding a toggle button for changing keys without disconnecting.
+
+**Changes Made** (app.html, Liftosaur + Hevy settings UIs):
+
+**Liftosaur Settings UI** (`updateLiftosaurSettingsUI` function):
+- When `connected = true` (has valid credentials):
+  - Show connected status: `"Connected · 42 workouts synced"` (or fallback `"Connected · API key saved"` if no syncs yet)
+  - Add **"Change key" button** alongside status message
+  - Button toggles inline input field visibility
+- Inline input field (hidden by default):
+  - Appears when user clicks "Change key"
+  - User pastes new API key
+  - Click saves → field clears and hides automatically
+  - New key overwrites encrypted value without requiring disconnect-reconnect
+- Initial state (before connection):
+  - Still uses original auth form with input field
+  - Once connected, switches to "Connected" badge + "Change key" button pattern
+
+**Hevy Settings UI** (`updateHevyUI` function):
+- Applied identical pattern to Hevy auth section
+- Maintains visual consistency with Liftosaur
+
+**UI Flow**:
+1. **Initial connection**: User sees auth form, enters API key, saves → `connected = true`
+2. **Connected state**: Shows `"Connected · N workouts synced"` + **"Change key" button** + "Disconnect" action
+3. **Change flow**: Click "Change key" → inline input appears → paste new key → save → input clears, shows new sync count
+4. **Security guarantee**: API key never displayed back to user (write-only input) — prevents accidental leakage via screenshots, session recording, etc.
+
+**Code Implementation Pattern**:
+- Toggle state tracked via inline display logic (no new state variable needed)
+- Ternary inside template literal: `n ? [...synced message...] : 'Connected · API key saved'` keeps fallback clean
+- Button element with `.on('click')` handler toggles input field visibility
+- Save handler clears field on success, preventing stale input
+
+**Patterns Discovered**:
+- **Inline key rotation without disconnect**: Users expect to change credentials without full re-auth flow. Metadata-only `connected` flag enables this—only the encrypted secret changes, connection stays active
+- **Write-only inputs for security**: Sensitive fields (API keys, passwords) should always render empty, even when stored. Prevents copy-paste leakage, screenshots, developer tools inspection
+- **Fallback messages during sync**: When API key is saved but workouts haven't loaded yet, users need confirmation they did the right thing. Fallback like "API key saved" bridges the gap between auth and sync completion
+- **Toggle UI patterns for secondary actions**: "Change key" button is less prominent than "Disconnect" — secondary credentials actions deserve toggle patterns, not prominent buttons
+
+**Architecture Notes**:
+- No backend changes — purely frontend UX improvement
+- Edge function credential handling unchanged: `proxy-api` still decrypts server-side
+- Service worker v5 still sufficient (no cache-related changes)
+- Applies to both Liftosaur and Hevy (any API-key-based integration in future)
+
+**User-Facing Impact**:
+- **Convenience**: Users no longer need to disconnect-reconnect to update API keys
+- **Security**: Keys never visible in UI, input fields always write-only
+- **Clarity**: "Connected · API key saved" messaging shows intent (authentication succeeded, awaiting sync)
+- **Accessibility**: Toggle button stays keyboard-accessible, form follows native input patterns
+
+**Learning**: Credential UX should decouple authentication (did the user provide valid creds?) from data availability (has sync completed?). Show both states independently. "Change key" button pattern is cleaner UX than requiring disconnect for credential rotation, and it's just a toggle on an inline input — no extra component complexity.
+
+---
