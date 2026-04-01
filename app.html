@@ -1681,6 +1681,7 @@ input, select, textarea { font-size: 16px; }
                 <input id="settings-age" type="number" min="10" max="120" placeholder="e.g. 28"
                   style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                   onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
+                  oninput="debouncedSaveProfilePref('age',this.value?parseInt(this.value):null)"
                   onchange="saveProfilePref('age',this.value?parseInt(this.value):null)" />
               </label>
             </div>
@@ -2091,12 +2092,14 @@ async function loadCredentialsFromCloud() {
 }
 
 async function savePreferencesToCloud(updates) {
-  if (!_sbSession) return;
-  await _sbClient.from('user_preferences').upsert({
+  if (!_sbSession) return { ok: false, error: 'Not logged in' };
+  const { error } = await _sbClient.from('user_preferences').upsert({
     user_id: _sbSession.user.id,
     ...updates,
     updated_at: new Date().toISOString()
   }, { onConflict: 'user_id' });
+  if (error) { console.error('savePreferencesToCloud failed:', error.message); return { ok: false, error: error.message }; }
+  return { ok: true };
 }
 
 async function saveCredentialToCloud(service, credentials) {
@@ -7799,11 +7802,38 @@ function setCmpMetric(metric) {
 
 // ── Strength Standards ────────────────────────────────────────
 
-function saveProfilePref(key, val) {
+let _profileSaveTimer = null;
+
+function debouncedSaveProfilePref(key, val) {
+  clearTimeout(_profileSaveTimer);
+  _profileSaveTimer = setTimeout(() => saveProfilePref(key, val), 800);
+}
+
+async function saveProfilePref(key, val) {
+  clearTimeout(_profileSaveTimer);
   _prefs[key] = val || null;
-  savePreferencesToCloud({ [key]: val || null });
+  const result = await savePreferencesToCloud({ [key]: val || null });
+  _showProfileSaveStatus(result && result.ok !== false);
   const fw = getFilteredWorkouts();
   renderStrengthStandards(fw);
+}
+
+function _showProfileSaveStatus(success) {
+  const containerId = 'profile-save-status';
+  let el = document.getElementById(containerId);
+  if (!el) {
+    const flexParent = document.getElementById('settings-sex')?.closest('div[style*="display:flex"]');
+    if (!flexParent) return;
+    el = document.createElement('span');
+    el.id = containerId;
+    el.style.cssText = 'font-size:12px;font-weight:500;margin-left:8px;padding:4px 10px;border-radius:6px;transition:opacity .4s;align-self:end;';
+    flexParent.appendChild(el);
+  }
+  el.textContent = success ? '\u2713 Saved' : '\u2717 Save failed';
+  el.style.color = success ? 'var(--accent)' : '#e53e3e';
+  el.style.opacity = '1';
+  clearTimeout(el._hideTimer);
+  el._hideTimer = setTimeout(() => { el.style.opacity = '0'; }, 2000);
 }
 
 function ageBandFromAge(age) {
