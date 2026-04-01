@@ -2086,14 +2086,9 @@ async function loadCredentialsFromCloud() {
     .select('service, credentials').eq('user_id', _sbSession.user.id);
   if (data) {
     for (const row of data) {
-      if (row.service === 'strava' && row.credentials) {
-        // Strip sensitive fields — client_secret and refresh_token stay server-side only.
-        // Token refresh is handled by the strava-auth edge function which reads from DB.
-        const { client_secret, refresh_token, ...safeCreds } = row.credentials;
-        _creds[row.service] = safeCreds;
-      } else {
-        _creds[row.service] = row.credentials;
-      }
+      // connected_services now contains only non-sensitive metadata.
+      // Secrets (API keys, tokens) are encrypted in service_secrets (server-only).
+      _creds[row.service] = row.credentials;
     }
   }
 }
@@ -2121,8 +2116,19 @@ async function saveCredentialToCloud(service, credentials) {
 
 async function deleteCredentialFromCloud(service) {
   if (!_sbSession) return;
+  // Delete non-sensitive metadata (frontend-accessible)
   await _sbClient.from('connected_services')
     .delete().eq('user_id', _sbSession.user.id).eq('service', service);
+  // Delete encrypted secrets via edge function (service_role only table)
+  if (service === 'strava') {
+    await _sbClient.functions.invoke('strava-auth', {
+      body: { grant_type: 'delete_credentials' }
+    });
+  } else {
+    await _sbClient.functions.invoke('proxy-api', {
+      body: { service, action: 'delete_credentials' }
+    });
+  }
 }
 
 async function syncWorkoutsToCloud(source, workoutList) {
@@ -6624,17 +6630,15 @@ function showHevyError(msg) {
 }
 
 async function updateHevyUI() {
-  const key = _creds.hevy?.api_key;
+  const connected = _creds.hevy?.connected;
   const authForm   = document.getElementById('hevy-auth-form');
   const connState  = document.getElementById('hevy-connected-state');
   if (!authForm) return;
-  if (key) {
+  if (connected) {
     document.getElementById('hevy-connected-info').textContent =
       `Connected · ${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''} synced`;
     authForm.style.display  = 'none';
     connState.style.display = '';
-    const inp = document.getElementById('hevy-key-input');
-    if (inp) inp.value = key;
   } else {
     authForm.style.display  = '';
     connState.style.display = 'none';
@@ -6644,11 +6648,11 @@ async function updateHevyUI() {
 }
 
 function updateLiftosaurSettingsUI() {
-  const key = _creds.liftosaur?.api_key;
+  const connected = _creds.liftosaur?.connected;
   const authForm  = document.getElementById('liftosaur-auth-form');
   const connState = document.getElementById('liftosaur-connected-state');
   if (!authForm) return;
-  if (key && workouts.length) {
+  if (connected && workouts.length) {
     document.getElementById('liftosaur-connected-info').textContent =
       `Connected · ${workouts.length} workout${workouts.length !== 1 ? 's' : ''} synced`;
     authForm.style.display  = 'none';
@@ -6656,7 +6660,6 @@ function updateLiftosaurSettingsUI() {
   } else {
     authForm.style.display  = '';
     connState.style.display = 'none';
-    if (key) document.getElementById('api-key-input').value = key;
   }
   updateDataSection();
   refreshAllAutoReloadBtns();
@@ -6682,11 +6685,15 @@ async function disconnectLiftosaur() {
 
 async function connectHevy(fullResync = false) {
   const keyInput = document.getElementById('hevy-key-input');
-  let key = (keyInput && keyInput.value.trim()) || _creds.hevy?.api_key;
-  if (!key) { showHevyError('Please enter your Hevy API key.'); return; }
-
-  // Save API key to cloud
-  await saveCredentialToCloud('hevy', { api_key: key });
+  const newKey = keyInput && keyInput.value.trim();
+  if (newKey) {
+    // Store new API key encrypted via edge function
+    await _sbClient.functions.invoke('proxy-api', {
+      body: { service: 'hevy', action: 'store_credentials', body: { api_key: newKey } }
+    });
+    _creds.hevy = { connected: true };
+  }
+  if (!_creds.hevy?.connected) { showHevyError('Please enter your Hevy API key.'); return; }
 
   const errEl = document.getElementById('hevy-error');
   if (errEl) errEl.style.display = 'none';
@@ -6761,7 +6768,7 @@ async function connectHevy(fullResync = false) {
       hevyWorkouts = [...hevyWorkouts, ...newOnes].sort((a, b) => a.date - b.date);
     }
 
-    _creds.hevy = { api_key: key };
+    _creds.hevy = { connected: true };
     await syncWorkoutsToCloud('hevy', hevyWorkouts);
     setLastSync('hevy');
 
@@ -8586,7 +8593,7 @@ async function initApp() {
   const liftAutoReload = arPrefs.liftosaur !== false;
   const hevyAutoReload = arPrefs.hevy === true;
   const stravaAutoReload = arPrefs.strava === true;
-  const savedKey = _creds.liftosaur?.api_key;
+  const savedKey = _creds.liftosaur?.connected;
 
   if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) {
     buildAllWorkouts();
@@ -8626,11 +8633,15 @@ async function initApp() {
 }
 
 async function connectAPI() {
-  const key = (document.getElementById('api-key-input')?.value || '').trim() || _creds.liftosaur?.api_key;
-  if (!key) { showApiError('Please enter your API key.'); return; }
-
-  // Save API key to cloud
-  await saveCredentialToCloud('liftosaur', { api_key: key });
+  const newKey = (document.getElementById('api-key-input')?.value || '').trim();
+  if (newKey) {
+    // Store new API key encrypted via edge function
+    await _sbClient.functions.invoke('proxy-api', {
+      body: { service: 'liftosaur', action: 'store_credentials', body: { api_key: newKey } }
+    });
+    _creds.liftosaur = { connected: true };
+  }
+  if (!_creds.liftosaur?.connected) { showApiError('Please enter your API key.'); return; }
 
   document.getElementById('api-error').style.display = 'none';
   const progress = document.getElementById('fetch-progress');
@@ -8688,7 +8699,7 @@ async function connectAPI() {
     bar.style.width = '100%';
     status.textContent = `Loaded ${allText.length} workouts. Analyzing…`;
     updateActivityBar('liftosaur', `Liftosaur — loaded ${allText.length} workouts`, 100);
-    _creds.liftosaur = { api_key: key };
+    _creds.liftosaur = { connected: true };
 
     setTimeout(async () => {
       const combined = allText.join('\n\n');
