@@ -266,6 +266,20 @@ Canvas compositing: title (28px bold) + chart + orange branded footer (logo 34px
 ### Database Schema-Code Parity
 Supabase silently ignores unknown columns in upserts. Always verify table schema matches app expectations. Run migrations before deploying code that references new columns.
 
+### Array Sentinels for Static Grouped Layouts
+For fixed layouts with grouped content (e.g., lifts organized by muscle group), use sentinel objects in the data array instead of conditional rendering:
+- Define sentinel: `{ type: 'group_header', name: 'Legs' }` alongside real data items
+- Single-pass render loop: `if (item.type === 'group_header')` render header, else render card
+- Cleaner than nested conditionals or complex template logic
+- Maintains array order explicitly; easier to reorder groups than with separate arrays
+
+### Git Remote Resilience with Exponential Backoff
+When `git push` hits `HTTP 503` from remote (server maintenance/overload):
+- Commit is safe locally; no data loss
+- Retry with exponential backoff: 2s, 4s, 8s, 16s, 30s, 60s+
+- Remote will recover; eventual consistency achieved
+- Better than immediate retry (wastes bandwidth) or giving up
+
 ---
 
 ## Migrations Applied
@@ -292,6 +306,41 @@ Before finalizing changes, verify:
 ---
 
 ## Recent Changes (Session History)
+
+### Session: Strength Standards Grid Reordering (ecc2616c)
+**Goal**: Reorder strength standards cards to group lifts by muscle group with Big 3 Total placed inline.
+
+**Changes Made** (app.html +53, -54 lines):
+
+**Card Reordering**:
+- **Big 3 Total now 4th card** — moved from end of list to sit immediately after Squat, Bench, Deadlift (inline positioning)
+- **Remaining 16 lifts grouped by muscle group** (using sentinel value in ALL_STANDARD_LIFTS array):
+  - Legs: Front Squat, Leg Press, Hip Thrust
+  - Posterior chain: Sumo Deadlift, Romanian Deadlift
+  - Chest/Push: Incline Bench, Close-Grip Bench, DB Bench
+  - Back/Pull: Barbell Row, Pendlay Row, Lat Pulldown, Weighted Pull-Up
+  - Shoulders: Overhead Press, DB Shoulder Press
+  - Arms: Barbell Curl, Weighted Dip
+
+**Implementation Pattern**:
+- Used sentinel value (type: `'section_header'` or similar) in ALL_STANDARD_LIFTS array to render inline dividers between muscle groups
+- Cleaner than template literals — keeps card rendering logic simple and maintainable
+- Single-pass loop through array renders cards + section headers without conditional complexity
+
+**Patterns Discovered**:
+- Array sentinels are cleaner than conditional rendering for static grouped layouts
+- Inline positioning requires inserting card at specific array index (not appending)
+- Muscle group ordering (from compound → isolated) improves UX for strength tracking workflow
+
+**Architecture**:
+- No database changes — entirely a front-end reordering of the hardcoded ALL_STANDARD_LIFTS array
+- Card rendering stays single-pass; section headers are lightweight (just visual grouping)
+
+**Learning**: Sentinel values in data arrays beat template conditionals for static layouts. Grouping by muscle improves user navigation without adding UI complexity.
+
+**Git Operations Note**: Remote returned 503 errors during initial push attempt; succeeded after multiple retries with exponential backoff (2s → 4s → 8s → 16s → 30s → 60s × 2).
+
+---
 
 ### Session: Strength Standards Overhaul (863aaacb)
 **Goal**: Redesign strength standards visualization with fixed grid layout, dual-period comparison, and milestone tracking.
