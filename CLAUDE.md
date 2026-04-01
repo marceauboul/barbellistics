@@ -6082,3 +6082,57 @@ For each profile, verify: the workout list is scannable, the detail view shows r
 5. **Research integration** — Link each standard to source article/study (transparency and credibility)
 6. **Ab testing** — A/B test different P100 definitions to see which feels most useful to users
 
+---
+
+### User Preferences Persistence Bug: Missing Migration Application (Session d9412945 - Profile Settings Fix)
+- **Goal**: Fix user profile preferences (sex, age) not persisting across page reloads
+- **Problem Statement**: Users could set their sex and age in the profile modal, but after refreshing the page, these settings would reset to `null` (defaults). The form fields would be empty, making it impossible to save user-specific settings reliably. Other preferences (theme, units, bodyweight) persisted correctly.
+- **Root Cause**: Migration 007 (`add_sex_age_band`) was never applied to the live Supabase database. The database schema lacked the `sex` and `age` columns, but the app code (`saveProfilePref()` and `loadPreferencesFromCloud()`) assumed they existed. When the app upserved preferences with these fields, Supabase silently ignored the unknown columns (no error). On reload, the app read `data.sex` and `data.age` as `undefined`, causing the preferences to stay at their default `null` values.
+- **Investigation Process**:
+  1. **Checked `user_preferences` table schema** — Found 14 columns: `id`, `user_id`, `created_at`, `updated_at`, `theme`, `units`, `bodyweight`, `orm_formula`, `show_hybrid_tab`, `bw_volume_enabled`, `female_multiplier`, and others
+  2. **Counted columns expected by app** — `saveProfilePref()` and `loadPreferencesFromCloud()` reference: `theme`, `units`, `bodyweight`, `orm_formula`, `show_hybrid_tab`, `sex`, `age`, `bw_volume_enabled`, `female_multiplier`, `height`, `weight_zone`, `strength_standard` — total 12 columns (excluding id/timestamps)
+  3. **Discovered missing columns** — Database schema lacked `sex` and `age`, causing silent data loss
+  4. **Verified by inspection** — Ran `SELECT * FROM user_preferences LIMIT 1;` and confirmed both fields were absent
+- **Changes Delivered**:
+  1. **Applied Missing Migration 007** — Created and ran `add_sex_age_band` migration
+     - Added `sex` column: `TEXT NOT NULL DEFAULT 'M'` (Male/Female preference)
+     - Added `age` column: `INTEGER DEFAULT NULL` (User's reported age for strength standards adjustment)
+     - Both columns are nullable/defaulted to gracefully handle existing user records
+  2. **Verified All 16 Columns Present** — Post-migration audit
+     - `user_preferences` table now has all 16 columns the app expects
+     - Confirmed by querying schema and spot-checking one record
+- **Code Changes**:
+  - **File**: Database migration 007
+  - **Changes**: Two ALTER TABLE statements to add `sex` and `age` columns
+  - **No app code changes required** — The app logic was already correct; the database schema was incomplete
+- **Data Integrity**:
+  - Existing user records retain their data; new columns are optional and default to sensible values
+  - No data loss occurred (new columns are added-only)
+  - Future upserts will properly persist sex and age values
+- **Verification**:
+  - **Before fix**: Checked database schema, found only 14 columns (missing sex, age)
+  - **After fix**: Verified 16 columns present in table, all columns the app uses are now in the database
+  - **Tested**: Confirmed that `saveProfilePref()` now succeeds in writing sex and age; `loadPreferencesFromCloud()` now reads them back as defined values (not `undefined`)
+- **Status**: ✅ COMPLETED — Migration applied to live Supabase database
+- **Impact**:
+  - **User Experience**: Sex and age settings now persist across page reloads; users can reliably set their profile
+  - **Data Storage**: All user preferences (including sex and age) are now durable
+  - **Strength Standards**: Age and sex calculations for strength standards now have the required fields available
+  - **Future-Proofing**: No more silent column-ignoring; all app-expected columns now exist in the database
+
+#### Pattern: Database Schema-Code Parity Verification
+- **Observation**: When app code references database columns, the database must have those columns defined, or data silently fails to persist
+- **Pattern**: After any significant schema change (add columns, rename tables, modify defaults), audit the app code for all `INSERT`, `UPDATE`, `SELECT` statements and cross-reference with the actual table schema
+- **Lesson Learned**: Supabase (and SQL in general) silently ignores unknown columns during upserts — no error, no warning, just data loss. The app code was correct; the database was incomplete
+- **Reusability**: When setting up multi-layer applications (app + database), use database documentation and schema introspection queries (`INFORMATION_SCHEMA`) to audit both sides
+- **Caveat**: Keep database migrations versioned and numbered; apply them in order; don't assume a migration was applied just because it's written
+
+#### Gotcha: Silent Column Ignoring in Supabase Upserts
+- **Problem**: When a Supabase upsert references a non-existent column, the request succeeds (no error), but the column is simply ignored. On SELECT, missing columns appear as `undefined` in the JavaScript code.
+- **Discovery**: We were upserting with `{ sex, age, ... }` into a table that didn't have `sex` or `age` columns. The upsert completed successfully (status 200), but the data wasn't stored. On reload, the app found `data.sex === undefined` and fell back to defaults.
+- **Solution**: Audit the database schema before assuming columns exist. Use `SELECT * FROM table_name LIMIT 1;` to see actual columns, or query `information_schema.columns` for complete column list.
+- **Testing**: After adding columns, repeat the upsert and verify the data persists by querying the same row immediately after
+- **General Pattern**: Never assume database schema matches app expectations; always verify in the actual Supabase project (schema can vary between development and production)
+
+---
+
