@@ -1456,7 +1456,14 @@ input, select, textarea { font-size: 16px; }
             <div id="liftosaur-connected-state" style="display:none">
               <div style="font-weight:700;color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
               <div id="liftosaur-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
+              <div id="liftosaur-change-key" style="display:none;margin-bottom:8px">
+                <div class="api-key-row">
+                  <input type="password" id="liftosaur-new-key-input" placeholder="New API key (lftsk_…)" autocomplete="off" />
+                  <button class="btn btn-primary" style="font-size:12px;padding:5px 10px" onclick="connectAPI()">Save</button>
+                </div>
+              </div>
               <div class="conn-actions">
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="toggleChangeKey('liftosaur')">Change key</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
@@ -1567,7 +1574,14 @@ input, select, textarea { font-size: 16px; }
             <div id="hevy-connected-state" style="display:none">
               <div style="font-weight:700;color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
               <div id="hevy-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
+              <div id="hevy-change-key" style="display:none;margin-bottom:8px">
+                <div class="api-key-row">
+                  <input type="password" id="hevy-new-key-input" placeholder="New Hevy API key" autocomplete="off" />
+                  <button class="btn btn-primary" style="font-size:12px;padding:5px 10px;background:var(--hevy)" onclick="connectHevy()">Save</button>
+                </div>
+              </div>
               <div class="conn-actions">
+                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="toggleChangeKey('hevy')">Change key</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
@@ -6626,8 +6640,9 @@ async function updateHevyUI() {
   const connState  = document.getElementById('hevy-connected-state');
   if (!authForm) return;
   if (connected) {
+    const n = hevyWorkouts.length;
     document.getElementById('hevy-connected-info').textContent =
-      `Connected · ${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''} synced`;
+      n ? `Connected · ${n} workout${n !== 1 ? 's' : ''} synced` : 'Connected · API key saved';
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
@@ -6638,14 +6653,21 @@ async function updateHevyUI() {
   refreshAllAutoReloadBtns();
 }
 
+function toggleChangeKey(service) {
+  const el = document.getElementById(service + '-change-key');
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? '' : 'none';
+}
+
 function updateLiftosaurSettingsUI() {
   const connected = _creds.liftosaur?.connected;
   const authForm  = document.getElementById('liftosaur-auth-form');
   const connState = document.getElementById('liftosaur-connected-state');
   if (!authForm) return;
-  if (connected && workouts.length) {
+  if (connected) {
+    const n = workouts.length;
     document.getElementById('liftosaur-connected-info').textContent =
-      `Connected · ${workouts.length} workout${workouts.length !== 1 ? 's' : ''} synced`;
+      n ? `Connected · ${n} workout${n !== 1 ? 's' : ''} synced` : 'Connected · API key saved';
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
@@ -6675,14 +6697,18 @@ async function disconnectLiftosaur() {
 }
 
 async function connectHevy(fullResync = false) {
-  const keyInput = document.getElementById('hevy-key-input');
-  const newKey = keyInput && keyInput.value.trim();
+  const newKey = (document.getElementById('hevy-key-input')?.value || '').trim()
+    || (document.getElementById('hevy-new-key-input')?.value || '').trim();
   if (newKey) {
     // Store new API key encrypted via edge function
     await _sbClient.functions.invoke('proxy-api', {
       body: { service: 'hevy', action: 'store_credentials', body: { api_key: newKey } }
     });
     _creds.hevy = { connected: true };
+    // Clear inputs and hide change-key row
+    const inp1 = document.getElementById('hevy-key-input'); if (inp1) inp1.value = '';
+    const inp2 = document.getElementById('hevy-new-key-input'); if (inp2) inp2.value = '';
+    const ck = document.getElementById('hevy-change-key'); if (ck) ck.style.display = 'none';
   }
   if (!_creds.hevy?.connected) { showHevyError('Please enter your Hevy API key.'); return; }
 
@@ -8624,13 +8650,18 @@ async function initApp() {
 }
 
 async function connectAPI() {
-  const newKey = (document.getElementById('api-key-input')?.value || '').trim();
+  const newKey = (document.getElementById('api-key-input')?.value || '').trim()
+    || (document.getElementById('liftosaur-new-key-input')?.value || '').trim();
   if (newKey) {
     // Store new API key encrypted via edge function
     await _sbClient.functions.invoke('proxy-api', {
       body: { service: 'liftosaur', action: 'store_credentials', body: { api_key: newKey } }
     });
     _creds.liftosaur = { connected: true };
+    // Clear inputs and hide change-key row
+    const inp1 = document.getElementById('api-key-input'); if (inp1) inp1.value = '';
+    const inp2 = document.getElementById('liftosaur-new-key-input'); if (inp2) inp2.value = '';
+    const ck = document.getElementById('liftosaur-change-key'); if (ck) ck.style.display = 'none';
   }
   if (!_creds.liftosaur?.connected) { showApiError('Please enter your API key.'); return; }
 
