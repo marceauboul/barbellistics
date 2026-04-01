@@ -814,12 +814,16 @@ input, select, textarea { font-size: 16px; }
 .std-config-row select { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; }
 .std-info { font-size: 11px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
 
-/* Strength Standards: column card grid */
-.std-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
-.std-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-.std-card-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; min-height: 30px; display: flex; align-items: center; }
-.std-card-note { font-size: 9px; color: var(--muted); font-weight: 400; }
-.std-card-bar-wrap { position: relative; width: 28px; height: 180px; border-radius: 14px; overflow: hidden; background: var(--surface2); }
+/* Strength Standards: fixed column card grid */
+.std-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.std-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; position: relative; }
+.std-card.std-card-empty { opacity: 0.45; }
+.std-card.std-card-big3 { border-color: var(--accent); border-width: 2px; }
+.std-card.std-card-total { border-color: var(--accent); border-width: 2px; background: linear-gradient(180deg, var(--surface) 0%, rgba(232,93,4,0.05) 100%); grid-column: span 1; }
+.std-card-name { font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.2; min-height: 26px; display: flex; align-items: center; justify-content: center; }
+.std-card-note { font-size: 8px; color: var(--muted); font-weight: 400; }
+.std-card-bar-wrap { position: relative; width: 24px; height: 140px; border-radius: 12px; overflow: visible; background: var(--surface2); }
+.std-card-bar-inner { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; }
 .std-card-zone { position: absolute; left: 0; width: 100%; }
 .std-card-zone-below { background: #e2e8f0; }
 [data-theme="dark"] .std-card-zone-below { background: #334155; }
@@ -827,13 +831,25 @@ input, select, textarea { font-size: 16px; }
 .std-card-zone-p50 { background: #60a5fa; }
 .std-card-zone-p75 { background: #3b82f6; }
 .std-card-zone-beyond { background: #1d4ed8; }
-.std-card-marker { position: absolute; left: -3px; width: 34px; height: 3px; background: var(--text); border-radius: 2px; z-index: 5; box-shadow: 0 0 0 2px var(--surface); }
-.std-card-labels { display: flex; justify-content: space-between; width: 100%; font-size: 9px; color: var(--muted); padding: 0 2px; }
-.std-card-value { font-size: 15px; font-weight: 700; color: var(--text); }
-.std-card-unit { font-size: 11px; color: var(--muted); font-weight: 400; }
-.std-card-pct { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 8px; }
-.std-card-tiers { display: flex; flex-direction: column; gap: 1px; font-size: 9px; color: var(--muted); width: 100%; }
-.std-card-tier { display: flex; justify-content: space-between; padding: 1px 4px; border-radius: 3px; }
+/* Current period marker — pulsing */
+.std-card-marker { position: absolute; left: -4px; width: 32px; height: 3px; border-radius: 2px; z-index: 6; }
+.std-card-marker-current { background: var(--accent); animation: std-pulse 1.8s ease-in-out infinite; box-shadow: 0 0 6px var(--accent); }
+/* Previous period marker */
+.std-card-marker-prev { background: var(--muted); opacity: 0.5; height: 2px; left: -2px; width: 28px; z-index: 5; }
+@keyframes std-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 4px var(--accent); } 50% { opacity: 0.5; box-shadow: 0 0 10px var(--accent), 0 0 20px rgba(232,93,4,0.3); } }
+/* Progression/regression delta */
+.std-card-delta { font-size: 10px; font-weight: 600; display: flex; align-items: center; gap: 2px; }
+.std-card-delta.up { color: #16a34a; }
+.std-card-delta.down { color: #dc2626; }
+.std-card-delta.flat { color: var(--muted); }
+.std-card-value { font-size: 14px; font-weight: 700; color: var(--text); }
+.std-card-unit { font-size: 10px; color: var(--muted); font-weight: 400; }
+.std-card-pct { font-size: 9px; font-weight: 600; padding: 2px 7px; border-radius: 6px; }
+.std-card-nodata { font-size: 10px; color: var(--muted); font-style: italic; }
+/* Big 3 Total club badges */
+.std-total-club { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 10px; margin-top: 2px; }
+.std-total-clubs { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.std-total-next { font-size: 9px; color: var(--muted); margin-top: 2px; }
 
 .std-prompt { text-align: center; padding: 30px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; }
 
@@ -843,14 +859,17 @@ input, select, textarea { font-size: 16px; }
   .cmp-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
   .cmp-summary-card { padding: 10px 12px; }
   .cmp-summary-value { font-size: 18px; }
-  .std-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .std-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .std-card-bar-wrap { height: 120px; }
 }
 @media (max-width: 480px) {
   .cmp-summary-grid { grid-template-columns: repeat(2, 1fr); }
   .cmp-summary-value { font-size: 16px; }
-  .std-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-  .std-card { padding: 10px 8px; }
-  .std-card-bar-wrap { height: 150px; }
+  .std-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .std-card { padding: 8px 6px; }
+  .std-card-bar-wrap { height: 100px; }
+  .std-card-name { font-size: 10px; min-height: 22px; }
+  .std-card-value { font-size: 12px; }
 }
 
 </style>
@@ -2487,6 +2506,25 @@ const _EXERCISE_TO_STANDARD_RAW = {
 // Build case-insensitive lookup
 const EXERCISE_TO_STANDARD = {};
 for (const [k, v] of Object.entries(_EXERCISE_TO_STANDARD_RAW)) EXERCISE_TO_STANDARD[k.toLowerCase()] = v;
+
+// Ordered list: Big 3 first, then other compounds, then accessories
+const ALL_STANDARD_LIFTS = [
+  'Back Squat', 'Bench Press', 'Deadlift',  // Big 3
+  'Overhead Press', 'Front Squat', 'Sumo Deadlift', 'Romanian Deadlift',
+  'Barbell Row', 'Incline Bench Press', 'Hip Thrust',
+  'Close-Grip Bench Press', 'Pendlay Row', 'Leg Press', 'Lat Pulldown',
+  'Dumbbell Bench Press', 'Dumbbell Shoulder Press',
+  'Barbell Curl', 'Weighted Pull-Up', 'Weighted Dip',
+];
+const BIG3_LIFTS = ['Back Squat', 'Bench Press', 'Deadlift'];
+// Milestone clubs (in lbs) for Big 3 Total
+const TOTAL_CLUBS = [
+  { lbs: 500, label: '500 lb Club', color: '#94a3b8' },
+  { lbs: 750, label: '750 lb Club', color: '#60a5fa' },
+  { lbs: 1000, label: '1000 lb Club', color: '#f59e0b' },
+  { lbs: 1200, label: '1200 lb Club', color: '#ef4444' },
+  { lbs: 1500, label: '1500 lb Club', color: '#8b5cf6' },
+];
 
 const HIIT_LABEL_DEFAULT = 'Crossfit';
 function getHiitLabel() { return _prefs.hiit_label || HIIT_LABEL_DEFAULT; }
@@ -7784,6 +7822,55 @@ function getAdjustedStandards(lift, sex, weightClass, ageBand) {
   };
 }
 
+function _stdLevelInfo(val, std) {
+  if (val == null) return { label: '—', style: 'background:var(--surface2);color:var(--muted)' };
+  if (val < std.p25) return { label: 'Beginner', style: 'background:var(--surface2);color:var(--muted)' };
+  if (val < std.p50) return { label: 'Novice', style: 'background:rgba(147,197,253,0.2);color:#60a5fa' };
+  if (val < std.p75) return { label: 'Intermediate', style: 'background:rgba(96,165,250,0.2);color:#3b82f6' };
+  if (std.p100 != null && val >= std.p100) return { label: 'Elite', style: 'background:rgba(29,78,216,0.2);color:#1d4ed8' };
+  return { label: 'Advanced', style: 'background:rgba(59,130,246,0.2);color:#2563eb' };
+}
+
+function _stdBarHTML(std, curVal, prevVal) {
+  const maxVal = std.p100 != null ? Math.max(std.p100 * 1.05, (curVal || 0) * 1.05, (prevVal || 0) * 1.05) : Math.max(std.p75 * 1.35, (curVal || 0) * 1.1, (prevVal || 0) * 1.1);
+  const z1H = (std.p25 / maxVal * 100).toFixed(1);
+  const z2H = ((std.p50 - std.p25) / maxVal * 100).toFixed(1);
+  const z3H = ((std.p75 - std.p50) / maxVal * 100).toFixed(1);
+  const z4H = (std.p100 != null ? ((std.p100 - std.p75) / maxVal * 100) : ((maxVal - std.p75) / maxVal * 100)).toFixed(1);
+  const z123 = (parseFloat(z1H) + parseFloat(z2H) + parseFloat(z3H)).toFixed(1);
+  const beyondH = std.p100 != null ? Math.max(0, 100 - parseFloat(z123) - parseFloat(z4H)).toFixed(1) : '0';
+
+  let markers = '';
+  if (prevVal != null) {
+    const prevBot = Math.min(100, Math.max(0, prevVal / maxVal * 100)).toFixed(1);
+    markers += `<div class="std-card-marker std-card-marker-prev" style="bottom:${prevBot}%;transform:translateY(50%)"></div>`;
+  }
+  if (curVal != null) {
+    const curBot = Math.min(100, Math.max(0, curVal / maxVal * 100)).toFixed(1);
+    markers += `<div class="std-card-marker std-card-marker-current" style="bottom:${curBot}%;transform:translateY(50%)"></div>`;
+  }
+
+  return `<div class="std-card-bar-wrap">
+    <div class="std-card-bar-inner">
+      <div class="std-card-zone std-card-zone-below" style="bottom:0;height:${z1H}%"></div>
+      <div class="std-card-zone std-card-zone-p25" style="bottom:${z1H}%;height:${z2H}%"></div>
+      <div class="std-card-zone std-card-zone-p50" style="bottom:${(parseFloat(z1H)+parseFloat(z2H)).toFixed(1)}%;height:${z3H}%"></div>
+      <div class="std-card-zone std-card-zone-p75" style="bottom:${z123}%;height:${z4H}%"></div>
+      ${parseFloat(beyondH) > 0 ? `<div class="std-card-zone std-card-zone-beyond" style="bottom:${(parseFloat(z123)+parseFloat(z4H)).toFixed(1)}%;height:${beyondH}%"></div>` : ''}
+    </div>
+    ${markers}
+  </div>`;
+}
+
+function _stdDeltaHTML(curVal, prevVal, unit) {
+  if (curVal == null || prevVal == null) return '';
+  const diff = curVal - prevVal;
+  if (diff === 0) return `<div class="std-card-delta flat">— 0</div>`;
+  const arrow = diff > 0 ? '▲' : '▼';
+  const cls = diff > 0 ? 'up' : 'down';
+  return `<div class="std-card-delta ${cls}">${arrow} ${Math.abs(diff)} ${unit}</div>`;
+}
+
 function renderStrengthStandards(fw) {
   const container = document.getElementById('std-bars-container');
   if (!container) return;
@@ -7813,105 +7900,128 @@ function renderStrengthStandards(fw) {
   const ageBand = ageBandFromAge(_prefs.age);
   const wc = findWeightClass(sex, bwKg);
   const unit = dispUnit();
+  const isKg = unit === 'kg';
 
-  // Get all PRs
-  const prs = getAllPRs(fw);
-
-  // Match PRs to normative data
-  const matched = [];
-  for (const pr of prs) {
-    const stdName = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
-    if (!stdName) continue;
-    // Avoid duplicates (same standard lift)
-    if (matched.some(m => m.stdName === stdName)) continue;
-
-    const std = getAdjustedStandards(stdName, sex, wc, ageBand);
-    if (!std) continue;
-
-    let userVal = pr.e1rm;
-    // Weighted bodyweight exercises: add user's bodyweight to the external load
-    if ((stdName === 'Weighted Pull-Up' || stdName === 'Weighted Dip') && bwKg) {
-      const bwDisp = unit === 'kg' ? bwKg : bwKg * 2.205;
-      userVal += bwDisp;
+  // Current period PRs
+  const curPRs = getAllPRs(fw);
+  const curMap = {};
+  for (const pr of curPRs) {
+    const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
+    if (sn && !curMap[sn]) {
+      let val = pr.e1rm;
+      if ((sn === 'Weighted Pull-Up' || sn === 'Weighted Dip') && bwKg) val += (isKg ? bwKg : bwKg * 2.205);
+      curMap[sn] = Math.round(val);
     }
-    userVal = Math.round(userVal);
-    matched.push({ name: pr.name, stdName, userVal, std, pr });
   }
 
-  if (!matched.length) {
-    container.innerHTML = '<div class="std-prompt">No exercises in your history match the 19 tracked lifts. Log some compound lifts (squat, bench, deadlift, etc.) to see your rankings.</div>';
-    return;
+  // Previous period PRs
+  const prevRange = getPreviousPeriodRange();
+  const prevMap = {};
+  if (prevRange) {
+    const src = allWorkouts.length ? allWorkouts : workouts;
+    const prevWs = src.filter(w => w.date >= prevRange.start && w.date <= prevRange.end && w.exercises?.length);
+    const prevPRs = getAllPRs(prevWs);
+    for (const pr of prevPRs) {
+      const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
+      if (sn && !prevMap[sn]) {
+        let val = pr.e1rm;
+        if ((sn === 'Weighted Pull-Up' || sn === 'Weighted Dip') && bwKg) val += (isKg ? bwKg : bwKg * 2.205);
+        prevMap[sn] = Math.round(val);
+      }
+    }
   }
 
-  // Sort by estimated percentile (higher = user is stronger relative to standards)
-  matched.sort((a, b) => {
-    const pctA = a.userVal / a.std.p50;
-    const pctB = b.userVal / b.std.p50;
-    return pctB - pctA;
-  });
+  // Build Big 3 Total card
+  let big3Current = null, big3Prev = null;
+  const big3Has = BIG3_LIFTS.every(l => curMap[l] != null);
+  if (big3Has) big3Current = BIG3_LIFTS.reduce((s, l) => s + curMap[l], 0);
+  const big3PrevHas = BIG3_LIFTS.every(l => prevMap[l] != null);
+  if (big3PrevHas) big3Prev = BIG3_LIFTS.reduce((s, l) => s + prevMap[l], 0);
+
+  // Convert Big 3 Total to lbs for club checks
+  const totalLbs = big3Current != null ? (isKg ? Math.round(big3Current * 2.205) : big3Current) : null;
 
   let html = '<div class="std-grid">';
-  for (const m of matched) {
-    const { userVal, std } = m;
-    const maxVal = std.p100 != null ? Math.max(std.p100 * 1.05, userVal * 1.05) : Math.max(std.p75 * 1.35, userVal * 1.1);
 
-    // Calculate level label
-    let pctLabel, pctClass;
-    if (userVal < std.p25) {
-      pctLabel = 'Beginner';
-      pctClass = 'background:var(--surface2);color:var(--muted)';
-    } else if (userVal < std.p50) {
-      pctLabel = 'Novice';
-      pctClass = 'background:rgba(147,197,253,0.2);color:#60a5fa';
-    } else if (userVal < std.p75) {
-      pctLabel = 'Intermediate';
-      pctClass = 'background:rgba(96,165,250,0.2);color:#3b82f6';
-    } else if ((std.p100 != null && userVal < std.p100) || std.p100 == null) {
-      pctLabel = 'Advanced';
-      pctClass = 'background:rgba(59,130,246,0.2);color:#2563eb';
-    } else {
-      pctLabel = 'Elite';
-      pctClass = 'background:rgba(29,78,216,0.2);color:#1d4ed8';
+  // Render all 19 lifts in order
+  for (const liftName of ALL_STANDARD_LIFTS) {
+    const std = getAdjustedStandards(liftName, sex, wc, ageBand);
+    const curVal = curMap[liftName] || null;
+    const prevVal = prevMap[liftName] || null;
+    const hasData = curVal != null;
+    const isBig3 = BIG3_LIFTS.includes(liftName);
+
+    let displayName = escapeHtml(liftName);
+    if (liftName.startsWith('Dumbbell')) displayName += ' <span class="std-card-note">(per hand)</span>';
+    if (liftName.startsWith('Weighted')) displayName += ' <span class="std-card-note">(+BW)</span>';
+
+    const cardClass = `std-card${!hasData ? ' std-card-empty' : ''}${isBig3 ? ' std-card-big3' : ''}`;
+
+    if (!std) {
+      // No standards data for this lift/sex/weight class
+      html += `<div class="${cardClass}"><div class="std-card-name">${displayName}</div><div class="std-card-nodata">No standards</div></div>`;
+      continue;
     }
 
-    // Vertical bar: zones as % of height from bottom
-    const z1H = (std.p25 / maxVal * 100).toFixed(1);
-    const z2H = ((std.p50 - std.p25) / maxVal * 100).toFixed(1);
-    const z3H = ((std.p75 - std.p50) / maxVal * 100).toFixed(1);
-    const z4Top = (std.p75 / maxVal * 100);
-    const z4H = (std.p100 != null ? ((std.p100 - std.p75) / maxVal * 100) : ((maxVal - std.p75) / maxVal * 100)).toFixed(1);
-    const beyondH = std.p100 != null ? Math.max(0, 100 - z4Top - parseFloat(z4H)).toFixed(1) : '0';
-    const markerBot = Math.min(100, Math.max(0, userVal / maxVal * 100)).toFixed(1);
+    const level = _stdLevelInfo(curVal, std);
+    const barHTML = _stdBarHTML(std, curVal, prevVal);
+    const deltaHTML = _stdDeltaHTML(curVal, prevVal, unit);
 
-    // Name with notes
-    let displayName = escapeHtml(m.stdName);
-    if (m.stdName.startsWith('Dumbbell')) displayName += ' <span class="std-card-note">(per hand)</span>';
-    if (m.stdName.startsWith('Weighted')) displayName += ' <span class="std-card-note">(+BW)</span>';
-
-    html += `<div class="std-card">
+    html += `<div class="${cardClass}">
       <div class="std-card-name">${displayName}</div>
-      <div style="display:flex;align-items:flex-end;gap:6px">
-        <div class="std-card-bar-wrap">
-          <div class="std-card-zone std-card-zone-below" style="bottom:0;height:${z1H}%"></div>
-          <div class="std-card-zone std-card-zone-p25" style="bottom:${z1H}%;height:${z2H}%"></div>
-          <div class="std-card-zone std-card-zone-p50" style="bottom:${(parseFloat(z1H)+parseFloat(z2H)).toFixed(1)}%;height:${z3H}%"></div>
-          <div class="std-card-zone std-card-zone-p75" style="bottom:${(parseFloat(z1H)+parseFloat(z2H)+parseFloat(z3H)).toFixed(1)}%;height:${z4H}%"></div>
-          ${parseFloat(beyondH) > 0 ? `<div class="std-card-zone std-card-zone-beyond" style="bottom:${(parseFloat(z1H)+parseFloat(z2H)+parseFloat(z3H)+parseFloat(z4H)).toFixed(1)}%;height:${beyondH}%"></div>` : ''}
-          <div class="std-card-marker" style="bottom:${markerBot}%;transform:translateY(50%)"></div>
-        </div>
-        <div class="std-card-tiers">
-          <div class="std-card-tier"><span>Elite</span><span>${std.p100 != null ? std.p100 : '—'}</span></div>
-          <div class="std-card-tier"><span>Adv.</span><span>${std.p75}</span></div>
-          <div class="std-card-tier"><span>Int.</span><span>${std.p50}</span></div>
-          <div class="std-card-tier"><span>Beg.</span><span>${std.p25}</span></div>
-        </div>
-      </div>
-      <div class="std-card-value">${userVal} <span class="std-card-unit">${unit}</span></div>
-      <span class="std-card-pct" style="${pctClass}">${pctLabel}</span>
+      ${barHTML}
+      ${hasData ? `<div class="std-card-value">${curVal} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">No data</div>'}
+      ${deltaHTML}
+      <span class="std-card-pct" style="${level.style}">${level.label}</span>
     </div>`;
   }
-  html += '</div>';
 
+  // Big 3 Total card
+  const totalStd = getAdjustedStandards('Back Squat', sex, wc, ageBand);
+  if (totalStd) {
+    // Approximate Big 3 standards by summing individual standards
+    const sqStd = getAdjustedStandards('Back Squat', sex, wc, ageBand);
+    const bnStd = getAdjustedStandards('Bench Press', sex, wc, ageBand);
+    const dlStd = getAdjustedStandards('Deadlift', sex, wc, ageBand);
+    if (sqStd && bnStd && dlStd) {
+      const totalStdVals = {
+        p25: sqStd.p25 + bnStd.p25 + dlStd.p25,
+        p50: sqStd.p50 + bnStd.p50 + dlStd.p50,
+        p75: sqStd.p75 + bnStd.p75 + dlStd.p75,
+        p100: (sqStd.p100 != null && bnStd.p100 != null && dlStd.p100 != null) ? sqStd.p100 + bnStd.p100 + dlStd.p100 : null,
+      };
+      const totalBarHTML = _stdBarHTML(totalStdVals, big3Current, big3Prev);
+      const totalLevel = _stdLevelInfo(big3Current, totalStdVals);
+      const totalDelta = _stdDeltaHTML(big3Current, big3Prev, unit);
+
+      // Club badges
+      let clubHTML = '';
+      if (totalLbs != null) {
+        const achieved = TOTAL_CLUBS.filter(c => totalLbs >= c.lbs);
+        const next = TOTAL_CLUBS.find(c => totalLbs < c.lbs);
+        if (achieved.length) {
+          const top = achieved[achieved.length - 1];
+          clubHTML += `<span class="std-total-club" style="background:${top.color};color:#fff">${top.label}</span>`;
+        }
+        if (next) {
+          const need = next.lbs - totalLbs;
+          const needDisp = isKg ? Math.round(need / 2.205) + ' kg' : need + ' lbs';
+          clubHTML += `<div class="std-total-next">${needDisp} to ${next.label}</div>`;
+        }
+      }
+
+      html += `<div class="std-card std-card-total">
+        <div class="std-card-name" style="font-size:12px;font-weight:700">Big 3 Total</div>
+        ${totalBarHTML}
+        ${big3Current != null ? `<div class="std-card-value">${big3Current} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">Need S/B/D data</div>'}
+        ${totalDelta}
+        <span class="std-card-pct" style="${totalLevel.style}">${totalLevel.label}</span>
+        <div class="std-total-clubs">${clubHTML}</div>
+      </div>`;
+    }
+  }
+
+  html += '</div>';
   container.innerHTML = html;
 }
 
