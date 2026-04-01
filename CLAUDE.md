@@ -478,10 +478,10 @@ Before finalizing changes, verify:
 
 ---
 
-### Session: Database-Side Credential Encryption (current)
-**Goal**: Encrypt API credentials at-rest in Supabase with PGP encryption via `pgcrypto` extension, eliminating plaintext storage risk.
+### Session: Database-Side Credential Encryption & Cascade Cleanup (current)
+**Goal**: Encrypt API credentials at-rest in Supabase with PGP encryption via `pgcrypto` extension, plus automated cascading cleanup on disconnect.
 
-**Changes Made** (3 files):
+**Changes Made** (3 files, 2 commits):
 
 **Migration 009: `encrypt_credentials.sql`**
 - Enables PostgreSQL `pgcrypto` extension
@@ -492,6 +492,7 @@ Before finalizing changes, verify:
   - `get_decrypted_secret(user_id, service, key)` — decrypts and returns via `pgp_sym_decrypt()`
   - `delete_encrypted_secret(user_id, service, key)` — removes secret
 - All three functions have `REVOKE EXECUTE FROM authenticated, anon` — only service_role can call them
+- **NEW: `trg_delete_service_secrets` trigger** — `AFTER DELETE ON connected_services` automatically deletes corresponding encrypted row via `delete_service_secrets_on_disconnect()` `SECURITY DEFINER` function. Means disconnect flows don't need explicit edge function calls for cleanup
 - Migration helper function `migrate_credentials_to_secrets()` moves plaintext keys from `connected_services` into `service_secrets` (must be run post-migration, then dropped)
 - Encryption key passed via `CREDENTIALS_ENCRYPTION_KEY` environment variable (Supabase secrets)
 
@@ -500,29 +501,33 @@ Before finalizing changes, verify:
 - `proxy-api`: 
   - Reads credentials via `get_decrypted_secret()` RPC call
   - New `store_credentials` action stores encrypted secrets
-  - New `delete_credentials` action removes secrets
+  - `delete_credentials` action removed (trigger handles cleanup automatically)
 - `strava-auth`:
   - Reads existing Strava tokens via `get_decrypted_secret()` for refresh logic
   - Stores new token after OAuth exchange via `store_encrypted_secret()` RPC call
-  - New `delete_credentials` grant_type deletes secrets when user disconnects
+  - `delete_credentials` grant_type removed (trigger handles cleanup automatically)
 
 **Frontend Changes** (`app.html`):
 - `loadCredentialsFromCloud()`: Still loads metadata from `connected_services`, but no longer expects `api_key` plaintext
-- Credential saves (Liftosaur/Hevy) now route through `proxy-api` edge function with `store_credentials` action
+- Credential saves (Liftosaur/Hevy) route through `proxy-api` edge function with `store_credentials` action
 - UI checks use `{ connected: true }` metadata flag instead of inspecting raw `api_key` field
 - API keys **never stored in browser memory** or displayed back in input fields (prevents accidental leakage)
-- `deleteCredentialFromCloud()` deletes from **both tables**: `connected_services` metadata + `service_secrets` encrypted data
+- **Simplified `deleteCredentialFromCloud()`**: Only deletes from `connected_services`; trigger automatically cascades to `service_secrets` via `SECURITY DEFINER` function (no edge function calls needed)
+- Service worker cache bumped to v5
 
 **Patterns Discovered**:
 - **RLS + SECURITY DEFINER combo**: Can implement fine-grained access control (normal RLS on services table, but encrypted data locked behind functions) while maintaining zero-trust architecture
+- **Postgres triggers for cascading cleanup**: AFTER DELETE triggers with `SECURITY DEFINER` bypass RLS and can enforce referential integrity at database layer — simpler than application-level cleanup routines
 - **Encryption key rotation**: Storing key in Supabase secrets means rotation requires environment variable update + function redeploy (not atomic; consider key versioning in future)
 - **Metadata-data split**: Keep service metadata (connection status, last sync) in plaintext table (visible to authenticated users), but move actual secrets to encrypted table (invisible except via functions)
 
 **Architecture Notes**:
 - `connected_services` table now contains only metadata (`connected: true`, timestamps, sync state) — no actual credentials
 - `service_secrets` table is the single source of truth for encrypted credentials, backed by admin-only functions
+- Trigger executes with `SECURITY DEFINER` context, so it can delete from `service_secrets` even though authenticated users have no direct access
 - Migration path: existing plaintext credentials automatically migrated on first deploy; admin must run migration helper to complete, then drop it
-- All credential reads/writes now cross edge function boundary: browser can never see unencrypted secrets
+- All credential reads/writes cross edge function boundary: browser can never see unencrypted secrets
+- Disconnect flow simplified: frontend deletes one row, database cascade handles both cleanup steps
 
 **Deployment Checklist**:
 1. Deploy migration 009 to production database
@@ -531,4 +536,4 @@ Before finalizing changes, verify:
 4. Deploy updated edge functions (`strava-auth`, `proxy-api`)
 5. Deploy updated `app.html`
 
-**Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Metadata-data split (plaintext metadata, encrypted secrets) keeps UI responsive while protecting sensitive data.
+**Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Postgres triggers with `SECURITY DEFINER` context are powerful for cascading operations that would otherwise require application-layer orchestration — especially useful when the cascade bypasses normal RLS policies.
