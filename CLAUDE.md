@@ -930,3 +930,123 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 **Learning**: Security vulnerabilities in audit often aren't design flaws—they're implementation gaps. BYO secrets are valid if you don't unnecessarily expose them. Webhook handlers have a social contract with their providers: fail loudly so providers retry, not silently so you avoid alerts. CSP is nuanced: the same resource might be loaded via different directives depending on how it's referenced. Service worker updates are lazy and require careful version coordination with backend changes.
 
 ---
+
+---
+
+### Session: Database-Side Encryption & Credential Security Hardening (0b001abe-bf22-4a96-97a5-7a14729d3d33)
+**Goal**: Implement server-side encryption for API credentials using pgcrypto; migrate from browser-side storage to server-side secrets table; redesign credential UI to show saved state without exposing keys.
+
+**Security Improvements Implemented**:
+
+**1. Database-Side Encryption Architecture**
+- **New `service_secrets` table** (RLS enabled, no policies) — stores credentials encrypted with pgcrypto `pgp_sym_encrypt()` using a `CREDENTIALS_ENCRYPTION_KEY` env var
+- **Kept `connected_services` table** but stripped all sensitive fields — now only stores non-secret metadata (athlete info, client_id, expiry dates, connected status)
+- **SECURITY DEFINER helper functions** (`store_encrypted_secret`, `get_decrypted_secret`, `delete_encrypted_secret`) — only service_role can execute, authenticated users cannot call directly
+- **Automatic cleanup trigger** (`trg_delete_service_secrets`) — deletes encrypted secrets from `service_secrets` when row deleted from `connected_services`, bypassing RLS
+- **Data migration completed** — encrypted all existing plaintext credentials (Strava, Liftosaur, Hevy) during 009 migration; plaintext stripped from `connected_services`
+
+**2. Edge Function Encryption Support**
+- **`strava-auth` (v10)** — Reads/writes Strava secrets via pgp_sym_encrypt/decrypt; added `delete_credentials` grant_type for disconnect flows
+- **`proxy-api` (v10)** — Added `store_credentials` action for Liftosaur/Hevy saves; decrypts keys server-side before fetching from their APIs; frontend never sees raw API keys
+- **`stripe-webhook` (v6)** — Unchanged for encryption, but now returns HTTP 500 on errors (was returning 200 silently) so Stripe retries with exponential backoff
+- All edge functions create both user JWT client and service_role client; service_role handles encrypted secret reads/writes
+
+**3. Frontend Credential Handling Redesign**
+- **Browser memory** — `_creds` object no longer stores API keys; only holds `{ connected: true }` status per service
+- **Input fields** — No longer display previously saved API keys (write-only pattern); users can't see what they entered
+- **New "Change API key" button** — Toggles inline input field to update credentials without full disconnect-reconnect cycle
+- **Connected state messaging** — Shows "Connected · 42 workouts synced" (or "Connected · API key saved" if not synced yet) instead of showing a blank form
+- **Credential saves** — `connectAPI()` (Liftosaur) and `connectHevy()` now route through edge functions; no direct DB writes from browser
+- **Disconnect flows** — `deleteCredentialFromCloud()` simplified since Postgres trigger handles cleanup; only deletes from `connected_services`
+
+**Implementation Details**:
+
+**Database Migration (009_encrypt_credentials.sql)**:
+```sql
+-- Enable pgcrypto
+CREATE EXTENSION pgcrypto;
+
+-- New service_secrets table (RLS enabled, no policies)
+CREATE TABLE service_secrets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users,
+  service TEXT NOT NULL,
+  secret_data BYTEA NOT NULL,  -- pgp_sym_encrypt() output
+  created_at TIMESTAMP DEFAULT now(),
+  UNIQUE(user_id, service)
+);
+
+-- SECURITY DEFINER functions (no authenticated/anon execute)
+CREATE FUNCTION store_encrypted_secret(p_service TEXT, p_secret TEXT) 
+  RETURNS void SECURITY DEFINER LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO service_secrets(user_id, service, secret_data)
+    VALUES (auth.uid(), p_service, pgp_sym_encrypt(p_secret, current_setting('app.credentials_key')))
+  ON CONFLICT(user_id, service) DO UPDATE
+    SET secret_data = pgp_sym_encrypt(p_secret, current_setting('app.credentials_key'));
+END;
+$$;
+
+-- Cleanup trigger (SECURITY DEFINER, bypasses RLS)
+CREATE FUNCTION trg_delete_service_secrets() 
+  RETURNS TRIGGER SECURITY DEFINER LANGUAGE plpgsql AS $$
+BEGIN
+  DELETE FROM service_secrets 
+  WHERE user_id = OLD.user_id AND service = OLD.service;
+  RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER trg_delete_service_secrets_on_connected_delete
+  BEFORE DELETE ON connected_services
+  FOR EACH ROW EXECUTE FUNCTION trg_delete_service_secrets();
+```
+
+**Deployment Checklist**:
+- ✅ Migration 009 applied to Supabase
+- ✅ Existing credentials encrypted via migration helper
+- ✅ All 3 edge functions deployed (strava-auth v10, proxy-api v10, stripe-webhook v6)
+- ⏳ **Action needed**: Set `CREDENTIALS_ENCRYPTION_KEY` secret in Supabase dashboard (Settings > Edge Functions > Secrets)
+- ⏳ Deploy updated `app.html` via Cloudflare Workers with bumped service worker cache version
+- ⏳ After deployment, test Liftosaur/Hevy sync to verify edge function decryption works
+- ⏳ Test Strava OAuth to ensure token refresh decrypts refresh_token server-side
+
+**Patterns Discovered**:
+
+1. **Secrets tier isolation** — Separate table with no RLS + SECURITY DEFINER functions = server-side-only access. Frontend can't read, can't even attempt to fetch (no policy allows it). Better than row-level RLS for secrets.
+
+2. **Migration helper functions** — Create `SECURITY DEFINER` helper to encrypt existing data during migration, then drop it. Prevents accidental reuse and keeps migration self-contained.
+
+3. **Trigger-based cleanup** — Let database enforce referential integrity for secrets. SECURITY DEFINER trigger bypasses RLS, so delete on parent automatically cleans child without edge function call.
+
+4. **Write-only inputs for credentials** — Users don't need to see what they entered. UI should show connected status and provide "Change" button, not display the actual key. Improves both security (no accidental visibility) and UX (less clutter).
+
+5. **Connected status decouples from sync progress** — "Connected · API key saved" (orange state, no workouts yet) vs "Connected · 42 workouts synced" (green, sync complete). Shows both authentication success AND data availability independently.
+
+6. **Edge functions as credential middleware** — Rather than browser talking to external APIs with its own credentials, browser sends request to edge function, which decrypts credential server-side and proxies. Adds latency but eliminates secret exposure risk.
+
+**Gotchas**:
+
+- **Env var timing**: `current_setting('app.credentials_key')` reads from function config at runtime; if secret not set, decrypt returns NULL silently (no error). Test that decrypt actually works post-deploy.
+
+- **Service worker cache inconsistency**: If old service worker (v4) is still active, users may load new `app.html` but old service worker still runs old JavaScript. Bump version and have users do manual refresh or wait for auto-update.
+
+- **Edge function secret propagation**: Setting `CREDENTIALS_ENCRYPTION_KEY` in Supabase dashboard doesn't immediately propagate to edge functions; may take ~5 minutes. Test with a 5-minute wait after setting secret.
+
+- **No decrypted data in logs**: Since secrets are only decrypted server-side in edge functions, they won't appear in browser console or Network tab. Good for security, but makes debugging credential issues harder (have to check Supabase function logs).
+
+- **Data migration is one-time**: Once encrypted, old plaintext credentials can't be recovered. Migration helper should be tested thoroughly on staging before production run.
+
+- **Trigger edge case**: If user deletes `connected_services` row directly via DB UI, trigger fires and deletes secrets. But if someone drops the trigger by accident, orphaned rows pile up. Consider periodic cleanup job as fallback.
+
+**Security Decisions Made**:
+
+- Use pgcrypto `pgp_sym_encrypt` instead of RSA (symmetric key simpler to manage via env var, no key rotation complexity)
+- Store encrypted secrets in separate table with zero RLS instead of RLS on `connected_services` (cleaner separation of concerns)
+- Frontend never sees decrypted API keys, only metadata (connected status, sync counts) — reduces XSS blast radius
+- Credential saves go through edge functions (no direct DB writes) — all encryption logic stays server-side, frontend can't bypass it
+- Keep BYO Strava model; just remove exposure risk — users still provide their own client secret, but it's encrypted immediately on save
+
+**Learning**: Secrets shouldn't be stored where users can accidentally access them; even with RLS, database-level access by service role means decrypted data crosses network boundary. Encryption at rest + server-side decryption + zero frontend access is better than RLS alone. Migration helpers are powerful but dangerous—test on staging. Trigger-based cleanup is more reliable than application-level delete calls (no forgotten code paths). Write-only inputs + status messaging is better UX than "display saved secret in input field"; users trust you more if you don't show them the secret back.
+
+---
