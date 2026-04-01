@@ -688,3 +688,104 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 **Learning**: Encryption at-rest changes visible behavior (empty input fields) but doesn't break user workflows. Plan UI messaging carefully: "Connected" should mean credentials are securely stored, not "visible in UI". The security improvement is transparent to users once they understand the input field is intentionally empty.
 
 ---
+
+### Session: API Key Input UI Improvements & "Change Key" Button (d4df5457)
+**Goal**: Improve API key input UX post-encryption by adding a toggle button for changing keys without disconnecting.
+
+**Changes Made** (app.html, Liftosaur + Hevy settings UIs):
+
+**Liftosaur Settings UI** (`updateLiftosaurSettingsUI` function):
+- When `connected = true` (has valid credentials):
+  - Show connected status: `"Connected · 42 workouts synced"` (or fallback `"Connected · API key saved"` if no syncs yet)
+  - Add **"Change key" button** alongside status message
+  - Button toggles inline input field visibility
+- Inline input field (hidden by default):
+  - Appears when user clicks "Change key"
+  - User pastes new API key
+  - Click saves → field clears and hides automatically
+  - New key overwrites encrypted value without requiring disconnect-reconnect
+- Initial state (before connection):
+  - Still uses original auth form with input field
+  - Once connected, switches to "Connected" badge + "Change key" button pattern
+
+**Hevy Settings UI** (`updateHevyUI` function):
+- Applied identical pattern to Hevy auth section
+- Maintains visual consistency with Liftosaur
+
+**UI Flow**:
+1. **Initial connection**: User sees auth form, enters API key, saves → `connected = true`
+2. **Connected state**: Shows `"Connected · N workouts synced"` + **"Change key" button** + "Disconnect" action
+3. **Change flow**: Click "Change key" → inline input appears → paste new key → save → input clears, shows new sync count
+4. **Security guarantee**: API key never displayed back to user (write-only input) — prevents accidental leakage via screenshots, session recording, etc.
+
+**Code Implementation Pattern**:
+- Toggle state tracked via inline display logic (no new state variable needed)
+- Ternary inside template literal: `n ? [...synced message...] : 'Connected · API key saved'` keeps fallback clean
+- Button element with `.on('click')` handler toggles input field visibility
+- Save handler clears field on success, preventing stale input
+
+**Patterns Discovered**:
+- **Inline key rotation without disconnect**: Users expect to change credentials without full re-auth flow. Metadata-only `connected` flag enables this—only the encrypted secret changes, connection stays active
+- **Write-only inputs for security**: Sensitive fields (API keys, passwords) should always render empty, even when stored. Prevents copy-paste leakage, screenshots, developer tools inspection
+- **Fallback messages during sync**: When API key is saved but workouts haven't loaded yet, users need confirmation they did the right thing. Fallback like "API key saved" bridges the gap between auth and sync completion
+- **Toggle UI patterns for secondary actions**: "Change key" button is less prominent than "Disconnect" — secondary credentials actions deserve toggle patterns, not prominent buttons
+
+**Architecture Notes**:
+- No backend changes — purely frontend UX improvement
+- Edge function credential handling unchanged: `proxy-api` still decrypts server-side
+- Service worker v5 still sufficient (no cache-related changes)
+- Applies to both Liftosaur and Hevy (any API-key-based integration in future)
+
+**User-Facing Impact**:
+- **Convenience**: Users no longer need to disconnect-reconnect to update API keys
+- **Security**: Keys never visible in UI, input fields always write-only
+- **Clarity**: "Connected · API key saved" messaging shows intent (authentication succeeded, awaiting sync)
+- **Accessibility**: Toggle button stays keyboard-accessible, form follows native input patterns
+
+**Learning**: Credential UX should decouple authentication (did the user provide valid creds?) from data availability (has sync completed?). Show both states independently. "Change key" button pattern is cleaner UX than requiring disconnect for credential rotation, and it's just a toggle on an inline input — no extra component complexity.
+
+---
+
+### Session: Single-File PWA Architecture Assessment (d4df5457)
+**Goal**: Evaluate whether the single-file `app.html` design should be split into multiple files to improve maintainability.
+
+**Context**:
+- `app.html` has grown to ~8,000 lines, making navigation feel unwieldy
+- All CSS, HTML, and JS are inline — no bundler, no build step, no external assets
+- Deployment model: Cloudflare Workers serves single file; service worker caches one file; one cache invalidation (bump version)
+
+**Architecture Analysis Conducted**:
+
+**Current Single-File Strengths**:
+1. **Zero build toolchain** — Deploy by copying one file, no npm, no bundler, no CI/CD
+2. **Service worker caching** — Precaches single file efficiently; version bump = instant cache invalidation
+3. **No SSRF/asset path routing** — Workers just serves one file, no routing logic needed
+4. **CSP simplicity** — Can use `unsafe-inline` (not ideal, but justified by architecture)
+5. **Simple upgrades** — Add library → CDN link in one place; users get update on next visit
+6. **Solo developer scalability** — Small feature changes don't require build pipeline setup
+
+**Costs of Splitting into Multiple Files**:
+1. **Bundler requirement** — Would need webpack/esbuild/vite to combine and hash CSS/JS for CSP nonces
+2. **Build step in deployment** — Every deploy requires build, not just copy
+3. **CSP complexity** — External scripts need content hash or nonce in each request (dynamic generation per deploy)
+4. **Cache invalidation complexity** — Multiple files with versioned hashes; users might load stale CSS with new JS
+5. **Routing overhead** — Cloudflare Workers needs routing rules for `/app.css`, `/app.js`, etc.
+6. **Maintenance burden** — More files = more places to update on cross-cutting changes (e.g., theme colors in CSS, usage in JS)
+
+**Conclusion**: Single-file approach is **architecturally sound** for this project.
+- 8,000 lines is large but **manageable** with good organization (clear section headers, code folding in editor, line number index in CLAUDE.md)
+- The 8 lines of CSS variables + 300+ lines of reusable styles support 7,000+ lines of feature code effectively
+- Splitting would add complexity (bundler, build step, cache busting) without user-facing benefit
+- Trade-off analysis: 8,000 lines in single file < 2,000 lines each in 4 files + bundler overhead
+
+**Patterns Validated**:
+- **Code organization matters more than file count** — Clear section headers (via comments), logical grouping, and CLAUDE.md navigation table make single file feel organized despite line count
+- **Editor tooling is sufficient** — VS Code outline view, search-by-function, and code folding handle navigation well
+- **"Feels unwieldy" is different from "is unmaintainable"** — Large single files are fine when well-structured; the perception of unwieldiness usually resolves with familiar navigation patterns
+- **Deployment simplicity is underrated** — Copy one file > manage build pipeline, especially for solo projects
+
+**Decision**: No changes recommended. If file management becomes genuinely painful in future, splitting is still possible—but the bar for splitting should be "adding changes is hard" (not "the file is big").
+
+**Learning**: Single-file architecture is valid for small-team, non-framework PWAs. The decision to split should be **capability-driven** (can't test, can't deploy, can't refactor) not **perception-driven** (feels big). Code organization through comments, clear structure, and editor navigation is often a better ROI than file split. Bundlers are powerful but expensive (setup time, build complexity, cache strategy). For projects without heavy framework scaffolding, staying single-file is a pragmatic choice.
+
+---
