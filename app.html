@@ -1432,6 +1432,7 @@ input, select, textarea { font-size: 16px; }
             </div>
             <div id="liftosaur-connected-state" style="display:none">
               <div style="font-weight:700;color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
+              <div id="liftosaur-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
               <div class="conn-actions">
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
@@ -1483,6 +1484,7 @@ input, select, textarea { font-size: 16px; }
             </div>
             <div id="strava-connected-state" style="display:none">
               <div style="font-weight:700;color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>
+              <div id="strava-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
               <div class="conn-actions">
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
@@ -1541,6 +1543,7 @@ input, select, textarea { font-size: 16px; }
             </div>
             <div id="hevy-connected-state" style="display:none">
               <div style="font-weight:700;color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
+              <div id="hevy-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
               <div class="conn-actions">
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
                 <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
@@ -2104,7 +2107,8 @@ async function syncWorkoutsToCloud(source, workoutList) {
   });
   // Batch upsert in chunks of 500
   for (let i = 0; i < rows.length; i += 500) {
-    await _sbClient.from('workouts').upsert(rows.slice(i, i + 500), { onConflict: 'user_id,source,source_id' });
+    const { error } = await _sbClient.from('workouts').upsert(rows.slice(i, i + 500), { onConflict: 'user_id,source,source_id' });
+    if (error) console.error(`syncWorkoutsToCloud(${source}) error:`, error);
   }
 }
 
@@ -3306,6 +3310,9 @@ function parseLiftoHistory(text) {
     if (!header) continue;
     header.note = workoutNote;
     header.exercises = exercises;
+    // Stable composite ID: date + session name + program (survives re-syncs, unique per day)
+    const dateKey = header.date instanceof Date ? header.date.toISOString().slice(0, 19) : '';
+    header._sourceId = dateKey + '|' + (header.dayName || '') + '|' + (header.program || '');
     for (const ex of header.exercises) ex.muscleGroup = getMuscleGroup(ex.name, ex.equipment);
     result.push(header);
   }
@@ -3426,6 +3433,7 @@ function parseHevyWorkouts(rawWorkouts) {
       note:      hw.description || null,
       source:    'hevy',
       hevyId:    hw.id || null,
+      _sourceId: hw.id?.toString() || null,
       exercises,
     };
   });
@@ -6680,6 +6688,7 @@ async function connectHevy(fullResync = false) {
 
     _creds.hevy = { api_key: key };
     await syncWorkoutsToCloud('hevy', hevyWorkouts);
+    setLastSync('hevy');
 
     buildAllWorkouts();
     if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) showDashboard();
@@ -7223,6 +7232,7 @@ async function syncStravaActivities(forceFullResync = false) {
     stravaActivities = allActivities;
     await updateStravaConnectUI();
     await syncWorkoutsToCloud('strava', stravaActivities);
+    setLastSync('strava');
     updateActivityBar('strava-sync', `Strava — ${allActivities.length} activities synced`, 100);
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
     hideActivityBar('strava-sync', 2000);
@@ -8411,14 +8421,19 @@ async function initApp() {
   }
   hideAppLoading();
 
-  // Auto-reload from APIs if enabled
-  if (savedKey && liftAutoReload) connectAPI();
-  if (hevyAutoReload && hevyWorkouts.length) syncHevy();
+  // Show last-synced timestamps in settings
+  updateLastSyncUI('liftosaur');
+  updateLastSyncUI('hevy');
+  updateLastSyncUI('strava');
+
+  // Auto-reload from APIs if enabled (with 1-hour cooldown)
+  if (savedKey && liftAutoReload && !isSyncCooldownActive('liftosaur')) connectAPI();
+  if (hevyAutoReload && hevyWorkouts.length && !isSyncCooldownActive('hevy')) syncHevy();
 
   updateDataSection();
 
-  if (stravaJustConnected) syncStravaActivities();
-  else if (stravaAutoReload && stravaActivities.length) syncStravaActivities();
+  if (stravaJustConnected) syncStravaActivities(); // fresh OAuth bypasses cooldown
+  else if (stravaAutoReload && stravaActivities.length && !isSyncCooldownActive('strava')) syncStravaActivities();
 
   // Handle checkout return
   const urlParams = new URLSearchParams(window.location.search);
@@ -8507,6 +8522,7 @@ async function connectAPI() {
         progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
       }
       await syncWorkoutsToCloud('liftosaur', workouts);
+      setLastSync('liftosaur');
       showDashboard();
       updateLiftosaurSettingsUI();
       progress.style.display = 'none';
@@ -8527,6 +8543,33 @@ function showApiError(msg) {
   el.textContent = msg; el.style.display = 'block';
 }
 
+
+// ─── Sync cooldown & last-synced tracking ─────────────────────
+const SYNC_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
+
+function getLastSync(source) {
+  const ts = localStorage.getItem('barbellistics_last_sync_' + source);
+  return ts ? parseInt(ts, 10) : 0;
+}
+function setLastSync(source) {
+  localStorage.setItem('barbellistics_last_sync_' + source, Date.now().toString());
+  updateLastSyncUI(source);
+}
+function isSyncCooldownActive(source) {
+  return (Date.now() - getLastSync(source)) < SYNC_COOLDOWN_MS;
+}
+function updateLastSyncUI(source) {
+  const el = document.getElementById(source + '-last-sync');
+  if (!el) return;
+  const ts = getLastSync(source);
+  if (!ts) { el.textContent = 'Never synced'; return; }
+  const ago = Date.now() - ts;
+  const mins = Math.floor(ago / 60000);
+  if (mins < 1) el.textContent = 'Last synced: just now';
+  else if (mins < 60) el.textContent = 'Last synced: ' + mins + 'm ago';
+  else if (mins < 1440) el.textContent = 'Last synced: ' + Math.floor(mins / 60) + 'h ago';
+  else el.textContent = 'Last synced: ' + Math.floor(mins / 1440) + 'd ago';
+}
 
 // ─── Auto-reload preferences ──────────────────────────────────
 function getAutoReloadPrefs() {
