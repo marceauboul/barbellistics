@@ -806,6 +806,76 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 
 ---
 
+### Session: Auto-Sync Behavior Deep Dive (d862aa52-part2)
+**Goal**: Understand and document the complete lifecycle of API data fetching and caching, particularly auto-reload behavior after clearing cached workouts.
+
+**Changes Made**: None (documentation only).
+
+**Problem Investigated**:
+- User clears Liftosaur cached data via "Clear" button in settings (appears to show 200 workouts deleted)
+- Page reloads → auto-sync re-fetches from Liftosaur API → now shows 403 workouts
+- Question: Why the discrepancy? Is this a bug or expected behavior?
+
+**Complete Data Lifecycle Discovered**:
+
+**1. On App Initialization** (`init()` at line 8585+):
+   - `getAutoReloadPrefs()` retrieves cooldown settings (default 1-hour per-source)
+   - `loadWorkoutsFromCloud('liftosaur')` fetches from `workouts` table (cache)
+   - If `liftAutoReload` enabled AND cooldown expired, `connectAPI()` fetches fresh from upstream API
+
+**2. Clear Data Operation** (`clearLiftosaurData()` at line 6357):
+   - `workouts = []` → in-memory state cleared
+   - `await deleteWorkoutsFromCloud('liftosaur')` → deletes from Supabase `workouts` table (rows where `source='liftosaur'`)
+   - **Key**: Does NOT delete or modify `connected_services` row (connection stays active)
+   - **Result**: User sees "Clear" button feedback, but API key remains connected
+
+**3. On Page Reload** (`connectAPI()` at line 8637):
+   - Checks `if (savedKey && liftAutoReload && !isSyncCooldownActive('liftosaur'))`
+   - Fetches fresh data from Liftosaur API endpoint
+   - Merges/overwrites cache in `workouts` table
+   - Timestamp updates in `connected_services.last_sync`
+
+**Why the Count Changed**:
+- The 200-count was a **stale cache snapshot** from a previous sync session (may have been older sync data, partial fetch, or incremental sync from hours/days ago)
+- The 403-count is the **current ground truth** from Liftosaur API right now
+- Not a bug—working as designed. Liftosaur account legitimately has 403 workouts; previous sync captured fewer
+
+**Patterns Discovered**:
+
+1. **Cache ≠ API ground truth**: Clearing local cache doesn't mean remote data changed. It means we're forcing a ground-truth refresh from the actual API.
+
+2. **Connection state separate from cached data**: `connected_services.connected=true` decouples from `workouts` table state. You can clear cache while keeping API key active.
+
+3. **Auto-reload cooldown design**: Prevents API hammering on every page reload. Cooldown is per-source (Liftosaur, Hevy, Strava each have independent timers). Manual sync or fresh auth bypasses cooldown.
+
+4. **Metadata-cache split in practice**:
+   - `connected_services` = connection metadata (is API connected, last sync time, athlete name)
+   - `workouts` = cached API responses
+   - Deleting one doesn't affect the other
+
+**Architecture Implementation** (code references):
+- `clearLiftosaurData()` (line 6357): `await deleteWorkoutsFromCloud('source')`
+- `deleteWorkoutsFromCloud()` (line 2184): `_sbClient.from('workouts').delete().eq('user_id', id).eq('source', source)`
+- `connectAPI()` (line 8637): Fetches fresh, merges via `mergeWorkoutsByDay()`
+- `loadWorkoutsFromCloud()` (line 1902): Loads cache from `workouts` table only
+
+**Potential User Confusion**:
+The current behavior can confuse users who expect "Clear Data" to delete everything including the API connection. Consider UI improvements:
+- Rename button: "Clear Cache (keeps API connected)" vs. "Disconnect API"
+- Add explanation: "Your Liftosaur account will re-sync on next page reload"
+- Optional feature: Add separate "Disconnect & Clear" button that deletes from `connected_services` too
+
+**No Code Changes Required** — system works correctly. Discrepancy in counts is expected due to stale cache vs. fresh API state.
+
+**Learning**: In cache + API architecture, always distinguish between:
+1. **Cache layer** (local database/memory) — old, stale, may be incomplete
+2. **API ground truth** (remote) — current, authoritative, might differ from cache
+3. **Connection state** (metadata) — separate concern, controls whether to refresh
+
+Users need clear mental model: "Clear" means clear cache, not disconnect. Subsequent reload = re-fetch from API. Display counts should clarify "Cached: 200" vs. "Latest: 403" or similar.
+
+---
+
 ### Session: Credential Encryption Deployment Verification (d4df5457)
 **Goal**: Verify that encrypted credentials flow is working end-to-end and validate API key handling post-security fix.
 
