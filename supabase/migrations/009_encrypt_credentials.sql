@@ -50,7 +50,22 @@ REVOKE EXECUTE ON FUNCTION get_decrypted_secret FROM authenticated, anon;
 REVOKE EXECUTE ON FUNCTION store_encrypted_secret FROM authenticated, anon;
 REVOKE EXECUTE ON FUNCTION delete_encrypted_secret FROM authenticated, anon;
 
--- 7. Migration helper: encrypt existing plaintext credentials and split tables.
+-- 7. Auto-cleanup trigger: delete secrets when connected_services row is removed.
+--    This means disconnectXxx() in the frontend only needs to delete from connected_services;
+--    the trigger handles service_secrets cleanup automatically.
+CREATE OR REPLACE FUNCTION delete_service_secrets_on_disconnect()
+RETURNS TRIGGER AS $$
+BEGIN
+  DELETE FROM service_secrets WHERE user_id = OLD.user_id AND service = OLD.service;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER trg_delete_service_secrets
+  AFTER DELETE ON connected_services
+  FOR EACH ROW EXECUTE FUNCTION delete_service_secrets_on_disconnect();
+
+-- 8. Migration helper: encrypt existing plaintext credentials and split tables.
 --    Run manually after migration: SELECT migrate_credentials_to_secrets('YOUR_KEY');
 --    Then drop it: DROP FUNCTION migrate_credentials_to_secrets;
 CREATE OR REPLACE FUNCTION migrate_credentials_to_secrets(enc_key TEXT)
