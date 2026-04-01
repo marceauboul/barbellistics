@@ -1270,6 +1270,10 @@ input, select, textarea { font-size: 16px; }
           <strong id="std-sex-display">--</strong> · <strong id="std-age-display">--</strong> · <strong id="std-bw-display">--</strong>
           <a href="#" onclick="event.preventDefault();switchTab('settings')" style="margin-left:8px;color:var(--accent);font-size:11px;text-decoration:none">Edit in Settings</a>
         </span>
+        <div class="metric-toggle" style="margin-left:auto">
+          <button class="mtog active" onclick="setStdMetric('e1rm',this)">Est. 1RM</button>
+          <button class="mtog" onclick="setStdMetric('true-max',this)">True Max</button>
+        </div>
       </div>
       <div class="std-info">Percentile data from StrengthLevel.com (153M+ lifts), competition records from OpenPowerlifting &amp; IPF. Dumbbell values are per hand. Weighted pull-up/dip values are total load (bodyweight + added).</div>
       <div id="std-bars-container"></div>
@@ -3702,6 +3706,25 @@ function getAllPRs(fw) {
   return result;
 }
 
+function getAllTrueMaxes(fw) {
+  const maxes = {};
+  const src = fw || (allWorkouts.length ? allWorkouts.filter(w => w.exercises?.length) : workouts);
+  for (const w of src) {
+    for (const ex of w.exercises) {
+      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+      for (const s of ex.sets) {
+        if (!s.weight) continue;
+        const dw = toDisplayWeight(s.weight, s.unit);
+        if (!maxes[key] || dw > maxes[key].e1rm) {
+          maxes[key] = { key, name: ex.name, equipment: ex.equipment, muscleGroup: ex.muscleGroup,
+            e1rm: dw, weight: dw, reps: s.reps, unit: dispUnit(), date: w.date };
+        }
+      }
+    }
+  }
+  return Object.values(maxes).sort((a, b) => b.e1rm - a.e1rm);
+}
+
 function getWeeklyStats(fw) {
   const ck = _fwKey(fw || []);
   if (_statsCache[ck]?.weeklyStats) return _statsCache[ck].weeklyStats;
@@ -5437,6 +5460,7 @@ function renderMonthlyMuscleChart(fw) {
 // ─────────────────────────────────────────────────────────────
 let _workoutsListFW = [];
 let _activeMuscleFilters = new Set();
+let _stdMetric = 'e1rm'; // 'e1rm' or 'true-max'
 
 function setWorkoutTypeFilter(type, btn) {
   activeWorkoutTypeFilter = type;
@@ -7874,6 +7898,12 @@ function _stdDeltaHTML(curVal, prevVal, unit) {
   return `<div class="std-card-delta ${cls}">${arrow} ${Math.abs(diff)} ${unit}</div>`;
 }
 
+function setStdMetric(metric, btn) {
+  _stdMetric = metric;
+  btn.parentElement.querySelectorAll('.mtog').forEach(b => b.classList.toggle('active', b === btn));
+  renderStrengthStandards(getFilteredWorkouts());
+}
+
 function renderStrengthStandards(fw) {
   const container = document.getElementById('std-bars-container');
   if (!container) return;
@@ -7905,8 +7935,8 @@ function renderStrengthStandards(fw) {
   const unit = dispUnit();
   const isKg = unit === 'kg';
 
-  // Current period PRs
-  const curPRs = getAllPRs(fw);
+  // Current period PRs (estimated 1RM or true max based on toggle)
+  const curPRs = _stdMetric === 'true-max' ? getAllTrueMaxes(fw) : getAllPRs(fw);
   const curMap = {};
   for (const pr of curPRs) {
     const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
@@ -7923,7 +7953,7 @@ function renderStrengthStandards(fw) {
   if (prevRange) {
     const src = allWorkouts.length ? allWorkouts : workouts;
     const prevWs = src.filter(w => w.date >= prevRange.start && w.date <= prevRange.end && w.exercises?.length);
-    const prevPRs = getAllPRs(prevWs);
+    const prevPRs = _stdMetric === 'true-max' ? getAllTrueMaxes(prevWs) : getAllPRs(prevWs);
     for (const pr of prevPRs) {
       const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
       if (sn && !prevMap[sn]) {
