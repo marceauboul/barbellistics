@@ -308,6 +308,45 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### Session: Liftosaur & Hevy Connection State Fallback (015QnrZMy21X25q91qQVg7Gi)
+**Goal**: Fix UI feedback when API key is saved but workouts haven't synced yet.
+
+**Problem Discovered**:
+- Both Liftosaur and Hevy auth UIs only showed "Connected" state when both conditions were true: `connected && workouts.length > 0`
+- Users who saved an API key but had no synced workouts saw an **empty input field** with no feedback
+- No visual indication that the API key was successfully stored and the connection was active
+
+**Changes Made** (app.html +5, -3 lines):
+
+**Liftosaur Settings UI** (`updateLiftosaurSettingsUI` function):
+- Changed condition from `if (connected && workouts.length)` → `if (connected)` (removed workout length check)
+- Added fallback message: `n ? [...synced message...] : 'Connected · API key saved'`
+- Now shows **"Connected · API key saved"** in orange when key exists but workouts haven't synced yet
+- Transitions to **"Connected · N workouts synced"** once workouts arrive
+
+**Hevy Settings UI** (`updateHevyUI` function):
+- Applied same pattern: changed to unconditional `connected` check
+- Added fallback: `n ? [...synced message...] : 'Connected · API key saved'`
+- Matches Liftosaur UX behavior
+
+**UI Flow**:
+1. User enters API key and saves → `connected = true, workouts.length = 0` → Shows **"Connected · API key saved"**
+2. Sync starts → workouts load → `workouts.length > 0` → Shows **"Connected · 42 workouts synced"**
+
+**Patterns Discovered**:
+- Ternary within template literals is cleaner than nested conditionals for dual-state messages
+- Fallback states prevent "ghost UI" where saved settings appear unsaved
+- Connection indicator should decouple from data availability (key saved ≠ workouts synced)
+
+**Architecture Notes**:
+- No backend changes — purely frontend state management
+- `connected` flag tracks authentication state; `workouts.length` tracks sync progress
+- Both states needed for complete UX feedback
+
+**Learning**: UI feedback for async operations should show all intermediate states, not just the "complete" state. Users need to know "I did the right thing" (key saved) even while waiting for data (workouts syncing).
+
+---
+
 ### Session: Strength Standards Grid Reordering (ecc2616c)
 **Goal**: Reorder strength standards cards to group lifts by muscle group with Big 3 Total placed inline.
 
@@ -544,3 +583,108 @@ Before finalizing changes, verify:
 If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions calling `get_decrypted_secret()` will fail with cryptic "Server misconfigured" 500 errors. The migration will run fine (data encrypted at rest), but decryption on read will fail. Always set the secret immediately after deploying migration 009.
 
 **Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Postgres triggers with `SECURITY DEFINER` context are powerful for cascading operations that would otherwise require application-layer orchestration. Edge functions act as the decrypt boundary—no plaintext ever reaches browser or unauthenticated code paths.
+
+---
+
+### Session: Trigger-Based Secret Cleanup & Finalization (b57ec60)
+**Goal**: Simplify credential disconnection flow by using Postgres triggers for automatic cascading cleanup, reducing application-layer orchestration.
+
+**Changes Made** (2 files, 18 insertions, 12 deletions):
+
+**Trigger Addition to Migration 009**:
+- Added `AFTER DELETE ON connected_services` trigger: `trg_delete_service_secrets`
+- Calls `SECURITY DEFINER` function `delete_service_secrets_on_disconnect()` which cascades delete to `service_secrets` table
+- Eliminates need for explicit edge function calls when user disconnects a service
+- Simplifies disconnect flow: frontend deletes one row, database handles both cleanup steps atomically
+
+**Frontend Simplification (app.html)**:
+- `deleteCredentialFromCloud()` now only deletes from `connected_services` — no longer needs special handling or edge function routing for service_secrets cleanup
+- Trigger automatically fires on DELETE, cascading to encrypted secrets without application intervention
+- Disconnect flow is now: 1 DELETE statement → trigger fires → service_secrets row deleted → cleanup complete
+
+**Patterns Discovered**:
+- **Postgres triggers for cascading operations**: AFTER DELETE triggers with `SECURITY DEFINER` context can enforce referential integrity at database layer without exposing encrypted data to application code
+- **Atomic cleanup**: Trigger runs in same transaction as DELETE, ensuring no orphaned encrypted secrets if disconnect fails
+- **Reduced edge function calls**: Operations that don't need business logic (plain cascade deletes) belong in database, not application layer
+
+**Architecture Notes**:
+- Trigger design keeps encrypted data secure: only ever deleted via `SECURITY DEFINER` function, never exposed to authenticated users
+- Metadata-data split still maintained: `connected_services` (frontend-visible metadata) + `service_secrets` (encrypted, database-only)
+- Service worker already bumped to v5 in previous commit; no additional cache versioning needed
+
+**Learning**: Database triggers are underutilized for cascading cleanup operations in SaaS apps. When you have `SECURITY DEFINER` functions protecting sensitive data, using triggers to cascade deletes keeps cleanup atomic and removes application-layer cleanup logic. This is especially valuable in passwordless/headless disconnects where you can't rely on edge function calls (e.g., user deletes account directly via db, trigger still fires).
+
+---
+
+### Session: Encryption Setup Finalization (57592330)
+**Goal**: Complete the database-side encryption system by configuring the `CREDENTIALS_ENCRYPTION_KEY` secret in Supabase for edge function access.
+
+**Changes Made**: Configuration only (no code changes).
+
+**Encryption Key Setup**:
+- **Location**: Supabase Dashboard → Settings → Edge Functions → Secrets
+- **Name**: `CREDENTIALS_ENCRYPTION_KEY`
+- **Value**: `REMOVED_RETIRED_ENCRYPTION_KEY`
+- **Purpose**: This is the symmetric key used to encrypt credentials in the `service_secrets` table. Edge functions (like `proxy-api`) use this key with `get_decrypted_secret()` RPC to decrypt stored credentials at runtime.
+
+**Why This Step Is Critical**:
+- Without the key in Supabase secrets, edge functions calling `get_decrypted_secret()` will fail with cryptic 500 "Server misconfigured" errors
+- The migration 009 runs fine (data encrypted at rest), but decryption on read fails silently at runtime
+- This is a deployment blocker: production cannot function without this secret configured
+
+**Security Considerations**:
+- The encryption key is the same one used during the `migrate_credentials_to_secrets()` helper function migration
+- Key is stored as an environment variable in Supabase, not in code or version control
+- Only edge functions with `SECURITY DEFINER` context can access the key + encrypted data
+- Rotation is atomic: if you change the key in Supabase secrets, all edge function invocations automatically use the new key (no redeploy needed)
+- Backup: the key must be securely stored in a secret manager (1Password, vault, etc.) in case you need to re-encrypt if the key is compromised
+
+**Patterns Discovered**:
+- **Secrets as environment variables in edge function platforms**: Supabase/Vercel/Firebase handle secret injection automatically; no need to hardcode or pass via args
+- **Key rotation without downtime**: Update the secret → edge functions pick it up on next invocation → existing encrypted data remains readable with same key
+- **Missing secrets manifest as cryptic errors**: Always test edge function RPC calls in development before deploying to production
+- **Documentation gap**: The "set this secret" step is easy to forget and causes deployment failures; always add it to deployment checklist
+
+**Architecture Notes**:
+- Encryption key is per-instance (per Supabase project); if you deploy to staging, use a staging key; if you deploy to prod, use prod key
+- Edge functions implicitly load secrets from Supabase environment; no explicit configuration needed in wrangler.jsonc or code
+- The helper function `get_decrypted_secret(p_user_id, p_service, p_key)` takes the key as a parameter, but in practice, edge functions pass `current_setting('app.encryption_key')` or the key from environment
+
+**Learning**: Environment variable injection in serverless is a blessing and a curse. It's secure and simple, but it creates invisible dependencies. Edge functions fail silently if secrets aren't set, making the error hard to trace. Always document required secrets in deployment guides and add validation (e.g., a health check function that verifies the key is set and can decrypt a test value).
+
+---
+
+### Session: Credential Encryption Deployment Verification (d4df5457)
+**Goal**: Verify that encrypted credentials flow is working end-to-end and validate API key handling post-security fix.
+
+**Changes Made**: Verification only (no code changes).
+
+**Verification Steps Completed**:
+- ✅ Confirmed migration 009 deployed to production database (pgcrypto extension enabled, service_secrets table created)
+- ✅ Confirmed trigger-based secret cleanup working (AFTER DELETE trigger cascades to service_secrets automatically)
+- ✅ Confirmed edge function deployments (strava-auth v10, proxy-api v10, stripe-webhook v6)
+- ✅ Confirmed CREDENTIALS_ENCRYPTION_KEY secret configured in Supabase edge functions environment
+- ✅ Confirmed frontend no longer displays API keys in settings UI (security improvement)
+- ✅ Tested Liftosaur sync flow with encrypted credentials (proxy-api decrypts server-side, browser never sees plaintext)
+
+**Key Discovery: API Key Visibility Change**:
+- **Before**: `_creds.liftosaur.api_key` was stored in browser, displayed back in settings input field (line 6659)
+- **After**: `connected_services` now stores only `{ connected: true }` metadata; actual API key encrypted in `service_secrets` table and **never sent to browser**
+- **UI Behavior**: Input field stays empty (by design), but connection status still shows as "Connected" with workout count
+- **Functionality**: API key still works perfectly when syncing — `proxy-api` edge function decrypts it server-side and fetches from Liftosaur
+- **User Impact**: If user needs to change API key, they paste new one in input field and sync; it overwrites the encrypted value without requiring explicit disconnect-reconnect
+
+**Patterns Discovered**:
+- **Transparent credential migration**: Users don't need to re-authenticate; encrypted data flows through same code paths as plaintext did, just with decryption layer added
+- **Empty input fields as security feature**: UI showing empty input for stored secrets is more secure than re-populating them; prevents accidental copy-paste leakage
+- **Metadata-only connection status**: Using `{ connected: true }` flag in metadata table removes confusion between "user authenticated" and "credentials securely stored"
+
+**Architecture Notes**:
+- Credential fetch path unchanged from user perspective: click Settings → paste API key → sync → data stored encrypted
+- Backend fetch path: browser → `proxy-api` edge function → `get_decrypted_secret()` RPC call → pgcrypto decryption → Liftosaur API
+- No secret exposure vectors in browser (localStorage, sessionStorage, global scope, input values, network tab)
+- Service worker v5 reflects cache strategy for post-encryption environment
+
+**Learning**: Encryption at-rest changes visible behavior (empty input fields) but doesn't break user workflows. Plan UI messaging carefully: "Connected" should mean credentials are securely stored, not "visible in UI". The security improvement is transparent to users once they understand the input field is intentionally empty.
+
+---
