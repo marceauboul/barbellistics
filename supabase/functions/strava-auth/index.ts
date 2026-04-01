@@ -32,11 +32,26 @@ Deno.serve(async (req) => {
       });
     }
 
+    // User-scoped client (for auth + connected_services metadata)
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
       { global: { headers: { Authorization: authHeader } } }
     );
+
+    // Service-role client (for encrypted service_secrets table)
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+    const ENC_KEY = Deno.env.get("CREDENTIALS_ENCRYPTION_KEY");
+    if (!ENC_KEY) {
+      console.error("strava-auth: CREDENTIALS_ENCRYPTION_KEY not set");
+      return new Response(JSON.stringify({ error: "Server misconfigured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const {
       data: { user },
@@ -62,7 +77,21 @@ Deno.serve(async (req) => {
     const { code, grant_type, refresh_token, client_id, client_secret, redirect_uri } = reqBody;
     console.log("strava-auth called with grant_type:", grant_type);
 
-    // For initial setup, client_id and client_secret are passed to store them
+    // ── Delete credentials ──
+    if (grant_type === "delete_credentials") {
+      const { error: deleteError } = await serviceClient.rpc("delete_encrypted_secret", {
+        p_user_id: user.id,
+        p_service: "strava",
+      });
+      if (deleteError) {
+        console.error("strava-auth delete_encrypted_secret error:", deleteError);
+      }
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── Store credentials (initial setup) ──
     if (grant_type === "store_credentials") {
       if (!client_id || !client_secret) {
         return new Response(
@@ -73,38 +102,55 @@ Deno.serve(async (req) => {
           }
         );
       }
+
+      // Store encrypted secrets via service_role
+      const { error: secretError } = await serviceClient.rpc("store_encrypted_secret", {
+        p_user_id: user.id,
+        p_service: "strava",
+        p_secrets: JSON.stringify({ client_id, client_secret }),
+        p_key: ENC_KEY,
+      });
+      if (secretError) {
+        console.error("strava-auth store_encrypted_secret error:", secretError);
+        return new Response(JSON.stringify({ error: "Failed to store credentials" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Store non-sensitive metadata in connected_services (user-readable)
       const { error: upsertError } = await supabase
         .from("connected_services")
         .upsert(
           {
             user_id: user.id,
             service: "strava",
-            credentials: { client_id, client_secret },
+            credentials: { client_id },
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id,service" }
         );
       if (upsertError) {
-        console.error("strava-auth upsert error:", upsertError);
+        console.error("strava-auth metadata upsert error:", upsertError);
         return new Response(JSON.stringify({ error: "Failed to store credentials" }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Fetch stored Strava credentials
-    const { data: service, error: serviceError } = await supabase
-      .from("connected_services")
-      .select("credentials")
-      .eq("user_id", user.id)
-      .eq("service", "strava")
-      .single();
+    // ── Fetch encrypted Strava secrets ──
+    const { data: decryptedRow, error: decryptError } = await serviceClient.rpc(
+      "get_decrypted_secret",
+      { p_user_id: user.id, p_service: "strava", p_key: ENC_KEY }
+    );
 
-    if (serviceError || !service) {
+    if (decryptError || !decryptedRow) {
+      console.error("strava-auth decrypt error:", decryptError);
       return new Response(
         JSON.stringify({ error: "Strava not connected. Store credentials first." }),
         {
@@ -114,7 +160,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const creds = service.credentials;
+    const creds = JSON.parse(decryptedRow);
 
     // Build token exchange request
     const tokenBody: Record<string, string> = {
@@ -151,14 +197,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Save updated tokens to connected_services
-    const updatedCreds = {
+    // Save updated tokens: encrypted secrets + non-sensitive metadata
+    const updatedSecrets = {
       ...creds,
       access_token: tokenData.access_token,
       refresh_token: tokenData.refresh_token,
-      expires_at: tokenData.expires_at,
-      athlete: tokenData.athlete || creds.athlete,
     };
+    await serviceClient.rpc("store_encrypted_secret", {
+      p_user_id: user.id,
+      p_service: "strava",
+      p_secrets: JSON.stringify(updatedSecrets),
+      p_key: ENC_KEY,
+    });
 
     await supabase
       .from("connected_services")
@@ -166,13 +216,17 @@ Deno.serve(async (req) => {
         {
           user_id: user.id,
           service: "strava",
-          credentials: updatedCreds,
+          credentials: {
+            client_id: creds.client_id,
+            expires_at: tokenData.expires_at,
+            athlete: tokenData.athlete || creds.athlete,
+          },
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id,service" }
       );
 
-    // Return only safe data to frontend (no client_secret)
+    // Return only safe data to frontend (no client_secret, no refresh_token)
     return new Response(
       JSON.stringify({
         access_token: tokenData.access_token,

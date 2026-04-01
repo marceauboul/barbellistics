@@ -49,11 +49,26 @@ Deno.serve(async (req) => {
       });
     }
 
+    // User-scoped client (for auth + connected_services metadata)
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
       { global: { headers: { Authorization: authHeader } } }
     );
+
+    // Service-role client (for encrypted service_secrets table)
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+    const ENC_KEY = Deno.env.get("CREDENTIALS_ENCRYPTION_KEY");
+    if (!ENC_KEY) {
+      console.error("proxy-api: CREDENTIALS_ENCRYPTION_KEY not set");
+      return new Response(JSON.stringify({ error: "Server misconfigured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const {
       data: { user },
@@ -66,7 +81,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { service, endpoint, method = "GET", body, public: isPublic } = await req.json();
+    const { service, endpoint, method = "GET", body, public: isPublic, action } = await req.json();
 
     if (!service || !ALLOWED_SERVICES[service]) {
       return new Response(
@@ -76,6 +91,66 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
+    }
+
+    // ── Delete credentials action ──
+    if (action === "delete_credentials") {
+      const { error: deleteError } = await serviceClient.rpc("delete_encrypted_secret", {
+        p_user_id: user.id,
+        p_service: service,
+      });
+      if (deleteError) {
+        console.error("proxy-api delete_encrypted_secret error:", deleteError);
+      }
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── Store credentials action ──
+    if (action === "store_credentials") {
+      const apiKey = body?.api_key;
+      if (!apiKey || typeof apiKey !== "string") {
+        return new Response(
+          JSON.stringify({ error: "Missing or invalid api_key" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Store encrypted secret via service_role
+      const { error: secretError } = await serviceClient.rpc("store_encrypted_secret", {
+        p_user_id: user.id,
+        p_service: service,
+        p_secrets: JSON.stringify({ api_key: apiKey }),
+        p_key: ENC_KEY,
+      });
+      if (secretError) {
+        console.error("proxy-api store_encrypted_secret error:", secretError);
+        return new Response(JSON.stringify({ error: "Failed to store credentials" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Store non-sensitive connection metadata (user-readable)
+      const { error: upsertError } = await supabase
+        .from("connected_services")
+        .upsert(
+          {
+            user_id: user.id,
+            service,
+            credentials: { connected: true },
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,service" }
+        );
+      if (upsertError) {
+        console.error("proxy-api metadata upsert error:", upsertError);
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     if (!endpoint) {
@@ -118,15 +193,13 @@ Deno.serve(async (req) => {
     const isPublicAllowed = isPublic && allowedPublic.some((p) => endpoint.startsWith(p));
 
     if (!isPublicAllowed) {
-      // Fetch user's API key from connected_services
-      const { data: svc, error: svcError } = await supabase
-        .from("connected_services")
-        .select("credentials")
-        .eq("user_id", user.id)
-        .eq("service", service)
-        .single();
+      // Fetch user's API key from encrypted service_secrets
+      const { data: decryptedRow, error: decryptError } = await serviceClient.rpc(
+        "get_decrypted_secret",
+        { p_user_id: user.id, p_service: service, p_key: ENC_KEY }
+      );
 
-      if (svcError || !svc) {
+      if (decryptError || !decryptedRow) {
         return new Response(
           JSON.stringify({ error: `${service} not connected. Add your API key first.` }),
           {
@@ -136,7 +209,8 @@ Deno.serve(async (req) => {
         );
       }
 
-      const apiKey = svc.credentials.api_key;
+      const secrets = JSON.parse(decryptedRow);
+      const apiKey = secrets.api_key;
       if (!apiKey) {
         return new Response(
           JSON.stringify({ error: `No API key found for ${service}` }),
