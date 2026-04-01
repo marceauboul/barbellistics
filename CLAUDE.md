@@ -293,7 +293,42 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
-### Session: CLAUDE.md Consolidation (863aaacb)
+### Session: Strength Standards Overhaul (863aaacb)
+**Goal**: Redesign strength standards visualization with fixed grid layout, dual-period comparison, and milestone tracking.
+
+**Changes Made** (app.html +213, -103 lines):
+
+**Layout Improvements**:
+- Fixed **5-column grid** on desktop (≥900px), **3-column** on mobile (≤900px) — replaces responsive auto-fill
+- All **19 standard lifts always visible**, even with no user data (empty cards shown at 45% opacity)
+- **Big 3 first** layout: Squat, Bench, Deadlift positioned at top with distinct accent-colored border
+- **Big 3 Total card** added: sums e1RM across three lifts, shows current + previous total, delta indicator
+
+**Visual Enhancements**:
+- **Pulsing orange marker** for current period e1RM (`@keyframes std-pulse` with glow effect)
+- **Muted previous period marker** for side-by-side comparison
+- **Progression/regression indicator**: shows delta (▲ +15 lbs or ▼ -10 kg) between periods
+- Card overflow wrapper: zones clip to bar, markers extend beyond edges cleanly
+
+**Milestone Tracking**:
+- **Strength club badges**: 500/750/1000/1200/1500 lb total milestones (color-coded pills)
+- **Distance to next club**: "45 lbs to 1000 lb Club" text guidance
+- Standards bar computed from sum of individual lift standards
+
+**Patterns Discovered**:
+- Fixed grid (`grid-template-columns: repeat(5, 1fr)`) is critical for consistent UI — auto-fit causes uneven rows with missing data
+- Opacity technique (45%) for empty states preserves layout stability and visual hierarchy without skeleton loaders
+- Marker animations need both `current` and `previous` styles to avoid visual jank on period toggle
+
+**Architecture**:
+- Strength standards visualization now self-contained: no external lookups needed, uses cached standard values
+- All card rendering happens in single loop (no lazy loading) — performance stable even at 19 cards
+
+**Learning**: Dual-period comparison requires careful marker positioning (content can overflow card bounds). Using inner wrapper with overflow handling keeps card boundaries clean while markers breathe visually.
+
+---
+
+### Session: CLAUDE.md Consolidation (prior)
 **Goal**: Reduce CLAUDE.md from 6,253 lines to essential reference material.
 
 **Changes Made**:
