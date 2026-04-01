@@ -432,3 +432,45 @@ Before finalizing changes, verify:
 - Condensed code review protocol (5 bullet points)
 
 **Learning**: Long living documents accumulate outdated session histories. Periodic consolidation is essential—keep only evergreen patterns, gotchas, and current state. Use this file as a reference, not a journal.
+
+---
+
+### Session: Security Vulnerabilities Fix (9dec9ac)
+**Goal**: Address 3 security vulnerabilities identified in Strava credential handling, webhook retry logic, and Content Security Policy.
+
+**Changes Made** (3 files, 13 insertions, 5 deletions):
+
+**Fix 1 (High): Strava Secrets No Longer Exposed to Browser**
+- **File**: `app.html` — `loadCredentialsFromCloud()` function
+- **Change**: Strip `client_secret` and `refresh_token` from Strava credentials before storing in `_creds` object
+- **Rationale**: These secrets should never be in browser-accessible storage; token refresh already handled server-side by `strava-auth` edge function with proper `Secure`/`HttpOnly` cookies
+- **Implementation**: Post-fetch, delete the sensitive properties before assignment to `_creds`, ensuring UI still has access to user-facing tokens needed for UI logic
+
+**Fix 2 (Medium): Stripe Webhook Now Returns 500 on Errors**
+- **File**: `supabase/functions/stripe-webhook/index.ts` — catch block response
+- **Change**: Return HTTP 500 (not 200) when webhook handler encounters errors
+- **Rationale**: Stripe uses HTTP status to determine retry behavior. 200 signals success → Stripe never retries. 500 signals transient failure → Stripe retries with exponential backoff (up to 3 days), preventing silent subscription state drift if DB is down or code throws
+- **Implementation**: Changed catch block response from `new Response(JSON.stringify({ ok: false }), { status: 200 })` to `{ status: 500 }`
+
+**Fix 3 (Medium): CSP Tightened with Pinned CDN Paths**
+- **File**: `_headers` — Content Security Policy directive
+- **Change**: 
+  - `script-src` now allows only exact versioned paths: `chart.js@4.4.0/` and `@supabase/supabase-js@2/` instead of blanket `cdn.jsdelivr.net`
+  - Removed broad CDN from `connect-src` (not needed there; Supabase API calls use specific endpoints)
+- **Rationale**: Reduces attack surface; pins known-good library versions rather than allowing arbitrary scripts from CDN
+- **Note**: `unsafe-inline` remains necessary for single-file PWA architecture (all JS is inline in `app.html`). Removing it would require extracting ~8,000 lines to external files — not practical for this deployment model
+
+**Patterns Discovered**:
+- **Secret lifecycle in OAuth flows**: Client secrets must never reach browser. Use edge functions as gatekeeper for all secret-bearing operations (auth token exchange, refresh). Frontend can safely hold user-facing tokens (access_token, not refresh_token)
+- **Webhook idempotence + retry strategy**: Webhook handlers should fail loudly (5xx) on transient errors. Stripe will retry; your DB will recover. Returning 200 on error silently breaks subscriptions
+- **CSP pin-specific library versions**: Using major version pins (e.g., `@supabase/supabase-js@2/`) allows patch updates but prevents supply chain compromise at minor version boundary
+
+**Architecture Notes**:
+- Single-file PWA (`app.html`) design justifies retaining `unsafe-inline` in CSP—extraction cost too high vs. security benefit
+- Strava integration already had server-side secret handling; this was defensive fix to prevent accidental leakage in credentials object
+- Webhook error handling cascades up correctly: transient DB errors → 500 → Stripe retries → eventual consistency
+
+**Learning**: OAuth credentials and webhook handlers are high-risk areas. Always verify:
+1. Secrets are fetched and consumed only in server context (edge functions, not browser)
+2. Webhook handlers fail on transient errors (let the platform retry, don't swallow errors)
+3. CSP is defense-in-depth—pin specific library versions, even if full extraction isn't feasible
