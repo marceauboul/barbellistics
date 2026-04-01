@@ -855,3 +855,78 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 **Learning**: CSP is directive-specific and transport-agnostic. `script-src` gates inline scripts and static sources; `connect-src` gates fetch/XHR/beacon. Secrets should be server-side with database-level RLS; frontend loads only what it needs to render. Webhook handlers should fail loudly and let providers retry; silent failures are worse than cascading errors.
 
 ---
+
+### Session: Security Remediation & Deployment Prep (0b001abe-bf22-4a96-97a5-7a14729d3d33)
+**Goal**: Implement security fixes from Codex audit, prepare for deployment with secrets hardening and CSP corrections.
+
+**Security Audit Findings Addressed**:
+
+**1. Secrets Exposure Mitigation (High Priority)**
+- **Finding**: Strava `client_secret` and refresh/access tokens were loadable from browser `_creds` object
+- **Context**: BYO (Bring Your Own) Strava app model is valid—users create their own app and provide credentials
+- **Root Issue**: Even in BYO model, storing secrets in connected_services then loading full credentials to browser was excessive
+- **Decision**: Keep BYO workflow; just tighten secret handling
+- **Fix Strategy**: 
+  - Frontend strips `client_secret` and `refresh_token` from loaded credentials via destructuring
+  - Browser never holds sensitive fields; only access_token visible to frontend if strictly needed
+  - All token refresh happens in Edge Functions with server-side DB access (service_role)
+  - After save, frontend doesn't retrieve or display secrets
+- **Impact**: Session compromise via XSS/extension cannot leak user's BYO app credentials
+
+**2. Stripe Webhook Silent Failure (Medium Priority)**
+- **Finding**: All webhook exceptions caught and returned HTTP 200, preventing Stripe from retrying
+- **Risk**: Subscription state drifts silently; users may keep/lose Pro access incorrectly
+- **Decision**: Return HTTP 500 on processing error; let Stripe retry up to 3 days
+- **Code Change**: `stripe-webhook/index.ts` — change catch block to return `status: 500` instead of `status: 200`
+- **Pattern**: Fail loud and retry; Stripe has robust exponential backoff built-in
+- **Gotcha**: Testing this locally requires webhook test events from Stripe dashboard; manual testing with errors may pollute event log
+
+**3. CSP Pinning & Service Worker Fetch (Medium Priority)**
+- **Finding**: Initial fix pinned CSP paths but broke service worker fetches
+- **Root Cause**: Service worker `fetch()` uses `connect-src`, not `script-src`; pinned CSP removed CDN from `connect-src`
+- **First Attempt** (commit 9dec9ac): Remove broad CDN from `connect-src`, pin only to versioned paths
+  - Result: Browser couldn't fetch pinned CDN scripts; service worker threw fetch errors
+- **Correction** (commit 78190ae): Add pinned CDN paths back to `connect-src`
+  - `script-src`: pinned exact versions (chart.js@4.4.0, @supabase@2, cloudflareinsights.com)
+  - `connect-src`: same pinned paths (for service worker dynamic fetch) + origin URLs (Supabase, Strava, Google, Liftosaur)
+- **Outcome**: CSP now enforces exact versions in both loading mechanisms
+- **Critical Gotcha**: `fetch()` is governed by `connect-src`, not `script-src`. If a script is both embedded AND dynamically fetched, it needs entries in BOTH directives.
+
+**Deployment Blockers Identified**:
+- Cloudflare Workers `_headers` file caching — changes don't propagate instantly; may need TTL wait or explicit cache clear
+- Browser serving old `app.html` cached in service worker — users need v5+ to auto-update; some may need manual cache clear
+- `proxy-api` 404 errors indicate browser running stale app.html without updated edge function routes
+- Deployment flow unclear: requires `wrangler deploy` for Cloudflare Workers; edge functions need redeployment to Supabase; `app.html` must be served by Workers
+
+**Implementation Status**:
+- ✅ Secrets destructuring logic identified (remove in loadCredentialsFromCloud)
+- ✅ Stripe webhook error handling updated (return 500 on exception)
+- ✅ CSP _headers file corrected (dual-directive pinning)
+- ⏳ Deployment pending: requires Cloudflare Workers push (`wrangler deploy` or manual) to serve updated app.html + _headers
+
+**Patterns Discovered**:
+1. **BYO secrets can be safer if not returned after save** — Just because user provides a secret doesn't mean frontend must keep it after storing
+2. **CSP directives are independent pathways** — A resource might be loaded via `<script>` (script-src) or `fetch()` (connect-src); pinning requires both
+3. **Service worker bypasses browser CSP in ways that aren't obvious** — Fetch errors in worker don't appear in browser console; require checking Service Worker DevTools panel
+4. **Webhook retry is a feature, not a bug** — Intentional failures with 5xx codes are better than swallowed errors with 200 OK
+
+**Gotchas**:
+- Versions in CSP (e.g., `chart.js@4.4.0`) must match CDN URLs exactly; major version bumps (e.g., @3 → @4) require CSP re-pin
+- Service worker update doesn't force old clients to reload; they keep old version until page reload or manual cache clear
+- Cloudflare Workers `_headers` has its own cache layer separate from service worker cache; two independent update mechanisms
+- Testing webhook failures requires actual Stripe event replay from dashboard; can't simulate locally without webhook infrastructure
+
+**Deployment Notes**:
+- After `wrangler deploy` of _headers + app.html, users visiting with old service worker (v4) will get new app.html but may see inconsistency
+- Service worker v5 includes app.html v5; deployment should bump version to force re-cache
+- `proxy-api` 404 errors confirm stale app.html; full deployment test needed post-deploy
+
+**Security Decisions Made**:
+- Keep BYO model; enforce secrets not returned to browser after save
+- Return 5xx from webhook handlers on error (retry semantics over graceful degradation)
+- Dual-directive CSP pinning (tighter than blanket CDN, but requires version maintenance)
+- Service worker auto-update on next visit; don't force reload for all users
+
+**Learning**: Security vulnerabilities in audit often aren't design flaws—they're implementation gaps. BYO secrets are valid if you don't unnecessarily expose them. Webhook handlers have a social contract with their providers: fail loudly so providers retry, not silently so you avoid alerts. CSP is nuanced: the same resource might be loaded via different directives depending on how it's referenced. Service worker updates are lazy and require careful version coordination with backend changes.
+
+---
