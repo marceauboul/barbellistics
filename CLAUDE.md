@@ -290,6 +290,7 @@ When `git push` hits `HTTP 503` from remote (server maintenance/overload):
 | 006 | `add_show_hybrid_tab.sql` | Hybrid tab visibility preference |
 | 007 | `add_sex_age_band.sql` | Sex (TEXT) and age (INTEGER) columns on user_preferences |
 | 008 | `strength_standards.sql` | strength_standards (288 rows) + age_multipliers (12 rows) tables |
+| 009 | `encrypt_credentials.sql` | service_secrets table + pgcrypto encryption + helper functions |
 
 ---
 
@@ -432,3 +433,114 @@ Before finalizing changes, verify:
 - Condensed code review protocol (5 bullet points)
 
 **Learning**: Long living documents accumulate outdated session histories. Periodic consolidation is essential—keep only evergreen patterns, gotchas, and current state. Use this file as a reference, not a journal.
+
+---
+
+### Session: Security Vulnerabilities Fix (9dec9ac)
+**Goal**: Address 3 security vulnerabilities identified in Strava credential handling, webhook retry logic, and Content Security Policy.
+
+**Changes Made** (3 files, 13 insertions, 5 deletions):
+
+**Fix 1 (High): Strava Secrets No Longer Exposed to Browser**
+- **File**: `app.html` — `loadCredentialsFromCloud()` function
+- **Change**: Strip `client_secret` and `refresh_token` from Strava credentials before storing in `_creds` object
+- **Rationale**: These secrets should never be in browser-accessible storage; token refresh already handled server-side by `strava-auth` edge function with proper `Secure`/`HttpOnly` cookies
+- **Implementation**: Post-fetch, delete the sensitive properties before assignment to `_creds`, ensuring UI still has access to user-facing tokens needed for UI logic
+
+**Fix 2 (Medium): Stripe Webhook Now Returns 500 on Errors**
+- **File**: `supabase/functions/stripe-webhook/index.ts` — catch block response
+- **Change**: Return HTTP 500 (not 200) when webhook handler encounters errors
+- **Rationale**: Stripe uses HTTP status to determine retry behavior. 200 signals success → Stripe never retries. 500 signals transient failure → Stripe retries with exponential backoff (up to 3 days), preventing silent subscription state drift if DB is down or code throws
+- **Implementation**: Changed catch block response from `new Response(JSON.stringify({ ok: false }), { status: 200 })` to `{ status: 500 }`
+
+**Fix 3 (Medium): CSP Tightened with Pinned CDN Paths**
+- **File**: `_headers` — Content Security Policy directive
+- **Change**: 
+  - `script-src` now allows only exact versioned paths: `chart.js@4.4.0/` and `@supabase/supabase-js@2/` instead of blanket `cdn.jsdelivr.net`
+  - Removed broad CDN from `connect-src` (not needed there; Supabase API calls use specific endpoints)
+- **Rationale**: Reduces attack surface; pins known-good library versions rather than allowing arbitrary scripts from CDN
+- **Note**: `unsafe-inline` remains necessary for single-file PWA architecture (all JS is inline in `app.html`). Removing it would require extracting ~8,000 lines to external files — not practical for this deployment model
+
+**Patterns Discovered**:
+- **Secret lifecycle in OAuth flows**: Client secrets must never reach browser. Use edge functions as gatekeeper for all secret-bearing operations (auth token exchange, refresh). Frontend can safely hold user-facing tokens (access_token, not refresh_token)
+- **Webhook idempotence + retry strategy**: Webhook handlers should fail loudly (5xx) on transient errors. Stripe will retry; your DB will recover. Returning 200 on error silently breaks subscriptions
+- **CSP pin-specific library versions**: Using major version pins (e.g., `@supabase/supabase-js@2/`) allows patch updates but prevents supply chain compromise at minor version boundary
+
+**Architecture Notes**:
+- Single-file PWA (`app.html`) design justifies retaining `unsafe-inline` in CSP—extraction cost too high vs. security benefit
+- Strava integration already had server-side secret handling; this was defensive fix to prevent accidental leakage in credentials object
+- Webhook error handling cascades up correctly: transient DB errors → 500 → Stripe retries → eventual consistency
+
+**Learning**: OAuth credentials and webhook handlers are high-risk areas. Always verify:
+1. Secrets are fetched and consumed only in server context (edge functions, not browser)
+2. Webhook handlers fail on transient errors (let the platform retry, don't swallow errors)
+3. CSP is defense-in-depth—pin specific library versions, even if full extraction isn't feasible
+
+---
+
+### Session: Database-Side Credential Encryption & Deployment (9ec2f9d)
+**Goal**: Encrypt API credentials at-rest in Supabase with PGP encryption via `pgcrypto` extension, plus automated cascading cleanup on disconnect. Deploy all changes to production.
+
+**Changes Made** (3 files, 2 commits):
+
+**Migration 009: `encrypt_credentials.sql`**
+- Enables PostgreSQL `pgcrypto` extension
+- Creates new `service_secrets` table with `pgp_sym_encrypt()` + `pgp_sym_decrypt()` for AES encryption
+- RLS enabled on service_secrets but **no policies** — only `service_role` (Supabase admin) can access directly
+- Three `SECURITY DEFINER` helper functions (execute as table owner, not caller):
+  - `store_encrypted_secret(user_id, service, key, value)` — encrypts and inserts via `pgp_sym_encrypt()`
+  - `get_decrypted_secret(user_id, service, key)` — decrypts and returns via `pgp_sym_decrypt()`
+  - `delete_encrypted_secret(user_id, service, key)` — removes secret
+- All three functions have `REVOKE EXECUTE FROM authenticated, anon` — only service_role can call them
+- **NEW: `trg_delete_service_secrets` trigger** — `AFTER DELETE ON connected_services` automatically deletes corresponding encrypted row via `delete_service_secrets_on_disconnect()` `SECURITY DEFINER` function. Means disconnect flows don't need explicit edge function calls for cleanup
+- Migration helper function `migrate_credentials_to_secrets()` moves plaintext keys from `connected_services` into `service_secrets` (must be run post-migration, then dropped)
+- Encryption key passed via `CREDENTIALS_ENCRYPTION_KEY` environment variable (Supabase secrets)
+
+**Edge Function Updates** (`strava-auth` v10 and `proxy-api` v10):
+- Both functions now create **two Supabase clients**: JWT user client + service_role admin client (via `rpc()` calls)
+- `proxy-api`: 
+  - Reads credentials via `get_decrypted_secret()` RPC call
+  - New `store_credentials` action stores encrypted secrets
+  - `delete_credentials` action removed (trigger handles cleanup automatically)
+- `strava-auth`:
+  - Reads existing Strava tokens via `get_decrypted_secret()` for refresh logic
+  - Stores new token after OAuth exchange via `store_encrypted_secret()` RPC call
+  - `delete_credentials` grant_type removed (trigger handles cleanup automatically)
+
+**Frontend Changes** (`app.html`):
+- `loadCredentialsFromCloud()`: Still loads metadata from `connected_services`, but no longer expects `api_key` plaintext
+- Credential saves (Liftosaur/Hevy) route through `proxy-api` edge function with `store_credentials` action
+- UI checks use `{ connected: true }` metadata flag instead of inspecting raw `api_key` field
+- API keys **never stored in browser memory** or displayed back in input fields (prevents accidental leakage)
+- **Simplified `deleteCredentialFromCloud()`**: Only deletes from `connected_services`; trigger automatically cascades to `service_secrets` via `SECURITY DEFINER` function (no edge function calls needed)
+- Service worker cache bumped to v5
+
+**Deployment Status** (✅ Complete):
+- ✅ Migration 009 applied to production database
+- ✅ All 3 edge functions deployed (strava-auth v10, proxy-api v10, stripe-webhook v6)
+- ✅ Branch pushed to remote (`claude/fix-security-vulnerabilities-eB4eq`)
+- ⚠️ **Pending**: User must set `CREDENTIALS_ENCRYPTION_KEY` secret in Supabase dashboard before functions become operational. Until then, `strava-auth` and `proxy-api` will return 500 errors. Use:
+  ```bash
+  supabase secrets set CREDENTIALS_ENCRYPTION_KEY=d6c2695bd85524776488250092aee93b127c488030d2118d6108033953842b45
+  ```
+- ⚠️ **Pending**: Deploy updated `app.html` via Cloudflare Workers after secret is confirmed
+
+**Patterns Discovered**:
+- **RLS + SECURITY DEFINER combo**: Can implement fine-grained access control (normal RLS on services table, but encrypted data locked behind functions) while maintaining zero-trust architecture
+- **Postgres triggers for cascading cleanup**: AFTER DELETE triggers with `SECURITY DEFINER` bypass RLS and can enforce referential integrity at database layer — simpler than application-level cleanup routines
+- **Encryption key storage in Supabase secrets**: Environment variable approach works, but rotation requires edge function redeploy (not atomic; consider key versioning with rotation timestamp in future)
+- **Metadata-data split**: Keep service metadata (connection status, last sync) in plaintext table (visible to authenticated users), but move actual secrets to encrypted table (invisible except via functions)
+- **Edge function credential reads**: RPC calls to `get_decrypted_secret()` inside edge functions provide secure access to encrypted data without exposing plaintext to browser or logs
+
+**Architecture Notes**:
+- `connected_services` table now contains only metadata (`connected: true`, timestamps, sync state) — no actual credentials
+- `service_secrets` table is the single source of truth for encrypted credentials, backed by admin-only functions
+- Trigger executes with `SECURITY DEFINER` context, so it can delete from `service_secrets` even though authenticated users have no direct access
+- Migration path: existing plaintext credentials automatically migrated on first deploy via helper function (must be run manually, then dropped)
+- All credential reads/writes cross edge function boundary: browser can never see unencrypted secrets
+- Disconnect flow simplified: frontend deletes one row, database cascade handles both cleanup steps
+
+**Key Gotcha: Missing Encryption Key**:
+If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions calling `get_decrypted_secret()` will fail with cryptic "Server misconfigured" 500 errors. The migration will run fine (data encrypted at rest), but decryption on read will fail. Always set the secret immediately after deploying migration 009.
+
+**Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Postgres triggers with `SECURITY DEFINER` context are powerful for cascading operations that would otherwise require application-layer orchestration. Edge functions act as the decrypt boundary—no plaintext ever reaches browser or unauthenticated code paths.
