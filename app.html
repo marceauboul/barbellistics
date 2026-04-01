@@ -2507,14 +2507,17 @@ const _EXERCISE_TO_STANDARD_RAW = {
 const EXERCISE_TO_STANDARD = {};
 for (const [k, v] of Object.entries(_EXERCISE_TO_STANDARD_RAW)) EXERCISE_TO_STANDARD[k.toLowerCase()] = v;
 
-// Ordered list: Big 3 first, then other compounds, then accessories
+// Ordered: Big 3 → Total → then grouped by muscle
+// Legs → Chest/Push → Back/Pull → Shoulders → Arms
 const ALL_STANDARD_LIFTS = [
-  'Back Squat', 'Bench Press', 'Deadlift',  // Big 3
-  'Overhead Press', 'Front Squat', 'Sumo Deadlift', 'Romanian Deadlift',
-  'Barbell Row', 'Incline Bench Press', 'Hip Thrust',
-  'Close-Grip Bench Press', 'Pendlay Row', 'Leg Press', 'Lat Pulldown',
-  'Dumbbell Bench Press', 'Dumbbell Shoulder Press',
-  'Barbell Curl', 'Weighted Pull-Up', 'Weighted Dip',
+  'Back Squat', 'Bench Press', 'Deadlift',        // Big 3
+  '__BIG3_TOTAL__',                                 // Big 3 Total (sentinel)
+  'Front Squat', 'Leg Press', 'Hip Thrust',        // Legs
+  'Sumo Deadlift', 'Romanian Deadlift',            // Posterior chain
+  'Incline Bench Press', 'Close-Grip Bench Press', 'Dumbbell Bench Press', // Chest/push
+  'Barbell Row', 'Pendlay Row', 'Lat Pulldown', 'Weighted Pull-Up',       // Back/pull
+  'Overhead Press', 'Dumbbell Shoulder Press',      // Shoulders
+  'Barbell Curl', 'Weighted Dip',                   // Arms
 ];
 const BIG3_LIFTS = ['Back Squat', 'Bench Press', 'Deadlift'];
 // Milestone clubs (in lbs) for Big 3 Total
@@ -7943,8 +7946,50 @@ function renderStrengthStandards(fw) {
 
   let html = '<div class="std-grid">';
 
-  // Render all 19 lifts in order
+  // Render all lifts in order (sentinel __BIG3_TOTAL__ inserts total card inline)
   for (const liftName of ALL_STANDARD_LIFTS) {
+
+    // Big 3 Total sentinel — render inline after the 3 big lifts
+    if (liftName === '__BIG3_TOTAL__') {
+      const sqStd = getAdjustedStandards('Back Squat', sex, wc, ageBand);
+      const bnStd = getAdjustedStandards('Bench Press', sex, wc, ageBand);
+      const dlStd = getAdjustedStandards('Deadlift', sex, wc, ageBand);
+      if (sqStd && bnStd && dlStd) {
+        const totalStdVals = {
+          p25: sqStd.p25 + bnStd.p25 + dlStd.p25,
+          p50: sqStd.p50 + bnStd.p50 + dlStd.p50,
+          p75: sqStd.p75 + bnStd.p75 + dlStd.p75,
+          p100: (sqStd.p100 != null && bnStd.p100 != null && dlStd.p100 != null) ? sqStd.p100 + bnStd.p100 + dlStd.p100 : null,
+        };
+        const totalBarHTML = _stdBarHTML(totalStdVals, big3Current, big3Prev);
+        const totalLevel = _stdLevelInfo(big3Current, totalStdVals);
+        const totalDelta = _stdDeltaHTML(big3Current, big3Prev, unit);
+        let clubHTML = '';
+        if (totalLbs != null) {
+          const achieved = TOTAL_CLUBS.filter(c => totalLbs >= c.lbs);
+          const next = TOTAL_CLUBS.find(c => totalLbs < c.lbs);
+          if (achieved.length) {
+            const top = achieved[achieved.length - 1];
+            clubHTML += `<span class="std-total-club" style="background:${top.color};color:#fff">${top.label}</span>`;
+          }
+          if (next) {
+            const need = next.lbs - totalLbs;
+            const needDisp = isKg ? Math.round(need / 2.205) + ' kg' : need + ' lbs';
+            clubHTML += `<div class="std-total-next">${needDisp} to ${next.label}</div>`;
+          }
+        }
+        html += `<div class="std-card std-card-total${big3Current == null ? ' std-card-empty' : ''}">
+          <div class="std-card-name" style="font-size:12px;font-weight:700">Big 3 Total</div>
+          ${totalBarHTML}
+          ${big3Current != null ? `<div class="std-card-value">${big3Current} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">Need S/B/D data</div>'}
+          ${totalDelta}
+          <span class="std-card-pct" style="${totalLevel.style}">${totalLevel.label}</span>
+          <div class="std-total-clubs">${clubHTML}</div>
+        </div>`;
+      }
+      continue;
+    }
+
     const std = getAdjustedStandards(liftName, sex, wc, ageBand);
     const curVal = curMap[liftName] || null;
     const prevVal = prevMap[liftName] || null;
@@ -7958,7 +8003,6 @@ function renderStrengthStandards(fw) {
     const cardClass = `std-card${!hasData ? ' std-card-empty' : ''}${isBig3 ? ' std-card-big3' : ''}`;
 
     if (!std) {
-      // No standards data for this lift/sex/weight class
       html += `<div class="${cardClass}"><div class="std-card-name">${displayName}</div><div class="std-card-nodata">No standards</div></div>`;
       continue;
     }
@@ -7974,51 +8018,6 @@ function renderStrengthStandards(fw) {
       ${deltaHTML}
       <span class="std-card-pct" style="${level.style}">${level.label}</span>
     </div>`;
-  }
-
-  // Big 3 Total card
-  const totalStd = getAdjustedStandards('Back Squat', sex, wc, ageBand);
-  if (totalStd) {
-    // Approximate Big 3 standards by summing individual standards
-    const sqStd = getAdjustedStandards('Back Squat', sex, wc, ageBand);
-    const bnStd = getAdjustedStandards('Bench Press', sex, wc, ageBand);
-    const dlStd = getAdjustedStandards('Deadlift', sex, wc, ageBand);
-    if (sqStd && bnStd && dlStd) {
-      const totalStdVals = {
-        p25: sqStd.p25 + bnStd.p25 + dlStd.p25,
-        p50: sqStd.p50 + bnStd.p50 + dlStd.p50,
-        p75: sqStd.p75 + bnStd.p75 + dlStd.p75,
-        p100: (sqStd.p100 != null && bnStd.p100 != null && dlStd.p100 != null) ? sqStd.p100 + bnStd.p100 + dlStd.p100 : null,
-      };
-      const totalBarHTML = _stdBarHTML(totalStdVals, big3Current, big3Prev);
-      const totalLevel = _stdLevelInfo(big3Current, totalStdVals);
-      const totalDelta = _stdDeltaHTML(big3Current, big3Prev, unit);
-
-      // Club badges
-      let clubHTML = '';
-      if (totalLbs != null) {
-        const achieved = TOTAL_CLUBS.filter(c => totalLbs >= c.lbs);
-        const next = TOTAL_CLUBS.find(c => totalLbs < c.lbs);
-        if (achieved.length) {
-          const top = achieved[achieved.length - 1];
-          clubHTML += `<span class="std-total-club" style="background:${top.color};color:#fff">${top.label}</span>`;
-        }
-        if (next) {
-          const need = next.lbs - totalLbs;
-          const needDisp = isKg ? Math.round(need / 2.205) + ' kg' : need + ' lbs';
-          clubHTML += `<div class="std-total-next">${needDisp} to ${next.label}</div>`;
-        }
-      }
-
-      html += `<div class="std-card std-card-total">
-        <div class="std-card-name" style="font-size:12px;font-weight:700">Big 3 Total</div>
-        ${totalBarHTML}
-        ${big3Current != null ? `<div class="std-card-value">${big3Current} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">Need S/B/D data</div>'}
-        ${totalDelta}
-        <span class="std-card-pct" style="${totalLevel.style}">${totalLevel.label}</span>
-        <div class="std-total-clubs">${clubHTML}</div>
-      </div>`;
-    }
   }
 
   html += '</div>';
