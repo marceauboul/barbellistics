@@ -789,3 +789,332 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 **Learning**: Single-file architecture is valid for small-team, non-framework PWAs. The decision to split should be **capability-driven** (can't test, can't deploy, can't refactor) not **perception-driven** (feels big). Code organization through comments, clear structure, and editor navigation is often a better ROI than file split. Bundlers are powerful but expensive (setup time, build complexity, cache strategy). For projects without heavy framework scaffolding, staying single-file is a pragmatic choice.
 
 ---
+
+### Session: CSP Security Hardening & Service Worker Fetch Fix (015QnrZMy21X25q91qQVg7Gi)
+**Goal**: Fix Content Security Policy violations and service worker fetch errors during security audit.
+
+**Security Vulnerabilities Identified & Fixed**:
+
+**1. Secrets Exposure (High Priority)**
+- **Issue**: Strava `client_secret` and `refresh_token` were loaded into browser-side `_creds` object, exposing them to XSS or session compromise
+- **Root Cause**: Full credentials object from `connected_services` table was transferred to frontend without filtering
+- **Fix** (app.html): Strip sensitive fields after DB load:
+  ```javascript
+  if (row.service === 'strava' && row.credentials) {
+    const { client_secret, refresh_token, ...safeCreds } = row.credentials;
+    _creds[row.service] = safeCreds;
+  }
+  ```
+- **Pattern**: Destructure to remove sensitive keys; token refresh already handled by edge function reading from DB
+- **Result**: Browser never holds `client_secret` or `refresh_token`; only safe credential fields (access_token with no expiry logic) reach frontend
+
+**2. Stripe Webhook Silent Failures (Medium Priority)**
+- **Issue**: All exceptions in `stripe-webhook` caught and returned HTTP 200, preventing Stripe from retrying failed events
+- **Impact**: Subscription state could silently drift (users incorrectly keep/lose Pro access)
+- **Fix** (supabase/functions/stripe-webhook/index.ts): Return HTTP 500 on error so Stripe retries with exponential backoff (up to 3 days)
+- **Code Change**: `status: 500` instead of `status: 200` in catch block
+- **Pattern**: Fail loud and retry rather than fail silent; Stripe has robust retry logic built-in
+
+**3. CSP Over-Permissive & Fetch Misrouting (Medium Priority)**
+- **Initial CSP Policy**: `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net` (blanket CDN)
+- **Problems Discovered**:
+  1. Service worker fetches scripts via `fetch()` which uses `connect-src`, not `script-src`
+  2. Pinned CSP removed CDN from `connect-src` to tighten, but worker needs CDN access
+  3. Static Cloudflare Insights beacon is loaded via `<script>` but pinning wasn't explicit
+- **First Fix** (commit 9dec9ac): Pin CSP to exact versioned paths:
+  - `script-src`: `https://cdn.jsdelivr.net/npm/chart.js@4.4.0/` + `@supabase/supabase-js@2/` + `static.cloudflareinsights.com`
+  - Removed broad `cdn.jsdelivr.net` from `connect-src`
+  - **Result**: Browser CSP errors (worker couldn't fetch pinned CDNs)
+- **Second Fix** (commit 78190ae): Restore CDN paths to `connect-src` for service worker:
+  - `connect-src` now includes: `https://cdn.jsdelivr.net/npm/chart.js@4.4.0/`, `@supabase/supabase-js@2/`, `static.cloudflareinsights.com`
+  - Keeps `script-src` pinned (tighter); allows worker to `fetch()` via `connect-src`
+  - **Gotcha**: `fetch()` uses `connect-src`, not `script-src`—need both directives if script comes from pinned source but is dynamically fetched
+
+**Deployment Impact**:
+- Edge functions deployed (strava-auth, proxy-api, stripe-webhook) with secrets encrypted
+- `_headers` file updated via Cloudflare Workers (`wrangler deploy`)
+- Users may need to **clear service worker cache** (or automatic update on next visit, bumped to v5)
+- `app.html` must be deployed to Cloudflare to serve updated version
+
+**Patterns Discovered**:
+1. **Secrets architecture**: Database stores sensitive keys; frontend loads only non-secret metadata. Edge functions have full access via env vars.
+2. **CSP directives are path-specific**: `script-src` controls inline + policy-specified sources; `connect-src` controls `fetch()`, `<link>`, etc.
+3. **Dual-directive pinning**: When script is both embedded AND dynamically fetched, it needs entries in both `script-src` and `connect-src`
+4. **Webhook retry strategy**: Return 5xx on failure (Stripe retries); return 200 only on success. Never swallow errors with 200 OK.
+
+**Gotchas**:
+- Service worker `fetch()` violations won't show in browser console CSP errors—they appear in **service worker console** or fail silently
+- Pinning to major versions (e.g., `@supabase/supabase-js@2`) requires **re-pin on major version bump**
+- Cloudflare Workers caches `_headers` file; changes don't propagate instantly; may need cache clear or wait for TTL
+
+**Security Decisions Made**:
+- Keep `unsafe-inline` in `script-src` (justified by single-file architecture; no bundler for CSP nonce generation)
+- Pin to exact minor versions for CDN scripts (trade-off: tighter security vs. manual updates on library version bumps)
+- Edge functions handle token refresh server-side; never return refresh tokens to browser
+
+**Learning**: CSP is directive-specific and transport-agnostic. `script-src` gates inline scripts and static sources; `connect-src` gates fetch/XHR/beacon. Secrets should be server-side with database-level RLS; frontend loads only what it needs to render. Webhook handlers should fail loudly and let providers retry; silent failures are worse than cascading errors.
+
+---
+
+### Session: Security Remediation & Deployment Prep (0b001abe-bf22-4a96-97a5-7a14729d3d33)
+**Goal**: Implement security fixes from Codex audit, prepare for deployment with secrets hardening and CSP corrections.
+
+**Security Audit Findings Addressed**:
+
+**1. Secrets Exposure Mitigation (High Priority)**
+- **Finding**: Strava `client_secret` and refresh/access tokens were loadable from browser `_creds` object
+- **Context**: BYO (Bring Your Own) Strava app model is valid—users create their own app and provide credentials
+- **Root Issue**: Even in BYO model, storing secrets in connected_services then loading full credentials to browser was excessive
+- **Decision**: Keep BYO workflow; just tighten secret handling
+- **Fix Strategy**: 
+  - Frontend strips `client_secret` and `refresh_token` from loaded credentials via destructuring
+  - Browser never holds sensitive fields; only access_token visible to frontend if strictly needed
+  - All token refresh happens in Edge Functions with server-side DB access (service_role)
+  - After save, frontend doesn't retrieve or display secrets
+- **Impact**: Session compromise via XSS/extension cannot leak user's BYO app credentials
+
+**2. Stripe Webhook Silent Failure (Medium Priority)**
+- **Finding**: All webhook exceptions caught and returned HTTP 200, preventing Stripe from retrying
+- **Risk**: Subscription state drifts silently; users may keep/lose Pro access incorrectly
+- **Decision**: Return HTTP 500 on processing error; let Stripe retry up to 3 days
+- **Code Change**: `stripe-webhook/index.ts` — change catch block to return `status: 500` instead of `status: 200`
+- **Pattern**: Fail loud and retry; Stripe has robust exponential backoff built-in
+- **Gotcha**: Testing this locally requires webhook test events from Stripe dashboard; manual testing with errors may pollute event log
+
+**3. CSP Pinning & Service Worker Fetch (Medium Priority)**
+- **Finding**: Initial fix pinned CSP paths but broke service worker fetches
+- **Root Cause**: Service worker `fetch()` uses `connect-src`, not `script-src`; pinned CSP removed CDN from `connect-src`
+- **First Attempt** (commit 9dec9ac): Remove broad CDN from `connect-src`, pin only to versioned paths
+  - Result: Browser couldn't fetch pinned CDN scripts; service worker threw fetch errors
+- **Correction** (commit 78190ae): Add pinned CDN paths back to `connect-src`
+  - `script-src`: pinned exact versions (chart.js@4.4.0, @supabase@2, cloudflareinsights.com)
+  - `connect-src`: same pinned paths (for service worker dynamic fetch) + origin URLs (Supabase, Strava, Google, Liftosaur)
+- **Outcome**: CSP now enforces exact versions in both loading mechanisms
+- **Critical Gotcha**: `fetch()` is governed by `connect-src`, not `script-src`. If a script is both embedded AND dynamically fetched, it needs entries in BOTH directives.
+
+**Deployment Blockers Identified**:
+- Cloudflare Workers `_headers` file caching — changes don't propagate instantly; may need TTL wait or explicit cache clear
+- Browser serving old `app.html` cached in service worker — users need v5+ to auto-update; some may need manual cache clear
+- `proxy-api` 404 errors indicate browser running stale app.html without updated edge function routes
+- Deployment flow unclear: requires `wrangler deploy` for Cloudflare Workers; edge functions need redeployment to Supabase; `app.html` must be served by Workers
+
+**Implementation Status**:
+- ✅ Secrets destructuring logic identified (remove in loadCredentialsFromCloud)
+- ✅ Stripe webhook error handling updated (return 500 on exception)
+- ✅ CSP _headers file corrected (dual-directive pinning)
+- ⏳ Deployment pending: requires Cloudflare Workers push (`wrangler deploy` or manual) to serve updated app.html + _headers
+
+**Patterns Discovered**:
+1. **BYO secrets can be safer if not returned after save** — Just because user provides a secret doesn't mean frontend must keep it after storing
+2. **CSP directives are independent pathways** — A resource might be loaded via `<script>` (script-src) or `fetch()` (connect-src); pinning requires both
+3. **Service worker bypasses browser CSP in ways that aren't obvious** — Fetch errors in worker don't appear in browser console; require checking Service Worker DevTools panel
+4. **Webhook retry is a feature, not a bug** — Intentional failures with 5xx codes are better than swallowed errors with 200 OK
+
+**Gotchas**:
+- Versions in CSP (e.g., `chart.js@4.4.0`) must match CDN URLs exactly; major version bumps (e.g., @3 → @4) require CSP re-pin
+- Service worker update doesn't force old clients to reload; they keep old version until page reload or manual cache clear
+- Cloudflare Workers `_headers` has its own cache layer separate from service worker cache; two independent update mechanisms
+- Testing webhook failures requires actual Stripe event replay from dashboard; can't simulate locally without webhook infrastructure
+
+**Deployment Notes**:
+- After `wrangler deploy` of _headers + app.html, users visiting with old service worker (v4) will get new app.html but may see inconsistency
+- Service worker v5 includes app.html v5; deployment should bump version to force re-cache
+- `proxy-api` 404 errors confirm stale app.html; full deployment test needed post-deploy
+
+**Security Decisions Made**:
+- Keep BYO model; enforce secrets not returned to browser after save
+- Return 5xx from webhook handlers on error (retry semantics over graceful degradation)
+- Dual-directive CSP pinning (tighter than blanket CDN, but requires version maintenance)
+- Service worker auto-update on next visit; don't force reload for all users
+
+**Learning**: Security vulnerabilities in audit often aren't design flaws—they're implementation gaps. BYO secrets are valid if you don't unnecessarily expose them. Webhook handlers have a social contract with their providers: fail loudly so providers retry, not silently so you avoid alerts. CSP is nuanced: the same resource might be loaded via different directives depending on how it's referenced. Service worker updates are lazy and require careful version coordination with backend changes.
+
+---
+
+---
+
+### Session: Database-Side Encryption & Credential Security Hardening (0b001abe-bf22-4a96-97a5-7a14729d3d33)
+**Goal**: Implement server-side encryption for API credentials using pgcrypto; migrate from browser-side storage to server-side secrets table; redesign credential UI to show saved state without exposing keys.
+
+**Security Improvements Implemented**:
+
+**1. Database-Side Encryption Architecture**
+- **New `service_secrets` table** (RLS enabled, no policies) — stores credentials encrypted with pgcrypto `pgp_sym_encrypt()` using a `CREDENTIALS_ENCRYPTION_KEY` env var
+- **Kept `connected_services` table** but stripped all sensitive fields — now only stores non-secret metadata (athlete info, client_id, expiry dates, connected status)
+- **SECURITY DEFINER helper functions** (`store_encrypted_secret`, `get_decrypted_secret`, `delete_encrypted_secret`) — only service_role can execute, authenticated users cannot call directly
+- **Automatic cleanup trigger** (`trg_delete_service_secrets`) — deletes encrypted secrets from `service_secrets` when row deleted from `connected_services`, bypassing RLS
+- **Data migration completed** — encrypted all existing plaintext credentials (Strava, Liftosaur, Hevy) during 009 migration; plaintext stripped from `connected_services`
+
+**2. Edge Function Encryption Support**
+- **`strava-auth` (v10)** — Reads/writes Strava secrets via pgp_sym_encrypt/decrypt; added `delete_credentials` grant_type for disconnect flows
+- **`proxy-api` (v10)** — Added `store_credentials` action for Liftosaur/Hevy saves; decrypts keys server-side before fetching from their APIs; frontend never sees raw API keys
+- **`stripe-webhook` (v6)** — Unchanged for encryption, but now returns HTTP 500 on errors (was returning 200 silently) so Stripe retries with exponential backoff
+- All edge functions create both user JWT client and service_role client; service_role handles encrypted secret reads/writes
+
+**3. Frontend Credential Handling Redesign**
+- **Browser memory** — `_creds` object no longer stores API keys; only holds `{ connected: true }` status per service
+- **Input fields** — No longer display previously saved API keys (write-only pattern); users can't see what they entered
+- **New "Change API key" button** — Toggles inline input field to update credentials without full disconnect-reconnect cycle
+- **Connected state messaging** — Shows "Connected · 42 workouts synced" (or "Connected · API key saved" if not synced yet) instead of showing a blank form
+- **Credential saves** — `connectAPI()` (Liftosaur) and `connectHevy()` now route through edge functions; no direct DB writes from browser
+- **Disconnect flows** — `deleteCredentialFromCloud()` simplified since Postgres trigger handles cleanup; only deletes from `connected_services`
+
+**Implementation Details**:
+
+**Database Migration (009_encrypt_credentials.sql)**:
+```sql
+-- Enable pgcrypto
+CREATE EXTENSION pgcrypto;
+
+-- New service_secrets table (RLS enabled, no policies)
+CREATE TABLE service_secrets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users,
+  service TEXT NOT NULL,
+  secret_data BYTEA NOT NULL,  -- pgp_sym_encrypt() output
+  created_at TIMESTAMP DEFAULT now(),
+  UNIQUE(user_id, service)
+);
+
+-- SECURITY DEFINER functions (no authenticated/anon execute)
+CREATE FUNCTION store_encrypted_secret(p_service TEXT, p_secret TEXT) 
+  RETURNS void SECURITY DEFINER LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO service_secrets(user_id, service, secret_data)
+    VALUES (auth.uid(), p_service, pgp_sym_encrypt(p_secret, current_setting('app.credentials_key')))
+  ON CONFLICT(user_id, service) DO UPDATE
+    SET secret_data = pgp_sym_encrypt(p_secret, current_setting('app.credentials_key'));
+END;
+$$;
+
+-- Cleanup trigger (SECURITY DEFINER, bypasses RLS)
+CREATE FUNCTION trg_delete_service_secrets() 
+  RETURNS TRIGGER SECURITY DEFINER LANGUAGE plpgsql AS $$
+BEGIN
+  DELETE FROM service_secrets 
+  WHERE user_id = OLD.user_id AND service = OLD.service;
+  RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER trg_delete_service_secrets_on_connected_delete
+  BEFORE DELETE ON connected_services
+  FOR EACH ROW EXECUTE FUNCTION trg_delete_service_secrets();
+```
+
+**Deployment Checklist**:
+- ✅ Migration 009 applied to Supabase
+- ✅ Existing credentials encrypted via migration helper
+- ✅ All 3 edge functions deployed (strava-auth v10, proxy-api v10, stripe-webhook v6)
+- ⏳ **Action needed**: Set `CREDENTIALS_ENCRYPTION_KEY` secret in Supabase dashboard (Settings > Edge Functions > Secrets)
+- ⏳ Deploy updated `app.html` via Cloudflare Workers with bumped service worker cache version
+- ⏳ After deployment, test Liftosaur/Hevy sync to verify edge function decryption works
+- ⏳ Test Strava OAuth to ensure token refresh decrypts refresh_token server-side
+
+**Patterns Discovered**:
+
+1. **Secrets tier isolation** — Separate table with no RLS + SECURITY DEFINER functions = server-side-only access. Frontend can't read, can't even attempt to fetch (no policy allows it). Better than row-level RLS for secrets.
+
+2. **Migration helper functions** — Create `SECURITY DEFINER` helper to encrypt existing data during migration, then drop it. Prevents accidental reuse and keeps migration self-contained.
+
+3. **Trigger-based cleanup** — Let database enforce referential integrity for secrets. SECURITY DEFINER trigger bypasses RLS, so delete on parent automatically cleans child without edge function call.
+
+4. **Write-only inputs for credentials** — Users don't need to see what they entered. UI should show connected status and provide "Change" button, not display the actual key. Improves both security (no accidental visibility) and UX (less clutter).
+
+5. **Connected status decouples from sync progress** — "Connected · API key saved" (orange state, no workouts yet) vs "Connected · 42 workouts synced" (green, sync complete). Shows both authentication success AND data availability independently.
+
+6. **Edge functions as credential middleware** — Rather than browser talking to external APIs with its own credentials, browser sends request to edge function, which decrypts credential server-side and proxies. Adds latency but eliminates secret exposure risk.
+
+**Gotchas**:
+
+- **Env var timing**: `current_setting('app.credentials_key')` reads from function config at runtime; if secret not set, decrypt returns NULL silently (no error). Test that decrypt actually works post-deploy.
+
+- **Service worker cache inconsistency**: If old service worker (v4) is still active, users may load new `app.html` but old service worker still runs old JavaScript. Bump version and have users do manual refresh or wait for auto-update.
+
+- **Edge function secret propagation**: Setting `CREDENTIALS_ENCRYPTION_KEY` in Supabase dashboard doesn't immediately propagate to edge functions; may take ~5 minutes. Test with a 5-minute wait after setting secret.
+
+- **No decrypted data in logs**: Since secrets are only decrypted server-side in edge functions, they won't appear in browser console or Network tab. Good for security, but makes debugging credential issues harder (have to check Supabase function logs).
+
+- **Data migration is one-time**: Once encrypted, old plaintext credentials can't be recovered. Migration helper should be tested thoroughly on staging before production run.
+
+- **Trigger edge case**: If user deletes `connected_services` row directly via DB UI, trigger fires and deletes secrets. But if someone drops the trigger by accident, orphaned rows pile up. Consider periodic cleanup job as fallback.
+
+**Security Decisions Made**:
+
+- Use pgcrypto `pgp_sym_encrypt` instead of RSA (symmetric key simpler to manage via env var, no key rotation complexity)
+- Store encrypted secrets in separate table with zero RLS instead of RLS on `connected_services` (cleaner separation of concerns)
+- Frontend never sees decrypted API keys, only metadata (connected status, sync counts) — reduces XSS blast radius
+- Credential saves go through edge functions (no direct DB writes) — all encryption logic stays server-side, frontend can't bypass it
+- Keep BYO Strava model; just remove exposure risk — users still provide their own client secret, but it's encrypted immediately on save
+
+**Learning**: Secrets shouldn't be stored where users can accidentally access them; even with RLS, database-level access by service role means decrypted data crosses network boundary. Encryption at rest + server-side decryption + zero frontend access is better than RLS alone. Migration helpers are powerful but dangerous—test on staging. Trigger-based cleanup is more reliable than application-level delete calls (no forgotten code paths). Write-only inputs + status messaging is better UX than "display saved secret in input field"; users trust you more if you don't show them the secret back.
+
+---
+
+### Session: CSP & Service Worker Fetch Correction (0b001abe-bf22-4a96-97a5-7a14729d3d33)
+**Goal**: Correct Content Security Policy configuration after discovering service worker fetch failures caused by incomplete CSP pinning in `_headers` file.
+
+**Issue Identified**:
+- **First CSP fix** (commit 9dec9ac) pinned chart.js and Supabase versions in `script-src` and removed blanket CDN from `connect-src` for tighter policy
+- **Consequence**: Service worker `fetch()` calls to CDN scripts failed; browser threw errors because `connect-src` didn't include pinned CDN paths
+- **Root Cause Misunderstanding**: CSP directives are **transport-agnostic and independent**. A resource loaded via `<script>` tag uses `script-src`; same resource fetched via `fetch()` uses `connect-src`. They're different pathways and require separate CSP entries.
+
+**Fix Applied** (commit 78190ae, `_headers` file):
+- **Changed**: Added pinned CDN paths to `connect-src` directive (in addition to existing `script-src` entries)
+- **Before**: `connect-src 'self' https://lazpjqivgjjafmyjmvjd.supabase.co https://www.liftosaur.com https://www.strava.com https://accounts.google.com`
+- **After**: `connect-src 'self' https://lazpjqivgjjafmyjmvjd.supabase.co https://www.liftosaur.com https://www.strava.com https://accounts.google.com https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ https://static.cloudflareinsights.com`
+- **Outcome**: Service worker can now fetch versioned CDN libraries during precache phase
+
+**CSP Final State**:
+```
+script-src 'self' 'unsafe-inline' 
+  https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ 
+  https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ 
+  https://static.cloudflareinsights.com
+
+connect-src 'self' 
+  https://lazpjqivgjjafmyjmvjd.supabase.co 
+  https://www.liftosaur.com 
+  https://www.strava.com 
+  https://accounts.google.com 
+  https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ 
+  https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ 
+  https://static.cloudflareinsights.com
+```
+
+**Patterns Discovered**:
+1. **CSP directives are independent pathways** — `script-src` controls `<script>` tags; `connect-src` controls fetch/XHR/beacon. Same URL may need both if it's used both ways (inline script + service worker precache).
+2. **Service worker debugging requires DevTools Panel access** — Fetch errors in service worker don't appear in main browser console; must check Service Worker tab in DevTools to see failures.
+3. **Version pinning maintenance cost** — Pinning exact versions (chart.js@4.4.0) means CSP updates needed when upgrading libraries. Trade-off: tighter security vs. occasional maintenance.
+4. **Deployment coordination with service worker cache** — CSP changes in `_headers` propagate via Cloudflare Workers routing (not service worker). May take time to invalidate; users on old service worker version (v4) may still hit failures.
+
+**Gotchas**:
+- **CSP version mismatch**: If app.html references chart.js@4.4.0 but CSP only allows @4.3.0, only one needs to be wrong to block loading
+- **Cloudflare Workers _headers caching**: Changes to `_headers` file don't propagate instantly; may be served from Cloudflare's edge cache for minutes (no explicit TTL visible in settings)
+- **Service worker lazy update**: Old service worker (v4) might still run old app.html for hours if user doesn't reload. Bump version to force re-cache
+
+**Architecture Notes**:
+- Single-file PWA with inline JS justifies `unsafe-inline` in CSP; extraction cost too high
+- Versioned CDN pins prevent accidental updates mid-deployment; explicit pinning forces deliberate version bumps
+- Metadata-level pinning (major version only, e.g., @2) allows patch updates but prevents minor version surprises
+
+**Security Decisions**:
+- Keep `unsafe-inline` for single-file PWA (justified by architecture)
+- Pin major versions in CSP (allows patches, prevents minor surprises)
+- Include same URLs in both `script-src` and `connect-src` (covers both loading mechanisms)
+- No removal of Cloudflareinsights from CSP (analytics legitimately needed)
+
+**Testing Insights**:
+- Manual testing: Deploy change → wait 30 seconds for Cloudflare edge cache → reload in incognito window to bypass browser cache
+- Service worker cache can persist for days; users on old version will see stale behavior; coordinate with version bump
+- Browser console won't show service worker fetch failures; must check DevTools Service Worker panel and Network tab within DevTools scope
+
+**Deployment Impact**:
+- ✅ `_headers` file updated with complete CSP pinning
+- ⏳ Service worker v5+ should be deployed alongside (bumped cache version forces re-fetch of `app.html`)
+- ✅ No code changes needed in `app.html` or edge functions
+- ✅ Cloudflare Workers `wrangler deploy` will serve updated _headers + app.html on next request
+
+**Learning**: CSP is highly granular—each directive has its own resource loading path. When moving from permissive to pinned policies, audit ALL ways a resource can be loaded: inline scripts, `<script>` tags, `fetch()`, `<img>`, `<link>`, etc. Service worker is powerful but opaque; failures don't bubble to main console. Always check DevTools Service Worker panel when investigating CSP/network issues in PWAs. Version pinning is a trade-off: better security per version, but adds maintenance overhead across library upgrades.
+
+---
