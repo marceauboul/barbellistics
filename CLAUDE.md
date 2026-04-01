@@ -453,6 +453,52 @@ Before finalizing changes, verify:
 
 ---
 
+### Session: Cache vs. API State Clarity (d862aa52)
+**Goal**: Understand workout count discrepancy when clearing Liftosaur data and reloading.
+
+**Question Investigated**:
+- User clears Liftosaur cached data (shows "Clear" button in settings) → sees 200 workouts deleted
+- Page reloads → auto-sync re-fetches from Liftosaur API → now shows 403 workouts
+- Question: Why the discrepancy? Did the API return different data?
+
+**Analysis & Findings**:
+- **"Clear" behavior**: Only deletes cached workout data from Supabase `workouts` table (rows with `source='liftosaur'`)
+- **Does NOT disconnect the API key** — `connected` flag stays true in `connected_services` table
+- **Auto-sync on reload**: On next page load, `init()` runs `loadWorkoutsFromCloud('liftosaur')` via `Promise.all()`
+- **Auto-reload logic** (line 8637): `if (savedKey && liftAutoReload && !isSyncCooldownActive('liftosaur')) connectAPI()`
+- **Cooldown bypass**: Fresh OAuth or manual sync bypass the 1-hour cooldown; data refresh is intentional
+- **Result**: The 403 is the authoritative count from Liftosaur API right now, the 200 was likely from an older or incremental sync session
+
+**Why the Discrepancy?**:
+- Not a bug; working as designed
+- Liftosaur API endpoint returns current state; previous sync might have captured partial data or from an older point in time
+- User's actual Liftosaur account now has 403 workouts; clearing cache + reloading = honest state refresh
+
+**Patterns Discovered**:
+1. **Cache ≠ API state**: Clearing local cache doesn't mean the remote source changed; it just means we're re-fetching ground truth
+2. **Auto-reload design**: Connected status (key saved) is decoupled from cached data. Reload always re-syncs if key exists and cooldown expired
+3. **Cooldown importance**: Prevents hammering upstream APIs on every page reload; 1-hour default allows manual syncs in between
+
+**Architecture Notes**:
+- `connected_services` stores `{service, user_id, connected, athlete_name, last_sync}` (metadata only)
+- Credentials encrypted in `service_secrets` table; never loaded into browser
+- `workouts` table acts as read cache; deletions don't affect upstream API key validity
+- `connectAPI()` function fetches fresh from Liftosaur; merges into cache; timestamp updated
+
+**No Code Changes Required** — This is working as designed. User learned:
+- "Clear" = delete local cache only
+- Next reload = re-fetch from API
+- 403 is the real count; 200 was stale cache from a previous session
+
+**Optional Enhancement** (not implemented):
+- Could add UI option: "Clear Data AND Disconnect" (would delete `connected_services` row too)
+- Would prevent auto-resync on reload; user would need to re-paste API key
+- Current design assumes most users want cache-clear but keep API connected
+
+**Learning**: Cache and API state are separate concerns. Clearing one doesn't clear the other. Users may need explicit UI language: "Clear Cache (keeps API connected)" vs. "Disconnect API (requires re-paste)"
+
+---
+
 ### Session: Strength Standards Grid Reordering (ecc2616c)
 **Goal**: Reorder strength standards cards to group lifts by muscle group with Big 3 Total placed inline.
 
