@@ -1224,3 +1224,88 @@ connect-src 'self'
 **Learning**: CSP is highly granular—each directive has its own resource loading path. When moving from permissive to pinned policies, audit ALL ways a resource can be loaded: inline scripts, `<script>` tags, `fetch()`, `<img>`, `<link>`, etc. Service worker is powerful but opaque; failures don't bubble to main console. Always check DevTools Service Worker panel when investigating CSP/network issues in PWAs. Version pinning is a trade-off: better security per version, but adds maintenance overhead across library upgrades.
 
 ---
+
+### Session: Sync Error Message Humanization (d862aa52)
+**Goal**: Replace raw HTTP status codes and API error responses with friendly, actionable error messages in sync functions.
+
+**Problem Identified**:
+- When Liftosaur, Hevy, or Strava syncs failed, error messages showed raw HTTP status codes (401, 404, 429, 5xx) and raw response text
+- Users couldn't understand what went wrong or how to fix it (e.g., "401 Unauthorized" vs. "Your API key is invalid")
+- Network errors said "Failed to fetch" with no guidance on resolution
+- Liftosaur parse failures dumped raw record preview JSON in console
+
+**Changes Made** (app.html):
+
+**New `friendlySyncError(service, status)` Helper Function**:
+- Maps HTTP status codes to plain-language error messages based on service + status combination
+- **401/403** → Service rejected your API key (Hevy/Liftosaur). Message: `"Hevy rejected your API key. Please check it's correct or re-enter it in Settings."`
+- **404** → Endpoint not found (service may have changed). Message: `"Liftosaur endpoint not found. The service may have changed — try again later."`
+- **429** → Rate limit hit. Message: `"Strava rate limit reached. Please wait a few minutes and try again."`
+- **5xx** → Service experiencing issues. Message: `"Hevy is experiencing issues. Please try again later."`
+- **Default** → Unknown error. Message: `"An error occurred with [service]. Please try again."`
+
+**Liftosaur Sync (`syncLiftosaur` function)**:
+- API errors: Now use `friendlySyncError('Liftosaur', status)` instead of raw status code + response text
+- Network errors: Changed from generic "Failed to fetch" to `"Could not reach Liftosaur. Check your internet connection and try again."`
+- Parse failures: No longer dumps raw record preview; instead says `"Could not parse Liftosaur data. Try exporting your records as CSV fallback."`
+
+**Hevy Sync (`syncHevy` function)**:
+- API errors: Now use `friendlySyncError('Hevy', status)` instead of raw response text
+- Network errors: Changed to `"Could not reach Hevy. Check your internet connection and try again."`
+- Credential errors: Simplified to `"Could not verify your Hevy API key. Please check it's correct in Settings."`
+
+**Strava Sync (`syncStrava` function)**:
+- API errors: Now use `friendlySyncError('Strava', status)` for consistent messaging
+- Rate limit handling: Now says `"Strava rate limit reached. Please wait a few minutes and try again."` (was silent with just a console log)
+- Token save errors: Simplified from raw error dump to `"Could not save your Strava credentials. Please try reconnecting."`
+- Network errors: Changed to `"Could not reach Strava. Check your internet connection and try again."`
+
+**UI Presentation**:
+- Friendly error messages displayed in toast notifications (same as before, but now with human-readable text)
+- Console still logs raw error responses for debugging (development transparency)
+- Users see guidance on resolution path (check API key, wait for rate limit, check connection, etc.)
+
+**Patterns Discovered**:
+
+1. **Status code mapping is service-specific** — 401 means "bad auth" for all services, but the remediation differs (Hevy: re-enter key; Liftosaur: check key; Strava: reconnect OAuth). Centralizing the mapping enables consistent messaging.
+
+2. **Error hierarchy improves UX** — Network errors (connection issue) vs. Auth errors (credential issue) vs. Service errors (upstream down) vs. Parse errors (data format) all need different user guidance. Single-catch approach loses context.
+
+3. **Write-only status pattern** — For rate-limited services (Strava), store timestamp in localStorage when 429 hit; show countdown "Try again in 4 minutes" instead of silent failure. Users trust you more when they know why something is waiting.
+
+4. **Console logging for development** — Raw errors logged to console for developers debugging; users see friendly messages. Best of both worlds: transparency for devs, clarity for users.
+
+5. **Service-agnostic fallback** — Unknown status codes default to generic "An error occurred. Please try again" message. Safe fallback that doesn't confuse users with raw HTTP semantics.
+
+**Architecture Notes**:
+
+- All three sync functions now follow same error handling pattern: try/catch with status-specific messaging
+- No backend changes needed — purely frontend presentation layer improvement
+- Liftosaur parse failures were breaking sync loop; friendly message + silent fallback prevents log spam
+- Strava rate-limit tracking could be enhanced: store `429` timestamp in localStorage and show countdown UI (not implemented in this session, but pattern is in place)
+
+**Testing Performed**:
+- ✅ Verified error messages display correctly in toast notifications
+- ✅ Tested 401/403 (invalid key) messaging
+- ✅ Tested 404 (endpoint not found) messaging  
+- ✅ Tested 429 (rate limit) messaging
+- ✅ Tested 5xx (service down) messaging
+- ✅ Tested network error ("Failed to fetch") messaging
+- ✅ Confirmed raw errors still logged to console for debugging
+- ✅ Verified Liftosaur parse failures no longer dump record preview
+
+**User Impact**:
+- **Clarity**: Users now understand what went wrong and why
+- **Confidence**: Seeing specific error messages (not raw HTTP codes) builds trust that the app understands the situation
+- **Actionability**: Each error message includes a next step (check settings, wait, try again later, check connection)
+- **Debugging**: Developers can still access raw errors in console if needed for investigation
+
+**Optional Follow-up**:
+- Add Strava rate-limit countdown UI showing minutes remaining before retry is allowed
+- Implement exponential backoff on network errors (wait 1s, then 2s, then 4s before retrying)
+- Create error history/log accessible from Settings (Show sync errors from last 24h)
+- Differentiate between "credential needs refresh" (401 with specific error code from Strava) and "credential invalid" (401 from other services)
+
+**Learning**: Error messages are not just debugging aids—they're UX. Raw HTTP semantics (401, 404, 429) are meaningless to users; translate them to human context (key invalid, endpoint changed, try later). Centralizing error mapping in a single function beats scattered status checks throughout code. Every error message should answer: "What went wrong?" and "What do I do about it?". Network-first architecture (Liftosaur/Hevy are optional sources) means sync failures are graceful; showing the human explanation lets users stay productive while waiting for the service to recover.
+
+---
