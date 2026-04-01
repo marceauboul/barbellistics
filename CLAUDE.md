@@ -290,6 +290,7 @@ When `git push` hits `HTTP 503` from remote (server maintenance/overload):
 | 006 | `add_show_hybrid_tab.sql` | Hybrid tab visibility preference |
 | 007 | `add_sex_age_band.sql` | Sex (TEXT) and age (INTEGER) columns on user_preferences |
 | 008 | `strength_standards.sql` | strength_standards (288 rows) + age_multipliers (12 rows) tables |
+| 009 | `encrypt_credentials.sql` | service_secrets table + pgcrypto encryption + helper functions |
 
 ---
 
@@ -474,3 +475,60 @@ Before finalizing changes, verify:
 1. Secrets are fetched and consumed only in server context (edge functions, not browser)
 2. Webhook handlers fail on transient errors (let the platform retry, don't swallow errors)
 3. CSP is defense-in-depth—pin specific library versions, even if full extraction isn't feasible
+
+---
+
+### Session: Database-Side Credential Encryption (current)
+**Goal**: Encrypt API credentials at-rest in Supabase with PGP encryption via `pgcrypto` extension, eliminating plaintext storage risk.
+
+**Changes Made** (3 files):
+
+**Migration 009: `encrypt_credentials.sql`**
+- Enables PostgreSQL `pgcrypto` extension
+- Creates new `service_secrets` table with `pgp_sym_encrypt()` + `pgp_sym_decrypt()` for AES encryption
+- RLS enabled on service_secrets but **no policies** — only `service_role` (Supabase admin) can access directly
+- Three `SECURITY DEFINER` helper functions (execute as table owner, not caller):
+  - `store_encrypted_secret(user_id, service, key, value)` — encrypts and inserts via `pgp_sym_encrypt()`
+  - `get_decrypted_secret(user_id, service, key)` — decrypts and returns via `pgp_sym_decrypt()`
+  - `delete_encrypted_secret(user_id, service, key)` — removes secret
+- All three functions have `REVOKE EXECUTE FROM authenticated, anon` — only service_role can call them
+- Migration helper function `migrate_credentials_to_secrets()` moves plaintext keys from `connected_services` into `service_secrets` (must be run post-migration, then dropped)
+- Encryption key passed via `CREDENTIALS_ENCRYPTION_KEY` environment variable (Supabase secrets)
+
+**Edge Function Updates** (`strava-auth` and `proxy-api`):
+- Both functions now create **two Supabase clients**: JWT user client + service_role admin client (via `rpc()` calls)
+- `proxy-api`: 
+  - Reads credentials via `get_decrypted_secret()` RPC call
+  - New `store_credentials` action stores encrypted secrets
+  - New `delete_credentials` action removes secrets
+- `strava-auth`:
+  - Reads existing Strava tokens via `get_decrypted_secret()` for refresh logic
+  - Stores new token after OAuth exchange via `store_encrypted_secret()` RPC call
+  - New `delete_credentials` grant_type deletes secrets when user disconnects
+
+**Frontend Changes** (`app.html`):
+- `loadCredentialsFromCloud()`: Still loads metadata from `connected_services`, but no longer expects `api_key` plaintext
+- Credential saves (Liftosaur/Hevy) now route through `proxy-api` edge function with `store_credentials` action
+- UI checks use `{ connected: true }` metadata flag instead of inspecting raw `api_key` field
+- API keys **never stored in browser memory** or displayed back in input fields (prevents accidental leakage)
+- `deleteCredentialFromCloud()` deletes from **both tables**: `connected_services` metadata + `service_secrets` encrypted data
+
+**Patterns Discovered**:
+- **RLS + SECURITY DEFINER combo**: Can implement fine-grained access control (normal RLS on services table, but encrypted data locked behind functions) while maintaining zero-trust architecture
+- **Encryption key rotation**: Storing key in Supabase secrets means rotation requires environment variable update + function redeploy (not atomic; consider key versioning in future)
+- **Metadata-data split**: Keep service metadata (connection status, last sync) in plaintext table (visible to authenticated users), but move actual secrets to encrypted table (invisible except via functions)
+
+**Architecture Notes**:
+- `connected_services` table now contains only metadata (`connected: true`, timestamps, sync state) — no actual credentials
+- `service_secrets` table is the single source of truth for encrypted credentials, backed by admin-only functions
+- Migration path: existing plaintext credentials automatically migrated on first deploy; admin must run migration helper to complete, then drop it
+- All credential reads/writes now cross edge function boundary: browser can never see unencrypted secrets
+
+**Deployment Checklist**:
+1. Deploy migration 009 to production database
+2. Run `SELECT migrate_credentials_to_secrets('YOUR_ENCRYPTION_KEY');` then `DROP FUNCTION migrate_credentials_to_secrets;`
+3. Set `supabase secrets set CREDENTIALS_ENCRYPTION_KEY=<your-key>` in Supabase CLI
+4. Deploy updated edge functions (`strava-auth`, `proxy-api`)
+5. Deploy updated `app.html`
+
+**Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Metadata-data split (plaintext metadata, encrypted secrets) keeps UI responsive while protecting sensitive data.
