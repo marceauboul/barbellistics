@@ -544,3 +544,33 @@ Before finalizing changes, verify:
 If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions calling `get_decrypted_secret()` will fail with cryptic "Server misconfigured" 500 errors. The migration will run fine (data encrypted at rest), but decryption on read will fail. Always set the secret immediately after deploying migration 009.
 
 **Learning**: Database-side encryption at-rest is simpler than client-side encryption for this use case (avoids managing keys in browser, RLS prevents leakage). RLS + SECURITY DEFINER functions let you hide encrypted data from authenticated users while exposing decrypted values only through trusted code paths. Postgres triggers with `SECURITY DEFINER` context are powerful for cascading operations that would otherwise require application-layer orchestration. Edge functions act as the decrypt boundary—no plaintext ever reaches browser or unauthenticated code paths.
+
+---
+
+### Session: Trigger-Based Secret Cleanup & Finalization (b57ec60)
+**Goal**: Simplify credential disconnection flow by using Postgres triggers for automatic cascading cleanup, reducing application-layer orchestration.
+
+**Changes Made** (2 files, 18 insertions, 12 deletions):
+
+**Trigger Addition to Migration 009**:
+- Added `AFTER DELETE ON connected_services` trigger: `trg_delete_service_secrets`
+- Calls `SECURITY DEFINER` function `delete_service_secrets_on_disconnect()` which cascades delete to `service_secrets` table
+- Eliminates need for explicit edge function calls when user disconnects a service
+- Simplifies disconnect flow: frontend deletes one row, database handles both cleanup steps atomically
+
+**Frontend Simplification (app.html)**:
+- `deleteCredentialFromCloud()` now only deletes from `connected_services` — no longer needs special handling or edge function routing for service_secrets cleanup
+- Trigger automatically fires on DELETE, cascading to encrypted secrets without application intervention
+- Disconnect flow is now: 1 DELETE statement → trigger fires → service_secrets row deleted → cleanup complete
+
+**Patterns Discovered**:
+- **Postgres triggers for cascading operations**: AFTER DELETE triggers with `SECURITY DEFINER` context can enforce referential integrity at database layer without exposing encrypted data to application code
+- **Atomic cleanup**: Trigger runs in same transaction as DELETE, ensuring no orphaned encrypted secrets if disconnect fails
+- **Reduced edge function calls**: Operations that don't need business logic (plain cascade deletes) belong in database, not application layer
+
+**Architecture Notes**:
+- Trigger design keeps encrypted data secure: only ever deleted via `SECURITY DEFINER` function, never exposed to authenticated users
+- Metadata-data split still maintained: `connected_services` (frontend-visible metadata) + `service_secrets` (encrypted, database-only)
+- Service worker already bumped to v5 in previous commit; no additional cache versioning needed
+
+**Learning**: Database triggers are underutilized for cascading cleanup operations in SaaS apps. When you have `SECURITY DEFINER` functions protecting sensitive data, using triggers to cascade deletes keeps cleanup atomic and removes application-layer cleanup logic. This is especially valuable in passwordless/headless disconnects where you can't rely on edge function calls (e.g., user deletes account directly via db, trigger still fires).
