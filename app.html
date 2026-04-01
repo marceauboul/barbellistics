@@ -8627,6 +8627,7 @@ async function initApp() {
     document.getElementById('import-section').style.display = '';
   }
   hideAppLoading();
+  refreshAllAutoReloadBtns();
 
   // Show last-synced timestamps in settings
   updateLastSyncUI('liftosaur');
@@ -9702,6 +9703,7 @@ function _initSettingsUI() {
   apply1RMFormulaSetting();
   applyHybridTabSetting();
   updateDataSection();
+  refreshAllAutoReloadBtns();
   document.querySelectorAll('#unit-toggle .unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
   if (!_strongUnit) setStrongUnit(dispUnit());
   // Profile fields

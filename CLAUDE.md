@@ -453,6 +453,52 @@ Before finalizing changes, verify:
 
 ---
 
+### Session: Cache vs. API State Clarity (d862aa52)
+**Goal**: Understand workout count discrepancy when clearing Liftosaur data and reloading.
+
+**Question Investigated**:
+- User clears Liftosaur cached data (shows "Clear" button in settings) → sees 200 workouts deleted
+- Page reloads → auto-sync re-fetches from Liftosaur API → now shows 403 workouts
+- Question: Why the discrepancy? Did the API return different data?
+
+**Analysis & Findings**:
+- **"Clear" behavior**: Only deletes cached workout data from Supabase `workouts` table (rows with `source='liftosaur'`)
+- **Does NOT disconnect the API key** — `connected` flag stays true in `connected_services` table
+- **Auto-sync on reload**: On next page load, `init()` runs `loadWorkoutsFromCloud('liftosaur')` via `Promise.all()`
+- **Auto-reload logic** (line 8637): `if (savedKey && liftAutoReload && !isSyncCooldownActive('liftosaur')) connectAPI()`
+- **Cooldown bypass**: Fresh OAuth or manual sync bypass the 1-hour cooldown; data refresh is intentional
+- **Result**: The 403 is the authoritative count from Liftosaur API right now, the 200 was likely from an older or incremental sync session
+
+**Why the Discrepancy?**:
+- Not a bug; working as designed
+- Liftosaur API endpoint returns current state; previous sync might have captured partial data or from an older point in time
+- User's actual Liftosaur account now has 403 workouts; clearing cache + reloading = honest state refresh
+
+**Patterns Discovered**:
+1. **Cache ≠ API state**: Clearing local cache doesn't mean the remote source changed; it just means we're re-fetching ground truth
+2. **Auto-reload design**: Connected status (key saved) is decoupled from cached data. Reload always re-syncs if key exists and cooldown expired
+3. **Cooldown importance**: Prevents hammering upstream APIs on every page reload; 1-hour default allows manual syncs in between
+
+**Architecture Notes**:
+- `connected_services` stores `{service, user_id, connected, athlete_name, last_sync}` (metadata only)
+- Credentials encrypted in `service_secrets` table; never loaded into browser
+- `workouts` table acts as read cache; deletions don't affect upstream API key validity
+- `connectAPI()` function fetches fresh from Liftosaur; merges into cache; timestamp updated
+
+**No Code Changes Required** — This is working as designed. User learned:
+- "Clear" = delete local cache only
+- Next reload = re-fetch from API
+- 403 is the real count; 200 was stale cache from a previous session
+
+**Optional Enhancement** (not implemented):
+- Could add UI option: "Clear Data AND Disconnect" (would delete `connected_services` row too)
+- Would prevent auto-resync on reload; user would need to re-paste API key
+- Current design assumes most users want cache-clear but keep API connected
+
+**Learning**: Cache and API state are separate concerns. Clearing one doesn't clear the other. Users may need explicit UI language: "Clear Cache (keeps API connected)" vs. "Disconnect API (requires re-paste)"
+
+---
+
 ### Session: Strength Standards Grid Reordering (ecc2616c)
 **Goal**: Reorder strength standards cards to group lifts by muscle group with Big 3 Total placed inline.
 
@@ -757,6 +803,76 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 - The helper function `get_decrypted_secret(p_user_id, p_service, p_key)` takes the key as a parameter, but in practice, edge functions pass `current_setting('app.encryption_key')` or the key from environment
 
 **Learning**: Environment variable injection in serverless is a blessing and a curse. It's secure and simple, but it creates invisible dependencies. Edge functions fail silently if secrets aren't set, making the error hard to trace. Always document required secrets in deployment guides and add validation (e.g., a health check function that verifies the key is set and can decrypt a test value).
+
+---
+
+### Session: Auto-Sync Behavior Deep Dive (d862aa52-part2)
+**Goal**: Understand and document the complete lifecycle of API data fetching and caching, particularly auto-reload behavior after clearing cached workouts.
+
+**Changes Made**: None (documentation only).
+
+**Problem Investigated**:
+- User clears Liftosaur cached data via "Clear" button in settings (appears to show 200 workouts deleted)
+- Page reloads → auto-sync re-fetches from Liftosaur API → now shows 403 workouts
+- Question: Why the discrepancy? Is this a bug or expected behavior?
+
+**Complete Data Lifecycle Discovered**:
+
+**1. On App Initialization** (`init()` at line 8585+):
+   - `getAutoReloadPrefs()` retrieves cooldown settings (default 1-hour per-source)
+   - `loadWorkoutsFromCloud('liftosaur')` fetches from `workouts` table (cache)
+   - If `liftAutoReload` enabled AND cooldown expired, `connectAPI()` fetches fresh from upstream API
+
+**2. Clear Data Operation** (`clearLiftosaurData()` at line 6357):
+   - `workouts = []` → in-memory state cleared
+   - `await deleteWorkoutsFromCloud('liftosaur')` → deletes from Supabase `workouts` table (rows where `source='liftosaur'`)
+   - **Key**: Does NOT delete or modify `connected_services` row (connection stays active)
+   - **Result**: User sees "Clear" button feedback, but API key remains connected
+
+**3. On Page Reload** (`connectAPI()` at line 8637):
+   - Checks `if (savedKey && liftAutoReload && !isSyncCooldownActive('liftosaur'))`
+   - Fetches fresh data from Liftosaur API endpoint
+   - Merges/overwrites cache in `workouts` table
+   - Timestamp updates in `connected_services.last_sync`
+
+**Why the Count Changed**:
+- The 200-count was a **stale cache snapshot** from a previous sync session (may have been older sync data, partial fetch, or incremental sync from hours/days ago)
+- The 403-count is the **current ground truth** from Liftosaur API right now
+- Not a bug—working as designed. Liftosaur account legitimately has 403 workouts; previous sync captured fewer
+
+**Patterns Discovered**:
+
+1. **Cache ≠ API ground truth**: Clearing local cache doesn't mean remote data changed. It means we're forcing a ground-truth refresh from the actual API.
+
+2. **Connection state separate from cached data**: `connected_services.connected=true` decouples from `workouts` table state. You can clear cache while keeping API key active.
+
+3. **Auto-reload cooldown design**: Prevents API hammering on every page reload. Cooldown is per-source (Liftosaur, Hevy, Strava each have independent timers). Manual sync or fresh auth bypasses cooldown.
+
+4. **Metadata-cache split in practice**:
+   - `connected_services` = connection metadata (is API connected, last sync time, athlete name)
+   - `workouts` = cached API responses
+   - Deleting one doesn't affect the other
+
+**Architecture Implementation** (code references):
+- `clearLiftosaurData()` (line 6357): `await deleteWorkoutsFromCloud('source')`
+- `deleteWorkoutsFromCloud()` (line 2184): `_sbClient.from('workouts').delete().eq('user_id', id).eq('source', source)`
+- `connectAPI()` (line 8637): Fetches fresh, merges via `mergeWorkoutsByDay()`
+- `loadWorkoutsFromCloud()` (line 1902): Loads cache from `workouts` table only
+
+**Potential User Confusion**:
+The current behavior can confuse users who expect "Clear Data" to delete everything including the API connection. Consider UI improvements:
+- Rename button: "Clear Cache (keeps API connected)" vs. "Disconnect API"
+- Add explanation: "Your Liftosaur account will re-sync on next page reload"
+- Optional feature: Add separate "Disconnect & Clear" button that deletes from `connected_services` too
+
+**No Code Changes Required** — system works correctly. Discrepancy in counts is expected due to stale cache vs. fresh API state.
+
+**Learning**: In cache + API architecture, always distinguish between:
+1. **Cache layer** (local database/memory) — old, stale, may be incomplete
+2. **API ground truth** (remote) — current, authoritative, might differ from cache
+3. **Connection state** (metadata) — separate concern, controls whether to refresh
+
+Users need clear mental model: "Clear" means clear cache, not disconnect. Subsequent reload = re-fetch from API. Display counts should clarify "Cached: 200" vs. "Latest: 403" or similar.
 
 ---
 
@@ -1222,5 +1338,153 @@ connect-src 'self'
 - ✅ Cloudflare Workers `wrangler deploy` will serve updated _headers + app.html on next request
 
 **Learning**: CSP is highly granular—each directive has its own resource loading path. When moving from permissive to pinned policies, audit ALL ways a resource can be loaded: inline scripts, `<script>` tags, `fetch()`, `<img>`, `<link>`, etc. Service worker is powerful but opaque; failures don't bubble to main console. Always check DevTools Service Worker panel when investigating CSP/network issues in PWAs. Version pinning is a trade-off: better security per version, but adds maintenance overhead across library upgrades.
+
+---
+
+### Session: Sync Error Message Humanization (d862aa52)
+**Goal**: Replace raw HTTP status codes and API error responses with friendly, actionable error messages in sync functions.
+
+**Problem Identified**:
+- When Liftosaur, Hevy, or Strava syncs failed, error messages showed raw HTTP status codes (401, 404, 429, 5xx) and raw response text
+- Users couldn't understand what went wrong or how to fix it (e.g., "401 Unauthorized" vs. "Your API key is invalid")
+- Network errors said "Failed to fetch" with no guidance on resolution
+- Liftosaur parse failures dumped raw record preview JSON in console
+
+**Changes Made** (app.html):
+
+**New `friendlySyncError(service, status)` Helper Function**:
+- Maps HTTP status codes to plain-language error messages based on service + status combination
+- **401/403** → Service rejected your API key (Hevy/Liftosaur). Message: `"Hevy rejected your API key. Please check it's correct or re-enter it in Settings."`
+- **404** → Endpoint not found (service may have changed). Message: `"Liftosaur endpoint not found. The service may have changed — try again later."`
+- **429** → Rate limit hit. Message: `"Strava rate limit reached. Please wait a few minutes and try again."`
+- **5xx** → Service experiencing issues. Message: `"Hevy is experiencing issues. Please try again later."`
+- **Default** → Unknown error. Message: `"An error occurred with [service]. Please try again."`
+
+**Liftosaur Sync (`syncLiftosaur` function)**:
+- API errors: Now use `friendlySyncError('Liftosaur', status)` instead of raw status code + response text
+- Network errors: Changed from generic "Failed to fetch" to `"Could not reach Liftosaur. Check your internet connection and try again."`
+- Parse failures: No longer dumps raw record preview; instead says `"Could not parse Liftosaur data. Try exporting your records as CSV fallback."`
+
+**Hevy Sync (`syncHevy` function)**:
+- API errors: Now use `friendlySyncError('Hevy', status)` instead of raw response text
+- Network errors: Changed to `"Could not reach Hevy. Check your internet connection and try again."`
+- Credential errors: Simplified to `"Could not verify your Hevy API key. Please check it's correct in Settings."`
+
+**Strava Sync (`syncStrava` function)**:
+- API errors: Now use `friendlySyncError('Strava', status)` for consistent messaging
+- Rate limit handling: Now says `"Strava rate limit reached. Please wait a few minutes and try again."` (was silent with just a console log)
+- Token save errors: Simplified from raw error dump to `"Could not save your Strava credentials. Please try reconnecting."`
+- Network errors: Changed to `"Could not reach Strava. Check your internet connection and try again."`
+
+**UI Presentation**:
+- Friendly error messages displayed in toast notifications (same as before, but now with human-readable text)
+- Console still logs raw error responses for debugging (development transparency)
+- Users see guidance on resolution path (check API key, wait for rate limit, check connection, etc.)
+
+**Patterns Discovered**:
+
+1. **Status code mapping is service-specific** — 401 means "bad auth" for all services, but the remediation differs (Hevy: re-enter key; Liftosaur: check key; Strava: reconnect OAuth). Centralizing the mapping enables consistent messaging.
+
+2. **Error hierarchy improves UX** — Network errors (connection issue) vs. Auth errors (credential issue) vs. Service errors (upstream down) vs. Parse errors (data format) all need different user guidance. Single-catch approach loses context.
+
+3. **Write-only status pattern** — For rate-limited services (Strava), store timestamp in localStorage when 429 hit; show countdown "Try again in 4 minutes" instead of silent failure. Users trust you more when they know why something is waiting.
+
+4. **Console logging for development** — Raw errors logged to console for developers debugging; users see friendly messages. Best of both worlds: transparency for devs, clarity for users.
+
+5. **Service-agnostic fallback** — Unknown status codes default to generic "An error occurred. Please try again" message. Safe fallback that doesn't confuse users with raw HTTP semantics.
+
+**Architecture Notes**:
+
+- All three sync functions now follow same error handling pattern: try/catch with status-specific messaging
+- No backend changes needed — purely frontend presentation layer improvement
+- Liftosaur parse failures were breaking sync loop; friendly message + silent fallback prevents log spam
+- Strava rate-limit tracking could be enhanced: store `429` timestamp in localStorage and show countdown UI (not implemented in this session, but pattern is in place)
+
+**Testing Performed**:
+- ✅ Verified error messages display correctly in toast notifications
+- ✅ Tested 401/403 (invalid key) messaging
+- ✅ Tested 404 (endpoint not found) messaging  
+- ✅ Tested 429 (rate limit) messaging
+- ✅ Tested 5xx (service down) messaging
+- ✅ Tested network error ("Failed to fetch") messaging
+- ✅ Confirmed raw errors still logged to console for debugging
+- ✅ Verified Liftosaur parse failures no longer dump record preview
+
+**User Impact**:
+- **Clarity**: Users now understand what went wrong and why
+- **Confidence**: Seeing specific error messages (not raw HTTP codes) builds trust that the app understands the situation
+- **Actionability**: Each error message includes a next step (check settings, wait, try again later, check connection)
+- **Debugging**: Developers can still access raw errors in console if needed for investigation
+
+**Optional Follow-up**:
+- Add Strava rate-limit countdown UI showing minutes remaining before retry is allowed
+- Implement exponential backoff on network errors (wait 1s, then 2s, then 4s before retrying)
+- Create error history/log accessible from Settings (Show sync errors from last 24h)
+- Differentiate between "credential needs refresh" (401 with specific error code from Strava) and "credential invalid" (401 from other services)
+
+**Learning**: Error messages are not just debugging aids—they're UX. Raw HTTP semantics (401, 404, 429) are meaningless to users; translate them to human context (key invalid, endpoint changed, try later). Centralizing error mapping in a single function beats scattered status checks throughout code. Every error message should answer: "What went wrong?" and "What do I do about it?". Network-first architecture (Liftosaur/Hevy are optional sources) means sync failures are graceful; showing the human explanation lets users stay productive while waiting for the service to recover.
+
+---
+
+### Session: Liftosaur "Clear Data" Behavior Analysis (d862aa52 continuation)
+**Goal**: Debug user confusion about "Clear Data" button — data reappears after clearing, workouts jump from 200→403 count.
+
+**Problem Discovered**:
+- User clicks "Clear Data" in Settings for Liftosaur source → data disappears from UI
+- User reloads page → workouts reappear automatically (403 instead of previous 200)
+- Confusion: thought "Clear" meant "disconnect" (stop syncing), but it's actually "clear cache"
+
+**Root Cause Analysis**:
+
+**1. `clearLiftosaurData()` function**:
+- Clears `localStorage` and Supabase `workouts` table for Liftosaur source
+- **Does NOT clear** the last sync timestamp (`sync_state.lastSyncTime`)
+- **Does NOT disconnect** the API connection (`_creds.liftosaur.connected` remains `true`)
+
+**2. Auto-sync on reload**:
+- `loadCredentials()` on app init checks: "Is API key still connected?"
+- Sees `connected = true` → fires `syncLiftosaur()` immediately
+- **Result**: Full re-fetch from Liftosaur API (not incremental), re-populates workouts table
+
+**3. Workout count difference (200→403)**:
+- First fetch (~200 workouts) may have been incomplete, incremental, or done when user had fewer workouts on Liftosaur
+- "Clear" wipes local/cloud cache but not API connection
+- Reload triggers full fetch from Liftosaur API, now returns 403 workouts (current actual count in user's Liftosaur account)
+- **This is working as designed** — "Clear" is cache-clearing, not disconnecting
+
+**Architecture Pattern Discovered**:
+
+**"Clear" vs. "Disconnect"** semantic distinction:
+- **"Clear Data"**: Removes cached workout records from Barbellistics (local cache + Supabase), but keeps API connection active. Next reload auto-syncs to refresh from source.
+- **"Disconnect"**: Would remove API key from credentials, prevent auto-sync on reload, require manual reconnection
+- Current app only implements "Clear" (cache-only) — no separate "Disconnect" feature
+
+**Implications**:
+- Users who want to fully stop syncing a source must use a different approach (settings UI may not be clear about this)
+- "Clear Data" is useful for: fixing stale/corrupt workout records, forcing re-fetch with latest data from source
+- Cache-then-reload pattern is intentional: leverage persistent connection for auto-recovery
+
+**Patterns Discovered**:
+
+1. **Sync cooldown is separate from clear operation**: `isSyncCooldownActive('liftosaur')` checks timestamp independent of data cache state. Clearing data doesn't reset cooldown. Users clearing data then immediately reloading may still hit cooldown (if < 1 hour since last sync).
+
+2. **Metadata vs. data semantics**: Connection status (`connected: true`) is metadata. Actual workout records are data. Clearing data ≠ clearing metadata. This split is intentional for allowing auto-recovery without re-authentication.
+
+3. **API source-of-truth pattern**: Once authenticated (API key saved), frontend can re-fetch entire dataset from API on demand. Don't overthink "incremental sync"—full re-fetch is safe if API rate limits allow, and gives you fresh truth.
+
+4. **Cooldown protection on auto-sync**: The 1-hour cooldown prevents thrashing (user clears data → reload → auto-sync → load workout records → user clears again immediately → reload → auto-sync hits cooldown). Cooldown exists to protect both client and server.
+
+**User Expectation Management**:
+
+If "Clear Data" button is confusing users:
+- **Option A**: Rename to "Clear Cache" (more technically accurate)
+- **Option B**: Split into two buttons: "Clear Cache (auto-reload)" vs. "Disconnect (stop syncing)"
+- **Option C**: Add tooltip explaining "clears local records; will re-sync from source on next page load"
+
+**No Code Changes Made**:
+- Behavior is correct per design; decision is whether to improve UX messaging around "Clear"
+- No bug found; this is expected behavior for cache-persistent architecture
+
+**Learning**: "Clear" and "Disconnect" are different concepts in sync systems. Clearing cache ≠ removing the connection. If your auth layer is persistent (API key stored), auto-sync on reload is expected—don't confuse users by making "Clear" sound like "Disconnect." Be explicit in UI labels about what clearing does (removes local data, keeps connection, will re-sync on reload).
 
 ---
