@@ -288,3 +288,33 @@ Before finalizing changes, verify:
 3. **Architecture**: Single-file organization, no unnecessary abstractions, pagination/lazy-loading efficiency, service worker cache version bumped
 4. **Security**: `escapeHtml()` on user data, no inline onclick, OAuth state params, CORS allowlist, SSRF protection, no credential leakage
 5. **Athlete personas**: Test with powerlifter (heavy/low-rep), CrossFitter (mixed modality), runner (Strava-primary), bodybuilder (high volume/muscle splits), casual lifter (simplicity-first)
+
+---
+
+## Recent Changes (Session History)
+
+### Session: CLAUDE.md Consolidation (863aaacb)
+**Goal**: Reduce CLAUDE.md from 6,253 lines to essential reference material.
+
+**Changes Made**:
+- Removed 30+ verbose session histories with blow-by-blow change descriptions
+- Removed repeated testing checklists and verification notes from completed work
+- Removed deployment step-by-step instructions for already-finished features
+- Removed "Next steps" lists for finished features
+- Removed redundant pattern/gotcha descriptions that said the same thing multiple ways
+- Removed architectural insights repeated across sessions
+
+**What Was Preserved** (the essential core):
+- Project overview, stack, and file split (index.html vs app.html) explanation
+- Code layout table with line number references for navigating app.html
+- Complete architecture section: data flow, all 6 Supabase tables, edge functions, CORS config
+- Stripe subscription system: price IDs, checkout flow, webhook handling, feature gating
+- Strava integration: OAuth flow, rate limiting, push feature, CSRF protection
+- Critical CSS patterns: safe area rules, responsive breakpoints, bottom tab bar, chart UI
+- Key functions & state variables: core JS API surface
+- All security measures implemented
+- 12 most important patterns & gotchas (URL resolution, `.single()` vs `.maybeSingle()`, SDK vs raw fetch, etc.)
+- Migration history with all 4 migrations
+- Condensed code review protocol (5 bullet points)
+
+**Learning**: Long living documents accumulate outdated session histories. Periodic consolidation is essential—keep only evergreen patterns, gotchas, and current state. Use this file as a reference, not a journal.
