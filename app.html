@@ -3299,6 +3299,14 @@ let _exerciseDB = null;
 
 // Runs in the background after page load — attempts to fetch live exercise definitions
 // from the Liftosaur API via the proxy edge function. On success, updates the in-memory DB.
+function friendlySyncError(service, status) {
+  if (status === 401 || status === 403) return `${service} rejected your API key. Please check it's correct or re-enter it in Settings.`;
+  if (status === 404) return `${service} endpoint not found. The service may have changed — try again later.`;
+  if (status === 429) return `${service} rate limit reached. Please wait a few minutes and try again.`;
+  if (status >= 500) return `${service} is experiencing issues. Please try again later.`;
+  return `Could not connect to ${service} (error ${status}). Please try again later.`;
+}
+
 async function refreshExerciseDBFromAPI() {
   try {
     if (!_sbSession) return;
@@ -3307,7 +3315,7 @@ async function refreshExerciseDBFromAPI() {
       headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ service: 'liftosaur', endpoint: '/exercises', public: true })
     });
-    if (!resp.ok) return;
+    if (!resp.ok) return; // fall back to built-in exercise DB
     const parsed = await resp.json();
     const exercises = parsed?.data || parsed?.exercises || (Array.isArray(parsed) ? parsed : null);
     if (!Array.isArray(exercises) || exercises.length === 0) return;
@@ -6529,13 +6537,13 @@ async function connectStrava() {
       }
       console.error('Strava connect error:', error);
       if (btn) { btn.textContent = origText; btn.disabled = false; }
-      showStravaError('Failed to store credentials: ' + msg);
+      showStravaError('Could not save your Strava credentials. Please try again.');
       return;
     }
   } catch (e) {
     console.error('Strava connect exception:', e);
     if (btn) { btn.textContent = origText; btn.disabled = false; }
-    showStravaError('Failed to store credentials: ' + e.message);
+    showStravaError('Could not save your Strava credentials. Check your connection and try again.');
     return;
   }
   _creds.strava = { ...(_creds.strava || {}), client_id: clientId };
@@ -6737,8 +6745,7 @@ async function connectHevy(fullResync = false) {
         body: JSON.stringify({ service: 'hevy', endpoint: `/workouts?page=${page}&pageCount=10` })
       });
       if (!hevyResp.ok) {
-        const errText = await hevyResp.text();
-        showHevyError(`Hevy API error (${hevyResp.status}): ${errText}`);
+        showHevyError(friendlySyncError('Hevy', hevyResp.status));
         if (progress) progress.style.display = 'none'; hideActivityBar('hevy'); return;
       }
       const json = await hevyResp.json();
@@ -6797,7 +6804,7 @@ async function connectHevy(fullResync = false) {
     hideActivityBar('hevy', 2000);
 
   } catch (e) {
-    showHevyError(`Network error: ${e.message}`);
+    showHevyError('Could not reach Hevy. Check your internet connection and try again.');
     if (progress) progress.style.display = 'none';
     updateActivityBar('hevy', 'Hevy — sync failed', 100);
     hideActivityBar('hevy', 3000);
@@ -7338,7 +7345,7 @@ async function syncStravaActivities(forceFullResync = false) {
     showDashboard();
 
   } catch (e) {
-    showStravaError(`Sync error: ${e.message}`);
+    showStravaError('Could not sync Strava activities. Check your internet connection and try again.');
     progress.style.display = 'none';
     updateActivityBar('strava-sync', 'Strava — sync failed', 100);
     hideActivityBar('strava-sync', 3000);
@@ -8690,8 +8697,7 @@ async function connectAPI() {
       });
 
       if (!liftResp.ok) {
-        const errText = await liftResp.text();
-        showApiError(`API error (${liftResp.status}): ${errText}`);
+        showApiError(friendlySyncError('Liftosaur', liftResp.status));
         progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
       }
 
@@ -8727,7 +8733,7 @@ async function connectAPI() {
       const combined = allText.join('\n\n');
       workouts = parseLiftoHistory(combined);
       if (!workouts.length) {
-        showApiError(`Fetched ${allText.length} records but couldn't parse them.\n\nFirst record preview:\n${allText[0]?.slice(0, 200) || '(empty)'}`);
+        showApiError(`Fetched ${allText.length} records but couldn't read them. The Liftosaur export format may have changed — try the file export fallback below.`);
         progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
       }
       await syncWorkoutsToCloud('liftosaur', workouts);
@@ -8740,7 +8746,7 @@ async function connectAPI() {
     }, 300);
 
   } catch (e) {
-    showApiError(`Network error: ${e.message}\n\nIf CORS is blocked, use the file export fallback below.`);
+    showApiError('Could not reach Liftosaur. Check your internet connection and try again.\n\nYou can also use the file export fallback below.');
     progress.style.display = 'none';
     updateActivityBar('liftosaur', 'Liftosaur — sync failed', 100);
     hideActivityBar('liftosaur', 3000);
@@ -9660,7 +9666,7 @@ async function fetchStravaActivities(accessToken) {
     while (page <= MAX_PAGES) {
       const url = `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
-      if (!res.ok) { showStravaError(`Strava API error: ${res.status}`); return; }
+      if (!res.ok) { showStravaError(friendlySyncError('Strava', res.status)); return; }
       const batch = await res.json();
       if (!batch.length) break;
       all.push(...batch);
@@ -9677,7 +9683,7 @@ async function fetchStravaActivities(accessToken) {
       refreshAllCharts();
     }
   } catch (e) {
-    showStravaError(`Error fetching activities: ${e.message}`);
+    showStravaError('Could not fetch Strava activities. Check your internet connection and try again.');
   }
 }
 
