@@ -377,6 +377,36 @@ Before finalizing changes, verify:
 
 ---
 
+### Session: Landing Page Feature Expansion (ecc2616c)
+**Goal**: Add Period Comparison and Strength Standards features to the marketing landing page (index.html).
+
+**Changes Made** (index.html +74 lines):
+
+**Feature Cards** (2 new cards in the features grid):
+- **Period-over-Period Comparison** — with arrows icon, describes side-by-side metric comparison across time periods
+- **Strength Standards** — with bar chart icon, describes ranking across 19 lifts + milestone clubs (500/750/1000 lb)
+
+**Feature Detail Sections** (2 new expandable sections):
+- **Period-over-Period Comparison** — 4 bullet points covering: time range flexibility (month/quarter/year), 6 key metrics (Volume/Sets/Reps/Effort/Workouts/Duration), interactive period-toggle tiles, muscle group + exercise filtering
+- **Strength Standards** — 4 bullet points covering: 19 standard barbell lifts, pulsing current + muted previous period markers, progression/regression delta indicators, milestone clubs (500/750/1000/1200/1500 lb totals)
+
+**Pricing Section** (both tiers updated):
+- Free tier: both new features listed as disabled (crossed out with strikethrough)
+- Pro tier: both new features listed as included (checkmarks)
+
+**Comparison Table** (2 new rows added):
+- **Period-over-period comparison**: Barbellistics has full support; TrainingPeaks marked "Limited"; others omitted
+- **Strength standards & ranking**: Barbellistics full support; Hevy and JEFIT marked "Limited"; others omitted
+
+**Architecture Notes**:
+- No app.html changes — purely marketing page content updates
+- Screenshot placeholders: `public/screenshots/comparison_barbellistics.png` and `public/screenshots/strength_standards_barbellistics.png` referenced in feature detail sections (images need to be added)
+- Features already fully implemented in app.html; landing page now highlights them in marketing
+
+**Learning**: Marketing page feature cards should closely mirror app tab hierarchy. Keep competitor comparison table focused on 2-3 key differentiators per feature; too many columns dilutes message clarity. Screenshot placeholders maintain layout during design phase without broken image errors.
+
+---
+
 ### Session: CLAUDE.md Consolidation (prior)
 **Goal**: Reduce CLAUDE.md from 6,253 lines to essential reference material.
 
