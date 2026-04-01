@@ -432,6 +432,18 @@ a:hover { text-decoration: underline; }
       <p>Import cardio data and push your lifting sets, reps, and weights to Strava activity descriptions.</p>
       <span class="feature-link">Learn more &rarr;</span>
     </a>
+    <a class="feature-card reveal" href="#feat-comparison">
+      <div class="feature-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M3 21l7-7"/><path d="M21 21l-7-7"/></svg></div>
+      <h3>Period-over-Period Comparison</h3>
+      <p>Compare any two time periods side by side: volume, sets, reps, effort, duration, and workouts.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
+    <a class="feature-card reveal" href="#feat-standards">
+      <div class="feature-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/><circle cx="12" cy="7" r="2"/><circle cx="18" cy="2" r="1.5" fill="var(--accent)"/></svg></div>
+      <h3>Strength Standards</h3>
+      <p>See where you rank across 19 lifts compared to global standards. Track your path to the 1000 lb club.</p>
+      <span class="feature-link">Learn more &rarr;</span>
+    </a>
     <a class="feature-card reveal" href="#feat-cloud">
       <div class="feature-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></div>
       <h3>Cloud Synced &amp; Secure</h3>
@@ -525,6 +537,40 @@ a:hover { text-decoration: underline; }
     </ul>
     <div class="feature-detail-img">
       <img src="public/screenshots/hybrid_tab.png" alt="Hybrid training view showing Strava cardio and lifting data merged" loading="lazy">
+    </div>
+  </div>
+
+  <div id="feat-comparison" class="feature-detail reveal">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M3 21l7-7"/><path d="M21 21l-7-7"/></svg></div>
+      <h3>Period-over-Period Comparison</h3>
+    </div>
+    <p>Pick any two time periods and see exactly how your training changed. Cumulative race charts show volume, sets, reps, effort, workout count, and duration side by side. Instantly spot whether you're progressing, plateauing, or tapering compared to last month, quarter, or year.</p>
+    <ul>
+      <li>Compare this week vs. last week, this month vs. last month, or any custom range</li>
+      <li>Six metrics tracked: volume, sets, reps, effort score, workouts, and duration</li>
+      <li>Interactive summary tiles let you switch between metrics instantly</li>
+      <li>Filter by muscle group or specific exercise for targeted comparisons</li>
+    </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/comparison_barbellistics.png" alt="Period-over-period comparison showing cumulative volume race chart" loading="lazy">
+    </div>
+  </div>
+
+  <div id="feat-standards" class="feature-detail reveal">
+    <div class="feature-detail-header">
+      <div class="feature-detail-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/><circle cx="12" cy="7" r="2"/><circle cx="18" cy="2" r="1.5" fill="var(--accent)"/></svg></div>
+      <h3>Strength Standards</h3>
+    </div>
+    <p>See where your lifts rank against global percentile data from over 153 million lifts. All 19 tracked lifts are shown in a clean grid with visual bars for Beginner, Novice, Intermediate, Advanced, and Elite tiers, adjusted for your sex, age, and bodyweight.</p>
+    <ul>
+      <li>19 lifts tracked: Big 3 (Squat, Bench, Deadlift) plus 16 major compounds and accessories</li>
+      <li>Pulsing marker shows your current estimated 1RM with a second marker for the previous period</li>
+      <li>Progression and regression indicators show exactly how much you gained or lost</li>
+      <li>Big 3 Total card with milestone clubs: 500, 750, 1000, 1200, and 1500 lb club badges</li>
+    </ul>
+    <div class="feature-detail-img">
+      <img src="public/screenshots/strength_standards_barbellistics.png" alt="Strength standards grid showing lifts ranked against global percentiles" loading="lazy">
     </div>
   </div>
 
@@ -724,6 +770,30 @@ a:hover { text-decoration: underline; }
           <td><span class="partial">Limited</span></td>
         </tr>
         <tr>
+          <td>Period-over-period comparison</td>
+          <td class="highlight"><span class="check">&#10003;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="partial">Limited</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+        </tr>
+        <tr>
+          <td>Strength standards &amp; ranking</td>
+          <td class="highlight"><span class="check">&#10003;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="partial">Limited</span></td>
+          <td><span class="cross">&times;</span></td>
+          <td><span class="partial">Limited</span></td>
+        </tr>
+        <tr>
           <td>Free access</td>
           <td class="highlight"><span class="check">&#10003;</span></td>
           <td><span class="partial">Limited</span></td>
@@ -829,6 +899,8 @@ a:hover { text-decoration: underline; }
         <li><span class="pf-icon check">&#10003;</span> Volume &amp; Frequency analysis</li>
         <li class="disabled"><span class="pf-icon dash">&times;</span> PRs &amp; Records tracking</li>
         <li class="disabled"><span class="pf-icon dash">&times;</span> Strength Progress charts</li>
+        <li class="disabled"><span class="pf-icon dash">&times;</span> Period-over-Period Comparison</li>
+        <li class="disabled"><span class="pf-icon dash">&times;</span> Strength Standards ranking</li>
         <li class="disabled"><span class="pf-icon dash">&times;</span> Hybrid Training insights</li>
         <li class="disabled"><span class="pf-icon dash">&times;</span> Push stats to Strava activities</li>
       </ul>
@@ -845,6 +917,8 @@ a:hover { text-decoration: underline; }
         <li><span class="pf-icon check">&#10003;</span> Everything in Free</li>
         <li><span class="pf-icon check">&#10003;</span> PRs &amp; Records tracking</li>
         <li><span class="pf-icon check">&#10003;</span> Strength Progress charts</li>
+        <li><span class="pf-icon check">&#10003;</span> Period-over-Period Comparison</li>
+        <li><span class="pf-icon check">&#10003;</span> Strength Standards ranking</li>
         <li><span class="pf-icon check">&#10003;</span> Hybrid Training insights</li>
         <li><span class="pf-icon check">&#10003;</span> Push stats to Strava activities</li>
         <li><span class="pf-icon check">&#10003;</span> Priority support</li>
