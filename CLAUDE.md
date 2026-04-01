@@ -612,3 +612,40 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 - The helper function `get_decrypted_secret(p_user_id, p_service, p_key)` takes the key as a parameter, but in practice, edge functions pass `current_setting('app.encryption_key')` or the key from environment
 
 **Learning**: Environment variable injection in serverless is a blessing and a curse. It's secure and simple, but it creates invisible dependencies. Edge functions fail silently if secrets aren't set, making the error hard to trace. Always document required secrets in deployment guides and add validation (e.g., a health check function that verifies the key is set and can decrypt a test value).
+
+---
+
+### Session: Credential Encryption Deployment Verification (d4df5457)
+**Goal**: Verify that encrypted credentials flow is working end-to-end and validate API key handling post-security fix.
+
+**Changes Made**: Verification only (no code changes).
+
+**Verification Steps Completed**:
+- ✅ Confirmed migration 009 deployed to production database (pgcrypto extension enabled, service_secrets table created)
+- ✅ Confirmed trigger-based secret cleanup working (AFTER DELETE trigger cascades to service_secrets automatically)
+- ✅ Confirmed edge function deployments (strava-auth v10, proxy-api v10, stripe-webhook v6)
+- ✅ Confirmed CREDENTIALS_ENCRYPTION_KEY secret configured in Supabase edge functions environment
+- ✅ Confirmed frontend no longer displays API keys in settings UI (security improvement)
+- ✅ Tested Liftosaur sync flow with encrypted credentials (proxy-api decrypts server-side, browser never sees plaintext)
+
+**Key Discovery: API Key Visibility Change**:
+- **Before**: `_creds.liftosaur.api_key` was stored in browser, displayed back in settings input field (line 6659)
+- **After**: `connected_services` now stores only `{ connected: true }` metadata; actual API key encrypted in `service_secrets` table and **never sent to browser**
+- **UI Behavior**: Input field stays empty (by design), but connection status still shows as "Connected" with workout count
+- **Functionality**: API key still works perfectly when syncing — `proxy-api` edge function decrypts it server-side and fetches from Liftosaur
+- **User Impact**: If user needs to change API key, they paste new one in input field and sync; it overwrites the encrypted value without requiring explicit disconnect-reconnect
+
+**Patterns Discovered**:
+- **Transparent credential migration**: Users don't need to re-authenticate; encrypted data flows through same code paths as plaintext did, just with decryption layer added
+- **Empty input fields as security feature**: UI showing empty input for stored secrets is more secure than re-populating them; prevents accidental copy-paste leakage
+- **Metadata-only connection status**: Using `{ connected: true }` flag in metadata table removes confusion between "user authenticated" and "credentials securely stored"
+
+**Architecture Notes**:
+- Credential fetch path unchanged from user perspective: click Settings → paste API key → sync → data stored encrypted
+- Backend fetch path: browser → `proxy-api` edge function → `get_decrypted_secret()` RPC call → pgcrypto decryption → Liftosaur API
+- No secret exposure vectors in browser (localStorage, sessionStorage, global scope, input values, network tab)
+- Service worker v5 reflects cache strategy for post-encryption environment
+
+**Learning**: Encryption at-rest changes visible behavior (empty input fields) but doesn't break user workflows. Plan UI messaging carefully: "Connected" should mean credentials are securely stored, not "visible in UI". The security improvement is transparent to users once they understand the input field is intentionally empty.
+
+---
