@@ -574,3 +574,41 @@ If `CREDENTIALS_ENCRYPTION_KEY` is not set in Supabase secrets, edge functions c
 - Service worker already bumped to v5 in previous commit; no additional cache versioning needed
 
 **Learning**: Database triggers are underutilized for cascading cleanup operations in SaaS apps. When you have `SECURITY DEFINER` functions protecting sensitive data, using triggers to cascade deletes keeps cleanup atomic and removes application-layer cleanup logic. This is especially valuable in passwordless/headless disconnects where you can't rely on edge function calls (e.g., user deletes account directly via db, trigger still fires).
+
+---
+
+### Session: Encryption Setup Finalization (57592330)
+**Goal**: Complete the database-side encryption system by configuring the `CREDENTIALS_ENCRYPTION_KEY` secret in Supabase for edge function access.
+
+**Changes Made**: Configuration only (no code changes).
+
+**Encryption Key Setup**:
+- **Location**: Supabase Dashboard → Settings → Edge Functions → Secrets
+- **Name**: `CREDENTIALS_ENCRYPTION_KEY`
+- **Value**: `d6c2695bd85524776488250092aee93b127c488030d2118d6108033953842b45`
+- **Purpose**: This is the symmetric key used to encrypt credentials in the `service_secrets` table. Edge functions (like `proxy-api`) use this key with `get_decrypted_secret()` RPC to decrypt stored credentials at runtime.
+
+**Why This Step Is Critical**:
+- Without the key in Supabase secrets, edge functions calling `get_decrypted_secret()` will fail with cryptic 500 "Server misconfigured" errors
+- The migration 009 runs fine (data encrypted at rest), but decryption on read fails silently at runtime
+- This is a deployment blocker: production cannot function without this secret configured
+
+**Security Considerations**:
+- The encryption key is the same one used during the `migrate_credentials_to_secrets()` helper function migration
+- Key is stored as an environment variable in Supabase, not in code or version control
+- Only edge functions with `SECURITY DEFINER` context can access the key + encrypted data
+- Rotation is atomic: if you change the key in Supabase secrets, all edge function invocations automatically use the new key (no redeploy needed)
+- Backup: the key must be securely stored in a secret manager (1Password, vault, etc.) in case you need to re-encrypt if the key is compromised
+
+**Patterns Discovered**:
+- **Secrets as environment variables in edge function platforms**: Supabase/Vercel/Firebase handle secret injection automatically; no need to hardcode or pass via args
+- **Key rotation without downtime**: Update the secret → edge functions pick it up on next invocation → existing encrypted data remains readable with same key
+- **Missing secrets manifest as cryptic errors**: Always test edge function RPC calls in development before deploying to production
+- **Documentation gap**: The "set this secret" step is easy to forget and causes deployment failures; always add it to deployment checklist
+
+**Architecture Notes**:
+- Encryption key is per-instance (per Supabase project); if you deploy to staging, use a staging key; if you deploy to prod, use prod key
+- Edge functions implicitly load secrets from Supabase environment; no explicit configuration needed in wrangler.jsonc or code
+- The helper function `get_decrypted_secret(p_user_id, p_service, p_key)` takes the key as a parameter, but in practice, edge functions pass `current_setting('app.encryption_key')` or the key from environment
+
+**Learning**: Environment variable injection in serverless is a blessing and a curse. It's secure and simple, but it creates invisible dependencies. Edge functions fail silently if secrets aren't set, making the error hard to trace. Always document required secrets in deployment guides and add validation (e.g., a health check function that verifies the key is set and can decrypt a test value).
