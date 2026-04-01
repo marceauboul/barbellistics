@@ -2116,19 +2116,10 @@ async function saveCredentialToCloud(service, credentials) {
 
 async function deleteCredentialFromCloud(service) {
   if (!_sbSession) return;
-  // Delete non-sensitive metadata (frontend-accessible)
+  // Delete from connected_services; a Postgres trigger (trg_delete_service_secrets)
+  // automatically cleans up the corresponding encrypted row in service_secrets.
   await _sbClient.from('connected_services')
     .delete().eq('user_id', _sbSession.user.id).eq('service', service);
-  // Delete encrypted secrets via edge function (service_role only table)
-  if (service === 'strava') {
-    await _sbClient.functions.invoke('strava-auth', {
-      body: { grant_type: 'delete_credentials' }
-    });
-  } else {
-    await _sbClient.functions.invoke('proxy-api', {
-      body: { service, action: 'delete_credentials' }
-    });
-  }
 }
 
 async function syncWorkoutsToCloud(source, workoutList) {
