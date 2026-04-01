@@ -1050,3 +1050,71 @@ CREATE TRIGGER trg_delete_service_secrets_on_connected_delete
 **Learning**: Secrets shouldn't be stored where users can accidentally access them; even with RLS, database-level access by service role means decrypted data crosses network boundary. Encryption at rest + server-side decryption + zero frontend access is better than RLS alone. Migration helpers are powerful but dangerous—test on staging. Trigger-based cleanup is more reliable than application-level delete calls (no forgotten code paths). Write-only inputs + status messaging is better UX than "display saved secret in input field"; users trust you more if you don't show them the secret back.
 
 ---
+
+### Session: CSP & Service Worker Fetch Correction (0b001abe-bf22-4a96-97a5-7a14729d3d33)
+**Goal**: Correct Content Security Policy configuration after discovering service worker fetch failures caused by incomplete CSP pinning in `_headers` file.
+
+**Issue Identified**:
+- **First CSP fix** (commit 9dec9ac) pinned chart.js and Supabase versions in `script-src` and removed blanket CDN from `connect-src` for tighter policy
+- **Consequence**: Service worker `fetch()` calls to CDN scripts failed; browser threw errors because `connect-src` didn't include pinned CDN paths
+- **Root Cause Misunderstanding**: CSP directives are **transport-agnostic and independent**. A resource loaded via `<script>` tag uses `script-src`; same resource fetched via `fetch()` uses `connect-src`. They're different pathways and require separate CSP entries.
+
+**Fix Applied** (commit 78190ae, `_headers` file):
+- **Changed**: Added pinned CDN paths to `connect-src` directive (in addition to existing `script-src` entries)
+- **Before**: `connect-src 'self' https://lazpjqivgjjafmyjmvjd.supabase.co https://www.liftosaur.com https://www.strava.com https://accounts.google.com`
+- **After**: `connect-src 'self' https://lazpjqivgjjafmyjmvjd.supabase.co https://www.liftosaur.com https://www.strava.com https://accounts.google.com https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ https://static.cloudflareinsights.com`
+- **Outcome**: Service worker can now fetch versioned CDN libraries during precache phase
+
+**CSP Final State**:
+```
+script-src 'self' 'unsafe-inline' 
+  https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ 
+  https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ 
+  https://static.cloudflareinsights.com
+
+connect-src 'self' 
+  https://lazpjqivgjjafmyjmvjd.supabase.co 
+  https://www.liftosaur.com 
+  https://www.strava.com 
+  https://accounts.google.com 
+  https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ 
+  https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ 
+  https://static.cloudflareinsights.com
+```
+
+**Patterns Discovered**:
+1. **CSP directives are independent pathways** — `script-src` controls `<script>` tags; `connect-src` controls fetch/XHR/beacon. Same URL may need both if it's used both ways (inline script + service worker precache).
+2. **Service worker debugging requires DevTools Panel access** — Fetch errors in service worker don't appear in main browser console; must check Service Worker tab in DevTools to see failures.
+3. **Version pinning maintenance cost** — Pinning exact versions (chart.js@4.4.0) means CSP updates needed when upgrading libraries. Trade-off: tighter security vs. occasional maintenance.
+4. **Deployment coordination with service worker cache** — CSP changes in `_headers` propagate via Cloudflare Workers routing (not service worker). May take time to invalidate; users on old service worker version (v4) may still hit failures.
+
+**Gotchas**:
+- **CSP version mismatch**: If app.html references chart.js@4.4.0 but CSP only allows @4.3.0, only one needs to be wrong to block loading
+- **Cloudflare Workers _headers caching**: Changes to `_headers` file don't propagate instantly; may be served from Cloudflare's edge cache for minutes (no explicit TTL visible in settings)
+- **Service worker lazy update**: Old service worker (v4) might still run old app.html for hours if user doesn't reload. Bump version to force re-cache
+
+**Architecture Notes**:
+- Single-file PWA with inline JS justifies `unsafe-inline` in CSP; extraction cost too high
+- Versioned CDN pins prevent accidental updates mid-deployment; explicit pinning forces deliberate version bumps
+- Metadata-level pinning (major version only, e.g., @2) allows patch updates but prevents minor version surprises
+
+**Security Decisions**:
+- Keep `unsafe-inline` for single-file PWA (justified by architecture)
+- Pin major versions in CSP (allows patches, prevents minor surprises)
+- Include same URLs in both `script-src` and `connect-src` (covers both loading mechanisms)
+- No removal of Cloudflareinsights from CSP (analytics legitimately needed)
+
+**Testing Insights**:
+- Manual testing: Deploy change → wait 30 seconds for Cloudflare edge cache → reload in incognito window to bypass browser cache
+- Service worker cache can persist for days; users on old version will see stale behavior; coordinate with version bump
+- Browser console won't show service worker fetch failures; must check DevTools Service Worker panel and Network tab within DevTools scope
+
+**Deployment Impact**:
+- ✅ `_headers` file updated with complete CSP pinning
+- ⏳ Service worker v5+ should be deployed alongside (bumped cache version forces re-fetch of `app.html`)
+- ✅ No code changes needed in `app.html` or edge functions
+- ✅ Cloudflare Workers `wrangler deploy` will serve updated _headers + app.html on next request
+
+**Learning**: CSP is highly granular—each directive has its own resource loading path. When moving from permissive to pinned policies, audit ALL ways a resource can be loaded: inline scripts, `<script>` tags, `fetch()`, `<img>`, `<link>`, etc. Service worker is powerful but opaque; failures don't bubble to main console. Always check DevTools Service Worker panel when investigating CSP/network issues in PWAs. Version pinning is a trade-off: better security per version, but adds maintenance overhead across library upgrades.
+
+---
