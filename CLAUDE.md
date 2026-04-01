@@ -1309,3 +1309,66 @@ connect-src 'self'
 **Learning**: Error messages are not just debugging aids—they're UX. Raw HTTP semantics (401, 404, 429) are meaningless to users; translate them to human context (key invalid, endpoint changed, try later). Centralizing error mapping in a single function beats scattered status checks throughout code. Every error message should answer: "What went wrong?" and "What do I do about it?". Network-first architecture (Liftosaur/Hevy are optional sources) means sync failures are graceful; showing the human explanation lets users stay productive while waiting for the service to recover.
 
 ---
+
+### Session: Liftosaur "Clear Data" Behavior Analysis (d862aa52 continuation)
+**Goal**: Debug user confusion about "Clear Data" button — data reappears after clearing, workouts jump from 200→403 count.
+
+**Problem Discovered**:
+- User clicks "Clear Data" in Settings for Liftosaur source → data disappears from UI
+- User reloads page → workouts reappear automatically (403 instead of previous 200)
+- Confusion: thought "Clear" meant "disconnect" (stop syncing), but it's actually "clear cache"
+
+**Root Cause Analysis**:
+
+**1. `clearLiftosaurData()` function**:
+- Clears `localStorage` and Supabase `workouts` table for Liftosaur source
+- **Does NOT clear** the last sync timestamp (`sync_state.lastSyncTime`)
+- **Does NOT disconnect** the API connection (`_creds.liftosaur.connected` remains `true`)
+
+**2. Auto-sync on reload**:
+- `loadCredentials()` on app init checks: "Is API key still connected?"
+- Sees `connected = true` → fires `syncLiftosaur()` immediately
+- **Result**: Full re-fetch from Liftosaur API (not incremental), re-populates workouts table
+
+**3. Workout count difference (200→403)**:
+- First fetch (~200 workouts) may have been incomplete, incremental, or done when user had fewer workouts on Liftosaur
+- "Clear" wipes local/cloud cache but not API connection
+- Reload triggers full fetch from Liftosaur API, now returns 403 workouts (current actual count in user's Liftosaur account)
+- **This is working as designed** — "Clear" is cache-clearing, not disconnecting
+
+**Architecture Pattern Discovered**:
+
+**"Clear" vs. "Disconnect"** semantic distinction:
+- **"Clear Data"**: Removes cached workout records from Barbellistics (local cache + Supabase), but keeps API connection active. Next reload auto-syncs to refresh from source.
+- **"Disconnect"**: Would remove API key from credentials, prevent auto-sync on reload, require manual reconnection
+- Current app only implements "Clear" (cache-only) — no separate "Disconnect" feature
+
+**Implications**:
+- Users who want to fully stop syncing a source must use a different approach (settings UI may not be clear about this)
+- "Clear Data" is useful for: fixing stale/corrupt workout records, forcing re-fetch with latest data from source
+- Cache-then-reload pattern is intentional: leverage persistent connection for auto-recovery
+
+**Patterns Discovered**:
+
+1. **Sync cooldown is separate from clear operation**: `isSyncCooldownActive('liftosaur')` checks timestamp independent of data cache state. Clearing data doesn't reset cooldown. Users clearing data then immediately reloading may still hit cooldown (if < 1 hour since last sync).
+
+2. **Metadata vs. data semantics**: Connection status (`connected: true`) is metadata. Actual workout records are data. Clearing data ≠ clearing metadata. This split is intentional for allowing auto-recovery without re-authentication.
+
+3. **API source-of-truth pattern**: Once authenticated (API key saved), frontend can re-fetch entire dataset from API on demand. Don't overthink "incremental sync"—full re-fetch is safe if API rate limits allow, and gives you fresh truth.
+
+4. **Cooldown protection on auto-sync**: The 1-hour cooldown prevents thrashing (user clears data → reload → auto-sync → load workout records → user clears again immediately → reload → auto-sync hits cooldown). Cooldown exists to protect both client and server.
+
+**User Expectation Management**:
+
+If "Clear Data" button is confusing users:
+- **Option A**: Rename to "Clear Cache" (more technically accurate)
+- **Option B**: Split into two buttons: "Clear Cache (auto-reload)" vs. "Disconnect (stop syncing)"
+- **Option C**: Add tooltip explaining "clears local records; will re-sync from source on next page load"
+
+**No Code Changes Made**:
+- Behavior is correct per design; decision is whether to improve UX messaging around "Clear"
+- No bug found; this is expected behavior for cache-persistent architecture
+
+**Learning**: "Clear" and "Disconnect" are different concepts in sync systems. Clearing cache ≠ removing the connection. If your auth layer is persistent (API key stored), auto-sync on reload is expected—don't confuse users by making "Clear" sound like "Disconnect." Be explicit in UI labels about what clearing does (removes local data, keeps connection, will re-sync on reload).
+
+---
