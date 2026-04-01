@@ -1488,3 +1488,74 @@ If "Clear Data" button is confusing users:
 **Learning**: "Clear" and "Disconnect" are different concepts in sync systems. Clearing cache ≠ removing the connection. If your auth layer is persistent (API key stored), auto-sync on reload is expected—don't confuse users by making "Clear" sound like "Disconnect." Be explicit in UI labels about what clearing does (removes local data, keeps connection, will re-sync on reload).
 
 ---
+
+### Session: Auto-Reload UI State Initialization Bug Fix (d862aa52)
+**Goal**: Debug why auto-reload button state wasn't reflecting saved preferences after clearing workouts and reloading the page.
+
+**Problem Discovered**:
+- User sets auto-reload to "No" for Liftosaur, clears all workouts, and reloads the page
+- Auto-reload buttons appear visually inactive (no button highlighted as "Yes" or "No"), creating confusion
+- However, the preference was actually saved and working correctly in the backend
+- Root cause: UI state refresh function wasn't being called during app initialization
+
+**Root Cause Analysis**:
+- App initialization flow: `initializeAppState()` → `loadWorkoutsFromCloud()` → `updateLiftosaurSettingsUI()`
+- **Issue**: `updateLiftosaurSettingsUI()` only gets called in the `if (workouts.length)` branch (line 8625)
+- **When no workouts exist** (e.g., after clearing): The else branch executes instead, skipping UI refresh entirely
+- **Result**: `refreshAllAutoReloadBtns()` never runs, so auto-reload button state never updates from HTML defaults
+- **The preference was still saved and used correctly** in `connectAPI()` logic; only the visual state was wrong
+
+**Code Fix** (app.html, line 8625-8630):
+- **Before**: `if (workouts.length) { updateLiftosaurSettingsUI(); }`
+- **After**: Moved `refreshAllAutoReloadBtns()` call outside the conditional, so it always runs regardless of workout count
+- **Pattern**: `refreshAllAutoReloadBtns()` now executes during init regardless of data state, ensuring button state always reflects saved preferences
+
+**Changes Made**:
+```javascript
+// Before: conditional UI refresh
+if (workouts.length) {
+  updateLiftosaurSettingsUI();
+}
+
+// After: unconditional button state sync
+refreshAllAutoReloadBtns(); // Always refresh buttons from saved prefs
+```
+
+**UI Behavior After Fix**:
+1. User saves preference (e.g., auto-reload = "No")
+2. User clears all workouts
+3. User reloads page
+4. Button state now correctly shows "No" as active, reflecting saved preference (previously showed no button active)
+5. Page proceeds with correct sync behavior (no re-sync because auto-reload is "No")
+
+**Patterns Discovered**:
+1. **Initialization must be idempotent**: Functions that set UI state should run regardless of data presence. Empty state (no workouts) is still a valid app state that needs correct UI feedback.
+
+2. **Decouple UI state from data state**: Visual indicators (button highlights) should reflect settings independently of whether those settings have produced results (workouts synced). Button state = preference state, not result state.
+
+3. **Conditional initialization gotcha**: `if (data.length)` branches are fine for rendering lists, but dangerous for state-setup functions. If you have a setup function that must run, keep it outside conditionals or call it in both branches.
+
+4. **Settings preferences must survive data deletion**: When users clear data (workouts), their preference settings should persist unchanged. The clear operation is data-only, not preferences-only. Verify preference loading works independently of data loading.
+
+**Architecture Notes**:
+- `_prefs.auto_reload` is loaded from `user_preferences` table and persists independently of `workouts` table
+- Button refresh function reads from `_prefs` in memory; doesn't require any async operations
+- Sync behavior (whether `connectAPI()` runs) is controlled by the preference; UI state should always match preference
+
+**Gotchas Encountered**:
+- **Init branch logic**: Be careful with `if (loadedWorkouts.length)` patterns. Tempting to skip UI setup when no data exists, but some setup (state visualization, preferences) must always happen.
+- **Visual feedback delay**: Even if the backend logic is correct, users judge correctness by what they see. A hidden preference (saved but not visually confirmed) feels broken.
+
+**Testing Recommendations**:
+1. Set auto-reload to "No" → clear workouts → reload → confirm "No" button is highlighted
+2. Set auto-reload to "Yes" → clear workouts → reload → confirm "Yes" button is highlighted
+3. Verify workouts do/don't re-appear based on button state (No = no re-sync, Yes = re-sync)
+
+**User Impact**:
+- Users now see correct button state after clearing data, reducing confusion
+- Preference behavior is unchanged; only visual feedback is fixed
+- No breaking changes; purely UX improvement
+
+**Learning**: Initialization code must be robust to empty/zero states. Don't assume "if there's data, do init work"—data presence is separate from state configuration. Preferences should always be visualized, even if they haven't produced observable results yet. The goal is "what did the user request?" not "what data do we have?"
+
+---
