@@ -308,6 +308,45 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### Session: Liftosaur & Hevy Connection State Fallback (015QnrZMy21X25q91qQVg7Gi)
+**Goal**: Fix UI feedback when API key is saved but workouts haven't synced yet.
+
+**Problem Discovered**:
+- Both Liftosaur and Hevy auth UIs only showed "Connected" state when both conditions were true: `connected && workouts.length > 0`
+- Users who saved an API key but had no synced workouts saw an **empty input field** with no feedback
+- No visual indication that the API key was successfully stored and the connection was active
+
+**Changes Made** (app.html +5, -3 lines):
+
+**Liftosaur Settings UI** (`updateLiftosaurSettingsUI` function):
+- Changed condition from `if (connected && workouts.length)` → `if (connected)` (removed workout length check)
+- Added fallback message: `n ? [...synced message...] : 'Connected · API key saved'`
+- Now shows **"Connected · API key saved"** in orange when key exists but workouts haven't synced yet
+- Transitions to **"Connected · N workouts synced"** once workouts arrive
+
+**Hevy Settings UI** (`updateHevyUI` function):
+- Applied same pattern: changed to unconditional `connected` check
+- Added fallback: `n ? [...synced message...] : 'Connected · API key saved'`
+- Matches Liftosaur UX behavior
+
+**UI Flow**:
+1. User enters API key and saves → `connected = true, workouts.length = 0` → Shows **"Connected · API key saved"**
+2. Sync starts → workouts load → `workouts.length > 0` → Shows **"Connected · 42 workouts synced"**
+
+**Patterns Discovered**:
+- Ternary within template literals is cleaner than nested conditionals for dual-state messages
+- Fallback states prevent "ghost UI" where saved settings appear unsaved
+- Connection indicator should decouple from data availability (key saved ≠ workouts synced)
+
+**Architecture Notes**:
+- No backend changes — purely frontend state management
+- `connected` flag tracks authentication state; `workouts.length` tracks sync progress
+- Both states needed for complete UX feedback
+
+**Learning**: UI feedback for async operations should show all intermediate states, not just the "complete" state. Users need to know "I did the right thing" (key saved) even while waiting for data (workouts syncing).
+
+---
+
 ### Session: Strength Standards Grid Reordering (ecc2616c)
 **Goal**: Reorder strength standards cards to group lifts by muscle group with Big 3 Total placed inline.
 
