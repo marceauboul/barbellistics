@@ -2086,7 +2086,14 @@ async function loadCredentialsFromCloud() {
     .select('service, credentials').eq('user_id', _sbSession.user.id);
   if (data) {
     for (const row of data) {
-      _creds[row.service] = row.credentials;
+      if (row.service === 'strava' && row.credentials) {
+        // Strip sensitive fields — client_secret and refresh_token stay server-side only.
+        // Token refresh is handled by the strava-auth edge function which reads from DB.
+        const { client_secret, refresh_token, ...safeCreds } = row.credentials;
+        _creds[row.service] = safeCreds;
+      } else {
+        _creds[row.service] = row.credentials;
+      }
     }
   }
 }
