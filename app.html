@@ -918,8 +918,12 @@ input, select, textarea { font-size: 16px; }
 .wd-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
 .wd-section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 14px 16px 0; }
 
+/* Side-by-side layout for radar + volume on desktop */
+.wd-charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.wd-charts-row > .wd-section { margin-bottom: 0; }
+
 /* Radar chart */
-.wd-radar-wrap { position: relative; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 1; }
+.wd-radar-wrap { position: relative; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
 .wd-radar-wrap canvas { width: 100% !important; height: 100% !important; }
 
 /* Volume bar chart per exercise */
@@ -931,11 +935,15 @@ input, select, textarea { font-size: 16px; }
 .wd-vol-val { font-size: 10px; font-weight: 700; color: #fff; white-space: nowrap; }
 .wd-vol-val-outside { font-size: 10px; font-weight: 600; color: var(--muted); margin-left: 6px; white-space: nowrap; }
 
-/* Set/rep intensity grid */
-.wd-intensity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1px; background: var(--border); }
-.wd-intensity-cell { background: var(--surface); padding: 12px; }
-.wd-intensity-cell .wd-ic-name { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wd-intensity-cell .wd-ic-sets { display: flex; flex-wrap: wrap; gap: 3px; }
+/* Set/rep intensity grid — full width cells */
+.wd-intensity-grid { display: flex; flex-direction: column; }
+.wd-intensity-cell { padding: 14px 16px; border-top: 1px solid var(--border); }
+.wd-intensity-cell:first-child { border-top: none; }
+.wd-intensity-cell .wd-ic-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.wd-intensity-cell .wd-ic-name { font-size: 12px; font-weight: 700; color: var(--text); }
+.wd-intensity-cell .wd-ic-prev { font-size: 10px; color: var(--muted); font-weight: 500; }
+.wd-intensity-cell .wd-ic-sets { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.wd-intensity-cell .set-chip { flex: 1 1 auto; text-align: center; min-width: 60px; padding: 4px 6px; }
 
 /* Exercise detail table in detail view */
 .wd-ex-table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -946,8 +954,12 @@ input, select, textarea { font-size: 16px; }
 
 /* Footer actions */
 .wd-footer { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px; border-top: 1px solid var(--border); }
-.wd-footer-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
-.wd-footer-btn:hover { background: var(--surface2); }
+
+/* Prominent "View Full Details" button on workout cards */
+.wd-detail-row { padding: 8px 16px; border-top: 1px solid var(--border); }
+.wd-detail-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent)0d; color: var(--accent); font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
+.wd-detail-btn:hover { background: var(--accent); color: #fff; }
+.wd-detail-btn svg { flex-shrink: 0; }
 
 @media (max-width: 768px) {
   .wd-content { padding: 12px 14px 100px; }
@@ -955,15 +967,16 @@ input, select, textarea { font-size: 16px; }
   .wd-hero { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .wd-hero-stat { padding: 10px; }
   .wd-hero-stat .wd-hs-val { font-size: 18px; }
-  .wd-radar-wrap { max-width: 280px; }
+  .wd-charts-row { grid-template-columns: 1fr; gap: 12px; }
+  .wd-radar-wrap { max-width: 260px; }
   .wd-vol-name { width: 90px; font-size: 11px; }
-  .wd-intensity-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .wd-intensity-cell .set-chip { min-width: 50px; }
 }
 @media (max-width: 480px) {
   .wd-hero { grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .wd-hero-stat .wd-hs-val { font-size: 16px; }
   .wd-hero-stat .wd-hs-lbl { font-size: 9px; }
-  .wd-radar-wrap { max-width: 240px; }
+  .wd-radar-wrap { max-width: 220px; }
   .wd-vol-name { width: 72px; font-size: 10px; }
 }
 
@@ -6204,9 +6217,10 @@ function _buildWorkoutFooter(w, idx) {
     : '';
   const hasStrava = sources.includes('strava');
   const poweredBy = hasStrava ? ' <span class="strava-powered-inline"><svg width="10" height="10" viewBox="0 0 24 24" fill="#FC5200"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg> Powered by Strava</span>' : '';
-  const detailBtn = idx != null ? ` <button class="wd-footer-btn" onclick="event.stopPropagation();openWorkoutDetail(${idx})" style="margin-left:auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg> Full Details</button>` : '';
+  const detailBtn = idx != null ? `<div class="wd-detail-row"><button class="wd-detail-btn" onclick="event.stopPropagation();openWorkoutDetail(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg> View Full Details</button></div>` : '';
   return (w.note ? `<div class="workout-note"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}${detailBtn}</div>`;
+       + detailBtn
+       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}</div>`;
 }
 
 function toggleWorkout(i) {
@@ -6311,7 +6325,7 @@ function _buildWDLifting(w, idx) {
   heroHtml += '</div>';
 
   // Muscle radar chart section
-  const radarHtml = muscles.length >= 3 ? `
+  const radarSection = muscles.length >= 3 ? `
     <div class="wd-section">
       <div class="wd-section-title">Muscle Activation</div>
       <div class="wd-radar-wrap"><canvas id="wd-radar-canvas"></canvas></div>
@@ -6327,12 +6341,12 @@ function _buildWDLifting(w, idx) {
   })).sort((a, b) => b.vol - a.vol);
   const maxVol = Math.max(...exVols.map(e => e.vol), 1);
 
-  let volBarsHtml = '<div class="wd-section"><div class="wd-section-title">Volume by Exercise</div>';
+  let volSection = '<div class="wd-section"><div class="wd-section-title">Volume by Exercise</div>';
   for (const ex of exVols) {
     const pct = Math.max((ex.vol / maxVol) * 100, 2);
     const label = ex.vol > 0 ? `${fmtNum(ex.vol)} ${u}` : 'BW';
     const showInside = pct > 25;
-    volBarsHtml += `<div class="wd-vol-bar">
+    volSection += `<div class="wd-vol-bar">
       <div class="wd-vol-name" title="${escapeHtml(ex.name)}">${escapeHtml(ex.name)}</div>
       <div class="wd-vol-track">
         <div class="wd-vol-fill" style="width:${pct}%;background:${ex.color}">
@@ -6342,9 +6356,38 @@ function _buildWDLifting(w, idx) {
       ${!showInside ? `<span class="wd-vol-val-outside">${label}</span>` : ''}
     </div>`;
   }
-  volBarsHtml += '</div>';
+  volSection += '</div>';
 
-  // Intensity map — sets as colored chips per exercise
+  // Side-by-side radar + volume on desktop, stacked on mobile
+  let chartsRowHtml;
+  if (radarSection) {
+    chartsRowHtml = `<div class="wd-charts-row">${radarSection}${volSection}</div>`;
+  } else {
+    chartsRowHtml = volSection;
+  }
+
+  // Find previous sets for each exercise (most recent prior workout containing it)
+  const prevSetsMap = {};
+  const wDate = w.date;
+  const sourceList = allWorkouts.length ? allWorkouts.filter(wk => wk.exercises && wk.exercises.length) : workouts;
+  for (const ex of exercises) {
+    const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+    if (prevSetsMap[exKey]) continue;
+    for (let j = sourceList.length - 1; j >= 0; j--) {
+      const pw = sourceList[j];
+      if (pw.date >= wDate) continue;
+      for (const pex of pw.exercises) {
+        const pKey = pex.equipment ? `${pex.name}, ${pex.equipment}` : pex.name;
+        if (pKey === exKey) {
+          prevSetsMap[exKey] = pex.sets;
+          break;
+        }
+      }
+      if (prevSetsMap[exKey]) break;
+    }
+  }
+
+  // Set breakdown with historical comparison
   let intensityHtml = '<div class="wd-section"><div class="wd-section-title">Set Breakdown</div><div class="wd-intensity-grid">';
   for (const ex of exercises) {
     const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
@@ -6352,18 +6395,44 @@ function _buildWDLifting(w, idx) {
     const bwDisp = getBodyweightDisplay();
     const bwMult = BW_MULTIPLIER[ex.name];
     const bwOn = isBwVolumeEnabled() && bwMult != null;
-    const chips = ex.sets.map(s => {
+    const prevSets = prevSetsMap[exKey];
+
+    // Build previous summary for header
+    let prevLabel = '';
+    if (prevSets && prevSets.length) {
+      const pFirst = prevSets[0];
+      const pdw = toDisplayWeight(pFirst.weight, pFirst.unit);
+      prevLabel = `Last: ${prevSets.length}s × ${pdw > 0 ? pdw + u : 'BW'}`;
+    }
+
+    const chips = ex.sets.map((s, si) => {
       const dw = toDisplayWeight(s.weight, s.unit);
       let label;
-      if (dw > 0 && bwOn) label = `BW+${dw}${u}x${s.reps}`;
-      else if (dw > 0) label = `${dw}${u}x${s.reps}`;
-      else label = `BWx${s.reps}`;
+      if (dw > 0 && bwOn) label = `BW+${dw}${u} × ${s.reps}`;
+      else if (dw > 0) label = `${dw}${u} × ${s.reps}`;
+      else label = `BW × ${s.reps}`;
       if (s.rpe) label += ` @${s.rpe}`;
       if (s.amrap) label += '+';
-      const opacity = s.rpe ? Math.min(0.4 + (s.rpe / 10) * 0.6, 1) : 0.7;
-      return `<span class="set-chip" style="border-color:${color};opacity:${opacity}">${label}</span>`;
+      const opacity = s.rpe ? Math.min(0.4 + (s.rpe / 10) * 0.6, 1) : 0.85;
+
+      // Compare to matching previous set
+      let delta = '';
+      if (prevSets && si < prevSets.length) {
+        const ps = prevSets[si];
+        const pdw = toDisplayWeight(ps.weight, ps.unit);
+        const diff = dw - pdw;
+        if (diff > 0) delta = `<span style="color:var(--green);font-size:9px;margin-left:2px">+${diff}</span>`;
+        else if (diff < 0) delta = `<span style="color:var(--red);font-size:9px;margin-left:2px">${diff}</span>`;
+      } else if (prevSets && si >= prevSets.length) {
+        delta = `<span style="color:var(--green);font-size:9px;margin-left:2px">new</span>`;
+      }
+
+      return `<span class="set-chip" style="border-color:${color};opacity:${opacity}">${label}${delta}</span>`;
     }).join('');
-    intensityHtml += `<div class="wd-intensity-cell"><div class="wd-ic-name" style="color:${color}">${escapeHtml(exKey)}</div><div class="wd-ic-sets">${chips}</div></div>`;
+    intensityHtml += `<div class="wd-intensity-cell">
+      <div class="wd-ic-header"><span class="wd-ic-name" style="color:${color}">${escapeHtml(exKey)}</span>${prevLabel ? `<span class="wd-ic-prev">${prevLabel}</span>` : ''}</div>
+      <div class="wd-ic-sets">${chips}</div>
+    </div>`;
   }
   intensityHtml += '</div></div>';
 
@@ -6383,10 +6452,10 @@ function _buildWDLifting(w, idx) {
     muscleSummary += '</div>';
   }
 
-  // Footer with source info
-  const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, idx)}</div></div>`;
+  // Footer with source info (pass null idx to hide detail button inside overlay)
+  const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, null)}</div></div>`;
 
-  return heroHtml + muscleSummary + radarHtml + volBarsHtml + intensityHtml + footerHtml;
+  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml;
 }
 
 function _buildWDStrava(w, idx) {
@@ -6412,7 +6481,7 @@ function _buildWDStrava(w, idx) {
   // Reuse Strava body for splits & best efforts
   const stravaBody = _buildStravaBody(w);
 
-  const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, idx)}</div></div>`;
+  const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, null)}</div></div>`;
 
   return heroHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + footerHtml;
 }
