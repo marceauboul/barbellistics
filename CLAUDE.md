@@ -1760,3 +1760,83 @@ function _initSettingsUI() {
 **Learning**: Initialization code must be data-agnostic. Preferences are metadata that exist independent of the data they apply to. Don't gate state-setup functions behind "if (data.length)" checks—separate concerns: preferences always initialize, data rendering is optional. Service worker caching is powerful but silent; always check DevTools > Application when behavior seems wrong. Visual feedback (UI state) and backend logic (preferences used) can drift; ensure they stay synchronized.
 
 ---
+
+### Session: Service Worker Cache & Deployment Mismatch Debugging (1a21b150)
+**Goal**: Debug why auto-reload setting fixes and friendly error handling weren't appearing on production site.
+
+**Problem Discovered**:
+- Previous session implemented auto-reload preference (Yes/No buttons) and friendly error messages in app.html
+- Changes committed and pushed to branch `claude/fix-security-vulnerabilities-eB4eq`
+- However, when testing production site, the old behavior persisted (auto-syncs happening regardless of setting)
+- Expected: auto-reload=No should prevent sync; Actual: still syncing automatically
+
+**Root Cause Analysis**:
+- Investigated service worker cache via DevTools > Application > Cache Storage
+- Found service worker on production was **barbellistics-v5** (latest version)
+- **Critical finding**: Cache entries for `/app.html` showed `Content-Length: 0` (empty cached response)
+- Service worker is using **network-first strategy**: fetch from network, fall back to cache
+- Since network fetch returned empty (or stale), service worker served old cached app.html from previous deploy
+- **The old code (without auto-reload fix) was still running on production**
+
+**Why Content-Length: 0?**:
+- app.html changes were committed to git branch, not deployed to Cloudflare Workers yet
+- Cloudflare Workers' `_worker.js` file is outdated (still serving old app.html from previous deploy)
+- Service worker precache stored whatever was on the wire at last fetch (empty or old version)
+- Cache wasn't stale; the deployed artifact on Cloudflare Workers simply hadn't been updated
+
+**Patterns Discovered**:
+
+1. **Service worker cache semantics**:
+   - Network-first strategy: `fetch network → cache as fallback` (good for PWAs, hides old code)
+   - Service worker version bump (v4→v5) doesn't clear old cache entries automatically
+   - Cache can persist for hours/days; old service worker runs silently in background
+   - Force-reload (`Ctrl+Shift+R`) doesn't always clear service worker; must use DevTools > Application > Clear Storage
+
+2. **Deployment layering in Cloudflare**:
+   - Source: git repository (your code)
+   - Deployed artifact: Cloudflare Workers (binary deployed by `wrangler deploy`)
+   - Browser cache: Service worker + HTTP cache (fetched from Workers)
+   - Code changes in git ≠ code running on production until `wrangler deploy` runs
+   - This is separate from git branch status; code can be committed but not deployed
+
+3. **Network-first service worker gotcha**:
+   - Service worker checks network first (fresh data)
+   - If network fails or returns empty, falls back to cache
+   - Empty response (Content-Length: 0) is a valid HTTP response that gets cached
+   - Subsequent visits hit the stale cache (empty app.html) before even trying network again
+   - Result: users see blank page or old code, not a network error
+
+4. **Git branch vs. deployment confusion**:
+   - Pushing to git (github.com) doesn't deploy
+   - Deploying to Cloudflare requires running `wrangler deploy` command
+   - Can have clean git status but outdated production code
+   - Can have broken code in git that isn't affecting users (because it's not deployed)
+
+**Architecture Notes**:
+- Cloudflare Workers setup: `wrangler.jsonc` defines what gets deployed
+- Service worker precache built at deploy time; reflects what's on the wire at that moment
+- For single-file PWAs (app.html), deployment = make artifact available at `https://barbellistics.com/app.html`
+- Service worker then caches that file; browser caches the service worker itself
+
+**The Fix**:
+- Run `wrangler deploy` to push updated app.html to Cloudflare Workers production
+- This makes the auto-reload fix and friendly errors available on the wire
+- Service worker will fetch the new app.html on next network request
+- Existing stale cache (Content-Length: 0) will be overwritten
+
+**Optional Improvements**:
+- Implement `self.skipWaiting()` in service worker to force immediate update (currently waits for old service worker to stop)
+- Add manifest version hash to app.html; check on load and force refresh if mismatch (detect stale cache)
+- Add "Check for Updates" button in Settings that manually triggers service worker update
+- Monitor Content-Length on production app.html periodically (0 bytes = cached empty response)
+
+**Testing Approach**:
+1. Run `wrangler deploy` to update production artifact
+2. Clear browser cache (`Ctrl+Shift+R`) to force service worker fetch
+3. Verify DevTools > Application > Cache > app.html shows correct Content-Length (not 0)
+4. Test auto-reload=No prevents sync; auto-reload=Yes triggers sync
+5. Confirm friendly error messages appear on auth failure
+
+**Learning**: Deployment has multiple layers: source code (git), deployed artifact (Cloudflare), and browser cache (service worker + HTTP cache). Git status and production behavior can diverge significantly. Service worker caching is powerful for offline UX but can hide deployment issues (e.g., empty or stale responses cached silently). Network-first strategy is safer than cache-first for this use case, but empty responses should be handled specially (not cached, or cached with TTL). Always check the actual deployed artifact (not git branch) when debugging "why isn't my code running?" issues.
+
+---
