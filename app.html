@@ -1357,7 +1357,7 @@ input, select, textarea { font-size: 16px; }
     <div class="chart-card" style="margin-bottom:16px">
       <div class="chart-hdr">
         <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume) is the least work that produces gains; MRV (Maximum Recoverable Volume) is the most you can recover from. Adjust both in Settings → Preferences.</span></span></h3>
-        <span style="font-size:11px;color:var(--muted)">Guidelines: MEV ≥10 · MRV ≤20 sets/week</span>
+        <span id="mev-mrv-subtitle" style="font-size:11px;color:var(--muted)"></span>
       </div>
       <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
     </div>
@@ -5267,7 +5267,7 @@ function renderMevMrvChart(fw) {
   const barColors = avgSets.map(v => v < mev ? '#f59e0b' : v > mrv ? '#dc2626' : '#16a34a');
 
   // Update subtitle to reflect current values
-  const subtitleEl = document.querySelector('#mevMrvChart')?.closest('.chart-card')?.querySelector('.chart-hdr span');
+  const subtitleEl = document.getElementById('mev-mrv-subtitle');
   if (subtitleEl) subtitleEl.textContent = `Guidelines: MEV ≥${mev} · MRV ≤${mrv} sets/week`;
 
   upsertChart('mevMrv', {
