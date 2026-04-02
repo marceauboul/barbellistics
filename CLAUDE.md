@@ -44,6 +44,7 @@
 | Muscle mapping | 2594-2736 | MUSCLE_TO_GROUP, BUILTIN_EXERCISE_DB |
 | Workout list JS | 4608-4938 | Filter, sort, paginate, render cards |
 | Workout detail JS | 4940-5174 | KPI bar, exercise table, Strava body |
+| Workout detail overlay JS | 5175-5450 | Full-screen detail view, radar chart, hero stats |
 | Strava OAuth & sync | 5623-6404 | Auth flow, token refresh, incremental fetch |
 | Strava push | 5969-6055 | Write lifting data to Strava descriptions |
 
@@ -210,6 +211,51 @@ Cache name: `barbellistics-v4`. Network-first for HTML and API calls, cache-firs
 
 ---
 
+## Workout Detail Overlay
+
+### Activation
+- Triggered by "Full Details" button in workout card footer
+- Slides in from right with CSS transition (`translate(-100%, 0)` → `translate(0, 0)`)
+- Opens `#detail-overlay` modal with full-screen on mobile, `max-width: 900px` centered on desktop
+
+### Content Structure
+**Lifting workouts display:**
+- **Hero stats grid** — Volume, total sets, duration, avg RPE, top lift (highest e1RM), heart rate, calories
+  - Responsive: 2 columns mobile (480px), auto-fit on desktop
+- **Muscle activation radar chart** — Spider/radar graph (Chart.js `type: 'radar'`) showing sets vs volume across muscle groups
+  - Normalized to 0-100 scale for fair comparison
+  - Only renders if 3+ muscle groups present (avoids sparse/useless charts)
+- **Muscle group pills** — Color-coded chips with set counts per muscle group
+- **Volume by exercise** — Horizontal bar chart (color-coded by muscle group) showing each exercise's volume contribution
+- **Set breakdown intensity grid** — RPE-based intensity chips; opacity increases with RPE (visual weight for high-intensity work)
+
+**Cardio/Strava workouts display:**
+- Distance, duration, pace, heart rate, power, elevation gain, suffer score, calories
+- Activity type badge
+- Splits and best efforts tables (reuses existing Strava body templates)
+
+### UX & Responsiveness
+- **Sticky header** with back arrow, workout title/date, and effort badge
+- Closes via: back button arrow click, Escape key press, or clicking `.detail-overlay-close`
+- Body scroll locked while open (prevent background scroll on mobile)
+- Safe area insets for iPhone notch/Dynamic Island (`env(safe-area-inset-*)`)
+- Full viewport height on mobile, scrollable on desktop if content exceeds viewport
+- No chart legend (space-efficient); use `.chart-info-btn` tooltip for chart context
+
+### CSS Classes
+- `#detail-overlay` — Main modal container (fixed, full-screen, z-stacked)
+- `.detail-header` — Sticky header with title, date, effort badge
+- `.detail-body` — Scrollable content area
+- `.detail-stat-grid` — Responsive hero stats (2-col mobile, auto-fit desktop)
+- `.chart-info-btn` — 3-dot menu for chart tooltips + image export
+- `.intensity-chip` — Individual set chips with opacity-based RPE visualization
+
+### Key Patterns
+- **Chart integration**: Radar chart requires explicit `maintainAspectRatio: false` + `min-height` on wrapper
+- **Lazy chart creation**: Charts only instantiated when detail overlay opens (saves memory for large workout lists)
+- **Event delegation**: Close button uses `.detail-overlay-close` class for catch-all listener; avoids fragile querySelector chains
+- **Data reuse**: Leverages existing `_buildStravaBody(w)` for cardio details, muscle group pills from main workout list
+
 ## Settings Tab
 - Regular tab (not overlay) — accessed via `switchTab('settings')`
 - Left sidebar nav on desktop (sticky), horizontal scrollable pills on mobile (≤768px)
@@ -288,6 +334,17 @@ Canvas compositing: title (28px bold) + chart + orange branded footer (logo 34px
 
 ### Database Schema-Code Parity
 Supabase silently ignores unknown columns in upserts. Always verify table schema matches app expectations. Run migrations before deploying code that references new columns.
+
+### Full-Screen Overlays (Modals)
+When implementing full-screen detail views (e.g., workout detail overlay):
+- Use **fixed positioning** with full `width: 100vw` and `height: 100vh` (or `inset: 0`)
+- **Slide-in animation**: CSS `translate(-100%, 0)` → `translate(0, 0)` (from right) for smooth in/out
+- **Body scroll lock**: Set `document.body.style.overflow = 'hidden'` while open; restore on close to prevent background scroll
+- **Sticky header**: Use `position: sticky; top: 0` for header to remain visible during scroll
+- **Safe area insets**: Apply `env(safe-area-inset-top/bottom/left/right)` to header/footer for iPhone notch/Dynamic Island
+- **Close triggers**: Keyboard (Escape), UI button (back arrow), and clickable overlay backdrop (with event delegation to prevent false positives)
+- **Z-stacking**: Use `z-index` high enough to float above all tabs/content (e.g., `z-index: 1000`)
+- **Responsive sizing**: Desktop `max-width: 900px` centered with `margin: 0 auto`; mobile full-viewport. Use CSS Grid or flex for content layout.
 
 ### Array Sentinels for Static Grouped Layouts
 For fixed layouts with grouped content (e.g., lifts organized by muscle group), use sentinel objects in the data array instead of conditional rendering:
