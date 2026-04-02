@@ -4,13 +4,13 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
-## 2026-04-02 — Strava API branding compliance
-- Replaced custom OAuth button with official branded "Connect with Strava" SVG (193×48px, #FC5200)
-- Changed activity link text from "Strava ↗" to "View on Strava" with bold + orange styling
-- Added "Compatible with Strava" attribution badge in settings (app.html) and landing page (index.html)
-- Updated Strava brand color from `#FC4C02` to official `#FC5200`, replaced hardcoded values with `var(--strava)`
-- Audited logo usage: verified Strava logo only in OAuth button + attribution badge, never as app icon, always separate from Barbellistics branding
-- Gotcha: Strava API brand guidelines require exact color (#FC5200) and official button design; logos must be in approved contexts only
+## 2026-04-02 — Strava API branding compliance & deauthorization
+- **Branding (Commit 1)**: Replaced custom OAuth button with official "Connect with Strava" SVG (48px, #FC5200); changed links to "View on Strava"; added "Compatible with Strava" badge
+- Updated Strava brand color from `#FC4C02` to official `#FC5200`, replaced hardcoded values with `var(--strava)` CSS variable
+- **Deauthorization (Commit 2)**: Created `strava-webhook` edge function to handle athlete deauth events: queries `athlete_id` in `service_secrets`, deletes credentials + `connected_services` entry + all Strava workouts
+- Added "Powered by Strava" attribution on cardio tab and workout card footers (required by Strava API guidelines)
+- Updated privacy policy with Strava section: single-user access, no reselling, no AI training, automatic deauth deletion, no GPS storage
+- Gotchas: (1) Strava brand guidelines require exact color + official button design; (2) Deauth webhook must handle missing user gracefully (athlete may not have used Barbellistics before)
 
 ## 2026-04-02 — Settings layout redesign + GDPR export
 - Redesigned settings sub-nav: left sidebar (desktop), horizontal pills (mobile)
