@@ -93,9 +93,15 @@ All edge functions allow both origins:
 - Rate limiting: respects `429 + Retry-After`, persisted to localStorage (survives refresh)
 - Push: appends lifting data to Strava activity descriptions with marker
 - OAuth CSRF: Uses `crypto.randomUUID()` state parameter + sessionStorage validation
-- Deauthorization webhook: `strava-webhook` edge function handles athlete deauth events, deletes credentials + workouts
-- Branding: Official "Connect with Strava" button, "View on Strava" links, "Powered by Strava" attribution on data screens
-- Brand color: `#FC5200` (official Strava orange per API branding guidelines)
+- Deauthorization webhook: `strava-webhook` edge function handles athlete deauth events:
+  - Receives `athlete_id` + `authorized: false` from Strava push event
+  - Queries `service_secrets` table where `metadata->>'athlete_id' = ?` to find user
+  - Deletes credentials entry, removes `connected_services` row, deletes all Strava workouts via `source = 'strava'`
+  - Returns 200 OK to Strava (idempotent even if user not found — Strava retry backoff handles this)
+  - `verify_jwt: false` + randomized webhook validation token (STRAVA_WEBHOOK_VERIFY_TOKEN env var)
+- Branding: Official "Connect with Strava" button (SVG 48px), "View on Strava" links (bold + orange), "Powered by Strava" footer on data screens
+- Brand color: `#FC5200` (official Strava orange per API branding guidelines), stored as `--strava` CSS variable
+- Attribution: "Powered by Strava" required on all screens displaying Strava-sourced data; "Compatible with Strava" badge in auth/settings contexts
 
 ### Stripe Subscription System
 - Products: "Barbellistics Pro" monthly ($2.99) and yearly ($24.99), 7-day trial
@@ -302,6 +308,15 @@ When integrating third-party OAuth (e.g., Strava):
 - **Logo placement**: Only in dedicated contexts (OAuth flow, attribution badge), never as app icon or main branding
 - Keep branded elements **separate** from app's own branding to avoid confusion
 - Document in CLAUDE.md for future maintainers (not all APIs are permissive like Strava)
+
+### Deauthorization Webhooks (Third-Party Account Revocation)
+When implementing revocation webhooks for OAuth services:
+- Use **randomized validation token** (stored as env var, e.g., `STRAVA_WEBHOOK_VERIFY_TOKEN`) for webhook signature verification — don't rely on JWT since webhook originates from third party
+- **Lookup strategy**: Query secrets table with third-party's user ID (stored in service credentials/metadata) to find app user; e.g., `WHERE metadata->>'athlete_id' = ?`
+- **Cascading deletes**: Remove credentials → remove service connection → delete all data sourced from that service (safe from RLS perspective; user owns all rows)
+- **Idempotent returns**: Always return 200 OK to webhook source even if user not found (e.g., never used the app) — webhook sender expects success; failures trigger exponential retry backoff
+- **No confirmation email**: User initiated revocation on third-party site; no need to email them — they're aware
+- Document webhook deployment steps (function deploy + env var setup + webhook URL registration with third party)
 
 ---
 
