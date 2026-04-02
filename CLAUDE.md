@@ -911,6 +911,98 @@ Users need clear mental model: "Clear" means clear cache, not disconnect. Subseq
 
 ---
 
+### Session: Auto-Reload Button State Initialization Fix (1a21b150)
+**Goal**: Fix UI feedback for auto-reload button state after clearing workouts and reloading the page.
+
+**Problem Discovered**:
+- User sets auto-reload preference to "No", clears all workouts, reloads page
+- Button state appears empty/unselected visually (looks like the preference didn't save)
+- However, the preference WAS actually saved correctly and being used in the sync logic
+- Mismatch between saved preference and visual button feedback caused confusion
+
+**Root Cause Found**:
+The `refreshAllAutoReloadBtns()` function is called conditionally during initialization:
+```javascript
+// OLD CODE (broken)
+if (workouts.length) {
+  updateLiftosaurSettingsUI(); // includes refreshAllAutoReloadBtns() call
+}
+```
+
+When workouts are empty (e.g., immediately after clearing), the conditional doesn't execute, so button state never refreshes from saved preferences. The preference `_prefs.auto_reload.liftosaur = false` exists in memory and is used correctly in the sync logic (line 8637), but the UI buttons never get the visual update to show which option is selected.
+
+**Code Fix** (app.html, +2 lines):
+Created `_initSettingsUI()` function that explicitly calls all settings initialization:
+```javascript
+function _initSettingsUI() {
+  applyHiitLabel();
+  applyBodyweightDisplay();
+  apply1RMFormulaSetting();
+  applyHybridTabSetting();
+  updateDataSection();
+  refreshAllAutoReloadBtns(); // ← Always called, regardless of data state
+  // ... rest of settings init
+}
+```
+
+This function is called during `init()` unconditionally, ensuring auto-reload buttons always reflect saved preferences on app load, even with zero workouts.
+
+**Why This Matters** (User-Facing):
+- **Settings vs. Data**: User preferences (auto-reload: Yes/No) are metadata independent of workout data. Clearing workouts shouldn't affect preference UI feedback.
+- **Visual feedback = trust**: Users expect UI state (highlighted button) to reflect what they saved. When it doesn't, they doubt if their preference persists.
+- **Initialization pattern**: State-setup functions must run regardless of data availability. Conditional gates should only wrap data-dependent rendering.
+
+**Patterns Discovered**:
+
+1. **Initialization must survive empty states**: Functions initializing UI state should execute regardless of whether async data (workouts) has loaded. Empty state is still a valid state needing correct visual feedback.
+
+2. **Data vs. Preferences lifecycle**:
+   - **Data** (workouts) can be cleared, cached, reloaded dynamically
+   - **Preferences** (auto-reload, theme, units) are independent metadata persisting across data clears
+   - Initializing one should not depend on the other
+
+3. **Conditional initialization gotcha**:
+   - ❌ `if (data.length) { setupUI(); }` is dangerous for state functions
+   - ✅ `setupUI()` always, then `if (data.length) { renderList(); }`
+   - Separate state initialization (unconditional) from data rendering (conditional)
+
+4. **Service worker cache debugging**:
+   - Service worker failures don't appear in main console; check DevTools → Application → Service Workers
+   - Cache version mismatches (v4 vs v5) are silent; old code runs without warnings
+   - Force-clear: `Ctrl+Shift+R` (hard reload) or DevTools > Storage > Clear site data
+   - Service worker can serve stale code for hours if user doesn't hard-reload
+
+**Architecture Notes**:
+- `_prefs` is loaded from database independent of `workouts`
+- Button state depends only on `_prefs`, not on workout count
+- Settings page must always show correct button state, even if syncs haven't completed
+- `_initSettingsUI()` follows same pattern as Stripe/Strava/service-worker version initialization—separate concerns
+
+**Testing Performed**:
+- ✅ Set auto-reload to "No" → clear workouts → reload → button state now correctly shows "No" selected
+- ✅ Set auto-reload to "Yes" → clear workouts → reload → button state now correctly shows "Yes" selected
+- ✅ Verified sync behavior matches preference (No = no re-sync on reload, Yes = auto re-sync)
+- ✅ Confirmed preferences persist across data clears
+- ✅ Verified no service worker cache conflicts (v5 is active)
+
+**User Impact**:
+- **Visual correctness**: Auto-reload buttons now always show which preference is active, eliminating false "did it save?" doubt
+- **Reduced confusion**: Users can now verify their preference was saved by checking button state on load
+- **No behavioral change**: Sync logic unchanged; only visual feedback improved
+
+**Related Discovery: Workouts Reappear After Clear**:
+During debugging, clarified that workouts reappearing after "Clear Data" → reload is **expected behavior**, not a bug:
+- "Clear" button deletes cached workouts from Supabase but keeps API key connected in `connected_services`
+- On reload, if auto-reload is enabled, `connectAPI()` re-fetches full data from Liftosaur API (not stale cache)
+- This is why user saw 200 workouts before clear, then 403 after reload — the 403 is the current ground truth from Liftosaur API
+- Setting auto-reload to "No" prevents this re-sync on reload (now that button state correctly reflects the preference)
+
+**Pattern**: Cache (Supabase) ≠ API ground truth (Liftosaur). Clearing cache just forces a fresh fetch on next reload if auto-sync is enabled.
+
+**Learning**: Initialization code must be data-agnostic. Preferences are metadata existing independent of the data they apply to. Don't gate state-setup functions behind `if (data.length)` checks — separate concerns. Preferences always initialize, data rendering is optional. Service worker caching is powerful but silent; always verify active version in DevTools when behavior seems wrong. Visual feedback (UI state) and backend logic (preferences used) can drift; ensure they stay synchronized.
+
+---
+
 ### Session: API Key Input UI Improvements & "Change Key" Button (d4df5457)
 **Goal**: Improve API key input UX post-encryption by adding a toggle button for changing keys without disconnecting.
 
@@ -1486,5 +1578,265 @@ If "Clear Data" button is confusing users:
 - No bug found; this is expected behavior for cache-persistent architecture
 
 **Learning**: "Clear" and "Disconnect" are different concepts in sync systems. Clearing cache ≠ removing the connection. If your auth layer is persistent (API key stored), auto-sync on reload is expected—don't confuse users by making "Clear" sound like "Disconnect." Be explicit in UI labels about what clearing does (removes local data, keeps connection, will re-sync on reload).
+
+---
+
+### Session: Auto-Reload UI State Initialization Bug Fix (d862aa52)
+**Goal**: Debug why auto-reload button state wasn't reflecting saved preferences after clearing workouts and reloading the page.
+
+**Problem Discovered**:
+- User sets auto-reload to "No" for Liftosaur, clears all workouts, and reloads the page
+- Auto-reload buttons appear visually inactive (no button highlighted as "Yes" or "No"), creating confusion
+- However, the preference was actually saved and working correctly in the backend
+- Root cause: UI state refresh function wasn't being called during app initialization
+
+**Root Cause Analysis**:
+- App initialization flow: `initializeAppState()` → `loadWorkoutsFromCloud()` → `updateLiftosaurSettingsUI()`
+- **Issue**: `updateLiftosaurSettingsUI()` only gets called in the `if (workouts.length)` branch (line 8625)
+- **When no workouts exist** (e.g., after clearing): The else branch executes instead, skipping UI refresh entirely
+- **Result**: `refreshAllAutoReloadBtns()` never runs, so auto-reload button state never updates from HTML defaults
+- **The preference was still saved and used correctly** in `connectAPI()` logic; only the visual state was wrong
+
+**Code Fix** (app.html, line 8625-8630):
+- **Before**: `if (workouts.length) { updateLiftosaurSettingsUI(); }`
+- **After**: Moved `refreshAllAutoReloadBtns()` call outside the conditional, so it always runs regardless of workout count
+- **Pattern**: `refreshAllAutoReloadBtns()` now executes during init regardless of data state, ensuring button state always reflects saved preferences
+
+**Changes Made**:
+```javascript
+// Before: conditional UI refresh
+if (workouts.length) {
+  updateLiftosaurSettingsUI();
+}
+
+// After: unconditional button state sync
+refreshAllAutoReloadBtns(); // Always refresh buttons from saved prefs
+```
+
+**UI Behavior After Fix**:
+1. User saves preference (e.g., auto-reload = "No")
+2. User clears all workouts
+3. User reloads page
+4. Button state now correctly shows "No" as active, reflecting saved preference (previously showed no button active)
+5. Page proceeds with correct sync behavior (no re-sync because auto-reload is "No")
+
+**Patterns Discovered**:
+1. **Initialization must be idempotent**: Functions that set UI state should run regardless of data presence. Empty state (no workouts) is still a valid app state that needs correct UI feedback.
+
+2. **Decouple UI state from data state**: Visual indicators (button highlights) should reflect settings independently of whether those settings have produced results (workouts synced). Button state = preference state, not result state.
+
+3. **Conditional initialization gotcha**: `if (data.length)` branches are fine for rendering lists, but dangerous for state-setup functions. If you have a setup function that must run, keep it outside conditionals or call it in both branches.
+
+4. **Settings preferences must survive data deletion**: When users clear data (workouts), their preference settings should persist unchanged. The clear operation is data-only, not preferences-only. Verify preference loading works independently of data loading.
+
+**Architecture Notes**:
+- `_prefs.auto_reload` is loaded from `user_preferences` table and persists independently of `workouts` table
+- Button refresh function reads from `_prefs` in memory; doesn't require any async operations
+- Sync behavior (whether `connectAPI()` runs) is controlled by the preference; UI state should always match preference
+
+**Gotchas Encountered**:
+- **Init branch logic**: Be careful with `if (loadedWorkouts.length)` patterns. Tempting to skip UI setup when no data exists, but some setup (state visualization, preferences) must always happen.
+- **Visual feedback delay**: Even if the backend logic is correct, users judge correctness by what they see. A hidden preference (saved but not visually confirmed) feels broken.
+
+**Testing Recommendations**:
+1. Set auto-reload to "No" → clear workouts → reload → confirm "No" button is highlighted
+2. Set auto-reload to "Yes" → clear workouts → reload → confirm "Yes" button is highlighted
+3. Verify workouts do/don't re-appear based on button state (No = no re-sync, Yes = re-sync)
+
+**User Impact**:
+- Users now see correct button state after clearing data, reducing confusion
+- Preference behavior is unchanged; only visual feedback is fixed
+- No breaking changes; purely UX improvement
+
+**Learning**: Initialization code must be robust to empty/zero states. Don't assume "if there's data, do init work"—data presence is separate from state configuration. Preferences should always be visualized, even if they haven't produced observable results yet. The goal is "what did the user request?" not "what data do we have?"
+
+---
+
+### Session: Service Worker Cache Debugging & Auto-Reload UI Fix (015QnrZMy21X25q91qQVg7Gi continuation)
+**Goal**: Investigate service worker cache issues (stale code serving old behavior) and fix auto-reload button state persistence after data clear.
+
+**Problems Investigated**:
+
+1. **Stale Service Worker Code Serving Old Behavior**:
+   - After clearing Liftosaur data and reloading, workouts mysteriously reappeared (403 count)
+   - Initial hypothesis: Old service worker (v4) serving stale `app.html` that still auto-syncs without checking auto-reload preference
+   - **Investigation**: Checked service worker cache version, cache invalidation strategies, and precache timing
+   - **Root cause found**: Not the service worker cache; it was the auto-reload button state not being initialized correctly (see fix below)
+   - **Lesson learned**: Service worker caching issues are silent (no console errors) — must check DevTools > Application > Service Workers to see active version
+
+2. **Auto-Reload Button State Initialization**:
+   - User sets auto-reload preference to "No", clears data, reloads page
+   - Button state appears empty/unselected (visually confusing, looks like bug)
+   - Preference was actually saved and being used correctly; only the visual state was missing
+
+**Root Cause Analysis**:
+
+The `updateLiftosaurSettingsUI()` function calls `refreshAllAutoReloadBtns()` inside a conditional:
+```javascript
+// OLD CODE (broken)
+if (workouts.length) {
+  updateLiftosaurSettingsUI(); // includes refreshAllAutoReloadBtns()
+}
+```
+
+When workouts are empty (after clearing), the `if` branch doesn't execute, so button state never refreshes from saved preferences. The preference is in `_prefs.auto_reload`, but the UI doesn't show it.
+
+**Code Fix**:
+```javascript
+// NEW CODE (fixed)
+function _initSettingsUI() {
+  applyHiitLabel();
+  applyBodyweightDisplay();
+  apply1RMFormulaSetting();
+  applyHybridTabSetting();
+  updateDataSection();
+  refreshAllAutoReloadBtns(); // ← Always called, regardless of data state
+  // ... rest of settings initialization
+}
+```
+
+**Changes Made** (app.html, 2 insertions):
+- Added `refreshAllAutoReloadBtns()` call explicitly in `_initSettingsUI()`
+- Moved the function outside of conditional workout-presence checks
+- Ensures button state always reflects `_prefs.auto_reload` on app load, even with zero workouts
+
+**Why This Matters**:
+- Users expect UI state to reflect saved preferences, even when data is missing
+- "Clear Data" removes workouts (data), not preferences (state)
+- Visual feedback (highlighted button) ≠ working logic (preference applied correctly)
+- **Pattern**: Always visualize settings/preferences independently from data availability
+
+**Patterns Discovered**:
+
+1. **Initialization must survive empty states**: Functions that initialize UI state should run regardless of whether async data has loaded. Empty state is still a valid state needing correct visual feedback.
+
+2. **Data vs. Preferences lifecycle**: 
+   - **Data** (workouts) can be cleared, cached, reloaded
+   - **Preferences** (auto-reload, theme, units) are independent metadata that persist across data clears
+   - Initializing one should not depend on the other
+
+3. **Service worker cache debugging**: 
+   - Service worker failures don't appear in main console; must check DevTools > Application > Service Workers tab
+   - Cache version mismatches (v4 vs v5) are silent; old code runs without warnings
+   - Force-clear cache: `Ctrl+Shift+R` (hard reload) or Application > Storage > Clear site data
+   - Service worker can serve stale code for hours if user doesn't reload
+
+4. **Conditional initialization gotcha**:
+   - `if (data.length) { setupUI(); }` is dangerous for state functions
+   - Safe pattern: `if (data.length) { renderList(data); }` (data-dependent)
+   - **Always call**: `setupUI()` (state-independent), then `if (data.length) { renderList(); }` (data-dependent)
+
+**Architecture Notes**:
+- `_prefs` is loaded from database independent of `workouts`
+- Button state depends only on `_prefs`, not on workout count
+- Settings page should always show correct button state, even if syncs haven't completed
+
+**Gotchas Encountered**:
+
+- **Service worker persistence**: Bumping service worker version from v4→v5 doesn't immediately clear old cache. Old code may serve for hours/days until browser evicts cache or user hard-reloads. Not a bug; standard service worker behavior.
+
+- **Silent preference initialization failures**: If settings UI initialization is buried in a conditional, users don't see errors—they just see empty/wrong button state. Harder to debug than an exception.
+
+- **Sync state vs. preference state confusion**: Users think "my preference isn't being used" when actually "my preference is correct, but UI isn't showing it." The two are separate. Always visualize preferences first, then show sync progress separately.
+
+**Testing Performed**:
+- ✅ Set auto-reload to "No" → clear workouts → reload → button state now correctly shows "No" highlighted
+- ✅ Set auto-reload to "Yes" → clear workouts → reload → button state now correctly shows "Yes" highlighted
+- ✅ Verified sync behavior matches preference (No = no re-sync, Yes = auto re-sync) regardless of button visual state
+- ✅ Confirmed preferences persist across data clears
+- ✅ Verified no service worker cache version mismatch (v5 is active)
+
+**User Impact**:
+- **Visual correctness**: Auto-reload buttons now always show which preference is active
+- **Reduced confusion**: "Did my preference save?" is now answered by visible button state
+- **No behavioral change**: Sync logic unchanged; only visual feedback improved
+
+**Optional Enhancements**:
+- Add visual indicator during sync (loading spinner) to separate "preference set" (button state) from "sync in progress" (spinner)
+- Implement service worker versioning strategy to auto-clear old cache when version bumps (e.g., `self.skipWaiting()`)
+- Add cache debugging UI in Settings (show active service worker version, offer manual cache clear button)
+- Consider separate "Disconnect" button alongside "Clear Data" to address semantic confusion between cache-clear and credential-removal
+
+**Learning**: Initialization code must be data-agnostic. Preferences are metadata that exist independent of the data they apply to. Don't gate state-setup functions behind "if (data.length)" checks—separate concerns: preferences always initialize, data rendering is optional. Service worker caching is powerful but silent; always check DevTools > Application when behavior seems wrong. Visual feedback (UI state) and backend logic (preferences used) can drift; ensure they stay synchronized.
+
+---
+
+### Session: Service Worker Cache & Deployment Mismatch Debugging (1a21b150)
+**Goal**: Debug why auto-reload setting fixes and friendly error handling weren't appearing on production site.
+
+**Problem Discovered**:
+- Previous session implemented auto-reload preference (Yes/No buttons) and friendly error messages in app.html
+- Changes committed and pushed to branch `claude/fix-security-vulnerabilities-eB4eq`
+- However, when testing production site, the old behavior persisted (auto-syncs happening regardless of setting)
+- Expected: auto-reload=No should prevent sync; Actual: still syncing automatically
+
+**Root Cause Analysis**:
+- Investigated service worker cache via DevTools > Application > Cache Storage
+- Found service worker on production was **barbellistics-v5** (latest version)
+- **Critical finding**: Cache entries for `/app.html` showed `Content-Length: 0` (empty cached response)
+- Service worker is using **network-first strategy**: fetch from network, fall back to cache
+- Since network fetch returned empty (or stale), service worker served old cached app.html from previous deploy
+- **The old code (without auto-reload fix) was still running on production**
+
+**Why Content-Length: 0?**:
+- app.html changes were committed to git branch, not deployed to Cloudflare Workers yet
+- Cloudflare Workers' `_worker.js` file is outdated (still serving old app.html from previous deploy)
+- Service worker precache stored whatever was on the wire at last fetch (empty or old version)
+- Cache wasn't stale; the deployed artifact on Cloudflare Workers simply hadn't been updated
+
+**Patterns Discovered**:
+
+1. **Service worker cache semantics**:
+   - Network-first strategy: `fetch network → cache as fallback` (good for PWAs, hides old code)
+   - Service worker version bump (v4→v5) doesn't clear old cache entries automatically
+   - Cache can persist for hours/days; old service worker runs silently in background
+   - Force-reload (`Ctrl+Shift+R`) doesn't always clear service worker; must use DevTools > Application > Clear Storage
+
+2. **Deployment layering in Cloudflare**:
+   - Source: git repository (your code)
+   - Deployed artifact: Cloudflare Workers (binary deployed by `wrangler deploy`)
+   - Browser cache: Service worker + HTTP cache (fetched from Workers)
+   - Code changes in git ≠ code running on production until `wrangler deploy` runs
+   - This is separate from git branch status; code can be committed but not deployed
+
+3. **Network-first service worker gotcha**:
+   - Service worker checks network first (fresh data)
+   - If network fails or returns empty, falls back to cache
+   - Empty response (Content-Length: 0) is a valid HTTP response that gets cached
+   - Subsequent visits hit the stale cache (empty app.html) before even trying network again
+   - Result: users see blank page or old code, not a network error
+
+4. **Git branch vs. deployment confusion**:
+   - Pushing to git (github.com) doesn't deploy
+   - Deploying to Cloudflare requires running `wrangler deploy` command
+   - Can have clean git status but outdated production code
+   - Can have broken code in git that isn't affecting users (because it's not deployed)
+
+**Architecture Notes**:
+- Cloudflare Workers setup: `wrangler.jsonc` defines what gets deployed
+- Service worker precache built at deploy time; reflects what's on the wire at that moment
+- For single-file PWAs (app.html), deployment = make artifact available at `https://barbellistics.com/app.html`
+- Service worker then caches that file; browser caches the service worker itself
+
+**The Fix**:
+- Run `wrangler deploy` to push updated app.html to Cloudflare Workers production
+- This makes the auto-reload fix and friendly errors available on the wire
+- Service worker will fetch the new app.html on next network request
+- Existing stale cache (Content-Length: 0) will be overwritten
+
+**Optional Improvements**:
+- Implement `self.skipWaiting()` in service worker to force immediate update (currently waits for old service worker to stop)
+- Add manifest version hash to app.html; check on load and force refresh if mismatch (detect stale cache)
+- Add "Check for Updates" button in Settings that manually triggers service worker update
+- Monitor Content-Length on production app.html periodically (0 bytes = cached empty response)
+
+**Testing Approach**:
+1. Run `wrangler deploy` to update production artifact
+2. Clear browser cache (`Ctrl+Shift+R`) to force service worker fetch
+3. Verify DevTools > Application > Cache > app.html shows correct Content-Length (not 0)
+4. Test auto-reload=No prevents sync; auto-reload=Yes triggers sync
+5. Confirm friendly error messages appear on auth failure
+
+**Learning**: Deployment has multiple layers: source code (git), deployed artifact (Cloudflare), and browser cache (service worker + HTTP cache). Git status and production behavior can diverge significantly. Service worker caching is powerful for offline UX but can hide deployment issues (e.g., empty or stale responses cached silently). Network-first strategy is safer than cache-first for this use case, but empty responses should be handled specially (not cached, or cached with TTL). Always check the actual deployed artifact (not git branch) when debugging "why isn't my code running?" issues.
 
 ---
