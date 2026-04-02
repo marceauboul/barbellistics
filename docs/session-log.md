@@ -19,3 +19,14 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - Removed scattered inline onchange/onkeydown save handlers; unit toggle stays instant
 - Added GDPR data export: `downloadAllUserData()` with paginated workout fetch + JSON download
 - Gotcha: Supabase caps queries at 1000 rows — must paginate workout export
+
+## 2026-04-02 — MEV/MRV volume guidelines feature
+- **Database (Migration 010)**: Added `mev` (INTEGER, default 10) and `mrv` (INTEGER, default 20) columns to `user_preferences` table, range 1-50
+- **Settings UI**: New "Volume Guidelines" field in Body & Units card with two labeled number inputs (MEV, MRV in sets/week)
+- Values persist to Supabase via existing `saveAllPreferences()` batch save
+- **Chart updates**: "Avg Weekly Sets per Muscle Group" chart now dynamically uses user's values:
+  - Bar colors: orange (below MEV), green (in range), red (above MRV)
+  - Dashed reference lines with labels: `MEV (12)`, `MRV (18)` (example values)
+  - Subtitle updates: "Guidelines: MEV ≥12 · MRV ≤18 sets/week"
+  - Chart info tooltip explains MEV/MRV definition + settings link
+- Gotcha: Default fallback (10/20) needed in JS for users before migration; test with fresh + existing accounts
