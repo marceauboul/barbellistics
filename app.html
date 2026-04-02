@@ -892,6 +892,81 @@ input, select, textarea { font-size: 16px; }
   .std-card-value { font-size: 12px; }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   WORKOUT DETAIL VIEW — Full-screen overlay
+   ═══════════════════════════════════════════════════════════════ */
+.wd-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateX(100%); transition: transform .3s cubic-bezier(.4,0,.2,1); will-change: transform; }
+.wd-overlay.open { transform: translateX(0); }
+.wd-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.wd-back { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; margin: -6px; border-radius: 8px; display: flex; align-items: center; }
+.wd-back:hover { background: var(--surface2); }
+.wd-back svg { width: 20px; height: 20px; }
+.wd-header-info { flex: 1; min-width: 0; }
+.wd-header-title { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.wd-header .effort-badge { flex-shrink: 0; }
+.wd-content { padding: 16px 20px 40px; max-width: 900px; margin: 0 auto; }
+
+/* Hero stats row */
+.wd-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.wd-hero-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 12px; text-align: center; }
+.wd-hero-stat .wd-hs-val { font-size: 22px; font-weight: 800; color: var(--text); }
+.wd-hero-stat .wd-hs-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
+.wd-hero-stat .wd-hs-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* Section cards */
+.wd-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+.wd-section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 14px 16px 0; }
+
+/* Radar chart */
+.wd-radar-wrap { position: relative; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 1; }
+.wd-radar-wrap canvas { width: 100% !important; height: 100% !important; }
+
+/* Volume bar chart per exercise */
+.wd-vol-bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
+.wd-vol-bar + .wd-vol-bar { border-top: 1px solid var(--border); }
+.wd-vol-name { font-size: 12px; color: var(--text); width: 120px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-vol-track { flex: 1; height: 22px; background: var(--surface2); border-radius: 4px; overflow: hidden; position: relative; }
+.wd-vol-fill { height: 100%; border-radius: 4px; transition: width .4s ease; min-width: 2px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+.wd-vol-val { font-size: 10px; font-weight: 700; color: #fff; white-space: nowrap; }
+.wd-vol-val-outside { font-size: 10px; font-weight: 600; color: var(--muted); margin-left: 6px; white-space: nowrap; }
+
+/* Set/rep intensity grid */
+.wd-intensity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1px; background: var(--border); }
+.wd-intensity-cell { background: var(--surface); padding: 12px; }
+.wd-intensity-cell .wd-ic-name { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-intensity-cell .wd-ic-sets { display: flex; flex-wrap: wrap; gap: 3px; }
+
+/* Exercise detail table in detail view */
+.wd-ex-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.wd-ex-table th { text-align: left; padding: 8px 14px; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.wd-ex-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.wd-ex-table tr:last-child td { border-bottom: none; }
+.wd-ex-table tr:hover td { background: var(--surface2); }
+
+/* Footer actions */
+.wd-footer { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px; border-top: 1px solid var(--border); }
+.wd-footer-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+.wd-footer-btn:hover { background: var(--surface2); }
+
+@media (max-width: 768px) {
+  .wd-content { padding: 12px 14px 100px; }
+  .wd-header { padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; }
+  .wd-hero { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .wd-hero-stat { padding: 10px; }
+  .wd-hero-stat .wd-hs-val { font-size: 18px; }
+  .wd-radar-wrap { max-width: 280px; }
+  .wd-vol-name { width: 90px; font-size: 11px; }
+  .wd-intensity-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+@media (max-width: 480px) {
+  .wd-hero { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .wd-hero-stat .wd-hs-val { font-size: 16px; }
+  .wd-hero-stat .wd-hs-lbl { font-size: 9px; }
+  .wd-radar-wrap { max-width: 240px; }
+  .wd-vol-name { width: 72px; font-size: 10px; }
+}
+
 </style>
 </head>
 <body>
@@ -6129,8 +6204,9 @@ function _buildWorkoutFooter(w, idx) {
     : '';
   const hasStrava = sources.includes('strava');
   const poweredBy = hasStrava ? ' <span class="strava-powered-inline"><svg width="10" height="10" viewBox="0 0 24 24" fill="#FC5200"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg> Powered by Strava</span>' : '';
+  const detailBtn = idx != null ? ` <button class="wd-footer-btn" onclick="event.stopPropagation();openWorkoutDetail(${idx})" style="margin-left:auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg> Full Details</button>` : '';
   return (w.note ? `<div class="workout-note"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}</div>`;
+       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}${detailBtn}</div>`;
 }
 
 function toggleWorkout(i) {
@@ -6144,6 +6220,288 @@ function toggleWorkout(i) {
       body.dataset.rendered = '1';
     }
   }
+}
+
+// ─────────────────────────────────────────────────────────────
+// WORKOUT DETAIL VIEW — Full-screen overlay
+// ─────────────────────────────────────────────────────────────
+let _wdRadarChart = null;
+
+function openWorkoutDetail(i) {
+  const w = _wlFiltered[i];
+  if (!w) return;
+
+  const overlay = document.getElementById('wd-overlay');
+  const title = w.dayName || w.name || w.program || 'Workout';
+  const day = w.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+  document.getElementById('wd-title').textContent = title;
+  document.getElementById('wd-subtitle').textContent = day;
+
+  // Effort badge
+  const effortEl = document.getElementById('wd-effort');
+  const score = w.effortScore;
+  if (score != null) {
+    const ebCls = score > 75 ? 'eb-hi' : score > 50 ? 'eb-mid' : score > 25 ? 'eb-low' : 'eb-min';
+    effortEl.innerHTML = `<div class="effort-badge ${ebCls}">${score}</div>`;
+  } else {
+    effortEl.innerHTML = '';
+  }
+
+  const isStrava = w.source === 'strava' && !w.isMerged;
+  document.getElementById('wd-content').innerHTML = isStrava ? _buildWDStrava(w, i) : _buildWDLifting(w, i);
+
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  overlay.scrollTop = 0;
+
+  // Render radar chart after DOM is ready
+  if (!isStrava && (w.exercises || []).length) {
+    requestAnimationFrame(() => _renderWDRadar(w));
+  }
+}
+
+function closeWorkoutDetail() {
+  const overlay = document.getElementById('wd-overlay');
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+  if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
+}
+
+// Close on Escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('wd-overlay').classList.contains('open')) closeWorkoutDetail();
+});
+
+function _buildWDLifting(w, idx) {
+  const u = dispUnit();
+  const vol = workoutVolume(w);
+  const exercises = w.exercises || [];
+  const totalSets = exercises.reduce((a, ex) => a + ex.sets.length, 0);
+  const muscles = _workoutMuscles(w);
+
+  // RPE
+  const allSets = exercises.flatMap(ex => ex.sets);
+  const rpeArr = allSets.filter(s => s.rpe != null).map(s => s.rpe);
+  const avgRpe = rpeArr.length ? (rpeArr.reduce((a, b) => a + b, 0) / rpeArr.length).toFixed(1) : null;
+
+  // Top lift
+  let topLift = null;
+  for (const ex of exercises) {
+    for (const s of ex.sets) {
+      if (!s.weight) continue;
+      const dw = toDisplayWeight(s.weight, s.unit);
+      const e = calc1RM(dw, s.reps);
+      if (!topLift || e > topLift.e) topLift = { e, name: ex.name, weight: dw, reps: s.reps };
+    }
+  }
+
+  // Density (vol/min)
+  const density = vol && w.duration ? (vol / (w.duration / 60)).toFixed(0) : null;
+
+  // Hero stats
+  let heroHtml = '<div class="wd-hero">';
+  heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${fmtNum(vol)}</div><div class="wd-hs-lbl">Volume (${u})</div></div>`;
+  heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${totalSets}</div><div class="wd-hs-lbl">Total Sets</div><div class="wd-hs-sub">${exercises.length} exercises</div></div>`;
+  if (w.duration) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${fmtDuration(w.duration)}</div><div class="wd-hs-lbl">Duration</div>${density ? `<div class="wd-hs-sub">${fmtNum(+density)} ${u}/min</div>` : ''}</div>`;
+  if (avgRpe) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${avgRpe}</div><div class="wd-hs-lbl">Avg RPE</div><div class="wd-hs-sub">${rpeArr.length} rated</div></div>`;
+  if (topLift) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${topLift.weight}${u}</div><div class="wd-hs-lbl">Top Lift</div><div class="wd-hs-sub">${escapeHtml(topLift.name)} x${topLift.reps}</div></div>`;
+  if (w.avgHeartRate) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${Math.round(w.avgHeartRate)}</div><div class="wd-hs-lbl">Avg HR</div>${w.maxHeartRate ? `<div class="wd-hs-sub">max ${Math.round(w.maxHeartRate)}</div>` : ''}</div>`;
+  if (w.calories) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${Math.round(w.calories)}</div><div class="wd-hs-lbl">Calories</div></div>`;
+  heroHtml += '</div>';
+
+  // Muscle radar chart section
+  const radarHtml = muscles.length >= 3 ? `
+    <div class="wd-section">
+      <div class="wd-section-title">Muscle Activation</div>
+      <div class="wd-radar-wrap"><canvas id="wd-radar-canvas"></canvas></div>
+    </div>` : '';
+
+  // Volume per exercise bar chart
+  const exVols = exercises.map(ex => ({
+    name: ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name,
+    vol: ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0),
+    sets: ex.sets.length,
+    color: MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0',
+    group: ex.muscleGroup || 'Other'
+  })).sort((a, b) => b.vol - a.vol);
+  const maxVol = Math.max(...exVols.map(e => e.vol), 1);
+
+  let volBarsHtml = '<div class="wd-section"><div class="wd-section-title">Volume by Exercise</div>';
+  for (const ex of exVols) {
+    const pct = Math.max((ex.vol / maxVol) * 100, 2);
+    const label = ex.vol > 0 ? `${fmtNum(ex.vol)} ${u}` : 'BW';
+    const showInside = pct > 25;
+    volBarsHtml += `<div class="wd-vol-bar">
+      <div class="wd-vol-name" title="${escapeHtml(ex.name)}">${escapeHtml(ex.name)}</div>
+      <div class="wd-vol-track">
+        <div class="wd-vol-fill" style="width:${pct}%;background:${ex.color}">
+          ${showInside ? `<span class="wd-vol-val">${label}</span>` : ''}
+        </div>
+      </div>
+      ${!showInside ? `<span class="wd-vol-val-outside">${label}</span>` : ''}
+    </div>`;
+  }
+  volBarsHtml += '</div>';
+
+  // Intensity map — sets as colored chips per exercise
+  let intensityHtml = '<div class="wd-section"><div class="wd-section-title">Set Breakdown</div><div class="wd-intensity-grid">';
+  for (const ex of exercises) {
+    const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+    const color = MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0';
+    const bwDisp = getBodyweightDisplay();
+    const bwMult = BW_MULTIPLIER[ex.name];
+    const bwOn = isBwVolumeEnabled() && bwMult != null;
+    const chips = ex.sets.map(s => {
+      const dw = toDisplayWeight(s.weight, s.unit);
+      let label;
+      if (dw > 0 && bwOn) label = `BW+${dw}${u}x${s.reps}`;
+      else if (dw > 0) label = `${dw}${u}x${s.reps}`;
+      else label = `BWx${s.reps}`;
+      if (s.rpe) label += ` @${s.rpe}`;
+      if (s.amrap) label += '+';
+      const opacity = s.rpe ? Math.min(0.4 + (s.rpe / 10) * 0.6, 1) : 0.7;
+      return `<span class="set-chip" style="border-color:${color};opacity:${opacity}">${label}</span>`;
+    }).join('');
+    intensityHtml += `<div class="wd-intensity-cell"><div class="wd-ic-name" style="color:${color}">${escapeHtml(exKey)}</div><div class="wd-ic-sets">${chips}</div></div>`;
+  }
+  intensityHtml += '</div></div>';
+
+  // Muscle group summary pills
+  let muscleSummary = '';
+  if (muscles.length) {
+    const mgSets = {};
+    for (const ex of exercises) {
+      const g = ex.muscleGroup || 'Other';
+      mgSets[g] = (mgSets[g] || 0) + ex.sets.length;
+    }
+    muscleSummary = '<div class="wd-section" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px">';
+    for (const m of Object.keys(mgSets).sort((a, b) => mgSets[b] - mgSets[a])) {
+      const c = MUSCLE_COLORS[m] || '#8892b0';
+      muscleSummary += `<span class="workout-pill" style="background:${c}18;border:1px solid ${c}55;color:${c};padding:4px 10px;font-size:12px;font-weight:600">${escapeHtml(m)} <span style="opacity:.7">${mgSets[m]}s</span></span>`;
+    }
+    muscleSummary += '</div>';
+  }
+
+  // Footer with source info
+  const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, idx)}</div></div>`;
+
+  return heroHtml + muscleSummary + radarHtml + volBarsHtml + intensityHtml + footerHtml;
+}
+
+function _buildWDStrava(w, idx) {
+  const a = w.stravaData || {};
+  const type = w.stravaType || a.sport_type || a.type || 'Workout';
+
+  let heroHtml = '<div class="wd-hero">';
+  if (w.distance) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${(w.distance / 1000).toFixed(2)}</div><div class="wd-hs-lbl">Distance (km)</div></div>`;
+  if (w.duration) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${fmtDuration(w.duration)}</div><div class="wd-hs-lbl">Duration</div></div>`;
+  if (a.average_heartrate) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${Math.round(a.average_heartrate)}</div><div class="wd-hs-lbl">Avg HR</div>${a.max_heartrate ? `<div class="wd-hs-sub">max ${Math.round(a.max_heartrate)}</div>` : ''}</div>`;
+  if (a.average_speed) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${fmtPace(a.average_speed)}</div><div class="wd-hs-lbl">Avg Pace</div></div>`;
+  if (a.average_watts) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${Math.round(a.average_watts)}</div><div class="wd-hs-lbl">Avg Power (W)</div></div>`;
+  if (a.calories) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${Math.round(a.calories)}</div><div class="wd-hs-lbl">Calories</div></div>`;
+  if (a.total_elevation_gain) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${Math.round(a.total_elevation_gain)}</div><div class="wd-hs-lbl">Elevation (m)</div></div>`;
+  if (a.suffer_score) heroHtml += `<div class="wd-hero-stat"><div class="wd-hs-val">${a.suffer_score}</div><div class="wd-hs-lbl">Suffer Score</div></div>`;
+  heroHtml += '</div>';
+
+  // Activity type badge
+  const typeBadge = `<div class="wd-section" style="padding:14px 16px;display:flex;align-items:center;gap:8px">
+    <span class="activity-badge ab-cardio" style="font-size:13px;padding:4px 12px">${activityIcon(type)} ${escapeHtml(type)}</span>
+  </div>`;
+
+  // Reuse Strava body for splits & best efforts
+  const stravaBody = _buildStravaBody(w);
+
+  const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, idx)}</div></div>`;
+
+  return heroHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + footerHtml;
+}
+
+function _renderWDRadar(w) {
+  const canvas = document.getElementById('wd-radar-canvas');
+  if (!canvas) return;
+
+  // Destroy existing chart
+  if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
+
+  const exercises = w.exercises || [];
+  const ALL_GROUPS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
+
+  // Compute sets and volume per muscle group
+  const mgSets = {};
+  const mgVol = {};
+  for (const ex of exercises) {
+    const g = ex.muscleGroup || 'Other';
+    if (!ALL_GROUPS.includes(g)) continue;
+    mgSets[g] = (mgSets[g] || 0) + ex.sets.length;
+    mgVol[g] = (mgVol[g] || 0) + ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+  }
+
+  // Only use groups that appear in this workout (min 3 for radar to look good)
+  const usedGroups = ALL_GROUPS.filter(g => mgSets[g] > 0);
+  if (usedGroups.length < 3) return;
+
+  const maxSets = Math.max(...usedGroups.map(g => mgSets[g] || 0), 1);
+  const maxVolN = Math.max(...usedGroups.map(g => mgVol[g] || 0), 1);
+
+  // Normalize to 0-100
+  const setsData = usedGroups.map(g => ((mgSets[g] || 0) / maxSets * 100).toFixed(1));
+  const volData = usedGroups.map(g => ((mgVol[g] || 0) / maxVolN * 100).toFixed(1));
+
+  _wdRadarChart = new Chart(canvas, {
+    type: 'radar',
+    data: {
+      labels: usedGroups,
+      datasets: [
+        {
+          label: 'Sets',
+          data: setsData,
+          backgroundColor: cv('--accent') + '33',
+          borderColor: cv('--accent'),
+          borderWidth: 2,
+          pointBackgroundColor: cv('--accent'),
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        },
+        {
+          label: 'Volume',
+          data: volData,
+          backgroundColor: cv('--blue') + '22',
+          borderColor: cv('--blue'),
+          borderWidth: 2,
+          pointBackgroundColor: cv('--blue'),
+          pointRadius: 3,
+          pointHoverRadius: 5,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const g = usedGroups[ctx.dataIndex];
+              if (ctx.datasetIndex === 0) return ` Sets: ${mgSets[g] || 0}`;
+              return ` Volume: ${fmtNum(Math.round(mgVol[g] || 0))} ${dispUnit()}`;
+            }
+          }
+        }
+      },
+      scales: {
+        r: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { display: false, stepSize: 25 },
+          grid: { color: cv('--border') },
+          angleLines: { color: cv('--border') },
+          pointLabels: { color: cv('--text'), font: { size: 12, weight: '600' } }
+        }
+      }
+    }
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -10042,6 +10400,21 @@ if ('serviceWorker' in navigator) {
 
 
 <!-- ── BACK TO TOP ── -->
+<!-- ═══════════════════════════════ WORKOUT DETAIL OVERLAY ═══════════════════════════════ -->
+<div class="wd-overlay" id="wd-overlay">
+  <div class="wd-header">
+    <button class="wd-back" onclick="closeWorkoutDetail()" title="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="wd-header-info">
+      <div class="wd-header-title" id="wd-title"></div>
+      <div class="wd-header-sub" id="wd-subtitle"></div>
+    </div>
+    <div id="wd-effort"></div>
+  </div>
+  <div class="wd-content" id="wd-content"></div>
+</div>
+
 <!-- Global activity bar (bottom fixed) -->
 <div id="global-activity-bar" class="global-activity-bar"></div>
 <button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
