@@ -500,6 +500,7 @@ tr:hover td { background: var(--surface2); }
 .chart-tip-share:hover { background: var(--surface2, rgba(0,0,0,.04)); }
 .chart-tip-share svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes pr-pulse { 0% { opacity: .6; } 50% { opacity: 0; } 100% { opacity: .6; } }
+@keyframes goal-glow { 0%, 100% { filter: brightness(1) drop-shadow(0 0 0 transparent); } 50% { filter: brightness(1.15) drop-shadow(0 0 6px var(--accent)); } }
 .workout-chevron { color: var(--muted); font-size: 11px; margin-left: 4px; transition: transform .2s; flex-shrink: 0; }
 .workout-item.open .workout-chevron { transform: rotate(90deg); }
 .workout-body { display: none; border-top: 1px solid var(--border); }
@@ -1842,6 +1843,26 @@ input, select, textarea { font-size: 16px; }
                 </label>
               </div>
             </div>
+
+            <!-- Workout Frequency Goals -->
+            <div class="settings-field">
+              <div class="settings-field-label">Workout Frequency Goals</div>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5">
+                Set your target <strong>workout count</strong> per month and per week. The frequency chart highlights bars that meet your goal.
+              </p>
+              <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">Monthly goal
+                  <input id="settings-goal-monthly" type="number" min="1" max="60" placeholder="20"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+                </label>
+                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">Weekly goal
+                  <input id="settings-goal-weekly" type="number" min="1" max="14" placeholder="4"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+                </label>
+              </div>
+            </div>
           </div>
 
           <!-- HIIT label -->
@@ -2194,6 +2215,8 @@ let _prefs = {
   age: null,
   mev: 10,
   mrv: 20,
+  workout_goal_monthly: 20,
+  workout_goal_weekly: 4,
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -2253,6 +2276,8 @@ async function loadPreferencesFromCloud() {
     if (data.age != null) _prefs.age = data.age;
     if (data.mev != null) _prefs.mev = data.mev;
     if (data.mrv != null) _prefs.mrv = data.mrv;
+    if (data.workout_goal_monthly != null) _prefs.workout_goal_monthly = data.workout_goal_monthly;
+    if (data.workout_goal_weekly != null) _prefs.workout_goal_weekly = data.workout_goal_weekly;
   }
 }
 
@@ -2358,6 +2383,71 @@ let strongWorkouts = [];    // all parsed Strong CSV workouts
 let stravaActivities = [];  // all synced Strava activities
 let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava workouts
 let charts   = {};
+
+// Custom Chart.js plugin: draws a dashed horizontal goal line
+const goalLinePlugin = {
+  id: 'goalLine',
+  afterDraw(chart) {
+    const goal = chart.options?.plugins?.goalLine?.value;
+    if (goal == null) return;
+    const yScale = chart.scales.y;
+    const yPixel = yScale.getPixelForValue(goal);
+    if (yPixel < yScale.top || yPixel > yScale.bottom) return;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = chart.options.plugins.goalLine.color || cv('--accent');
+    ctx.lineWidth = 2;
+    ctx.moveTo(chart.chartArea.left, yPixel);
+    ctx.lineTo(chart.chartArea.right, yPixel);
+    ctx.stroke();
+    // Label
+    const label = chart.options.plugins.goalLine.label || '';
+    if (label) {
+      ctx.setLineDash([]);
+      ctx.font = '600 10px system-ui, sans-serif';
+      const pad = 5, w = ctx.measureText(label).width + pad * 2;
+      const lx = chart.chartArea.left;
+      const ly = yPixel - 12;
+      ctx.fillStyle = chart.options.plugins.goalLine.color || cv('--accent');
+      ctx.beginPath();
+      ctx.roundRect(lx, ly, w, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, lx + pad, ly + 12);
+    }
+    ctx.restore();
+  }
+};
+Chart.register(goalLinePlugin);
+
+// Draw glow overlay on goal-met bars (called once after animation completes)
+function _animateGoalBars(chart, counts, goal) {
+  if (!chart || !chart.canvas) return;
+  const meta = chart.getDatasetMeta(0);
+  if (!meta || !meta.data) return;
+  const ctx = chart.ctx;
+  ctx.save();
+  for (let i = 0; i < counts.length; i++) {
+    if (counts[i] < goal) continue;
+    const bar = meta.data[i];
+    if (!bar) continue;
+    const { x, y, width, base } = bar.getProps(['x', 'y', 'width', 'base']);
+    const barW = width || 20;
+    const barH = base - y;
+    // Outer glow
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = cv('--accent');
+    ctx.shadowColor = cv('--accent');
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.roundRect(x - barW / 2 - 2, y - 2, barW + 4, barH + 2, 4);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
 
 function upsertChart(id, config) {
   const existing = charts[id];
@@ -4494,7 +4584,10 @@ function renderWeeklyCharts(fw) {
     ? (isVol ? `Monthly Volume (${dispUnit()} lifted)` : 'Monthly Sets per Muscle Group')
     : (isVol ? `Weekly Volume (${dispUnit()} lifted)` : 'Weekly Sets per Muscle Group');
   const freqEl = document.getElementById('freq-title');
-  if (freqEl) freqEl.textContent = monthly ? 'Workouts per Month' : 'Workouts per Week';
+  if (freqEl) {
+    const freqGoal = monthly ? (_prefs.workout_goal_monthly || 20) : (_prefs.workout_goal_weekly || 4);
+    freqEl.textContent = monthly ? `Workouts per Month (goal: ${freqGoal})` : `Workouts per Week (goal: ${freqGoal})`;
+  }
 
   if (monthly) {
     const monthKeys = generateMonthKeys(start, end);
@@ -4538,15 +4631,28 @@ function renderWeeklyCharts(fw) {
     });
 
     const counts = monthKeys.map(mk => mCount[mk] || 0);
+    const mGoal = _prefs.workout_goal_monthly || 20;
+    const mColors = counts.map(c => c >= mGoal ? cv('--accent') : cv('--blue') + 'aa');
     upsertChart('freq', {
       type: 'bar',
-      data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
+      data: { labels, datasets: [
+        { data: counts, backgroundColor: mColors, borderRadius: 3 },
+      ] },
       options: {
         responsive: true, maintainAspectRatio: false, onHover,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
+        animation: {
+          onComplete: function(anim) {
+            _animateGoalBars(anim.chart, counts, mGoal);
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''} (goal: ${mGoal})` } },
+          goalLine: { value: mGoal, color: cv('--accent'), label: `Goal: ${mGoal}` }
+        },
         scales: {
           x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          y: { min: 0, max: Math.max(mGoal, ...counts) + 2, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -4596,16 +4702,29 @@ function renderWeeklyCharts(fw) {
     });
 
     const counts = weekKeys.map(wk => weekCounts[wk] || 0);
+    const wGoal = _prefs.workout_goal_weekly || 4;
+    const wColors = counts.map(c => c >= wGoal ? cv('--accent') : cv('--blue') + 'aa');
     upsertChart('freq', {
       type: 'bar',
-      data: { labels, datasets: [{ data: counts, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
+      data: { labels, datasets: [
+        { data: counts, backgroundColor: wColors, borderRadius: 3 },
+      ] },
       options: {
         responsive: true, maintainAspectRatio: false,
         onClick: weeklyOnClick, onHover,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''}` } } },
+        animation: {
+          onComplete: function(anim) {
+            _animateGoalBars(anim.chart, counts, wGoal);
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.raw} workout${ctx.raw !== 1 ? 's' : ''} (goal: ${wGoal})` } },
+          goalLine: { value: wGoal, color: cv('--accent'), label: `Goal: ${wGoal}` }
+        },
         scales: {
           x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { min: 0, max: Math.max(0, ...counts) + 1, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
+          y: { min: 0, max: Math.max(wGoal, ...counts) + 2, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), stepSize: 1, precision: 0 } }
         }
       }
     });
@@ -10327,6 +10446,11 @@ function _initSettingsUI() {
   const mrvInp = document.getElementById('settings-mrv');
   if (mevInp) mevInp.value = _prefs.mev ?? 10;
   if (mrvInp) mrvInp.value = _prefs.mrv ?? 20;
+  // Workout goals
+  const goalMonthly = document.getElementById('settings-goal-monthly');
+  const goalWeekly = document.getElementById('settings-goal-weekly');
+  if (goalMonthly) goalMonthly.value = _prefs.workout_goal_monthly ?? 20;
+  if (goalWeekly) goalWeekly.value = _prefs.workout_goal_weekly ?? 4;
 }
 
 /** Unified save for all preferences on the Preferences sub-tab. */
@@ -10391,6 +10515,18 @@ async function saveAllPreferences() {
   if (mrvInp) {
     _prefs.mrv = mrvInp.value ? parseInt(mrvInp.value) : 20;
     updates.mrv = _prefs.mrv;
+  }
+
+  // ── Workout goals ──
+  const goalMonthlyInp = document.getElementById('settings-goal-monthly');
+  if (goalMonthlyInp) {
+    _prefs.workout_goal_monthly = goalMonthlyInp.value ? parseInt(goalMonthlyInp.value) : 20;
+    updates.workout_goal_monthly = _prefs.workout_goal_monthly;
+  }
+  const goalWeeklyInp = document.getElementById('settings-goal-weekly');
+  if (goalWeeklyInp) {
+    _prefs.workout_goal_weekly = goalWeeklyInp.value ? parseInt(goalWeeklyInp.value) : 4;
+    updates.workout_goal_weekly = _prefs.workout_goal_weekly;
   }
 
   // ── Hybrid tab ──
