@@ -1356,7 +1356,7 @@ input, select, textarea { font-size: 16px; }
     <!-- Sets per muscle with MEV/MRV guidelines -->
     <div class="chart-card" style="margin-bottom:16px">
       <div class="chart-hdr">
-        <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume, ~10 sets/wk) is the least work that produces gains; MRV (~20 sets/wk) is the most you can recover from.</span></span></h3>
+        <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume) is the least work that produces gains; MRV (Maximum Recoverable Volume) is the most you can recover from. Adjust both in Settings → Preferences.</span></span></h3>
         <span style="font-size:11px;color:var(--muted)">Guidelines: MEV ≥10 · MRV ≤20 sets/week</span>
       </div>
       <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
@@ -1734,6 +1734,26 @@ input, select, textarea { font-size: 16px; }
                 Include bodyweight in volume calculations
               </label>
             </div>
+
+            <!-- Volume Guidelines (MEV / MRV) -->
+            <div class="settings-field">
+              <div class="settings-field-label">Volume Guidelines</div>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5">
+                Set your <strong>MEV</strong> (Minimum Effective Volume) and <strong>MRV</strong> (Maximum Recoverable Volume) in sets per muscle group per week. Used as reference lines on the volume chart.
+              </p>
+              <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">MEV (sets/week)
+                  <input id="settings-mev" type="number" min="1" max="50" placeholder="10"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+                </label>
+                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">MRV (sets/week)
+                  <input id="settings-mrv" type="number" min="1" max="50" placeholder="20"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+                </label>
+              </div>
+            </div>
           </div>
 
           <!-- HIIT label -->
@@ -2084,6 +2104,8 @@ let _prefs = {
   show_hybrid_tab: null,
   sex: null,
   age: null,
+  mev: 10,
+  mrv: 20,
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -2141,6 +2163,8 @@ async function loadPreferencesFromCloud() {
     if (data.show_hybrid_tab != null) _prefs.show_hybrid_tab = data.show_hybrid_tab;
     if (data.sex) _prefs.sex = data.sex;
     if (data.age != null) _prefs.age = data.age;
+    if (data.mev != null) _prefs.mev = data.mev;
+    if (data.mrv != null) _prefs.mrv = data.mrv;
   }
 }
 
@@ -5227,6 +5251,8 @@ function renderVolumeStats(fw) {
 
 // MEV/MRV — avg weekly sets per muscle with guideline reference lines
 function renderMevMrvChart(fw) {
+  const mev = _prefs.mev ?? 10;
+  const mrv = _prefs.mrv ?? 20;
   const weeks = getWeeklyStats(fw);
   const numWeeks = weeks.length || 1;
   const muscleSetTotals = {};
@@ -5238,7 +5264,11 @@ function renderMevMrvChart(fw) {
   }
   const muscles = Object.keys(muscleSetTotals).sort();
   const avgSets = muscles.map(m => +(muscleSetTotals[m] / numWeeks).toFixed(1));
-  const barColors = avgSets.map(v => v < 10 ? '#f59e0b' : v > 20 ? '#dc2626' : '#16a34a');
+  const barColors = avgSets.map(v => v < mev ? '#f59e0b' : v > mrv ? '#dc2626' : '#16a34a');
+
+  // Update subtitle to reflect current values
+  const subtitleEl = document.querySelector('#mevMrvChart')?.closest('.chart-card')?.querySelector('.chart-hdr span');
+  if (subtitleEl) subtitleEl.textContent = `Guidelines: MEV ≥${mev} · MRV ≤${mrv} sets/week`;
 
   upsertChart('mevMrv', {
     type: 'bar',
@@ -5265,7 +5295,7 @@ function renderMevMrvChart(fw) {
       id: 'guidelines',
       afterDraw(chart) {
         const { ctx, chartArea: { left, right }, scales: { y } } = chart;
-        [[10, cv('--yellow'), 'MEV (10)'], [20, cv('--red'), 'MRV (20)']].forEach(([val, color, label]) => {
+        [[mev, cv('--yellow'), `MEV (${mev})`], [mrv, cv('--red'), `MRV (${mrv})`]].forEach(([val, color, label]) => {
           const yPos = y.getPixelForValue(val);
           if (yPos < y.top || yPos > y.bottom) return;
           ctx.save();
@@ -9865,6 +9895,11 @@ function _initSettingsUI() {
   const ageInp = document.getElementById('settings-age');
   if (sexSel) sexSel.value = _prefs.sex || '';
   if (ageInp) ageInp.value = _prefs.age || '';
+  // MEV / MRV
+  const mevInp = document.getElementById('settings-mev');
+  const mrvInp = document.getElementById('settings-mrv');
+  if (mevInp) mevInp.value = _prefs.mev ?? 10;
+  if (mrvInp) mrvInp.value = _prefs.mrv ?? 20;
 }
 
 /** Unified save for all preferences on the Preferences sub-tab. */
@@ -9917,6 +9952,18 @@ async function saveAllPreferences() {
   if (ormSel) {
     _prefs.orm_formula = ormSel.value;
     updates.orm_formula = ormSel.value;
+  }
+
+  // ── MEV / MRV ──
+  const mevInp = document.getElementById('settings-mev');
+  if (mevInp) {
+    _prefs.mev = mevInp.value ? parseInt(mevInp.value) : 10;
+    updates.mev = _prefs.mev;
+  }
+  const mrvInp = document.getElementById('settings-mrv');
+  if (mrvInp) {
+    _prefs.mrv = mrvInp.value ? parseInt(mrvInp.value) : 20;
+    updates.mrv = _prefs.mrv;
   }
 
   // ── Hybrid tab ──
