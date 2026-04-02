@@ -6496,9 +6496,10 @@ const HEVY_API_BASE   = 'https://api.hevyapp.com';
 // ── Token management ──────────────────────────────────────────
 async function getValidStravaToken() {
   const creds = _creds.strava;
-  if (!creds || !creds.access_token) return null;
-  if (Date.now() / 1000 < creds.expires_at - 60) return creds.access_token;
-  // Refresh via Edge Function
+  if (!creds) return null;
+  // If we have a valid in-memory token, use it
+  if (creds.access_token && Date.now() / 1000 < (creds.expires_at || 0) - 60) return creds.access_token;
+  // Otherwise attempt a refresh via Edge Function (server has encrypted refresh_token)
   try {
     const { data, error } = await _sbClient.functions.invoke('strava-auth', {
       body: { grant_type: 'refresh_token' }
@@ -6613,7 +6614,8 @@ async function updateStravaConnectUI() {
   const authForm = document.getElementById('strava-auth-form');
   const connState = document.getElementById('strava-connected-state');
   if (!authForm) return;
-  if (creds && creds.access_token) {
+  const connected = creds && (creds.access_token || creds.expires_at || creds.athlete);
+  if (connected) {
     const name = creds.athlete ? `${creds.athlete.firstname} ${creds.athlete.lastname}` : 'Connected';
     const count = stravaActivities.length;
     document.getElementById('strava-connected-info').textContent =

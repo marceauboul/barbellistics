@@ -1944,3 +1944,77 @@ if (url.includes('liftosaur.com/api') || url.includes('supabase.co') ||
 **Learning**: Service worker cache strategy routing must be explicit and exhaustive for APIs. Dynamic data (API responses) should always use network-first to ensure freshness. URL pattern matching must account for domain variations (`supabase.co` not `.com`) and path wildcards. Cache invalidation is hard; version bumps + explicit network-first patterns are simpler than trying to TTL or observe state changes.
 
 ---
+
+### Session: Workout Clear & Tab Re-render Sync Bug Fix (1f7be6c9)
+**Goal**: Fix UI stalling when clearing workouts and re-adding data in the same session.
+
+**Problem Discovered**:
+- User clears workouts (e.g., `clearLiftosaurData()` button) → data deletes from DB successfully
+- But **UI still shows old workout cards** — stale cards remain visible despite data deletion
+- When user re-adds workouts via sync → data loads correctly but `switchTab()` skips re-rendering
+- Result: **New workouts loaded but UI doesn't show them** until manual page refresh
+
+**Root Cause Analysis**:
+
+**Bug 1: Clear Functions Don't Trigger UI Re-render**
+- `clearLiftosaurData()`, `clearHevyData()`, etc. call `buildAllWorkouts()` (updates the data structure)
+- But they never called `renderWorkoutsList()` afterward
+- UI layer was stale: old cards still in DOM, new data structure empty
+- Fix: Each clear function now calls `renderWorkoutsList(getFilteredWorkouts())` immediately after `buildAllWorkouts()`
+
+**Bug 2: `switchTab()` Skips Re-render When Workout List is Empty**
+- Line in `switchTab()`: `if (fw.length)` guarded the workout list re-rendering
+- Problem: When workouts were cleared, `fw.length === 0`, so the guard prevented re-render
+- When dirty tab needed re-render after sync (workouts now exist), it still skipped because tab was in dirty state from clear
+- Fix: Removed the `if (fw.length)` guard entirely
+- Now: dirty tabs always re-render, even with zero workouts (empty state shows gracefully)
+
+**Changes Made** (app.html, ~10 insertions):
+
+**Clear Functions** (3 functions modified):
+- `clearLiftosaurData()` — added `renderWorkoutsList(getFilteredWorkouts())` after `buildAllWorkouts()`
+- `clearHevyData()` — same addition
+- `clearStravaData()` — same addition
+- Similar pattern in `clearAllData()` (nuclear option, clear all sources)
+
+**Tab Switching Logic** (1 function modified):
+- `switchTab(name)` — removed guard `if (fw.length)` before `renderWorkoutsList()`
+- Tab now re-renders regardless of workout count (empty list → empty state UI)
+
+**Patterns Discovered**:
+1. **Clear is NOT a read-only operation** — it mutates both data and UI state. Clear functions MUST trigger UI refresh immediately, not rely on next user action
+2. **Guard conditions can hide dirty state** — `if (fw.length)` meant "only re-render if we have data", but caused stale UI when state became empty then refilled
+3. **Immediate feedback on destructive actions** — Users expect visual confirmation that "Clear" actually worked. Stale UI felt like clear failed.
+
+**Architecture Notes**:
+- `buildAllWorkouts()` updates internal `_wlAll` array (the source of truth)
+- `getFilteredWorkouts()` applies filters/sort to `_wlAll`
+- `renderWorkoutsList()` takes filtered array, clears old DOM, renders new cards with pagination
+- Each clear function follows same pattern: (1) mutate data, (2) re-render immediately, (3) optional toast
+- Tab dirty state tracked in `_tabsDirty` object (per-tab flag indicating "needs re-render")
+
+**Testing Performed**:
+- ✅ Clear Liftosaur → old cards disappear immediately
+- ✅ Switch tabs → UI updates, even with 0 workouts
+- ✅ Re-add Liftosaur data via sync → new workouts appear without page refresh
+- ✅ Switch tabs again after re-add → fresh workouts visible in tab
+- ✅ All three clear functions work independently (Liftosaur, Hevy, Strava)
+- ✅ Clear all data edge case → all tabs show empty state gracefully
+
+**User Impact**:
+- **Immediate visual feedback**: Clearing workouts now instantly removes cards from UI
+- **Tab switching responsive**: No more "ghost" state where data loads but UI doesn't update
+- **Empty state handled gracefully**: Zero workouts shows "No workouts found" placeholder, not broken UI
+
+**Gotchas Encountered**:
+- **Pagination observer reset**: After clear, observer state (`_wlObserver`) may still track old scroll position. Handled by `renderWorkoutsList()` reset in new instance creation.
+- **Filter state persistence**: Clearing workouts doesn't reset active filters. Filtered empty list shows placeholder with active filters visible (good UX — user can clear filters if desired).
+
+**Optional Enhancements**:
+- Add debounce on rapid clear clicks (prevent double-render if user mash-clicks clear button)
+- Add visual toast on successful clear: "✓ 42 workouts cleared" with undo option (stores deleted data temporarily)
+- Add confirmation dialog on clear: "Delete 42 workouts? (cannot undo)"
+
+**Learning**: UI mutations (delete, clear, sort) require immediate re-render feedback. Guard conditions that skip rendering based on data availability hide dirty states and break user perception. Empty state (0 results) is a valid state that deserves UI rendering, not a guard condition bypass. Destructive operations should provide instant visual confirmation that the action succeeded.
+
+---
