@@ -1808,6 +1808,19 @@ input, select, textarea { font-size: 16px; }
             <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
           </div>
 
+          <!-- Export / GDPR data download -->
+          <div class="settings-section">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export My Data</h3>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+              Download a copy of <strong>all your data</strong> stored in Barbellistics — preferences, connected services, workouts, and subscription status. The file is a structured <strong>JSON</strong> file you can open in any text editor.
+            </p>
+            <button class="btn btn-secondary" id="export-data-btn" onclick="downloadAllUserData()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download All My Data (JSON)
+            </button>
+            <div id="export-status" style="font-size:12px;color:var(--muted);margin-top:8px;display:none"></div>
+          </div>
+
           <div class="settings-section" style="border-top:2px solid var(--red)">
             <h3 style="color:var(--red)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Danger Zone</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
@@ -6439,6 +6452,85 @@ async function clearAllCloudData() {
   await clearStravaData();
   await clearHevyData();
   await clearStrongData();
+}
+
+// ── GDPR data export ────────────────────────────────────────
+async function downloadAllUserData() {
+  if (!_sbSession) { alert('Not logged in'); return; }
+  const uid = _sbSession.user.id;
+  const statusEl = document.getElementById('export-status');
+  const btn = document.getElementById('export-data-btn');
+  if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Gathering your data…'; }
+  if (btn) btn.disabled = true;
+
+  try {
+    // Fetch all tables in parallel
+    const [prefsRes, servicesRes, subsRes, workoutsRes] = await Promise.all([
+      _sbClient.from('user_preferences').select('*').eq('user_id', uid).maybeSingle(),
+      _sbClient.from('connected_services').select('service, credentials, updated_at').eq('user_id', uid),
+      _sbClient.from('subscriptions').select('status, plan_type, current_period_start, current_period_end, cancel_at_period_end, created_at').eq('user_id', uid).maybeSingle(),
+      _sbClient.from('workouts').select('source, source_id, workout_date, data').eq('user_id', uid).order('workout_date', { ascending: true })
+    ]);
+
+    // Strip internal IDs from preferences
+    const prefs = prefsRes.data || {};
+    delete prefs.user_id;
+    delete prefs.id;
+
+    // Clean connected services (metadata only, no secrets)
+    const services = (servicesRes.data || []).map(s => ({
+      service: s.service,
+      connected: !!(s.credentials && s.credentials.connected),
+      updated_at: s.updated_at
+    }));
+
+    // Structure the export
+    const exportData = {
+      _meta: {
+        exported_at: new Date().toISOString(),
+        service: 'Barbellistics',
+        format_version: '1.0',
+        description: 'Complete data export for GDPR compliance. Contains all personal data stored by Barbellistics.'
+      },
+      account: {
+        email: _sbSession.user.email,
+        created_at: _sbSession.user.created_at
+      },
+      preferences: prefs,
+      connected_services: services,
+      subscription: subsRes.data || null,
+      workouts: (workoutsRes.data || []).map(w => ({
+        source: w.source,
+        source_id: w.source_id,
+        workout_date: w.workout_date,
+        ...w.data
+      }))
+    };
+
+    // Download as JSON
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `barbellistics-data-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    if (statusEl) {
+      statusEl.style.color = 'var(--accent)';
+      statusEl.textContent = 'Download started — ' + exportData.workouts.length + ' workouts exported.';
+    }
+  } catch (err) {
+    console.error('Data export failed:', err);
+    if (statusEl) {
+      statusEl.style.color = 'var(--red)';
+      statusEl.textContent = 'Export failed — please try again.';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 // ── Account deletion ─────────────────────────────────────────
