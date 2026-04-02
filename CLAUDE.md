@@ -155,6 +155,7 @@ padding-top: calc(env(safe-area-inset-top, 0px) + Npx);
 - Click opens tooltip with description + "Save image" share button
 - All 13 chart legends use unified config: `usePointStyle: true`, `pointStyle: 'circle'`, `color: cv('--muted')`, `font.size: 11`, `padding: 10`
 - Chart export: Canvas compositing (title bar 72px + chart + branded footer 56px with barbellistics.com URL)
+- **Goal achievement visual feedback (progress tab)**: Bars/periods that meet or exceed goal render in `--green` instead of `--accent` (orange), with matching green glow overlay effect. Set bar color dynamically in dataset config during render loop: `backgroundColor: dataPoint >= goal ? cv('--green') : cv('--accent')`. Apply glow via CSS filter or box-shadow on canvas wrapper when goal is achieved for that period.
 
 ---
 
@@ -316,6 +317,14 @@ Desktop (hardcoded active class) and mobile (dropdown/bottom bar) may have diffe
 
 ### Chart.js Aspect Ratio
 Set `maintainAspectRatio: false` when chart needs to fill container height. Use `min-height` on wrapper.
+
+### Chart.js Plugin Options Propagation on Updates
+When using Chart.js plugins (e.g., `goalLine` dashed reference line, animation callbacks), ensure plugin options propagate during chart updates:
+- **Problem**: Calling `chart.data = newData; chart.update()` alone does **not** propagate plugin config; plugin options must be explicitly set in `chart.options.plugins`
+- **Solution**: Use helper function like `upsertChart(chartId, data, options, plugins)` that merges new plugin options into existing chart config before update: `chart.options.plugins = { ...chart.options.plugins, ...plugins }; chart.update()`
+- **Animation callbacks**: Similarly, `options.animation.onComplete` callbacks don't auto-propagate on update — must be set in the options merge step
+- **Example use case**: Monthly/weekly toggle where goal line config differs between views — always pass full plugin config to `upsertChart()` when switching views
+- **Session note (2026-04-17)**: Fixed progress tab charts where weekly goal line didn't render on view switch. Root cause: plugin options (goalLine, animation) were set during initial chart creation but not re-applied on `upsertChart()` calls. Pattern: store plugin options separately and merge them during every update, not just creation.
 
 ### CSS Grid for Settings/Cards
 `auto-fit, minmax(Npx, 1fr)` auto-adjusts columns. Use `align-self: start` on cards to prevent height stretching.
