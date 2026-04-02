@@ -2018,3 +2018,109 @@ if (url.includes('liftosaur.com/api') || url.includes('supabase.co') ||
 **Learning**: UI mutations (delete, clear, sort) require immediate re-render feedback. Guard conditions that skip rendering based on data availability hide dirty states and break user perception. Empty state (0 results) is a valid state that deserves UI rendering, not a guard condition bypass. Destructive operations should provide instant visual confirmation that the action succeeded.
 
 ---
+
+### Session: Settings Tab Layout Redesign (f852d414)
+**Goal**: Redesign Settings tab layout to improve UX: left sidebar navigation for mobile, consolidated Body & Units section, unified save button for all preferences.
+
+**Changes Made** (app.html +173 / -76 lines):
+
+**1. Sidebar Navigation Redesign**:
+- **Desktop (≥768px)**: Left sidebar with sticky positioning, accent `border-left` on active tab
+  - Navigation items: Preferences, Data Sources, Data Management, Subscription
+  - Vertical flex layout with 6px gap between buttons
+- **Mobile (≤768px)**: Collapses to horizontal scrollable pills with rounded active state
+  - Uses `overflow-x: auto` for horizontal scroll on small screens
+  - Active state: `background-color: var(--accent)` with border-radius
+  - Prevents text wrapping; buttons remain inline
+
+**2. Consolidated Body & Units Section**:
+- **Before**: Weight unit, bodyweight, profile (sex/age), and HIIT label scattered across different cards
+- **After**: All merged into one "Body & Units" card in Preferences tab
+- **Sub-sections within card**: Each uses `.settings-field` dividers (bottom border) for clean visual separation
+  - Weight Unit (toggle buttons: lbs/kg)
+  - Bodyweight (number input + toggle for volume tracking)
+  - Profile (sex dropdown, age number input)
+  - HIIT Label (text input for custom label)
+- All explanatory text preserved
+
+**3. Unified Save Button Pattern**:
+- **New consolidated save**: "Save Preferences" button at bottom of Preferences tab
+- **Function**: `saveAllPreferences()` collects all form values and saves to Supabase in a single call
+- **Visual feedback**: Shows "Preferences saved" confirmation toast that auto-fades after 3s
+- **Removed scattered saves**: Eliminated inline `onchange`, `onkeydown`, and individual Save buttons from:
+  - Bodyweight input
+  - HIIT label input
+  - Sex/age profile fields
+  - 1RM formula dropdown
+  - Hybrid tab dropdown
+- **Exception**: Weight unit toggle stays instant save (`saveUnitPref()`)
+  - Reason: Unit affects whole app display immediately (all weights re-render); can't wait for batch save
+
+**4. Layout Cleanup**:
+- All sub-tabs now use single-column flex layout (`max-width: 680px`) instead of old 2-column grid
+- Cleaner visual hierarchy with consistent card styling
+- `settings-field` divider pattern creates visual separation without full card breaks
+
+**CSS Changes**:
+- `.settings-sidebar`: Sticky positioning on desktop, horizontal scroll on mobile
+- `.settings-sidebar-item.active`: Accent border-left (desktop) or full background (mobile)
+- `.settings-body`: Flex column layout with gap
+- `@media (max-width: 768px)`: Sidebar switches to horizontal, cards become full-width, max-width removed
+
+**JavaScript Functions**:
+- **New**: `saveAllPreferences()` — Collects all form field values from Preferences tab, sends to Supabase in one batch call
+- **Updated**: `_initSettingsUI()` — Populates form fields on tab open (unit toggle, bodyweight, sex, age, HIIT label, 1RM formula, hybrid tab)
+- **Updated**: `switchSettingsTab()` — Removes/adds active classes on sidebar + content sections
+
+**Patterns Discovered**:
+
+1. **Batch preference saves reduce chatter**: Single consolidated save instead of 6 individual API calls is more efficient and clearer UX. Users explicitly click "Save" instead of auto-saving every keystroke.
+
+2. **Unit toggle is special case**: Weight unit affects display across entire app (all weight values re-render). Instant save prevents jarring UI state mismatch while user is toggling.
+
+3. **Dividers beat card splits**: Using `.settings-field` bottom borders within a single card is cleaner than breaking into 5 separate cards. Reduces cognitive load and maintains visual cohesion.
+
+4. **Mobile sidebar as horizontal pills**: Horizontal scrollable navigation takes less vertical space on mobile than vertical sidebar. Scrollable container prevents overflow without forcing tiny buttons.
+
+5. **Sticky sidebar keeps context**: Desktop users can scroll Preferences content while sidebar stays visible, always showing which tab is active. Improves navigation clarity.
+
+6. **Form init on tab open**: Loading form values in `_initSettingsUI()` ensures fields always show current server state when user switches to Settings tab. Prevents stale UI if user changed values elsewhere.
+
+**Architecture Notes**:
+- Preferences tab now is single source of truth for non-connected-service settings
+- Data Sources, Data Management, Subscription tabs unchanged (keep their independent UI patterns)
+- Batch save pattern could extend to other form-heavy UI (e.g., filter sidebar), but start with Preferences as proof of concept
+- Toast confirmation uses auto-fade timeout (simplifies UX compared to manual close)
+
+**Testing Performed**:
+- ✅ Desktop (≥768px): Sidebar sticky, active tab highlighted, content scrolls independently
+- ✅ Mobile (≤768px): Sidebar becomes horizontal pills, scrollable
+- ✅ Preferences tab: All form fields populate on open, saving works, toast appears and fades
+- ✅ Unit toggle: Instant save still works, weights re-render immediately
+- ✅ Weight unit affects other tabs: Changing unit on Preferences reflects in Workouts, PRs, Comparison tabs
+- ✅ Tab switching: Sidebar active state updates correctly, content sections show/hide
+- ✅ Empty states: Bodyweight toggle works, Profile section handles missing age/sex
+
+**User Impact**:
+- **Cleaner settings UX**: Related preferences grouped in one consolidated section instead of scattered across multiple cards
+- **Reduced API calls**: Single batch save on Preferences instead of 6 individual onChange handlers
+- **Explicit save action**: Users click "Save Preferences" button; no more magic auto-save confusion
+- **Better mobile navigation**: Horizontal pill tabs take less space than vertical sidebar on small screens
+- **Preserved explanatory text**: Each field retains its helper text; consolidation doesn't lose context
+
+**Gotchas Encountered**:
+- **Form field init timing**: Fields must be populated in `_initSettingsUI()` or they'll be empty when tab first opens. Can't rely on global `_prefs` object values alone.
+- **Unit instant save exception**: Weight unit can't be batched because it re-renders all weights app-wide. Batch save would cause visual lag ("Save" clicked → wait → weights update). Instant save is necessary.
+- **Sidebar sticky + scroll interaction**: On desktop, `position: sticky` sidebar must have explicit `top` value; if omitted, scrolling may not work as expected. Set `top: 16px` to account for parent padding.
+- **Mobile horizontal scroll UX**: Scrollable sidebar can be hard to discover. Consider adding subtle visual cue (e.g., fade gradient on right edge on mobile) to indicate more tabs available.
+
+**Optional Enhancements**:
+- Add visual indicator (e.g., right-edge fade gradient) on mobile to show horizontally scrollable tabs
+- Add "unsaved changes" indicator (red dot or asterisk) on Save button if any field differs from server state
+- Add keyboard Enter support on all text inputs to trigger save (like old inline buttons had)
+- Add API error handling in `saveAllPreferences()` if save fails (show error toast instead of success toast)
+- Extend batch save pattern to Data Sources tab (Liftosaur auto-reload, Strava period, etc.) once Preferences pattern is validated
+
+**Learning**: Consolidating scattered preferences into a unified save pattern simplifies UX and reduces API traffic. However, features that immediately affect app-wide rendering (like unit toggle) should stay instant to prevent visual lag. Sidebar navigation works well for organizing tab-heavy interfaces, but mobile requires rethinking the layout (horizontal pills vs. vertical stacks). Form initialization on tab open is critical to avoid stale UI when switching between tabs with form state.
+
+---
