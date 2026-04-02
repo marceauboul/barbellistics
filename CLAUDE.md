@@ -911,6 +911,98 @@ Users need clear mental model: "Clear" means clear cache, not disconnect. Subseq
 
 ---
 
+### Session: Auto-Reload Button State Initialization Fix (1a21b150)
+**Goal**: Fix UI feedback for auto-reload button state after clearing workouts and reloading the page.
+
+**Problem Discovered**:
+- User sets auto-reload preference to "No", clears all workouts, reloads page
+- Button state appears empty/unselected visually (looks like the preference didn't save)
+- However, the preference WAS actually saved correctly and being used in the sync logic
+- Mismatch between saved preference and visual button feedback caused confusion
+
+**Root Cause Found**:
+The `refreshAllAutoReloadBtns()` function is called conditionally during initialization:
+```javascript
+// OLD CODE (broken)
+if (workouts.length) {
+  updateLiftosaurSettingsUI(); // includes refreshAllAutoReloadBtns() call
+}
+```
+
+When workouts are empty (e.g., immediately after clearing), the conditional doesn't execute, so button state never refreshes from saved preferences. The preference `_prefs.auto_reload.liftosaur = false` exists in memory and is used correctly in the sync logic (line 8637), but the UI buttons never get the visual update to show which option is selected.
+
+**Code Fix** (app.html, +2 lines):
+Created `_initSettingsUI()` function that explicitly calls all settings initialization:
+```javascript
+function _initSettingsUI() {
+  applyHiitLabel();
+  applyBodyweightDisplay();
+  apply1RMFormulaSetting();
+  applyHybridTabSetting();
+  updateDataSection();
+  refreshAllAutoReloadBtns(); // ← Always called, regardless of data state
+  // ... rest of settings init
+}
+```
+
+This function is called during `init()` unconditionally, ensuring auto-reload buttons always reflect saved preferences on app load, even with zero workouts.
+
+**Why This Matters** (User-Facing):
+- **Settings vs. Data**: User preferences (auto-reload: Yes/No) are metadata independent of workout data. Clearing workouts shouldn't affect preference UI feedback.
+- **Visual feedback = trust**: Users expect UI state (highlighted button) to reflect what they saved. When it doesn't, they doubt if their preference persists.
+- **Initialization pattern**: State-setup functions must run regardless of data availability. Conditional gates should only wrap data-dependent rendering.
+
+**Patterns Discovered**:
+
+1. **Initialization must survive empty states**: Functions initializing UI state should execute regardless of whether async data (workouts) has loaded. Empty state is still a valid state needing correct visual feedback.
+
+2. **Data vs. Preferences lifecycle**:
+   - **Data** (workouts) can be cleared, cached, reloaded dynamically
+   - **Preferences** (auto-reload, theme, units) are independent metadata persisting across data clears
+   - Initializing one should not depend on the other
+
+3. **Conditional initialization gotcha**:
+   - ❌ `if (data.length) { setupUI(); }` is dangerous for state functions
+   - ✅ `setupUI()` always, then `if (data.length) { renderList(); }`
+   - Separate state initialization (unconditional) from data rendering (conditional)
+
+4. **Service worker cache debugging**:
+   - Service worker failures don't appear in main console; check DevTools → Application → Service Workers
+   - Cache version mismatches (v4 vs v5) are silent; old code runs without warnings
+   - Force-clear: `Ctrl+Shift+R` (hard reload) or DevTools > Storage > Clear site data
+   - Service worker can serve stale code for hours if user doesn't hard-reload
+
+**Architecture Notes**:
+- `_prefs` is loaded from database independent of `workouts`
+- Button state depends only on `_prefs`, not on workout count
+- Settings page must always show correct button state, even if syncs haven't completed
+- `_initSettingsUI()` follows same pattern as Stripe/Strava/service-worker version initialization—separate concerns
+
+**Testing Performed**:
+- ✅ Set auto-reload to "No" → clear workouts → reload → button state now correctly shows "No" selected
+- ✅ Set auto-reload to "Yes" → clear workouts → reload → button state now correctly shows "Yes" selected
+- ✅ Verified sync behavior matches preference (No = no re-sync on reload, Yes = auto re-sync)
+- ✅ Confirmed preferences persist across data clears
+- ✅ Verified no service worker cache conflicts (v5 is active)
+
+**User Impact**:
+- **Visual correctness**: Auto-reload buttons now always show which preference is active, eliminating false "did it save?" doubt
+- **Reduced confusion**: Users can now verify their preference was saved by checking button state on load
+- **No behavioral change**: Sync logic unchanged; only visual feedback improved
+
+**Related Discovery: Workouts Reappear After Clear**:
+During debugging, clarified that workouts reappearing after "Clear Data" → reload is **expected behavior**, not a bug:
+- "Clear" button deletes cached workouts from Supabase but keeps API key connected in `connected_services`
+- On reload, if auto-reload is enabled, `connectAPI()` re-fetches full data from Liftosaur API (not stale cache)
+- This is why user saw 200 workouts before clear, then 403 after reload — the 403 is the current ground truth from Liftosaur API
+- Setting auto-reload to "No" prevents this re-sync on reload (now that button state correctly reflects the preference)
+
+**Pattern**: Cache (Supabase) ≠ API ground truth (Liftosaur). Clearing cache just forces a fresh fetch on next reload if auto-sync is enabled.
+
+**Learning**: Initialization code must be data-agnostic. Preferences are metadata existing independent of the data they apply to. Don't gate state-setup functions behind `if (data.length)` checks — separate concerns. Preferences always initialize, data rendering is optional. Service worker caching is powerful but silent; always verify active version in DevTools when behavior seems wrong. Visual feedback (UI state) and backend logic (preferences used) can drift; ensure they stay synchronized.
+
+---
+
 ### Session: API Key Input UI Improvements & "Change Key" Button (d4df5457)
 **Goal**: Improve API key input UX post-encryption by adding a toggle button for changing keys without disconnecting.
 
