@@ -222,12 +222,11 @@ Cache name: `barbellistics-v4`. Network-first for HTML and API calls, cache-firs
 **Lifting workouts display:**
 - **Hero stats grid** — Volume, total sets, duration, avg RPE, top lift (highest e1RM), heart rate, calories
   - Responsive: 2 columns mobile (480px), auto-fit on desktop
-- **Muscle activation radar chart** — Spider/radar graph (Chart.js `type: 'radar'`) showing sets vs volume across muscle groups
-  - Normalized to 0-100 scale for fair comparison
-  - Only renders if 3+ muscle groups present (avoids sparse/useless charts)
+- **Muscle activation radar chart + Volume by exercise** — Two-column layout on desktop (CSS Grid `.wd-charts-row`); stacks vertically on mobile
+  - Radar: Spider/radar graph (Chart.js `type: 'radar'`) showing sets vs volume across muscle groups, normalized to 0-100 scale, only renders if 3+ muscle groups
+  - Volume bars: Horizontal bar chart (color-coded by muscle group) showing each exercise's volume contribution
 - **Muscle group pills** — Color-coded chips with set counts per muscle group
-- **Volume by exercise** — Horizontal bar chart (color-coded by muscle group) showing each exercise's volume contribution
-- **Set breakdown intensity grid** — RPE-based intensity chips; opacity increases with RPE (visual weight for high-intensity work)
+- **Set breakdown with history** — Full-width flexbox cells (no gaps), each exercise header shows previous workout's sets ("Last: 3s × 135lbs"), individual set chips display weight delta vs matched set in previous workout (+10 green, -5 red, "new" for extra sets)
 
 **Cardio/Strava workouts display:**
 - Distance, duration, pace, heart rate, power, elevation gain, suffer score, calories
@@ -236,6 +235,7 @@ Cache name: `barbellistics-v4`. Network-first for HTML and API calls, cache-firs
 
 ### UX & Responsiveness
 - **Sticky header** with back arrow, workout title/date, and effort badge
+- **"View Full Details" button** is a full-width accent-bordered row positioned between exercise table and source attribution; hover-to-fill animation for visibility; hidden inside overlay footer (passes `null` idx to `_buildWorkoutFooter` to avoid duplicate)
 - Closes via: back button arrow click, Escape key press, or clicking `.detail-overlay-close`
 - Body scroll locked while open (prevent background scroll on mobile)
 - Safe area insets for iPhone notch/Dynamic Island (`env(safe-area-inset-*)`)
@@ -379,6 +379,22 @@ When implementing revocation webhooks for OAuth services:
 - **No confirmation email**: User initiated revocation on third-party site; no need to email them — they're aware
 - Document webhook deployment steps (function deploy + env var setup + webhook URL registration with third party)
 - **Session note (2026-04-02)**: Implemented `strava-webhook` edge function (Supabase) for Strava deauthorization. Function validates incoming webhook with `STRAVA_WEBHOOK_VERIFY_TOKEN` env var, matches athlete_id to find user, cascades deletes: credentials entry → connected_services row → all Strava workouts. Returns 200 OK to Strava always (idempotent). Deployment: (1) `supabase functions deploy strava-webhook --no-verify-jwt`, (2) Set `STRAVA_WEBHOOK_VERIFY_TOKEN` (random string for webhook validation), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CREDENTIALS_ENCRYPTION_KEY` env vars in Supabase, (3) Register webhook with Strava API (`POST /api/v3/push_subscriptions`) pointing to deployed function URL. Webhook subscription registration deferred until production deployment + Strava API review completion.
+
+### Multi-Chart Responsive Layouts
+When placing multiple charts side-by-side on desktop (e.g., radar + bar chart):
+- Use **CSS Grid** with `auto-fit, minmax()` to handle varying chart sizes while maintaining alignment across columns
+- Desktop layout (≥769px): 2-column grid (e.g., `.wd-charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem }`)
+- Mobile layout (≤768px): Single column (e.g., `@media (max-width: 768px) { .wd-charts-row { grid-template-columns: 1fr } }`)
+- **Chart.js requirement**: Set `maintainAspectRatio: false` + explicit min-height on wrapper to prevent auto-collapse on resize
+- **Sidebar scrolling**: If detail overlay contains a sidebar + charts, use `overflow-y: auto` on sidebar container (not full body) to prevent awkward UX where chart scroll interferes with sidebar
+
+### Set History Comparisons (vs Previous Workout)
+When displaying workout progression data (e.g., set weights vs previous workout):
+- **Fetch strategy**: Load the immediately preceding workout (by date) for the same user; store in context during detail overlay render
+- **Exercise matching**: Match current sets by exercise name string — use exact match or fuzzy match if exercise names vary (e.g., "Bench Press" vs "Barbell Bench")
+- **Graceful handling**: If exercise not found in previous workout, show "new" indicator; if exercise count differs, show delta only for matched indices
+- **Visual delta encoding**: Color-code deltas (green +, red -, grey "new") for quick scanning; include units in display ("+5 lbs", not just "+5")
+- **Gotcha**: Exercise name changes or removals will break matching — document assumption that exercise names are stable within user's training history, or implement fuzzy name matching (Levenshtein distance) for robustness
 
 ---
 
