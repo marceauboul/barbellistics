@@ -290,6 +290,15 @@ When `git push` hits `HTTP 503` from remote (server maintenance/overload):
 - Remote will recover; eventual consistency achieved
 - Better than immediate retry (wastes bandwidth) or giving up
 
+### Third-Party API Branding Compliance
+When integrating third-party OAuth (e.g., Strava):
+- Always use **official branded components** (provided in API docs) — custom buttons violate ToS
+- Verify **exact color codes** (Strava: `#FC5200`, not `#FC4C02`) — use CSS variables (`--strava`) for consistency
+- **Attribution text** must match spec (e.g., "Compatible with Strava", "View on Strava", not just "Strava")
+- **Logo placement**: Only in dedicated contexts (OAuth flow, attribution badge), never as app icon or main branding
+- Keep branded elements **separate** from app's own branding to avoid confusion
+- Document in CLAUDE.md for future maintainers (not all APIs are permissive like Strava)
+
 ---
 
 ## Migrations Applied
