@@ -38,3 +38,10 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Responsive**: Full mobile viewport (with safe area insets for notch), max-width 900px centered on desktop; sticky header with back arrow + title + effort badge
 - **Interactions**: Close via back button, Escape key, or backdrop click; body scroll locked while open; all charts (radar, bar) use `maintainAspectRatio: false`
 - **Gotchas**: (1) Radar chart requires 3+ muscle groups or won't render (avoids sparse data); (2) Fixed positioning needs explicit `overflow: hidden` on body during modal open; (3) Sticky header needs top anchor on detail-body scroll, not document; (4) Lazy chart instantiation saves memory vs pre-creating for all workouts
+
+## 2026-04-02 — Workout detail refinements: charts layout, set history, button prominence
+- **Charts layout (desktop)**: Radar chart + Volume by Exercise now side-by-side on desktop using `.wd-charts-row` grid; stacks vertically on mobile (≤768px)
+- **Set Breakdown overhaul**: Revamped cell design with full-width flexbox layout (no grey gaps); each set chip now shows weight delta vs previous workout (+10 green, -5 red, or "new" for extra sets); exercise header displays "Last: 3s × 135lbs" for quick historical comparison
+- **"View Full Details" button**: Moved to full-width accent-bordered row between exercise table and source attribution line; much more visible with hover-to-fill animation; hidden inside detail overlay footer (passes null idx to avoid duplicate button)
+- **Pattern discovered**: Multi-chart responsive layout benefits from CSS Grid with `auto-fit` to handle varying sizes while maintaining alignment; chart sidebar scrolls independently on mobile
+- **Gotcha**: Set history comparison requires fetching previous workout's sets by exercise name — must handle missing/renamed exercises gracefully (show "new" indicator if no match found)
