@@ -9995,7 +9995,10 @@ async function saveAllPreferences() {
     invalidateRenderCache();
     const fw = getFilteredWorkouts();
     renderStrengthStandards(fw);
-    if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
+    refreshAllCharts();
+    // MEV/MRV chart must re-render even if volume tab isn't active
+    const lfw = fw.filter(w => w.exercises && w.exercises.length > 0);
+    if (lfw.length) renderMevMrvChart(lfw);
   }
 }
 
