@@ -45,3 +45,8 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **"View Full Details" button**: Moved to full-width accent-bordered row between exercise table and source attribution line; much more visible with hover-to-fill animation; hidden inside detail overlay footer (passes null idx to avoid duplicate button)
 - **Pattern discovered**: Multi-chart responsive layout benefits from CSS Grid with `auto-fit` to handle varying sizes while maintaining alignment; chart sidebar scrolls independently on mobile
 - **Gotcha**: Set history comparison requires fetching previous workout's sets by exercise name — must handle missing/renamed exercises gracefully (show "new" indicator if no match found)
+
+## 2026-04-02 — Strength standards attribution cleanup
+- Removed generic attribution text from comparison tab ("Percentile data from StrengthLevel...") to clean up UI density
+- **Pattern**: Third-party attribution requirements vary — Strava requires prominent branding (CVS buttons, "View on Strava" links), while StrengthLevel attribution can be implicit (standard data sourcing)
+- **Gotcha**: Verify attribution requirements with each API provider's ToS before removing; some require explicit text, others don't. Document decisions in code comments when non-obvious
