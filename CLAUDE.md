@@ -75,6 +75,7 @@
 |----------|------|---------|
 | `proxy-api` | JWT | Proxies requests to Liftosaur/Hevy APIs with SSRF protection |
 | `strava-auth` | None | Handles Strava OAuth token exchange (client secret server-side) |
+| `strava-webhook` | None (`verify_jwt: false`) | Handles Strava deauthorization events; deletes user data on revoke |
 | `stripe-checkout` | Internal JWT (`verify_jwt: false`) | Creates Stripe checkout sessions |
 | `stripe-webhook` | Signature (`verify_jwt: false`) | Processes Stripe subscription events |
 | `delete-account` | JWT | Handles account deletion |
@@ -88,10 +89,13 @@ All edge functions allow both origins:
 ### Strava Integration
 - OAuth scope: `read,activity:read_all,activity:write`
 - Client secret stored server-side only (edge function `strava-auth`)
-- Token auto-refresh when < 60s from expiry
+- Token auto-refresh when < 60s from expiry (6-hour Strava token lifetime)
 - Rate limiting: respects `429 + Retry-After`, persisted to localStorage (survives refresh)
 - Push: appends lifting data to Strava activity descriptions with marker
 - OAuth CSRF: Uses `crypto.randomUUID()` state parameter + sessionStorage validation
+- Deauthorization webhook: `strava-webhook` edge function handles athlete deauth events, deletes credentials + workouts
+- Branding: Official "Connect with Strava" button, "View on Strava" links, "Powered by Strava" attribution on data screens
+- Brand color: `#FC5200` (official Strava orange per API branding guidelines)
 
 ### Stripe Subscription System
 - Products: "Barbellistics Pro" monthly ($2.99) and yearly ($24.99), 7-day trial
@@ -289,6 +293,15 @@ When `git push` hits `HTTP 503` from remote (server maintenance/overload):
 - Retry with exponential backoff: 2s, 4s, 8s, 16s, 30s, 60s+
 - Remote will recover; eventual consistency achieved
 - Better than immediate retry (wastes bandwidth) or giving up
+
+### Third-Party API Branding Compliance
+When integrating third-party OAuth (e.g., Strava):
+- Always use **official branded components** (provided in API docs) — custom buttons violate ToS
+- Verify **exact color codes** (Strava: `#FC5200`, not `#FC4C02`) — use CSS variables (`--strava`) for consistency
+- **Attribution text** must match spec (e.g., "Compatible with Strava", "View on Strava", not just "Strava")
+- **Logo placement**: Only in dedicated contexts (OAuth flow, attribution badge), never as app icon or main branding
+- Keep branded elements **separate** from app's own branding to avoid confusion
+- Document in CLAUDE.md for future maintainers (not all APIs are permissive like Strava)
 
 ---
 
