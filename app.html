@@ -526,6 +526,9 @@ tr:hover td { background: var(--surface2); }
 .strava-view-link { color: var(--strava) !important; font-weight: 700; text-decoration: none; }
 /* "Compatible with Strava" attribution badge */
 .strava-attribution { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 12px; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; }
+/* "Powered by Strava" — shown on screens displaying Strava data */
+.strava-powered-by { display: flex; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 16px; padding: 8px 0; font-size: 11px; font-weight: 600; color: var(--muted); }
+.strava-powered-inline { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 10px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* Analysis bar */
 .workout-analysis { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); overflow-x: auto; }
 .analysis-kpi { padding: 12px 18px; border-right: 1px solid var(--border); flex-shrink: 0; }
@@ -1433,6 +1436,10 @@ input, select, textarea { font-size: 16px; }
       <div class="charts-row">
         <div class="chart-card"><h3>Weekly Elevation Gain</h3><div class="chart-wrap"><canvas id="stravaElevChart"></canvas></div></div>
         <div class="chart-card" id="strava-pace-wrap"><h3>Run Pace Trend</h3><div class="chart-wrap"><canvas id="stravaPaceChart"></canvas></div></div>
+      </div>
+      <div class="strava-powered-by">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#FC5200"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+        Powered by Strava
       </div>
     </div>
   </div>
@@ -6090,8 +6097,10 @@ function _buildWorkoutFooter(w, idx) {
            <span class="sp-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Push to Strava</span>
          </button><span class="sp-status" id="strava-push-status-${idx}"></span>`
     : '';
+  const hasStrava = sources.includes('strava');
+  const poweredBy = hasStrava ? ' <span class="strava-powered-inline"><svg width="10" height="10" viewBox="0 0 24 24" fill="#FC5200"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg> Powered by Strava</span>' : '';
   return (w.note ? `<div class="workout-note"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
-       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}</div>`;
+       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}</div>`;
 }
 
 function toggleWorkout(i) {
