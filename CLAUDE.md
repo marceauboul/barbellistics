@@ -75,6 +75,7 @@
 |----------|------|---------|
 | `proxy-api` | JWT | Proxies requests to Liftosaur/Hevy APIs with SSRF protection |
 | `strava-auth` | None | Handles Strava OAuth token exchange (client secret server-side) |
+| `strava-webhook` | None (`verify_jwt: false`) | Handles Strava deauthorization events; deletes user data on revoke |
 | `stripe-checkout` | Internal JWT (`verify_jwt: false`) | Creates Stripe checkout sessions |
 | `stripe-webhook` | Signature (`verify_jwt: false`) | Processes Stripe subscription events |
 | `delete-account` | JWT | Handles account deletion |
@@ -88,10 +89,13 @@ All edge functions allow both origins:
 ### Strava Integration
 - OAuth scope: `read,activity:read_all,activity:write`
 - Client secret stored server-side only (edge function `strava-auth`)
-- Token auto-refresh when < 60s from expiry
+- Token auto-refresh when < 60s from expiry (6-hour Strava token lifetime)
 - Rate limiting: respects `429 + Retry-After`, persisted to localStorage (survives refresh)
 - Push: appends lifting data to Strava activity descriptions with marker
 - OAuth CSRF: Uses `crypto.randomUUID()` state parameter + sessionStorage validation
+- Deauthorization webhook: `strava-webhook` edge function handles athlete deauth events, deletes credentials + workouts
+- Branding: Official "Connect with Strava" button, "View on Strava" links, "Powered by Strava" attribution on data screens
+- Brand color: `#FC5200` (official Strava orange per API branding guidelines)
 
 ### Stripe Subscription System
 - Products: "Barbellistics Pro" monthly ($2.99) and yearly ($24.99), 7-day trial
