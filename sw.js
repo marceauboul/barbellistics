@@ -1,4 +1,4 @@
-const CACHE = 'barbellistics-v5';
+const CACHE = 'barbellistics-v6';
 const STATIC = [
   '/',
   '/index.html',
@@ -33,7 +33,8 @@ self.addEventListener('fetch', e => {
   if (!url.startsWith('http')) return;
 
   // Network-first for HTML pages and API calls (always serve fresh)
-  if (url.includes('liftosaur.com/api') || e.request.destination === 'document' ||
+  if (url.includes('liftosaur.com/api') || url.includes('supabase.co') ||
+      e.request.destination === 'document' ||
       url.endsWith('/') || url.endsWith('.html')) {
     e.respondWith(
       fetch(e.request)
