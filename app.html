@@ -6464,13 +6464,29 @@ async function downloadAllUserData() {
   if (btn) btn.disabled = true;
 
   try {
-    // Fetch all tables in parallel
-    const [prefsRes, servicesRes, subsRes, workoutsRes] = await Promise.all([
+    // Fetch metadata tables in parallel
+    const [prefsRes, servicesRes, subsRes] = await Promise.all([
       _sbClient.from('user_preferences').select('*').eq('user_id', uid).maybeSingle(),
       _sbClient.from('connected_services').select('service, credentials, updated_at').eq('user_id', uid),
-      _sbClient.from('subscriptions').select('status, plan_type, current_period_start, current_period_end, cancel_at_period_end, created_at').eq('user_id', uid).maybeSingle(),
-      _sbClient.from('workouts').select('source, source_id, workout_date, data').eq('user_id', uid).order('workout_date', { ascending: true })
+      _sbClient.from('subscriptions').select('status, plan_type, current_period_start, current_period_end, cancel_at_period_end, created_at').eq('user_id', uid).maybeSingle()
     ]);
+
+    // Paginate workouts (Supabase caps at 1000 per query)
+    const allWorkouts = [];
+    const PAGE = 1000;
+    let from = 0;
+    while (true) {
+      if (statusEl) statusEl.textContent = 'Gathering your data… ' + allWorkouts.length + ' workouts';
+      const { data } = await _sbClient.from('workouts')
+        .select('source, source_id, workout_date, data')
+        .eq('user_id', uid)
+        .order('workout_date', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (!data || !data.length) break;
+      allWorkouts.push(...data);
+      if (data.length < PAGE) break;
+      from += PAGE;
+    }
 
     // Strip internal IDs from preferences
     const prefs = prefsRes.data || {};
@@ -6499,7 +6515,7 @@ async function downloadAllUserData() {
       preferences: prefs,
       connected_services: services,
       subscription: subsRes.data || null,
-      workouts: (workoutsRes.data || []).map(w => ({
+      workouts: allWorkouts.map(w => ({
         source: w.source,
         source_id: w.source_id,
         workout_date: w.workout_date,
