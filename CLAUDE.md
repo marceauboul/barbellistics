@@ -308,6 +308,7 @@ When integrating third-party OAuth (e.g., Strava):
 - **Logo placement**: Only in dedicated contexts (OAuth flow, attribution badge), never as app icon or main branding
 - Keep branded elements **separate** from app's own branding to avoid confusion
 - Document in CLAUDE.md for future maintainers (not all APIs are permissive like Strava)
+- **Session note (2026-04-02)**: Completed Strava branding compliance audit. Verified all UI elements: "Connect with Strava" button (48px, SVG, orange #FC5200), "View on Strava" links on activity cards, "Powered by Strava" attribution on cardio tab and workout footers, "Compatible with Strava" badge in settings. Updated privacy policy with Strava-specific section: single-user access only, no data reselling, no AI training, automatic deletion on deauth, no GPS storage.
 
 ### Deauthorization Webhooks (Third-Party Account Revocation)
 When implementing revocation webhooks for OAuth services:
@@ -317,6 +318,7 @@ When implementing revocation webhooks for OAuth services:
 - **Idempotent returns**: Always return 200 OK to webhook source even if user not found (e.g., never used the app) — webhook sender expects success; failures trigger exponential retry backoff
 - **No confirmation email**: User initiated revocation on third-party site; no need to email them — they're aware
 - Document webhook deployment steps (function deploy + env var setup + webhook URL registration with third party)
+- **Session note (2026-04-02)**: Implemented `strava-webhook` edge function (Supabase) for Strava deauthorization. Function validates incoming webhook with `STRAVA_WEBHOOK_VERIFY_TOKEN` env var, matches athlete_id to find user, cascades deletes: credentials entry → connected_services row → all Strava workouts. Returns 200 OK to Strava always (idempotent). Deployment: (1) `supabase functions deploy strava-webhook --no-verify-jwt`, (2) Set `STRAVA_WEBHOOK_VERIFY_TOKEN` (random string for webhook validation), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CREDENTIALS_ENCRYPTION_KEY` env vars in Supabase, (3) Register webhook with Strava API (`POST /api/v3/push_subscriptions`) pointing to deployed function URL. Webhook subscription registration deferred until production deployment + Strava API review completion.
 
 ---
 
