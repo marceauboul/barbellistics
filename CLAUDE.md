@@ -250,6 +250,9 @@ Cache name: `barbellistics-v4`. Network-first for HTML and API calls, cache-firs
 
 ## Key Patterns & Gotchas
 
+### DOM Query Stability
+Avoid fragile chains: `querySelector('#chart')?.closest('.card')?.querySelector('span')` break if DOM changes. Give targets explicit IDs: `<span id="mev-mrv-subtitle"></span>` + `getElementById()`. Faster, stable, clearer.
+
 ### URL Resolution in proxy-api
 `new URL('/path', baseUrl)` treats leading `/` as absolute path from origin. Always strip leading slash: `new URL(endpoint.slice(1), baseUrl + "/")`.
 
