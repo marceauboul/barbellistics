@@ -120,11 +120,11 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 
 /* ── SETTINGS PAGE ── */
 /* Settings is now a regular tab — no overlay needed */
-.settings-body { display: flex; flex-direction: column; gap: 20px; }
-.settings-sidebar { display: flex; gap: 6px; flex-wrap: wrap; }
-.settings-sidebar-item { background: var(--surface); border: 1px solid var(--border); text-align: left; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; display: flex; align-items: center; gap: 8px; }
-.settings-sidebar-item:hover { background: var(--surface2); color: var(--text); border-color: var(--muted); }
-.settings-sidebar-item.active { background: var(--surface); color: var(--accent); font-weight: 600; border-color: var(--accent); box-shadow: var(--shadow); }
+.settings-body { display: flex; flex-direction: row; gap: 24px; }
+.settings-sidebar { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex-shrink: 0; position: sticky; top: 80px; align-self: flex-start; }
+.settings-sidebar-item { background: transparent; border: none; text-align: left; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; display: flex; align-items: center; gap: 8px; }
+.settings-sidebar-item:hover { background: var(--surface2); color: var(--text); }
+.settings-sidebar-item.active { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: var(--shadow); border-left: 3px solid var(--accent); padding-left: 11px; }
 .tab.premium-locked { opacity: 0.55; position: relative; }
 .pro-badge { display: inline-block; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 1px 4px; margin-left: 4px; vertical-align: middle; line-height: 1.4; }
 [data-theme="dark"] .pro-badge { background: rgba(255,255,255,0.35); color: var(--bg); }
@@ -166,20 +166,29 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
   .sub-cta-btn { min-width:110px; padding:12px 20px; }
 }
 .settings-sidebar-item .sidebar-icon { font-size: 14px; flex-shrink: 0; }
-.settings-content { width: 100%; }
+.settings-content { flex: 1; min-width: 0; }
 .settings-tab-content { display: none; }
-.settings-tab-content.active { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.settings-tab-content .settings-section { margin-bottom: 0; align-self: start; }
-.settings-tab-content .settings-section.full-width { grid-column: 1 / -1; }
-.settings-tab-sources.active { grid-template-columns: 1fr; }
-.settings-tab-single.active { grid-template-columns: 1fr; max-width: 720px; }
+.settings-tab-content.active { display: flex; flex-direction: column; gap: 16px; max-width: 680px; }
+.settings-tab-content .settings-section { margin-bottom: 0; align-self: start; width: 100%; }
+.settings-tab-content .settings-section.full-width { width: 100%; }
+.settings-tab-sources.active { max-width: 680px; }
+.settings-tab-single.active { max-width: 680px; }
 .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
 .settings-section:last-child { margin-bottom: 0; }
 .settings-section h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.settings-section .settings-field { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.settings-section .settings-field:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.settings-section .settings-field-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.settings-save-bar { display: flex; align-items: center; gap: 12px; padding: 16px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); width: 100%; }
+.settings-save-bar .btn-primary { min-width: 140px; }
+.settings-saved-msg { font-size: 13px; font-weight: 500; color: var(--accent); opacity: 0; transition: opacity .3s; }
+.settings-saved-msg.visible { opacity: 1; }
 @media (max-width: 768px) {
-  .settings-sidebar { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
-  .settings-sidebar-item { white-space: nowrap; padding: 7px 12px; font-size: 12px; flex-shrink: 0; }
-  .settings-tab-content.active { grid-template-columns: 1fr; }
+  .settings-body { flex-direction: column; gap: 12px; }
+  .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .settings-sidebar-item { white-space: nowrap; padding: 8px 14px; font-size: 12px; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 20px; }
+  .settings-sidebar-item.active { border-left: none !important; border: 1px solid var(--accent); }
+  .settings-tab-content.active { max-width: 100%; }
 }
 /* ── INFO DRAWER (effort panel etc.) ── */
 #effort-info-panel { display: none; }
@@ -1642,61 +1651,62 @@ input, select, textarea { font-size: 16px; }
             <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
           </div>
 
-          <!-- Weight unit -->
-          <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M12 3v18"/><path d="M2 12h4l4-9 4 9h8"/></svg>Weight Unit</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
-            <div class="unit-toggle" id="unit-toggle">
-              <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
-              <button class="unit-btn" data-unit="kg" onclick="saveUnitPref('kg')">kg</button>
-            </div>
-          </div>
+          <!-- Body & Units (consolidated section) -->
+          <div class="settings-section" id="settings-body-units">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Body &amp; Units</h3>
 
-          <!-- Bodyweight volume -->
-          <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Bodyweight Volume</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
-              Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
-            </p>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
-            </p>
-            <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-              <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
-                style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
-                onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
-                onkeydown="if(event.key==='Enter')saveBodyweight()" />
-              <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
-              <button class="btn btn-primary" onclick="saveBodyweight()">Save</button>
+            <!-- Weight Unit -->
+            <div class="settings-field">
+              <div class="settings-field-label">Weight Unit</div>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
+              <div class="unit-toggle" id="unit-toggle">
+                <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
+                <button class="unit-btn" data-unit="kg" onclick="saveUnitPref('kg')">kg</button>
+              </div>
             </div>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
-              <input id="settings-bw-toggle" type="checkbox" checked onchange="toggleBwVolume()"
-                style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
-              Include bodyweight in volume calculations
-            </label>
-          </div>
 
-          <!-- Sex & Age (for Strength Standards) -->
-          <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
-              Used for <strong>Strength Standards</strong> comparisons on the Comparison tab. Percentile data is adjusted based on your sex and age.
-            </p>
-            <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-              <label style="font-size:12px;color:var(--muted);font-weight:500">Sex
-                <select id="settings-sex" onchange="saveProfilePref('sex',this.value)"
-                  style="display:block;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:120px;cursor:pointer">
-                  <option value="">Select...</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                </select>
-              </label>
-              <label style="font-size:12px;color:var(--muted);font-weight:500">Age
-                <input id="settings-age" type="number" min="10" max="120" placeholder="e.g. 28"
-                  style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
-                  onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
-                  oninput="debouncedSaveProfilePref('age',this.value?parseInt(this.value):null)"
-                  onchange="saveProfilePref('age',this.value?parseInt(this.value):null)" />
+            <!-- Profile (Sex & Age) -->
+            <div class="settings-field">
+              <div class="settings-field-label">Profile</div>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">
+                Used for <strong>Strength Standards</strong> comparisons on the Comparison tab. Percentile data is adjusted based on your sex and age.
+              </p>
+              <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+                <label style="font-size:12px;color:var(--muted);font-weight:500">Sex
+                  <select id="settings-sex"
+                    style="display:block;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:120px;cursor:pointer">
+                    <option value="">Select...</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                  </select>
+                </label>
+                <label style="font-size:12px;color:var(--muted);font-weight:500">Age
+                  <input id="settings-age" type="number" min="10" max="120" placeholder="e.g. 28"
+                    style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Bodyweight -->
+            <div class="settings-field">
+              <div class="settings-field-label">Bodyweight</div>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+                Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
+              </p>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
+              </p>
+              <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+                <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
+                  style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                  onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+                <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
+                <input id="settings-bw-toggle" type="checkbox" checked
+                  style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
+                Include bodyweight in volume calculations
               </label>
             </div>
           </div>
@@ -1710,17 +1720,13 @@ input, select, textarea { font-size: 16px; }
             <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
             </p>
-            <div style="display:flex;gap:8px">
-              <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
-                style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
-                onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"
-                onkeydown="if(event.key==='Enter')saveHiitLabel()" />
-              <button class="btn btn-primary" onclick="saveHiitLabel()">Save</button>
-            </div>
+            <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
+              style="max-width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
           </div>
 
           <!-- 1RM Formula -->
-          <div class="settings-section full-width">
+          <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M2 20h20"/><path d="M2 20L9 4l5 8 4-4 4 12"/></svg>1RM Estimation Formula</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
               Choose the formula used to estimate your <strong>one-rep max (1RM)</strong> from multi-rep sets. This applies everywhere in the app — charts, PRs, and stats.
@@ -1728,7 +1734,7 @@ input, select, textarea { font-size: 16px; }
             <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
             </p>
-            <select id="settings-1rm-formula" onchange="save1RMFormula(this.value)"
+            <select id="settings-1rm-formula"
               style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
               <option value="epley">Epley — weight × (1 + reps / 30)</option>
               <option value="brzycki">Brzycki — weight × 36 / (37 − reps)</option>
@@ -1739,17 +1745,23 @@ input, select, textarea { font-size: 16px; }
           </div>
 
           <!-- Hybrid Training Tab -->
-          <div class="settings-section full-width">
+          <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Hybrid Training Tab</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
               Show or hide the <strong>Hybrid Training</strong> tab. When set to <em>Auto</em>, it appears only if Strava is connected.
             </p>
-            <select id="settings-hybrid-tab" onchange="saveHybridTabPref(this.value)"
+            <select id="settings-hybrid-tab"
               style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
               <option value="auto">Auto (show when Strava connected)</option>
               <option value="true">Always show</option>
               <option value="false">Always hide</option>
             </select>
+          </div>
+
+          <!-- Save bar -->
+          <div class="settings-save-bar" id="prefs-save-bar">
+            <button class="btn btn-primary" onclick="saveAllPreferences()">Save Preferences</button>
+            <span class="settings-saved-msg" id="prefs-saved-msg"></span>
           </div>
 
         </div>
@@ -9718,6 +9730,91 @@ function _initSettingsUI() {
   const ageInp = document.getElementById('settings-age');
   if (sexSel) sexSel.value = _prefs.sex || '';
   if (ageInp) ageInp.value = _prefs.age || '';
+}
+
+/** Unified save for all preferences on the Preferences sub-tab. */
+async function saveAllPreferences() {
+  const updates = {};
+
+  // ── Bodyweight ──
+  const bwInp = document.getElementById('settings-bodyweight');
+  if (bwInp) {
+    const val = parseFloat(bwInp.value);
+    if (!isFinite(val) || val <= 0) {
+      _prefs.bodyweight = null;
+    } else {
+      const kg = dispUnit() === 'lb' ? val / 2.20462 : val;
+      _prefs.bodyweight = Math.round(kg * 100) / 100;
+    }
+    updates.bodyweight = _prefs.bodyweight;
+  }
+
+  // ── BW toggle ──
+  const bwCb = document.getElementById('settings-bw-toggle');
+  if (bwCb) {
+    _prefs.bw_volume_enabled = bwCb.checked;
+    updates.bw_volume_enabled = bwCb.checked;
+  }
+
+  // ── Sex ──
+  const sexSel = document.getElementById('settings-sex');
+  if (sexSel) {
+    _prefs.sex = sexSel.value || null;
+    updates.sex = _prefs.sex;
+  }
+
+  // ── Age ──
+  const ageInp = document.getElementById('settings-age');
+  if (ageInp) {
+    _prefs.age = ageInp.value ? parseInt(ageInp.value) : null;
+    updates.age = _prefs.age;
+  }
+
+  // ── HIIT label ──
+  const hiitInp = document.getElementById('settings-hiit-label');
+  if (hiitInp) {
+    const hiitVal = (hiitInp.value || '').trim();
+    if (hiitVal) { _prefs.hiit_label = hiitVal; updates.hiit_label = hiitVal; }
+  }
+
+  // ── 1RM formula ──
+  const ormSel = document.getElementById('settings-1rm-formula');
+  if (ormSel) {
+    _prefs.orm_formula = ormSel.value;
+    updates.orm_formula = ormSel.value;
+  }
+
+  // ── Hybrid tab ──
+  const hybridSel = document.getElementById('settings-hybrid-tab');
+  if (hybridSel) {
+    _prefs.show_hybrid_tab = hybridSel.value === 'auto' ? null : hybridSel.value === 'true';
+    updates.show_hybrid_tab = _prefs.show_hybrid_tab;
+  }
+
+  // Save all at once
+  const result = await savePreferencesToCloud(updates);
+  const ok = result && result.ok !== false;
+
+  // Show saved confirmation
+  const msg = document.getElementById('prefs-saved-msg');
+  if (msg) {
+    msg.textContent = ok ? 'Preferences saved' : 'Save failed — please try again';
+    msg.style.color = ok ? 'var(--accent)' : 'var(--red)';
+    msg.classList.add('visible');
+    clearTimeout(msg._hideTimer);
+    msg._hideTimer = setTimeout(() => msg.classList.remove('visible'), 3000);
+  }
+
+  // Apply side-effects
+  if (ok) {
+    applyHiitLabel();
+    updateHybridTabVisibility();
+    _statsCache = {};
+    invalidateRenderCache();
+    const fw = getFilteredWorkouts();
+    renderStrengthStandards(fw);
+    if (document.getElementById('dashboard').style.display !== 'none') refreshAllCharts();
+  }
 }
 
 function switchSettingsTab(section) {
