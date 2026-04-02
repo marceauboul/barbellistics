@@ -409,6 +409,7 @@ Before finalizing changes, verify:
 - **No performance impact**: Parallel fetches + client-side processing doesn't hit API rate limits
 
 **Gotchas Encountered**:
+- **Supabase 1000-row query limit**: By default, `.select()` queries return max 1000 rows. For users with 1000+ workouts, pagination is required. Export function now batches `loadWorkoutsFromCloud` style: fetch first 1000, then next 1000, etc. Shows live count UI ("Gathering your data… 2000 workouts") to indicate progress. Without pagination, exports silently truncate at 1000 rows.
 - **Credential filtering is critical**: If you forget to filter `connected_services`, raw API keys from DB will end up in user-downloadable JSON. Must explicitly construct safe object.
 - **Blob memory for large exports**: Users with 500+ workouts generate 5-10MB JSON. Blob stays in memory until download completes. Consider streaming for very large datasets (not implemented here).
 - **ISO date formatting**: Using `new Date().toISOString().split('T')[0]` instead of `.toLocaleDateString()` to ensure consistent YYYY-MM-DD format across browsers/locales.
@@ -419,7 +420,11 @@ Before finalizing changes, verify:
 - Add data deletion following GDPR "right to be forgotten" (dangerous feature—requires confirmation flow)
 - Include analytics summary in export (total workouts, favorite exercises, etc.)
 
-**Learning**: Data exports are a privacy feature, not just compliance checkbox. Users value auditing what companies store. Security pattern shifts from "encrypt everything" to "export only what's safe and transparent." Parallel data fetches are simple optimization win for aggregation queries. Blob + anchor tag for client-side downloads avoids server storage/bandwidth costs.
+**Patterns Discovered (Update)**:
+
+6. **Supabase pagination for large datasets**: Queries cap at 1000 rows by default. For exports or any data aggregation with potentially >1000 records, implement pagination in 1000-row batches (similar to `loadWorkoutsFromCloud`). Show live progress count in UI ("Gathering your data… X workouts") to indicate ongoing fetch. Silent truncation at 1000 is invisible to users and produces corrupted exports.
+
+**Learning**: Data exports are a privacy feature, not just compliance checkbox. Users value auditing what companies store. Security pattern shifts from "encrypt everything" to "export only what's safe and transparent." Parallel data fetches are simple optimization win for aggregation queries. Blob + anchor tag for client-side downloads avoids server storage/bandwidth costs. Pagination is critical for Supabase—the 1000-row cap is not obviously documented in simple `.select()` calls and easily missed, resulting in silent data loss for users with large datasets.
 
 ---
 
