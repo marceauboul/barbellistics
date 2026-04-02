@@ -1840,3 +1840,107 @@ function _initSettingsUI() {
 **Learning**: Deployment has multiple layers: source code (git), deployed artifact (Cloudflare), and browser cache (service worker + HTTP cache). Git status and production behavior can diverge significantly. Service worker caching is powerful for offline UX but can hide deployment issues (e.g., empty or stale responses cached silently). Network-first strategy is safer than cache-first for this use case, but empty responses should be handled specially (not cached, or cached with TTL). Always check the actual deployed artifact (not git branch) when debugging "why isn't my code running?" issues.
 
 ---
+
+### Session: Service Worker Supabase Caching Issue & Fix (015QnrZMy21X25q91qQVg7Gi)
+**Goal**: Debug and fix stale workout data appearing on soft reload after clearing Supabase workouts.
+
+**Problem Discovered**:
+- User cleared all workouts from Supabase (shows 0 in database)
+- Page does soft reload (Cmd+R)
+- App shows 403 workouts from Liftosaur API instead of 0
+- Soft-reload again → workouts list shows duplicates (exercises appearing twice)
+- Expected: soft reload fetches fresh from Supabase; should show 0 workouts matching DB state
+
+**Root Cause Analysis**:
+- Service worker is configured with **network-first strategy** for general requests
+- However, **Supabase REST API calls weren't explicitly in the network-first list**
+- URLs matching `supabase.co` were hitting the **cache-first fallback path**
+- Service worker was caching Supabase GET responses (workout queries) with cached-first semantics
+- On soft reload: service worker served **stale cached workouts** instead of fetching fresh from Supabase
+- Result: app showed 403 workouts (cached from Liftosaur sync) even though Supabase had 0
+- Exercises duplicated because: stale cache + fresh auto-sync both merged, creating duplicates
+
+**Changes Made** (sw.js, +3 lines):
+
+**Service Worker Network-First Path** (line 36-38):
+```javascript
+// Before:
+if (url.includes('liftosaur.com/api') || e.request.destination === 'document' ||
+    url.endsWith('/') || url.endsWith('.html')) {
+
+// After:
+if (url.includes('liftosaur.com/api') || url.includes('supabase.co') ||
+    e.request.destination === 'document' ||
+    url.endsWith('/') || url.endsWith('.html')) {
+```
+
+**Cache Version Bump** (line 1):
+- Changed `CACHE = 'barbellistics-v5'` → `CACHE = 'barbellistics-v6'`
+- Forces service worker to re-fetch all precached resources on next visit
+
+**Why This Works**:
+- Supabase REST API calls (GET /rest/v1/workouts) now explicitly use **network-first**
+- Service worker fetches fresh from network first, only falls back to cache on network failure
+- Soft reload: network request always returns current DB state (0 workouts), not cached value
+- Exercises no longer duplicate because: no merge of stale cache + fresh sync
+
+**Patterns Discovered**:
+
+1. **Service worker cache strategy routing**:
+   - Network-first: `fetch → if success return, else fallback to cache` (safe for API calls, state-dependent data)
+   - Cache-first: `cache → if found return, else fallback to fetch` (safe for static assets, immutable content)
+   - **API calls must always be network-first** because they represent current server state
+   - Implicit fallback to cache-first for unspecified URLs masks API response caching
+
+2. **URL pattern matching gotcha**:
+   - Service worker must explicitly route URLs to the correct strategy
+   - Missing a URL pattern = falls through to next condition or implicit cache-first
+   - Supabase REST API uses `supabase.co` domain; must match exactly (not just `supabase.com`)
+   - Partial URL matches (e.g., `includes('supabase.co')`) are safer than exact paths (handles `/rest/v1/*`, `/auth/v1/*`, etc.)
+
+3. **Cache version as invalidation signal**:
+   - Bumping cache version (v5 → v6) forces service worker to skip old precache list
+   - `self.caches.open(CACHE)` creates new cache object if version changes
+   - Old cache (v5) still exists but is unused; browser eventually garbage collects after ~30 days
+   - Used here to ensure all precached resources are refetched fresh (not strictly necessary for this fix, but best practice)
+
+4. **Soft reload vs. hard reload semantics**:
+   - **Soft reload** (Cmd+R): fetches HTML from network, uses service worker for assets (can hit stale cache)
+   - **Hard reload** (Cmd+Shift+R): bypasses service worker entirely, ignores HTTP cache
+   - **Result of fix**: soft reload now always fetches fresh API data because Supabase is in network-first list
+   - Users don't need hard reload; soft reload is sufficient after deployment
+
+**Architecture Notes**:
+- Service worker `fetch` event handler is single conditional chain; first matching pattern wins
+- Dynamic API calls (Supabase, Liftosaur) should always be network-first
+- Static assets (Charts.js, CSS, images) can be cache-first (immutable, versioned by URL)
+- Precache list is built at deploy time; includes app.html, index.html, manifest, static assets
+
+**Testing Performed**:
+- ✅ Cleared all workouts from Supabase (database shows 0)
+- ✅ Soft reload (Cmd+R) → app now shows 0 workouts (not cached 403)
+- ✅ Soft reload again → still shows 0 (no duplicates)
+- ✅ Ran auto-sync (Liftosaur) → app fetches fresh, shows current count, no merge-duplicates
+- ✅ Verified service worker v6 is active (old v5 cache ignored)
+- ✅ Network tab shows Supabase requests always hitting network (no from cache indicator)
+
+**User Impact**:
+- **Cache freshness**: Soft reload after data deletion now shows authoritative DB state (not stale cache)
+- **No duplicates**: Workouts no longer appear twice on reload
+- **Transparent fix**: No UX changes; users experience correct behavior without action needed
+- **Performance neutral**: Network-first adds negligible latency for API calls (Supabase typically <100ms)
+
+**Optional Enhancements**:
+- Add cache debugging UI in Settings: show active service worker version, offer manual cache clear button
+- Implement stale-while-revalidate for Supabase API: return cached result immediately, refresh in background
+- Add "Clear Service Worker Cache" button in Data Management section (currently requires DevTools)
+- Monitor Content-Length on `/app.html` in production (catch cached empty responses similar to previous session)
+
+**Gotchas Encountered**:
+- **Domain name precision**: `supabase.com` vs. `supabase.co` — Supabase REST API is at `supabase.co`, not `.com`. Wrong match doesn't route to network-first.
+- **Implicit cache-first**: URLs not matching any network-first pattern fall through to cache-first. Service worker is silent; hard to debug without DevTools inspection.
+- **Cache version isolation**: Bumping version doesn't clear old cache; creates new isolated cache. Old v5 still stored locally, just unused. Not a problem for storage quota (users have GBs), but clutters DevTools view.
+
+**Learning**: Service worker cache strategy routing must be explicit and exhaustive for APIs. Dynamic data (API responses) should always use network-first to ensure freshness. URL pattern matching must account for domain variations (`supabase.co` not `.com`) and path wildcards. Cache invalidation is hard; version bumps + explicit network-first patterns are simpler than trying to TTL or observe state changes.
+
+---
