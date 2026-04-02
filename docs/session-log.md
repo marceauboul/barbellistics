@@ -30,3 +30,11 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
   - Subtitle updates: "Guidelines: MEV ≥12 · MRV ≤18 sets/week"
   - Chart info tooltip explains MEV/MRV definition + settings link
 - Gotcha: Default fallback (10/20) needed in JS for users before migration; test with fresh + existing accounts
+
+## 2026-04-02 — Full-screen workout detail overlay
+- **UI**: New "Full Details" button on workout card footer → slides in full-screen detail view from right
+- **Lifting workouts**: Hero stats grid (volume, sets, duration, RPE, top lift, HR, calories), muscle activation radar chart (sets vs volume normalized), exercise volume bars, set intensity chips (RPE-opacity), muscle group pills
+- **Cardio/Strava workouts**: Distance, duration, pace, HR, power, elevation, suffer score, calories + activity badge + splits/efforts tables
+- **Responsive**: Full mobile viewport (with safe area insets for notch), max-width 900px centered on desktop; sticky header with back arrow + title + effort badge
+- **Interactions**: Close via back button, Escape key, or backdrop click; body scroll locked while open; all charts (radar, bar) use `maintainAspectRatio: false`
+- **Gotchas**: (1) Radar chart requires 3+ muscle groups or won't render (avoids sparse data); (2) Fixed positioning needs explicit `overflow: hidden` on body during modal open; (3) Sticky header needs top anchor on detail-body scroll, not document; (4) Lazy chart instantiation saves memory vs pre-creating for all workouts
