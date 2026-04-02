@@ -6232,10 +6232,8 @@ function switchTab(name, pushState = true) {
     _initSettingsUI();
   } else if (_tabDirty[name]) {
     const fw = getFilteredWorkouts();
-    if (fw.length) {
-      _tabDirty[name] = false;
-      _renderForTab(name, fw);
-    }
+    _tabDirty[name] = false;
+    _renderForTab(name, fw);
   }
   if (pushState) {
     const url = new URL(window.location.href);
@@ -6357,27 +6355,33 @@ async function clearLiftosaurData() {
   workouts = [];
   await deleteWorkoutsFromCloud('liftosaur');
   buildAllWorkouts();
+  renderWorkoutsList(getFilteredWorkouts());
   if (hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
   else resetApp();
   updateDataSection();
+  updateLiftosaurSettingsUI();
 }
 
 async function clearStravaData() {
   stravaActivities = [];
   await deleteWorkoutsFromCloud('strava');
   buildAllWorkouts();
+  renderWorkoutsList(getFilteredWorkouts());
   if (workouts.length || hevyWorkouts.length) refreshAllCharts();
   else resetApp();
   updateDataSection();
+  updateStravaConnectUI();
 }
 
 async function clearHevyData() {
   hevyWorkouts = [];
   await deleteWorkoutsFromCloud('hevy');
   buildAllWorkouts();
+  renderWorkoutsList(getFilteredWorkouts());
   if (workouts.length || stravaActivities.length) refreshAllCharts();
   else resetApp();
   updateDataSection();
+  updateHevyUI();
 }
 
 function resetApp() {
@@ -6410,6 +6414,7 @@ async function clearStrongData() {
   strongWorkouts = [];
   await deleteWorkoutsFromCloud('strong');
   buildAllWorkouts();
+  renderWorkoutsList(getFilteredWorkouts());
   if (workouts.length || hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
   else resetApp();
   updateDataSection();
