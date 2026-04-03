@@ -2880,12 +2880,16 @@ function apply1RMFormulaSetting() {
 // ─────────────────────────────────────────────────────────────
 function shouldShowHybridTab() {
   if (_prefs.show_hybrid_tab !== null) return _prefs.show_hybrid_tab;
-  return !!(_creds.strava && _creds.strava.access_token);
+  const c = _creds.strava;
+  return !!(c && (c.access_token || c.expires_at || c.athlete));
 }
 
 function updateHybridTabVisibility() {
+  const show = shouldShowHybridTab();
   const tabBtn = document.querySelector('.tab[onclick*="cardio"]');
-  if (tabBtn) tabBtn.style.display = shouldShowHybridTab() ? '' : 'none';
+  if (tabBtn) tabBtn.style.display = show ? '' : 'none';
+  const mobBtn = document.querySelector('.mob-more-item[data-tab="cardio"]');
+  if (mobBtn) mobBtn.style.display = show ? '' : 'none';
 }
 
 function saveHybridTabPref(val) {
