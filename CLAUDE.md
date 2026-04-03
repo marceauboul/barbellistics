@@ -760,6 +760,32 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 — Chart Display Consistency & About Page Launch
+**Goal**: Fix Push/Pull/Legs (PPL) balance tile display to match Muscle Group Distribution chart; create About page with founder story and Montreal branding.
+
+**Changes**:
+- `app.html`: Fixed PPL doughnut chart display:
+  - Changed `maintainAspectRatio: true` → `false` (allows chart to fill container instead of constraining to natural aspect ratio)
+  - Added `tall` class to `.chart-wrap` wrapper (300px height, matching Muscle Group Distribution)
+  - Added `doughnutOuterLabels: { enabled: false }` plugin config to match Muscle chart styling
+- `about.html`: Created new About page (~400 lines) with:
+  - Hero section: "Built by a lifter who couldn't find the right dashboard"
+  - Problem statement (4-card grid): gaps in endurance analytics (TrainingPeaks), lifting analytics (great loggers, no analytics), and hybrid athlete tools
+  - Founder bio section: Marceau Boulenger, 15 years in SaaS/marketing/BI/analytics/systems operations, fitness journey (running → Ironman 70.3 → CrossFit → lifting), with profile photo + background tag pills
+  - Photo grid: Two side-by-side training/race photos
+  - Montreal section: Built with love in Montreal QC, highlighting outdoor culture and world-class fitness community
+  - CTA: "Ready to see your data?" with Get Started button
+- `index.html`: Added "About" link in footer under new "Company" section
+
+**Key Learnings**:
+- **Chart.js `maintainAspectRatio` gotcha**: When set to `true`, Chart.js constrains doughnut charts to their natural aspect ratio (square) within the container, causing them to render small and left-aligned. Set to `false` to fill available height. Pair with explicit `min-height` on wrapper for predictable sizing.
+- **Chart plugin config on updates**: Plugin options (e.g., `doughnutOuterLabels`) don't auto-propagate when calling `chart.update()`. Must explicitly set in `chart.options.plugins` during every update, not just initial creation.
+- **About page design pattern**: Multi-section scrollable page with alternating layouts (hero → cards → bio grid → photos → culture section) establishes founder credibility and company culture. Include real photos, specific background (years in industry, disciplines), and geographic branding (Montreal) to build trust with target users.
+- **Founder bio content strategy**: 15+ years SaaS/analytics background + diverse fitness journey (endurance to strength) demonstrates both technical expertise and deep understanding of user pain points across fitness domains. Include specific disciplines and achievements (Ironman, CrossFit) to show authentic athlete experience.
+- **SPA footer navigation**: Marketing site (index.html) and App (app.html) need coordinated footer links. Use relative href for About (`/about.html`) to work with SPA routing via Cloudflare Workers.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
