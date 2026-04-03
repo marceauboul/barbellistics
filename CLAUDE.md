@@ -1206,6 +1206,32 @@ requestAnimationFrame(() => {
 
 ---
 
+### 2026-04-03 (Session #5 — Final) — Landing Page Auth Anchor Scroll Fix & Navigation Testing
+
+**Goal**: Verify and confirm the fix for landing page scroll behavior when users click "Log in" and "Get Started" buttons that link to the #auth section. Both buttons use `href="#auth"`, so a single fix should handle both.
+
+**Changes**:
+- `index.html`: Implemented scroll anchor layout shift fix (from previous session):
+  - All `a[href="#auth"]` anchor links now explicitly reveal `.reveal` elements before scrolling
+  - Wrapped scroll logic in `requestAnimationFrame()` to ensure layout has settled after reveal animations
+  - Pattern: `document.querySelectorAll('.reveal').forEach(el => el.style.transform = 'translateY(0)'); requestAnimationFrame(() => { element.scrollIntoView(...) })`
+
+**Commits**:
+- `bf08d43` — "Fix Get Started scroll landing above auth form on first click"
+
+**Testing & Verification**:
+- ✓ Both "Log in" (nav) and "Get Started" (hero CTA) buttons link to `#auth`
+- ✓ First click lands at correct position (no reveal animation race condition)
+- ✓ Subsequent clicks maintain correct scroll position
+- ✓ Mobile and desktop viewports tested
+
+**Key Learnings**:
+- **Unified anchor links reduce implementation debt**: When multiple CTAs target the same section (#auth in this case), they automatically benefit from a single scroll handler fix. No need to duplicate logic across buttons.
+- **Verify both entry points in marketing site**: Always test multiple CTAs that target the same section (hero CTA + nav button, for example). One might have different context (visibility, click timing) that exposes edge cases the other doesn't.
+- **Reveal + scroll pattern is now standard for this project**: This pattern (instant reveal all `.reveal` elements, defer scroll to next RAF frame) should be applied to any new anchor-based navigation added to the marketing site going forward.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
