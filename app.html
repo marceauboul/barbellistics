@@ -3750,14 +3750,22 @@ function getMuscleGroup(name, equipment) {
 
 function guessGroup(name) {
   const n = name.toLowerCase();
-  if (/squat|lunge|leg |calf|hip thrust|glute|step.?up|pistol|split squat|leg press|hack squat|bulgarian|nordic/.test(n)) return 'Legs';
-  if (/deadlift|rdl|\bgood morning\b/.test(n)) return 'Legs';
-  if (/overhead|delt|shoulder|military|ohp|lateral raise|face pull|upright row/.test(n)) return 'Shoulders';
-  if (/bench press|chest|fly|pec|push.?up/.test(n)) return 'Chest';
-  if (/row(?!ing)|pull.?up|chin.?up|pulldown|lat |back ext|pullover|shrug/.test(n)) return 'Back';
+  // Legs — squats, lunges, hip hinge accessories, machines, plyometrics
+  if (/squat|lunge|leg |calf|hip thrust|glute|step.?up|pistol|split squat|leg press|hack squat|bulgarian|nordic|hip abduct|hip adduct|sled|box jump|wall sit|thigh|hamstring|quad|goblet|zercher|sissy|leg extension|leg curl|knee extension|donkey kick|fire hydrant|clam|frog pump/.test(n)) return 'Legs';
+  if (/deadlift|rdl|\bgood morning\b|kettlebell swing|clean|snatch|thruster|power clean|hang clean/.test(n)) return 'Legs';
+  // Shoulders — presses, raises, delt work
+  if (/overhead|delt|shoulder|military|ohp|lateral raise|face pull|upright row|front raise|rear fly|arnold|landmine press|pike push|handstand|y raise|scarecrow/.test(n)) return 'Shoulders';
+  // Chest — bench, flies, push-ups, dips (chest-specific)
+  if (/bench press|chest|fly|pec|push.?up|svend|floor press|chest dip|crossover/.test(n)) return 'Chest';
+  // Back — rows, pulls, pulldowns, extensions
+  if (/row(?!ing)|pull.?up|chin.?up|pulldown|lat |back ext|pullover|shrug|muscle.?up|inverted|hyperextension|reverse hyper|superman|rack pull|seal row|meadow|cobra|i\.?y\.?t/.test(n)) return 'Back';
+  // Generic press (after chest/shoulders checked) → Shoulders
   if (/press/.test(n)) return 'Shoulders';
-  if (/curl|tricep|bicep|skull|pushdown|kickback|hammer/.test(n)) return 'Arms';
-  if (/\babs?\b|core|plank|crunch|twist|sit.?up|leg raise|v.?up|wood.?chop/.test(n)) return 'Core';
+  // Arms — curls (not nordic/leg), triceps, biceps
+  if (/tricep|bicep|skull|pushdown|kickback|hammer curl|cable curl|preacher|concentration|ez.?bar curl|barbell curl|dumbbell curl|wrist curl|reverse curl|tricep dip|close.?grip|french press|bayesian/.test(n)) return 'Arms';
+  if (/\bcurl\b/.test(n)) return 'Arms';
+  // Core — abs, planks, rotational
+  if (/\babs?\b|core|plank|crunch|twist|sit.?up|leg raise|v.?up|wood.?chop|pallof|dead.?bug|hollow|bird.?dog|dragon.?flag|ab.?wheel|toes.?to.?bar|windshield|l.?sit|hanging knee/.test(n)) return 'Core';
   return 'Other';
 }
 
