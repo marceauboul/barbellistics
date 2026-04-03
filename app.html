@@ -1454,18 +1454,23 @@ input, select, textarea { font-size: 16px; }
     <!-- KPI row -->
     <div class="stats-grid" id="volume-stats" style="margin-bottom:16px"></div>
 
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Volume by Muscle Group per Week</h3>
-        <div class="exercise-select-wrap">
-          <label>Muscle</label>
-          <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
-        </div>
-        <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+    <div class="chart-card" style="margin-bottom:16px">
+      <h3>Volume by Muscle Group per Week</h3>
+      <div class="exercise-select-wrap">
+        <label>Muscle</label>
+        <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
       </div>
+      <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+    </div>
+
+    <div class="charts-row">
       <div class="chart-card">
         <h3>Workout Duration Over Time</h3>
         <div class="chart-wrap"><canvas id="durationChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
+        <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
       </div>
     </div>
 
@@ -1489,15 +1494,9 @@ input, select, textarea { font-size: 16px; }
       </div>
     </div>
 
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
-        <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
-        <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
-      </div>
+    <div class="chart-card" style="margin-bottom:16px">
+      <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
+      <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
     </div>
 
     <div class="chart-card" style="margin-bottom:20px">
