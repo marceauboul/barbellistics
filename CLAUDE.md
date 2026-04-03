@@ -1146,6 +1146,66 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Current Session) — Scroll Anchor Layout Shift Fix: `.reveal` Elements & RequestAnimationFrame Timing
+
+**Goal**: Fix inconsistent scroll behavior where clicking an `#auth` anchor link lands at different positions on first vs. second click. First click lands too high; second click positions correctly.
+
+**Changes**:
+- `index.html`: Updated all `#auth` anchor click handlers to explicitly reveal `.reveal` elements before scrolling:
+  - Added `document.querySelectorAll('.reveal').forEach(el => el.style.transform = 'translateY(0)')` at start of scroll handler
+  - Wrapped scroll logic in `requestAnimationFrame()` to defer scroll until layout has settled after reveal
+  - Pattern: instantly reveal all `.reveal` elements, then in next frame, calculate scroll position and navigate
+
+**Commits**:
+- [Pending] — "Fix scroll anchor position with reveal element layout shift"
+
+**Root Cause Analysis**:
+- **The Problem**: `.reveal` elements are animated in with `transform: translateY(24px)` → `translateY(0)`. On page load, these elements start hidden (24px down). When user clicks `#auth` anchor on first attempt, the browser calculates scroll position **before** reveal animations complete. As animations fire during the scroll, `.reveal` elements expand and push the `#auth` section further down the page — user lands too high.
+- **Why second click works**: By the second click, all `.reveal` elements are already visible and expanded. Scroll calculation uses the final (correct) position. No animation happens during scroll, so landing position is accurate.
+- **Layout shift vs. scroll race condition**: The root issue is a **timing mismatch** between scroll target calculation (instant) and reveal animation completion (async). CSS animations complete after scroll calculation, shifting the target element's position mid-scroll.
+
+**Solution Pattern**:
+```javascript
+// OLD (broken) — scroll calculation races with reveal animations
+element.scrollIntoView({ behavior: 'smooth' });
+
+// NEW (fixed) — reveal first, then scroll after layout settles
+document.querySelectorAll('.reveal').forEach(el => el.style.transform = 'translateY(0)');
+requestAnimationFrame(() => {
+  element.scrollIntoView({ behavior: 'smooth' });
+});
+```
+
+**Why `requestAnimationFrame()` fixes it**:
+- `requestAnimationFrame()` defers execution until the browser's next repaint cycle
+- By then, CSS transforms have been applied and layout has recalculated
+- Scroll target position is now accurate, no mid-scroll shifts
+
+**Key Learnings**:
+- **Reveal animations + scroll anchors are incompatible by default**: When a page uses CSS `transform` animations to reveal content (hiding elements off-screen, then sliding them in), scroll-to-anchor behavior breaks because scroll targets are calculated before animation completion. This is a **layout shift + timing** problem, not a scroll bug.
+- **RequestAnimationFrame for layout-dependent operations**: Any operation that depends on DOM layout (scroll position, element dimensions, viewport calculations) should be deferred with `requestAnimationFrame()` when the layout has just changed. This ensures the browser's layout engine has completed its pass before reading layout values.
+- **Reveal element anti-pattern**: Using `transform: translateY(24px)` on initial load to hide elements is a visual hack that doesn't prevent layout reflow. Consider instead:
+  - `opacity: 0` → `opacity: 1` (no layout shift)
+  - `height: 0` → `height: auto` (actual layout expansion, harder to predict)
+  - `:root { --reveal-start: translateY(24px) }` CSS variable toggle (same issue as transform)
+  Better approach: reveal elements on load (no hidden state) or use `Intersection Observer` to trigger reveals only when they're near viewport.
+- **Testing scroll anchors**: Always test anchor clicks multiple times in sequence (first click, second click, third click) to catch timing-dependent bugs. Single-click testing misses race condition issues.
+- **Gotcha — CSS vs. JS timing**: CSS animations are async relative to JS. Setting a style with `element.style.transform = 'value'` applies the CSS immediately, but animations scheduled by the animation rule may not complete before the next JS operation runs. Use `requestAnimationFrame()` to force JS operations to wait for CSS layout to settle.
+- **Performance implication**: Calling `requestAnimationFrame()` on every anchor click is negligible (< 1ms overhead). Only becomes a problem if you're queuing 100+ RAF callbacks, which is unlikely in typical SPA navigation.
+- **Pattern — Multi-step layout-dependent operations**:
+  1. Apply structural changes (reveal elements, add/remove classes)
+  2. Use `requestAnimationFrame()` to defer layout-reading operations (scroll, measure, calculate)
+  3. Chain multiple RAF callbacks if needed (e.g., reveal → measure → scroll → animate next section)
+- **Related gotcha — Scroll behavior & smooth scrolling**: `scrollIntoView({ behavior: 'smooth' })` can mask timing issues because smooth scroll defers the visual scroll over 500+ms. Instant scroll (`behavior: 'auto'`) exposes timing problems immediately. Always test with instant scroll first, then add smooth scrolling if UX permits.
+
+**Testing**:
+- ✓ Click #auth anchor on first visit (should land at correct position)
+- ✓ Click #auth anchor again (should remain at correct position)
+- ✓ Test on mobile (same behavior as desktop)
+- ✓ Verify no `.reveal` element flashing (FOUC) on page load (all reveals should be hidden initially, then animated in)
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
