@@ -446,6 +446,20 @@ When displaying period-over-period performance data (e.g., weight change in PR t
 - **Pattern**: Keep metric/source toggle logic decoupled from color/styling logic — color is always determined by delta direction (positive/negative), not by metric type.
 - **Session note (2026-04-18)**: Implemented Period Change colors (green/red inline text) and Est. 1RM/True Max toggle in PR table header. Toggle buttons use existing `.metric-toggle` style, persist state to localStorage, and dynamically update row values and period change deltas. Discovered: `getAllTrueMaxes()` function already existed in codebase, reducing implementation time.
 
+### UI State Changes & Dependent Render Propagation
+When implementing toggles, filters, or mode switches that affect multiple visualizations:
+- **Problem**: A single toggle state change (e.g., "Switch to True Max mode") may affect not just the primary table but also dependent charts, stat cards, and trend calculations. If toggle callbacks only update the primary component, secondary visualizations become stale and inconsistent.
+- **Solution**: Identify ALL components that depend on the state variable, then invoke their render functions within the toggle callback. Don't assume the primary render function will auto-cascade.
+- **Example (PR table toggle)**: `setPRMode()` callback must not just update the table rows — it must also call `renderPRStats()` to refresh stat cards (Highest, Improving/Declining, Avg Change) and trigger `sparklineSVG()` to re-plot trend charts with the correct metric (maxE1RM vs maxWeight).
+- **Data flow checklist**:
+  1. Update state variable (`_prMode = mode`)
+  2. Persist to localStorage if session continuity required
+  3. Call all dependent render functions (table rows, stat cards, charts, sparklines) — don't rely on side effects or observers
+  4. Verify each render function receives correct state variable or metric (test toggle multiple times to catch cached data)
+- **Gotcha**: Sparkline SVG charts cache data at initialization — even if row values update, the sparkline won't refresh unless `sparklineSVG()` is explicitly called with fresh data. Similarly, stat card calculations may hardcode a specific data source (e.g., always use `getAllPRs()`) — audit calculation code to ensure state-aware data sourcing.
+- **Pattern**: Treat state-dependent renders as a DAG (directed acyclic graph) — map dependencies and ensure the toggle callback visits all leaf nodes, not just the root. Document dependencies in a comment above the toggle function.
+- **Session note (2026-04-03)**: Fixed PR tab toggle where stats cards and sparklines didn't update on mode switch. Root cause: `sparklineSVG()` hardcoded `maxE1RM`, `renderPRStats()` ignored `_prMode`, and `setPRMode()` never called `renderPRStats()`. Fix: (1) Updated `sparklineSVG()` to check `_prMode` and use `maxWeight` when in true max mode; (2) Updated `renderPRStats()` to use active mode for all stat calculations; (3) Added `renderPRStats()` call in `setPRMode()`. Result: toggle now consistently updates table, stats, and sparklines in one action.
+
 ### Mobile PWA Polish: Scrollbars, Input Modes, Viewport Units
 When refining mobile web app experience (PWA behavior parity with native apps):
 - **Scrollbar hiding**: Add `::-webkit-scrollbar { display: none }` (Webkit/iOS/Android) + `scrollbar-width: none` (CSS standard) to create native-like feeling without visible scroll indicators. Apply globally or per-container. Test that scroll still works (hiding scrollbar doesn't disable scrolling).
@@ -467,6 +481,51 @@ When normalizing font sizes across a large single-file app with scattered declar
 - **Pattern**: Incremental fixes are safer than wholesale refactor — change 7 declarations in one pass rather than attempting systematic restructuring that risks regression. Document decisions (e.g., "pro badge 8px→9px for accessibility") for maintainability.
 - **Gotcha**: Font weight changes can unexpectedly affect line height + text overflow behavior — test truncation and wrapping after weight adjustments.
 - **Session note (2026-04-03)**: Standardized 7 high-visibility font declarations: chart card h3 headers (13px→14px), calendar h3 (13px→14px), comparison tab stat values (17px→18px), workout detail hero stat weight (800→700), sub-features table th (600→700), pro badge (8px→9px). Changes create consistent type hierarchy: headings 14px, stat values 22px/18px, badges 9px. Aligned with design best practice of minimal type scale (avoid >10 unique sizes).
+
+### Chart Card Header Layout: 3-Dot Menu & Info Icons
+When laying out chart card headers with multiple interactive elements (title, info icon, 3-dot menu):
+- **Problem**: Using `position: absolute` for floating elements (like 3-dot menu) can cause overlaps with adjacent elements like info icon `(i)` if not carefully positioned
+- **Solution**: Change from absolute positioning to `position: relative` and place menu inline within the h3 — it flows naturally after title text and info icon, eliminating overlap issues
+- **3-Dot Menu Visibility**: SVG size matters for interaction — increase from 10px to 14px for better touch targets; use `--text` color at 45% opacity for subtle appearance (avoid `--muted` which is too faint); add background highlight on hover for affordance
+- **Info Icon Placement**: Move `(i)` label next to the title within the h3 (e.g., "Effort Score Trend (i)"), not as a separate overlay element. This creates consistent inline header layout.
+- **Header Structure**: All elements (title + info + menu) flow naturally in single-line h3: `<h3>Title (i) ⋮</h3>` where menu is positioned relative (not absolute), reducing visual clutter and collision risk
+- **Responsive**: On mobile (≤768px), ensure 3-dot menu remains tappable (≥44px touch target) despite icon being 14px; add padding around the SVG button
+- **Session note (2026-04-20)**: Fixed "Effort Score Trend" chart header overlap. SVG 3-dot menu increased from 10px→14px, changed from `position: absolute` floating to `position: relative` inline within h3, updated color to `--text` at 45% opacity with hover highlight. Info icon `(i)` moved from separate overlay element to inline label "Effort Score Trend (i)" within h3. Result: all header elements (title + info + menu) flow naturally without overlap, consistent with other chart headers.
+
+### Responsive Button Width Constraints: Full-Width Mobile vs Centered Desktop
+When implementing action buttons that need to be full-width on mobile but centered and constrained on desktop:
+- **Problem**: Full-width buttons (e.g., CTAs in footer/overlay) can look oversized on desktop. Conversely, fixed-width buttons lose affordance on mobile where every pixel counts.
+- **Solution**: Use `max-width` + `margin: 0 auto` to cap button width on desktop while preserving full-width behavior on mobile via CSS cascade
+- **CSS pattern**: 
+  ```css
+  #action-button {
+    width: 100%;  /* Full-width default */
+    max-width: 320px;  /* Cap at ~320px on desktop */
+    margin: 0 auto;  /* Center horizontally */
+    display: block;  /* Required for margin: 0 auto to work */
+  }
+  ```
+- **Responsive variant**: For buttons inside containers with padding/gutters, use `width: 100%` to respect parent bounds:
+  ```css
+  #action-button {
+    width: 100%;  /* Respects parent max-width */
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  ```
+- **Gotchas**: (1) `margin: 0 auto` requires `display: block` or `display: flex`; avoid inline elements. (2) `max-width` doesn't constrain if parent is narrower (e.g., mobile < 320px) — button naturally shrinks, which is correct behavior. (3) Test at multiple viewports (480px, 768px, 1024px) to ensure button looks proportionate.
+- **Use case**: Call-to-action buttons in overlay footers, primary form actions, prominent workflow buttons (e.g., "View Full Details" in workout detail overlay)
+- **Session note (2026-04-20)**: Applied `max-width: 320px; margin: 0 auto` to "View Full Details" button in workout detail overlay. On mobile (<480px), button remains full-width for affordance; on desktop (>900px), button shrinks to 320px and centers, preventing over-sized clickable area that looks awkward on wide screens. Pattern improves perceived UI density and visual hierarchy on desktop without sacrificing mobile usability.
+
+### Strava Push UI: Workflow Optimization (Card vs Full Detail Overlay)
+When managing compact UI elements that need different contexts across two views (card summary vs full detail):
+- **Problem**: Action buttons on card footers compete for space with metadata and other controls, appearing cramped and diminishing affordance even when functional.
+- **Solution**: Move high-context actions (those benefiting from full detail view) to a single prominent location in the detail overlay. Reserve card footer for quick-glance metadata only (date, duration, PR count).
+- **Use case**: "Push to Strava" is meaningful only for merged workouts with both Strava activity ID and lifting exercises — not every workout card. Surfacing it in detail view ensures visibility only when relevant and action-safe (can't accidentally push from list view).
+- **UX pattern**: Card footers remain lightweight (metadata + quick stats); detail overlay footers host primary actions ("View Full Details" CTA, "Push lifting stats to Strava", etc.). This creates a clear visual hierarchy: scan cards for quick info, open detail for actions.
+- **Implementation**: Toggle visibility based on `workoutData.stravaId && exerciseCount > 0`; use styled link (not button) for secondary actions to reduce visual weight while maintaining affordance.
+- **Gotcha**: When moving actions between views, verify toggle visibility logic accounts for data dependencies (e.g., Strava push only works if `credentials.strava` exists AND workout has both `stravaId` and lifting exercises). Incomplete checks lead to confusing "hidden but functional" or "visible but disabled" states.
+- **Session note (2026-04-20)**: Moved "Push to Strava" from workout card footers to full detail overlay. Card footer space is now dedicated to metadata (date, duration); "Push lifting stats to Strava activity notes" appears as Strava-orange link at overlay bottom, visible only for merged workouts (`stravaId` + lifting exercises present). Inline style toggling (`display: none/block`) replaces CSS class logic. Result: cards are cleaner, action is more discoverable in full context, and fewer conditional render checks.
 
 ---
 
