@@ -148,3 +148,16 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Root cause**: `maintainAspectRatio: false` doesn't force content to fill container; it only tells Chart.js to ignore aspect ratio when sizing canvas. The doughnut itself sizes based on available space and radius settings.
 - **Gotcha**: Changing `maintainAspectRatio` may cause slight height variance — test on all data ranges (empty/small/large datasets) to ensure no overflow. Doughnut charts with fixed containers need this setting paired with appropriate wrapper heights.
 - **Pattern**: Default to `maintainAspectRatio: true` for dashboard charts; use `false` only with explicit sizing logic or full-screen overlays
+
+## 2026-04-20 — About page creation & marketing site expansion
+- **Created `about.html`**: Standalone About page (responsive, dark mode) with same design system as landing page
+- **Page sections**:
+  1. Hero — "Built by a lifter who couldn't find the right dashboard"
+  2. The Gap — 4-card grid explaining problem: endurance has TrainingPeaks/Garmin, lifting has great loggers but no analytics, hybrid has nothing
+  3. Meet the Founder — Photo placeholder (left) + bio (right) covering 15 years in SaaS, data/AI for gym GTM, fitness journey from running → Ironman 70.3 → CrossFit → lifting; includes tag pills for background
+  4. Photo grid — Two side-by-side placeholder slots for training + race/outdoor photos
+  5. Montreal section — Built with love in Montreal, QC; highlights outdoor culture, fitness community, world-class athletes; Quebec flag + banner card
+  6. CTA — "Ready to see your data?" with Get Started button
+- **Index.html update**: Added "About" link in footer under new "Company" column
+- **Photo implementation**: Placeholder divs use `<div class="placeholder-text">...</div>` — replace with `<img src="public/photos/your-image.jpg" alt="...">` for real photos
+- **No gotchas**: Straightforward HTML/CSS; design consistent with index.html; responsive at all breakpoints
