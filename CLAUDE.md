@@ -8,20 +8,23 @@
 
 ## Project Overview
 
-**Barbellistics** is a single-file PWA fitness analytics dashboard. Everything lives in `app.html` (~8,000 lines) — HTML, CSS, and vanilla JS with no build step. Marketing landing page is `index.html`. Deployed via Cloudflare Workers (`wrangler.jsonc`). Backend is Supabase (auth, Postgres, edge functions).
+**Barbellistics** is a single-file PWA fitness analytics dashboard. Everything lives in `app.html` (~8,000 lines) — HTML, CSS, and vanilla JS with no build step. Marketing site includes `index.html` (landing), `about.html` (founder story), and `privacy.html`. Deployed via Cloudflare Workers (`wrangler.jsonc`). Backend is Supabase (auth, Postgres, edge functions).
 
 - **Domain**: barbellistics.com (www canonical)
 - **Stack**: Vanilla JS, Chart.js 4.4.0, Supabase SDK, localStorage
 - **No framework, no bundler, no tests** — treat app.html as the entire app
 - **Landing page**: `index.html` (marketing, auth) — redirects to `app.html` if logged in
+- **About page**: `about.html` (founder story, company culture, Montreal)
 - **Privacy policy**: `privacy.html`
 
 ---
 
 ## File Architecture
 
-### Two-File Split
-- `index.html` — Marketing landing page (~488 lines): hero, features, pricing, comparison table, auth form
+### Marketing Site + App Split
+- `index.html` — Marketing landing page (~488 lines): hero, features, pricing, comparison table, auth form; footer links to About and Privacy
+- `about.html` — About page (~400 lines): hero, problem statement (4-card gap), founder bio with photos, Montreal section, CTA
+- `privacy.html` — Privacy policy (legal compliance, Strava/Stripe sections)
 - `app.html` — PWA dashboard (~8000 lines): all CSS + HTML + JS inline
 - Auth flow: `/` → auto-redirect to `/app.html` if session exists; `/app.html` → redirect to `/` if no session
 
