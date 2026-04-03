@@ -428,6 +428,16 @@ When UI space is critical on ultra-narrow screens (480px and below):
 - **Gotcha**: Don't hide so much that table/card becomes unreadable (always include exercise/date/weight columns); test that abbreviations aren't cryptic to end users
 - **Session note (2026-04-02)**: Optimized workout cards and PR table for 480px: muscle pills capped at 3 with "+N" overflow, activity badges truncated at 110px, PR table loses Date/Sparkline columns entirely on 480px. Pattern: columnar collapse is cleaner UX than attempting to shrink-fit everything into narrow width
 
+### PR Table Period Change Colors & Toggle State
+When displaying period-over-period performance data (e.g., weight change in PR table):
+- **Color-coded deltas**: Use inline `color: var(--green)` for positive changes (improvement), `color: var(--red)` for negative changes (regression). This works cross-device without relying on badge backgrounds.
+- **Metric toggle state**: PR table supports two data sources: "Est. 1RM" (estimated max via formula) and "True Max" (actual heaviest weight lifted). Implement toggle as button group in table header (reuse existing `.metric-toggle` CSS class).
+- **State variable**: Store toggle state in global variable (e.g., `_prMode = 'est1rm'` or `'true_max'`), persist to localStorage for session continuity.
+- **Data source functions**: Leverage existing utility functions (`getAllPRs()` for est. 1RM, `getAllTrueMaxes()` for actual max). Both return same data shape; just swap the weight value.
+- **Toggle callback**: `setPRMode(mode)` function updates state, recalculates period change deltas (compares max weights instead of e1RMs), refreshes column header text, and re-renders all PR rows.
+- **Pattern**: Keep metric/source toggle logic decoupled from color/styling logic — color is always determined by delta direction (positive/negative), not by metric type.
+- **Session note (2026-04-18)**: Implemented Period Change colors (green/red inline text) and Est. 1RM/True Max toggle in PR table header. Toggle buttons use existing `.metric-toggle` style, persist state to localStorage, and dynamically update row values and period change deltas. Discovered: `getAllTrueMaxes()` function already existed in codebase, reducing implementation time.
+
 ---
 
 ## Migrations Applied
