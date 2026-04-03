@@ -428,6 +428,14 @@ When UI space is critical on ultra-narrow screens (480px and below):
 - **Gotcha**: Don't hide so much that table/card becomes unreadable (always include exercise/date/weight columns); test that abbreviations aren't cryptic to end users
 - **Session note (2026-04-02)**: Optimized workout cards and PR table for 480px: muscle pills capped at 3 with "+N" overflow, activity badges truncated at 110px, PR table loses Date/Sparkline columns entirely on 480px. Pattern: columnar collapse is cleaner UX than attempting to shrink-fit everything into narrow width
 
+### Redundant Data Indicators on Merged Workouts
+When displaying merged data from multiple sources (e.g., lifting + Strava on same day):
+- **Activity badges**: Generic type badges (e.g., "Lifting", "Lifting + WeightTraining") become redundant when more specific indicators exist
+- **Better pattern**: Use granular indicators instead of generic badges — muscle group pills (Core, Legs, Back, Arms) are more informative and take same or less horizontal space
+- **Space optimization**: On mobile (480-768px), removing redundant badges saves critical horizontal pixels without losing clarity
+- **Context**: Merged workouts appear in cards where both sources contribute data (exercise data + cardio/Strava metadata on same calendar day); pills alone suffice to identify workout type
+- **Session note (2026-04-03)**: Removed "Lifting + WeightTraining" activity badge from merged workout card pills row. Muscle group pills provide clearer type indication with no space penalty.
+
 ### PR Table Period Change Colors & Toggle State
 When displaying period-over-period performance data (e.g., weight change in PR table):
 - **Color-coded deltas**: Use inline `color: var(--green)` for positive changes (improvement), `color: var(--red)` for negative changes (regression). This works cross-device without relying on badge backgrounds.
@@ -437,6 +445,28 @@ When displaying period-over-period performance data (e.g., weight change in PR t
 - **Toggle callback**: `setPRMode(mode)` function updates state, recalculates period change deltas (compares max weights instead of e1RMs), refreshes column header text, and re-renders all PR rows.
 - **Pattern**: Keep metric/source toggle logic decoupled from color/styling logic — color is always determined by delta direction (positive/negative), not by metric type.
 - **Session note (2026-04-18)**: Implemented Period Change colors (green/red inline text) and Est. 1RM/True Max toggle in PR table header. Toggle buttons use existing `.metric-toggle` style, persist state to localStorage, and dynamically update row values and period change deltas. Discovered: `getAllTrueMaxes()` function already existed in codebase, reducing implementation time.
+
+### Mobile PWA Polish: Scrollbars, Input Modes, Viewport Units
+When refining mobile web app experience (PWA behavior parity with native apps):
+- **Scrollbar hiding**: Add `::-webkit-scrollbar { display: none }` (Webkit/iOS/Android) + `scrollbar-width: none` (CSS standard) to create native-like feeling without visible scroll indicators. Apply globally or per-container. Test that scroll still works (hiding scrollbar doesn't disable scrolling).
+- **Input keyboard optimization**: Set `inputmode="numeric"` on integer inputs (age, MEV, MRV, goals) and `inputmode="decimal"` on bodyweight/weight inputs — mobile browsers display appropriate keyboard (numeric layout vs QWERTY) without user intervention.
+- **Viewport height on keyboard open**: Use `100dvh` (dynamic viewport height) instead of `100vh` for full-height containers (body, header, footer, modals). `100dvh` recalculates when mobile keyboard opens/closes, preventing layout shift. Provide `100vh` fallback for older browsers (Safari <15, older Chrome). Syntax: `height: 100dvh; height: 100vh` (fallback second).
+- **Verification checklist** for comprehensive mobile PWA: (1) Bounce prevention (`overscroll-behavior-y: none` on body), (2) Tap highlight removal (`-webkit-tap-highlight-color: transparent`), (3) Input zoom prevention (`font-size: 16px` on all inputs — browsers auto-zoom if font < 16px), (4) Manifest (`display: standalone`, `orientation: portrait`), (5) Touch scrolling momentum (`-webkit-overflow-scrolling: touch` on scroll containers), (6) Safe area insets (`env(safe-area-inset-top/bottom/left/right)` on fixed elements), (7) Hidden scrollbars, (8) Input modes for keyboards.
+- **Refactoring cost analysis**: "App Shell" architecture (fixed body + internal scroll container) requires restructuring entire app around fixed container — only pursue if current fixed header/bottom bar + normal body scroll approach causes problems. Existing setup + overscroll-behavior already prevents bounce; marginal gain not worth refactor risk.
+- **Gotchas**: (1) `100dvh` may behave unexpectedly on browser zoom (test at 100% zoom); (2) Vendor prefixes (`-webkit-*`) still necessary for cross-browser support on iOS and older Android; (3) Mobile devices often have logical width 360-375px (not 480px) — test with actual device or DevTools mobile emulation set to realistic width.
+- **Pattern**: Mobile PWA improvements are cumulative and compounding — each small win (scrollbar hiding, keyboard optimization, proper viewport units) individually seems minor, but together they significantly improve perceived quality. Prioritize high-impact, low-effort wins first.
+- **Session note (2026-04-03)**: Audited mobile PWA best practices against existing codebase. Found 6 of 8 features already implemented; added 3 quick wins (hidden scrollbars, inputmode, 100dvh). Skipped "App Shell" refactor as not justified by ROI. Cumulative effect of all 9 features creates near-native mobile experience.
+
+### Font Size Standardization & Type Hierarchy
+When normalizing font sizes across a large single-file app with scattered declarations:
+- **Start with audit**: Count unique font sizes and identify semantic roles (hero stats, section headers, labels, badges). Existing codebase had ~34 sizes across ~226 declarations.
+- **Define minimal type scale**: Consolidate to ~8 sizes instead of 34. Map each size to a semantic role (e.g., "stat values" = 22px, "section titles" = 14px, "badges" = 9px).
+- **Prioritize high-visibility fixes**: Target inconsistencies in components users see most (stat cards, PR table, workout detail). Skip low-visibility areas (internal utility styles).
+- **Consistency patterns**: (1) Stat values across all cards use same size (22px desktop, 18px mobile); (2) Section header h3s aligned to 14px; (3) Font weights standardized (section headers 700, labels 600, badges 600→700); (4) Accessibility baseline: badges must be ≥9px for readability.
+- **Mobile impact**: Font standardization directly impacts readability on mobile — ensure heading size increase (13px→14px) doesn't cause unwanted wrapping. Test at 480px and 768px.
+- **Pattern**: Incremental fixes are safer than wholesale refactor — change 7 declarations in one pass rather than attempting systematic restructuring that risks regression. Document decisions (e.g., "pro badge 8px→9px for accessibility") for maintainability.
+- **Gotcha**: Font weight changes can unexpectedly affect line height + text overflow behavior — test truncation and wrapping after weight adjustments.
+- **Session note (2026-04-03)**: Standardized 7 high-visibility font declarations: chart card h3 headers (13px→14px), calendar h3 (13px→14px), comparison tab stat values (17px→18px), workout detail hero stat weight (800→700), sub-features table th (600→700), pro badge (8px→9px). Changes create consistent type hierarchy: headings 14px, stat values 22px/18px, badges 9px. Aligned with design best practice of minimal type scale (avoid >10 unique sizes).
 
 ---
 
