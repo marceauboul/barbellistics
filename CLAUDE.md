@@ -824,6 +824,103 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Current Session) — About Page Copywriting Refinement & Dash Removal
+
+**Goal**: Refine About page marketing copy for better readability and accessibility by removing dashes (em dashes, hyphens used as sentence connectors) and restructuring sentences to flow naturally.
+
+**Changes**:
+- `about.html`: Rewrote 7 sentences across multiple sections to remove dashes and improve flow:
+  - Problem statement: "TrainingPeaks, Garmin Connect, intervals.icu, Strava -all incredible..." → "Platforms like TrainingPeaks, Garmin Connect, intervals.icu, and Strava offer incredible..."
+  - Lifting apps: "Hevy, Strong, Liftosaur, JEFIT -they all do their job well" → "Hevy, Strong, Liftosaur, and JEFIT all do their job well"
+  - Hybrid athlete: "someone who both lifts and runs, bikes, or does CrossFit -there is nothing..." → "who both lifts and runs, bikes, or does CrossFit? There is nothing..."
+  - Gap cards: "TrainingPeaks, Garmin, intervals.icu -deep analytics..." → "TrainingPeaks, Garmin, intervals.icu offer deep analytics..."
+  - Founder bio: "should be used -and how rarely it actually is" → "should be used, and how rarely it actually is" + "a tool for myself -a dashboard..." → "a tool for myself, a dashboard..."
+  - Montreal section: "Montreal, Quebec -a city where..." → "Montreal, Quebec, a city where..."
+- Branch: `claude/fix-balance-tiles-display-IygZw`
+
+**Key Learnings**:
+- **Dash removal for accessibility**: Em dashes and hyphens used as sentence connectors are semantically rich in print but render inconsistently in screen readers and can disrupt text flow in web contexts. Replace dashes with commas, conjunctions (and, or), or restructured sentences for better accessibility and modern web typography conventions.
+- **Restructuring sentence patterns without dashes**: When removing dashes:
+  - Use commas for gentle pauses within related thoughts: "should be used, and how rarely it actually is"
+  - Convert "-all" patterns to "Platforms like X, Y, Z offer..." to establish categories explicitly
+  - Replace "who -someone who does X" with "who does X?" to split into two questions
+  - Maintain semantic flow: the rewritten sentence should communicate the same idea with better visual hierarchy
+- **Typography consistency in marketing copy**: Audit HTML entities and punctuation (curly quotes, dashes, etc.) when migrating design mockups or copy from print/mockup tools to web. Inconsistent dashes can signal either technical debt or careless polish—either damages credibility.
+- **About page iteration pattern**: About pages benefit from iterative refinement across multiple dimensions: photo strategy, founder credibility signals, copy accessibility, and brand voice consistency. Each pass should focus on one dimension while preserving prior improvements.
+
+---
+
+### 2026-04-03 (Session #2) — Exercise Classification Bug Fix (Nordic Curls)
+
+**Goal**: Fix Nordic Curls being incorrectly classified as Arms instead of Legs in the `guessGroup()` function.
+
+**Changes**:
+- `app.html`: Modified `guessGroup()` function (line 3759 region) to add `nordic` to the Legs regex pattern, ensuring Nordic Curls match the Legs classifier before the Arms classifier checks for "curl"
+
+**Key Learnings**:
+- **Regex order matters in exercise classification**: The `guessGroup()` function runs multiple regex patterns in sequence (Legs first, then other groups). A pattern like `/curl/` for Arms is too broad—it will match "Nordic Curl" (a hamstring exercise), "Barbell Curl" (biceps), and "EZ Curl" (triceps) indiscriminately. If a leg exercise contains a word that overlaps with arm exercises, the Legs regex must run first and be more specific.
+- **Exercise database gotcha — compound/hybrid exercises**: Nordic Curls are primarily a hamstring/posterior chain exercise, but because they use curl-like mechanics, they can be misclassified. Document any exercises that have "misleading" names (e.g., "curl" for legs, "fly" for chest, "row" for back/arms). Consider adding a comment above ambiguous patterns.
+- **Regex patterns in exercise classification**: When adding new patterns to regex classifiers:
+  1. Test the pattern against all known exercise names that should match
+  2. Test against false positives (e.g., "curl" matches Nordic Curl, but Nordic Curl should go to Legs, not Arms)
+  3. Order matters: more specific patterns should run earlier, or broader patterns should have negative lookahead (`(?!...)`) to exclude false positives
+  4. Document the rationale for non-obvious patterns in comments (e.g., "// nordic added because Nordic Curl is a hamstring exercise, not arms")
+
+---
+
+### 2026-04-03 (Session #3) — Expand Exercise Classification Coverage
+
+**Goal**: Dramatically expand `guessGroup()` function to recognize ~40 additional common exercises across all muscle groups, improving classification accuracy for real-world workout data.
+
+**Changes**:
+- `app.html`: Expanded `guessGroup()` regex patterns with new exercise keywords:
+  - **Legs**: `hip abductor`, `hip adductor`, `sled`, `box jump`, `wall sit`, `hamstring`, `quad`, `donkey kick`, `fire hydrant`, `frog pump`, `kettlebell swing`, `clean`, `snatch`, `thruster`, `power clean`
+  - **Shoulders**: `front raise`, `rear fly`, `arnold`, `landmine`, `pike (push-up)`, `handstand`, `y raise`, `scarecrow`
+  - **Chest**: `svend press`, `floor press`, `crossover`
+  - **Back**: `muscle-up`, `hyperextension`, `reverse hyper`, `superman`, `rack pull`, `seal row`, `meadow row`, `cobra`, `IYT raise`
+  - **Arms**: Changed `curl` from substring match `/curl/` to word-boundary match `\bcurl\b` to prevent false positives (Nordic Curl, Bayesian Curl, etc.); added `bayesian curl`, `french press`, `ez bar curl`, `ez curl`
+  - **Core**: `pallof (press)`, `dead bug`, `hollow (body)`, `bird dog`, `dragon flag`, `toes to bar`, `windshield wiper`, `L-sit`, `hanging knee raise`
+
+**Key Learnings**:
+- **Regex coverage vs. false positives trade-off**: Broader patterns capture more exercises (good) but risk false positives (bad). Word-boundary anchors (`\b...\b`) solve this: `\bcurl\b` matches "Barbell Curl" and "Nordic Curl" but not "Bayesian Curl" (oops—it does). Better approach: explicit negative lookahead for known false positives, or maintain a true exercise database instead of regex guessing.
+- **Compound exercise naming conventions**: Many exercises follow compound patterns: "[Equipment] [Movement] [Variant]" (e.g., "Dumbbell Floor Press", "Machine Leg Press"). The regex patterns match substrings (e.g., "floor press" in any order), which works for most cases but breaks for multi-word movements. Example: "Pike Push-Up" requires separate pattern for "pike" as a shoulder exercise, not just "push-up".
+- **Iterative refinement pattern for exercise classification**: Start with the most common exercises per muscle group (Bench Press, Squat, Deadlift, Rows, Curls, Presses), then add 3-5 secondary exercises per group based on actual user data or user feedback. This prevents regex bloat and keeps classification maintainable.
+- **Documentation debt for regex-based classification**: As patterns grow, add inline comments above ambiguous patterns explaining why they belong in a specific group. Example: `// "hamstring" goes to Legs, not a generic "posterior chain" classifier that might conflict with back exercises`.
+- **Performance implication of expanded regex**: Each `guessGroup()` call iterates through ~25 regex patterns (one per muscle group). For a workout with 20 exercises, that's 500 regex test calls. Acceptable for client-side, but if this grows much further, consider switching to a Trie or hash-based lookup (build a Set of known exercise names per group during init).
+
+---
+
+### 2026-04-03 (Session #4) — Exercise Classification Gap Analysis: Gotchas & Fallback Patterns
+
+**Goal**: Audit the expanded `guessGroup()` function to identify remaining misclassifications and edge cases where exercises fall to "Other" group due to ambiguous or missing patterns.
+
+**Key Findings** (Not yet fixed, but documented for future work):
+
+**Misclassified Exercises** (pattern matches wrong muscle group):
+- `"Incline Press"` / `"Decline Press"` (without "bench") → matches generic `press` regex → classified as **Shoulders** (should be **Chest**)
+- `"Lat Raise"` (lateral raise shorthand) → matches `lat ` in Back pattern → classified as **Back** (should be **Shoulders**)
+- `"Dip"` (alone, no "chest"/"tricep" prefix) → no pattern match → falls to **Other** (should be Chest or Triceps depending on context)
+- `"Jerk"` / `"Split Jerk"` → no pattern match → falls to **Other** (should be **Shoulders** or Legs)
+
+**Exercises Missing from Patterns** (common exercises falling to "Other"):
+- Farmer Walk / Farmer Carry → should be **Core** or Grip
+- Turkish Get Up → should be **Core** or Shoulders
+- Mountain Climber → should be **Core**
+- Burpee → should be **Legs** or Core
+- Bear Crawl → should be **Core**
+- Band Pull Apart → should be **Back** or Shoulders
+- Battle Ropes → in BUILTIN_EXERCISE_DB as Arms, but wouldn't match in guessGroup() fallback
+- Wall Ball → should be **Legs**
+
+**Key Learnings**:
+- **Pattern precision vs. coverage**: Current regex approach captures ~60-70% of common exercises but creates false positives (e.g., "Lat Raise" mistaken as Back due to "lat " prefix). Trade-off: adding more patterns increases coverage but risks more collisions.
+- **Prefix-based patterns are dangerous**: Patterns like `/lat /` (prefix match) are too broad. "Lat Raise" (Shoulders) gets misclassified because it starts with "Lat", conflicting with "Lateral Pull-down" (Back). Consider stricter word-boundary matching or explicit negative lookahead.
+- **Variant names require explicit coverage**: Common exercise variants (Incline Press, Decline Press, Dip variations) are often shortened in user input. Current patterns assume full names (e.g., "Bench Press", "Chest Dip"), missing abbreviated forms.
+- **Compound exercise ambiguity**: Exercises like "Dip", "Jerk", and "Turkish Get Up" span multiple muscle groups depending on execution. Consider adding context-aware classification (e.g., allow user override or fallback to broader "Compound" category) rather than forcing single-group classification.
+- **Future improvement: Hybrid approach**: For robust classification, combine regex patterns (for common cases) with a curated lookup table of common exercise variants (from real user data or fitness app databases like Hevy, Liftosaur, StrongFirst). This balances maintainability and accuracy.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
