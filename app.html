@@ -491,9 +491,10 @@ tr:hover td { background: var(--surface2); }
 .effort-info-btn:hover { opacity: .8; }
 .effort-info-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* Chart menu (3-dot) + tooltip */
-.chart-info-wrap { position: absolute; right: 20px; top: 20px; display: inline-flex; align-items: center; z-index: 2; }
-.chart-info-btn { width: 16px; height: 16px; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; }
-.chart-info-btn svg { width: 10px; height: 10px; fill: currentColor; }
+.chart-info-wrap { position: relative; display: inline-flex; align-items: center; z-index: 2; margin-left: 6px; vertical-align: middle; }
+.chart-info-btn { width: 22px; height: 22px; color: var(--text); opacity: .45; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; flex-shrink: 0; border-radius: 4px; }
+.chart-info-btn:hover { opacity: .75; background: var(--surface2); }
+.chart-info-btn svg { width: 14px; height: 14px; fill: currentColor; }
 .chart-info-tooltip { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); white-space: normal; font-size: 13px; color: var(--muted); pointer-events: none; max-width: 420px; min-width: 200px; line-height: 1.5; }
 .chart-info-tooltip.show { display: block; pointer-events: auto; }
 .chart-tip-share { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -663,7 +664,7 @@ input, select, textarea { font-size: 16px; }
   .chart-wrap { height: 200px; }
   .chart-wrap.tall { height: 260px; }
   .chart-card { padding: 14px; }
-  .chart-info-wrap { right: 14px; top: 14px; }
+
   .chart-hdr { flex-wrap: wrap; gap: 6px; }
 
   /* Header */
@@ -1256,8 +1257,7 @@ input, select, textarea { font-size: 16px; }
     <div class="charts-row">
       <div class="chart-card" style="grid-column: 1 / -1">
         <div class="chart-hdr">
-          <h3>Effort Score Trend <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
-          <span class="effort-info-btn" onclick="openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+          <h3>Effort Score Trend <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
         </div>
         <div class="chart-wrap"><canvas id="effortTrendChart"></canvas></div>
       </div>
