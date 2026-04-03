@@ -824,6 +824,22 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Current Session) — About Page Photo Consolidation & Git Sync
+
+**Goal**: Consolidate About page photo display to use single profile photo (`founder2.JPG` as inline profile) next to bio text; resolve git branch divergence and push changes.
+
+**Changes**:
+- `about.html`: Consolidated photo layout to single `founder2.JPG` displayed inline as profile photo next to founder bio text (removed separate full-width photo below bio)
+- Git workflow: Resolved divergent branch with `git pull --rebase` to sync local commits with remote, then pushed successfully
+- Branch: `claude/fix-balance-tiles-display-IygZw`
+
+**Key Learnings**:
+- **About page photo consolidation pattern**: When simplifying photo layouts, moving from 2+ photos to 1 profile photo works best when the photo is placed inline next to bio text (humanizing the founder section) rather than as a separate full-width hero element. Single profile photo (founder2.JPG) is cleaner and focuses attention on founder credibility.
+- **Git divergent branch handling**: When local and remote branches have conflicting commits (both modified same files), use `git pull --rebase` instead of `git pull --no-rebase` to replay local commits on top of remote, avoiding merge conflicts in simple scenarios. Always push with `-u` flag to track upstream after rebase.
+- **About page iteration pattern**: About pages benefit from iterative refinement of photo strategy. Start with multi-photo approach, gather feedback/analytics, then consolidate to single high-impact image. Final approach: profile photo inline with bio, no separate hero photo.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
