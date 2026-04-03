@@ -960,6 +960,51 @@ Before finalizing changes, verify:
 
 ---
 
+### Current Session (2026-04-04) — Strava API Link & Workout Detail View Implementation
+
+**Goal**: Make Strava API URL a clickable link in documentation, and implement full-screen workout detail overlay with comprehensive exercise breakdown, muscle activation radar, and historical comparisons.
+
+**Changes**:
+- **`app.html` — Strava API URL Enhancement**:
+  - Changed `strava.com/settings/api` text to clickable `<a>` link with `target="_blank"` and `rel="noopener noreferrer"` 
+  - Link now opens Strava API settings in new tab for seamless credential setup
+- **`app.html` — Workout Detail View (Major Feature)**:
+  - Added full-screen overlay modal (`#wd-overlay`) for detailed workout inspection
+  - Implemented hero stats section: Volume, Total Sets, Duration, Avg RPE, Top Lift, Heart Rate, Calories
+  - Added muscle activation radar chart (shows primary muscle group distribution at a glance)
+  - Volume-by-exercise horizontal bar chart with exercise names, volume values, and color-coded muscle groups
+  - Set breakdown with intensity chips: displays each set's weight×reps×RPE with visual delta comparison to previous workout
+  - Historical set comparison: shows +/- delta vs. matching sets from most recent prior workout with same exercise
+  - Mobile optimization: limit muscle pills to 3 + overflow indicator on screens ≤480px
+  - Strava integration in detail view: "Powered by Strava" badge + link to view on Strava
+  - Added `_renderWDRadar()` function to generate radar chart from exercise muscle group data
+  - Added `_buildWDLifting()` function to construct lifting-focused detail view with all stats
+  - Added `_buildWDStrava()` function placeholder for Strava activity detail rendering
+  - Escape key closes detail view; click outside also closes it
+  - Secondary muscle group support: exercises now track `secondaryMuscleGroups` for more accurate muscle distribution
+  - Workout filter honors secondary muscle groups when filtering by muscle group pill click
+
+**Commits**:
+- Made Strava API settings URL a clickable link (commit: c3ee16f)
+- Major workout detail view implementation with radar charts and set comparisons (commit: [pending])
+
+**Key Learnings**:
+- **Full-screen overlay patterns in SPAs**: Detail views work better as full-screen overlays than modals — users expect to scroll workout details vertically without closing the modal. Use `position: fixed` overlay with `scroll` enabled, and prevent background scroll with `document.body.style.overflow = 'hidden'`.
+- **Historical set comparison UX**: Users care deeply about workout-to-workout progression. Displaying delta (+1.25 kg, new set) directly on each intensity chip provides instant visual feedback on strength progress. Color-code deltas (green for +, red for -) to make trends immediately visible.
+- **Radar charts for muscle activation**: A radar chart showing muscle group distribution (% volume per muscle) is more intuitive than a bar chart for understanding workout balance at a glance. Chart.js radar charts work well for 3–6 muscle groups; beyond that, consider bar charts instead.
+- **Exercise detail hierarchy**: When building set-by-set details:
+  1. Hero stats (volume, sets, duration, effort metrics)
+  2. Muscle activation overview (radar or bar chart)
+  3. Exercise-level breakdown (volume per exercise, ranked by volume)
+  4. Set intensity details (weights, reps, RPE with deltas)
+- **Mobile constraint on pills**: On mobile (≤480px), showing 5+ muscle pills creates line wrapping and visual clutter. Use "+2 more" overflow indicator to cap visible pills at 3, with full list available in detail view.
+- **Secondary muscle groups tracking**: Many exercises involve multiple muscle groups (e.g., Bench Press = Chest + Triceps, Deadlift = Legs + Back). Tracking `secondaryMuscleGroups` (weighted at 0.5x primary volume) improves accuracy of muscle distribution charts and filtering.
+- **Strava integration in details**: Users expect seamless integration with Strava. Including a "View on Strava" link + "Powered by Strava" branding in detail views reinforces data origin and builds trust. Ensure links open in new tab (`target="_blank"`) to keep detail view open.
+- **Accessibility in overlay**: Close button (ESC key + visual ×) + click-outside pattern is standard SPA UX. Include ARIA labels on canvas elements (radar chart) and ensure detail text has sufficient contrast. Test with keyboard navigation (Tab through interactive elements).
+- **Performance consideration**: Rendering radar chart on overlay open should be deferred with `requestAnimationFrame()` to avoid jank. Chart.js `destroy()` must be called before creating new chart instance to prevent memory leaks on repeated detail view opens.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
