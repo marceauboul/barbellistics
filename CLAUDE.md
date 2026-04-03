@@ -527,6 +527,27 @@ When managing compact UI elements that need different contexts across two views 
 - **Gotcha**: When moving actions between views, verify toggle visibility logic accounts for data dependencies (e.g., Strava push only works if `credentials.strava` exists AND workout has both `stravaId` and lifting exercises). Incomplete checks lead to confusing "hidden but functional" or "visible but disabled" states.
 - **Session note (2026-04-20)**: Moved "Push to Strava" from workout card footers to full detail overlay. Card footer space is now dedicated to metadata (date, duration); "Push lifting stats to Strava activity notes" appears as Strava-orange link at overlay bottom, visible only for merged workouts (`stravaId` + lifting exercises present). Inline style toggling (`display: none/block`) replaces CSS class logic. Result: cards are cleaner, action is more discoverable in full context, and fewer conditional render checks.
 
+### Muscle Classification Strategy: Centralizing Exercise Taxonomy
+When managing exercise muscle group assignments across analytics, filtering, and charting:
+- **Problem**: Exercise-to-muscle mappings scattered across code (BUILTIN_EXERCISE_DB, regex fallbacks, API responses) lead to inconsistency. PPL charts categorize all Arms exercises as "Pull" (incorrect — triceps should be "Push"). Classification affects downstream: volume-by-muscle, effort scoring, frequency charts, filters all depend on accurate primary muscle.
+- **Solution**: Centralize all classification in `guessGroup(exerciseName)` function. Define a **single primary muscle per exercise** and optionally attach **secondary muscles** with weighted contribution (default 50% weight factor).
+  - Primary muscle: the main driver of movement (deadlift = Legs, even though back works hard)
+  - Secondary muscles: synergistic involvement that significantly contributes to volume/effort (deadlift → Back secondary; bench → Arms, Shoulders secondary)
+  - Secondary weight: Use constant `SECONDARY_WEIGHT = 0.5` (configurable) to count secondary muscles at partial contribution in charts
+- **Implementation**:
+  1. Add `secondaryMuscleGroups` array to BUILTIN_EXERCISE_DB entries: `{ name: 'Bench Press', primary: 'Chest', secondary: [{ name: 'Arms' }, { name: 'Shoulders' }] }`
+  2. Create `armsPPLCategory()` function to route Arm exercises correctly: triceps (pushdown, dip, skullcrusher) → Push; biceps (curl, row assistance) → Pull
+  3. Enhance `guessGroup()` with regex patterns for common variations (deadlift, RDL, stiff-leg → Legs; curl, pushdown → Arms; etc.)
+  4. Fetch secondary muscle data from APIs when available: Hevy (`exercise_templates`), Liftosaur (`synergistMuscles`)
+  5. Auto-enrich workouts on load with updated classifications (no re-sync required)
+- **Gotchas**:
+  1. Changing primary muscle on historical data requires re-processing all workouts — leverage automatic enrichment, but test that charts reflect new classification (e.g., deadlift volume now counts toward Legs, not Back)
+  2. PPL routing for Arms is ambiguous without exercise name inspection — "dip" could mean tricep or leg press; inspect full name before routing
+  3. Secondary weight (50%) is a design choice, not discovered from data — may need tuning if secondary muscles feel over/under-represented in volume charts
+  4. Historical charts will change retroactively on classification updates (e.g., all past deadlifts reclassified from Back to Legs) — no UI warning, but users with analytical records should expect shifts
+- **Pattern**: Compound exercises have mechanical classifications (hip hinge = legs primary, back secondary) that correlate with biomechanics and training principles — use this as a basis for taxonomy design. Centralization makes maintenance easier: updating one exercise affects all downstream analytics consistently.
+- **Session note (2026-04-20)**: Implemented reclassification of deadlifts, hip-hinge, and Olympic lifts from Back to Legs primary (with Back secondary). Added secondary muscle groups to 50+ exercises with 50% weight contribution in charts. New `armsPPLCategory()` fixes PPL chart routing (triceps → Push, biceps → Pull). APIs (Hevy, Liftosaur) now supply secondary muscle data, filling gaps in manual mappings. Existing workouts auto-enrich on load with new classifications.
+
 ---
 
 ## Migrations Applied

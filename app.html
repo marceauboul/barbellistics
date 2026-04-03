@@ -2391,6 +2391,12 @@ async function loadWorkoutsFromCloud(source) {
   return all.map(r => {
     const w = r.data;
     if (w.date && !(w.date instanceof Date)) w.date = new Date(w.date);
+    // Enrich exercises with current muscle group classifications (handles reclassifications + secondaries)
+    for (const ex of (w.exercises || [])) {
+      const mg = getMuscleGroup(ex.name, ex.equipment);
+      ex.muscleGroup = mg.primary;
+      ex.secondaryMuscleGroups = mg.secondaryGroups;
+    }
     return w;
   });
 }
@@ -3492,87 +3498,172 @@ const MUSCLE_TO_GROUP = {
 // Comprehensive built-in DB covering all Liftosaur exercises.
 // Keys are base exercise names (without equipment); getMuscleGroup tries the full
 // "Name, Equipment" key first and falls back to the base name automatically.
+// Values: string = primary group only (isolation), { p, s } = primary + secondary groups (compound)
+const SECONDARY_WEIGHT = 0.5; // secondary muscles count at 50% in charts
 const BUILTIN_EXERCISE_DB = {
-  'Ab Wheel':'Core','Arnold Press':'Shoulders','Around The World':'Chest',
-  'Back Extension':'Back','Ball Slams':'Core','Battle Ropes':'Arms',
-  'Behind The Neck Press':'Shoulders','Bench Dip':'Arms',
-  'Bench Press':'Chest','Bench Press Close Grip':'Arms','Bench Press Wide Grip':'Chest',
-  'Bent Over One Arm Row':'Back','Bent Over Row':'Back',
-  'Bicep Curl':'Arms','Bicycle Crunch':'Core','Box Squat':'Legs','Bulgarian Split Squat':'Legs',
-  'Cable Crossover':'Chest','Cable Crunch':'Core','Cable Kickback':'Arms',
-  'Cable Pull Through':'Legs','Cable Twist':'Core',
-  'Calf Press on Leg Press':'Legs','Calf Press on Seated Leg Press':'Legs',
-  'Chest Dip':'Chest','Chest Fly':'Chest','Chest Press':'Chest',
-  'Chin Up':'Back','Clean':'Back','Clean and Jerk':'Back',
-  'Concentration Curl':'Arms','Cross Body Crunch':'Core','Crunch':'Core',
-  'Deadlift':'Back','Deadlift High Pull':'Back','Decline Bench Press':'Chest',
-  'Deficit Deadlift':'Back','Elliptical Machine':'Legs',
-  'Face Pull':'Shoulders','Flat Knee Raise':'Core','Flat Leg Raise':'Core',
-  'Front Raise':'Shoulders','Front Squat':'Legs',
-  'Glute Bridge':'Legs','Glute Bridge March':'Legs','Glute Kickback':'Legs',
-  'Goblet Squat':'Legs','Good Morning':'Back','Hack Squat':'Legs',
-  'Hammer Curl':'Arms','Handstand Push Up':'Shoulders','Hang Clean':'Back',
-  'Hanging Leg Raise':'Core','High Row':'Back',
-  'Hip Abductor':'Legs','Hip Adductor':'Legs','Hip Thrust':'Legs',
-  'Incline Bench Press':'Chest','Incline Bench Press Wide Grip':'Chest',
-  'Incline Chest Fly':'Chest','Incline Chest Press':'Chest',
-  'Incline Curl':'Arms','Incline Row':'Back','Inverted Row':'Back',
-  'Jackknife Sit Up':'Core','Jump Squat':'Legs',
-  'Kettlebell Swing':'Back','Kneeling Pulldown':'Back','Knees to Elbows':'Core',
-  'Lat Pulldown':'Back','Lateral Raise':'Shoulders',
-  'Leg Extension':'Legs','Leg Press':'Legs','Legs Up Bench Press':'Chest',
-  'Lunge':'Legs','Lying Bicep Curl':'Arms','Lying Leg Curl':'Legs',
-  'Muscle Up':'Back','Oblique Crunch':'Core',
-  'Overhead Press':'Shoulders','Overhead Squat':'Legs',
-  'Pec Deck':'Chest','Pendlay Row':'Back','Pistol Squat':'Legs','Plank':'Core',
-  'Preacher Curl':'Arms','Pull Up':'Back','Pullover':'Back',
-  'Push Press':'Shoulders','Push Up':'Chest',
-  'Reverse Crunch':'Core','Reverse Curl':'Arms','Reverse Fly':'Shoulders',
-  'Reverse Hyperextension':'Back','Reverse Lunge':'Legs','Reverse Wrist Curl':'Arms',
-  'Romanian Deadlift':'Back','Russian Twist':'Core',
-  'Safety Squat Bar Squat':'Legs',
-  'Seated Calf Raise':'Legs','Seated Front Raise':'Shoulders',
-  'Seated Leg Curl':'Legs','Seated Leg Press':'Legs','Seated Overhead Press':'Shoulders',
-  'Seated Palms Up Wrist Curl':'Arms','Seated Row':'Back','Seated Wide Grip Row':'Back',
-  'Shoulder Press':'Shoulders','Shoulder Press Parallel Grip':'Shoulders',
-  'Shrug':'Back','Side Bend':'Core','Side Crunch':'Core',
-  'Side Hip Abductor':'Legs','Side Lying Clam':'Legs','Side Plank':'Core',
-  'Single Leg Bridge':'Legs','Single Leg Deadlift':'Back',
-  'Single Leg Glute Bridge On Bench':'Legs','Single Leg Glute Bridge Straight Leg':'Legs',
-  'Single Leg Glute Bridge Bent Knee':'Legs','Single Leg Hip Thrust':'Legs',
-  'Sissy Squat':'Legs','Sit Up':'Core','Skullcrusher':'Arms','Snatch':'Back',
-  'Split Squat':'Legs','Squat':'Legs','Squat Row':'Back',
-  'Standing Calf Raise':'Legs','Standing Row':'Back','Standing Row Close Grip':'Back',
+  // --- Core isolation ---
+  'Ab Wheel':'Core','Ball Slams':'Core','Bicycle Crunch':'Core','Cable Crunch':'Core',
+  'Cable Twist':'Core','Cross Body Crunch':'Core','Crunch':'Core',
+  'Flat Knee Raise':'Core','Flat Leg Raise':'Core','Hanging Leg Raise':'Core',
+  'Jackknife Sit Up':'Core','Knees to Elbows':'Core','Oblique Crunch':'Core',
+  'Plank':'Core','Reverse Crunch':'Core','Russian Twist':'Core',
+  'Side Bend':'Core','Side Crunch':'Core','Side Plank':'Core',
+  'Sit Up':'Core','Toes To Bar':'Core','V Up':'Core',
+  // --- Arms isolation ---
+  'Battle Ropes':'Arms','Bench Dip':'Arms','Bicep Curl':'Arms',
+  'Cable Kickback':'Arms','Concentration Curl':'Arms','Hammer Curl':'Arms',
+  'Incline Curl':'Arms','Lying Bicep Curl':'Arms','Preacher Curl':'Arms',
+  'Reverse Curl':'Arms','Reverse Wrist Curl':'Arms',
+  'Seated Palms Up Wrist Curl':'Arms','Skullcrusher':'Arms',
+  'Triceps Extension':'Arms','Triceps Pushdown':'Arms',
+  'Wrist Curl':'Arms','Wrist Roller':'Arms',
+  // --- Shoulders isolation ---
+  'Behind The Neck Press':'Shoulders','Face Pull':'Shoulders',
+  'Front Raise':'Shoulders','Lateral Raise':'Shoulders',
+  'Reverse Fly':'Shoulders','Seated Front Raise':'Shoulders',
+  'Shoulder Press Parallel Grip':'Shoulders',
   'Standing Row Rear Delt With Rope':'Shoulders',
   'Standing Row Rear Delt, Horizontal, With Rope':'Shoulders',
-  'Standing Row V-Bar':'Back','Step up':'Legs',
-  'Stiff Leg Deadlift':'Back','Straight Leg Deadlift':'Back',
-  'Sumo Deadlift':'Legs','Sumo Deadlift High Pull':'Back','Superman':'Back',
-  'T Bar Row':'Back','Thruster':'Legs','Toes To Bar':'Core','Trap Bar Deadlift':'Back',
-  'Triceps Dip':'Arms','Triceps Extension':'Arms','Triceps Pushdown':'Arms',
-  'Upright Row':'Shoulders','V Up':'Core','Wide Pull Up':'Back',
-  'Wrist Curl':'Arms','Wrist Roller':'Arms','Zercher Squat':'Legs',
+  'Upright Row':'Shoulders',
+  // --- Legs isolation ---
+  'Calf Press on Leg Press':'Legs','Calf Press on Seated Leg Press':'Legs',
+  'Cable Pull Through':'Legs','Elliptical Machine':'Legs',
+  'Glute Bridge':'Legs','Glute Bridge March':'Legs','Glute Kickback':'Legs',
+  'Hip Abductor':'Legs','Hip Adductor':'Legs',
+  'Leg Extension':'Legs','Lying Leg Curl':'Legs',
+  'Pistol Squat':'Legs','Reverse Lunge':'Legs',
+  'Seated Calf Raise':'Legs','Seated Leg Curl':'Legs',
+  'Side Hip Abductor':'Legs','Side Lying Clam':'Legs',
+  'Single Leg Bridge':'Legs',
+  'Single Leg Glute Bridge On Bench':'Legs','Single Leg Glute Bridge Straight Leg':'Legs',
+  'Single Leg Glute Bridge Bent Knee':'Legs','Single Leg Hip Thrust':'Legs',
+  'Sissy Squat':'Legs','Standing Calf Raise':'Legs','Step up':'Legs',
+  // --- Chest isolation ---
+  'Around The World':'Chest','Cable Crossover':'Chest',
+  'Chest Fly':'Chest','Incline Chest Fly':'Chest','Pec Deck':'Chest',
+  // --- Back isolation ---
+  'Back Extension':'Back','Kneeling Pulldown':'Back',
+  'Reverse Hyperextension':'Back','Shrug':'Back','Superman':'Back',
+
+  // ═══ COMPOUND MOVEMENTS (primary + secondary) ═══
+
+  // --- Deadlift variations → all Legs primary, Back secondary ---
+  'Deadlift':              {p:'Legs',s:['Back']},
+  'Deficit Deadlift':      {p:'Legs',s:['Back']},
+  'Trap Bar Deadlift':     {p:'Legs',s:['Back']},
+  'Sumo Deadlift':         {p:'Legs',s:['Back']},
+  'Romanian Deadlift':     {p:'Legs',s:['Back']},
+  'Stiff Leg Deadlift':    {p:'Legs',s:['Back']},
+  'Straight Leg Deadlift': {p:'Legs',s:['Back']},
+  'Single Leg Deadlift':   {p:'Legs',s:['Back']},
+  'Good Morning':          {p:'Legs',s:['Back']},
+  'Deadlift High Pull':    {p:'Legs',s:['Back','Shoulders']},
+  'Sumo Deadlift High Pull':{p:'Legs',s:['Back','Shoulders']},
+  'Kettlebell Swing':      {p:'Legs',s:['Back']},
+
+  // --- Olympic lifts → Legs primary, multi-secondary ---
+  'Clean':                 {p:'Legs',s:['Back','Shoulders']},
+  'Clean and Jerk':        {p:'Legs',s:['Back','Shoulders']},
+  'Snatch':                {p:'Legs',s:['Back','Shoulders']},
+  'Hang Clean':            {p:'Legs',s:['Back','Shoulders']},
+  'Thruster':              {p:'Legs',s:['Shoulders']},
+
+  // --- Squat variations → Legs primary, Core secondary ---
+  'Squat':                 {p:'Legs',s:['Core']},
+  'Box Squat':             {p:'Legs',s:['Core']},
+  'Front Squat':           {p:'Legs',s:['Core']},
+  'Goblet Squat':          {p:'Legs',s:['Core']},
+  'Hack Squat':            'Legs',
+  'Jump Squat':            {p:'Legs',s:['Core']},
+  'Overhead Squat':        {p:'Legs',s:['Shoulders','Core']},
+  'Safety Squat Bar Squat':{p:'Legs',s:['Core']},
+  'Zercher Squat':         {p:'Legs',s:['Core']},
+  'Split Squat':           {p:'Legs',s:['Core']},
+  'Bulgarian Split Squat': {p:'Legs',s:['Core']},
+  'Lunge':                 {p:'Legs',s:['Core']},
+  'Hip Thrust':            {p:'Legs',s:['Core']},
+  'Leg Press':             'Legs',
+  'Seated Leg Press':      'Legs',
+
+  // --- Bench press variations → Chest primary ---
+  'Bench Press':           {p:'Chest',s:['Arms','Shoulders']},
+  'Bench Press Wide Grip': {p:'Chest',s:['Shoulders']},
+  'Decline Bench Press':   {p:'Chest',s:['Arms']},
+  'Incline Bench Press':   {p:'Chest',s:['Arms','Shoulders']},
+  'Incline Bench Press Wide Grip':{p:'Chest',s:['Shoulders']},
+  'Legs Up Bench Press':   {p:'Chest',s:['Arms']},
+  'Incline Chest Press':   {p:'Chest',s:['Arms','Shoulders']},
+  'Chest Press':           {p:'Chest',s:['Arms','Shoulders']},
+  'Chest Dip':             {p:'Chest',s:['Arms']},
+  'Push Up':               {p:'Chest',s:['Arms','Shoulders']},
+
+  // --- Back compounds → Back primary, Arms secondary ---
+  'Pull Up':               {p:'Back',s:['Arms']},
+  'Wide Pull Up':          {p:'Back',s:['Arms']},
+  'Chin Up':               {p:'Back',s:['Arms']},
+  'Muscle Up':             {p:'Back',s:['Arms','Chest']},
+  'Bent Over Row':         {p:'Back',s:['Arms']},
+  'Bent Over One Arm Row': {p:'Back',s:['Arms']},
+  'Pendlay Row':           {p:'Back',s:['Arms']},
+  'T Bar Row':             {p:'Back',s:['Arms']},
+  'Seated Row':            {p:'Back',s:['Arms']},
+  'Seated Wide Grip Row':  {p:'Back',s:['Arms']},
+  'Standing Row':          {p:'Back',s:['Arms']},
+  'Standing Row Close Grip':{p:'Back',s:['Arms']},
+  'Standing Row V-Bar':    {p:'Back',s:['Arms']},
+  'High Row':              {p:'Back',s:['Arms']},
+  'Incline Row':           {p:'Back',s:['Arms']},
+  'Inverted Row':          {p:'Back',s:['Arms']},
+  'Lat Pulldown':          {p:'Back',s:['Arms']},
+  'Pullover':              {p:'Back',s:['Chest']},
+  'Squat Row':             {p:'Back',s:['Legs']},
+
+  // --- Shoulder compounds → Shoulders primary ---
+  'Overhead Press':        {p:'Shoulders',s:['Arms']},
+  'Seated Overhead Press': {p:'Shoulders',s:['Arms']},
+  'Shoulder Press':        {p:'Shoulders',s:['Arms']},
+  'Push Press':            {p:'Shoulders',s:['Arms','Legs']},
+  'Arnold Press':          {p:'Shoulders',s:['Arms']},
+  'Handstand Push Up':     {p:'Shoulders',s:['Arms']},
+
+  // --- Arms compounds ---
+  'Bench Press Close Grip':{p:'Arms',s:['Chest']},
+  'Triceps Dip':           {p:'Arms',s:['Chest','Shoulders']},
 };
 
 // Legacy aliases and alternate spellings not in the official exercise list
+// Values: string (isolation) or { p, s } (compound with secondaries)
 const MUSCLE_MAP = {
-  'Bench Press, Barbell':'Chest','Bench Press, Dumbbell':'Chest',
-  'Incline Bench Press, Barbell':'Chest','Incline Bench Press, Dumbbell':'Chest',
-  'Decline Bench Press, Barbell':'Chest',
-  'Chest Fly, Dumbbell':'Chest','Cable Fly':'Chest','Push Ups':'Chest','Dips':'Chest',
-  'Deadlift, Barbell':'Back','Barbell Row':'Back',
-  'Bent Over Row, Barbell':'Back','Pull Ups':'Back','Chin Ups':'Back',
-  'Cable Row':'Back','T-Bar Row':'Back',
-  'One Arm Row':'Back','One Arm Row, Dumbbell':'Back',
-  'Hyperextension':'Back','Back Squat':'Legs',
-  'OHP':'Shoulders','Military Press':'Shoulders',
+  'Bench Press, Barbell':{p:'Chest',s:['Arms','Shoulders']},
+  'Bench Press, Dumbbell':{p:'Chest',s:['Arms','Shoulders']},
+  'Incline Bench Press, Barbell':{p:'Chest',s:['Arms','Shoulders']},
+  'Incline Bench Press, Dumbbell':{p:'Chest',s:['Arms','Shoulders']},
+  'Decline Bench Press, Barbell':{p:'Chest',s:['Arms']},
+  'Chest Fly, Dumbbell':'Chest','Cable Fly':'Chest',
+  'Push Ups':{p:'Chest',s:['Arms','Shoulders']},
+  'Dips':{p:'Chest',s:['Arms','Shoulders']},
+  'Deadlift, Barbell':{p:'Legs',s:['Back']},
+  'Barbell Row':{p:'Back',s:['Arms']},
+  'Bent Over Row, Barbell':{p:'Back',s:['Arms']},
+  'Pull Ups':{p:'Back',s:['Arms']},
+  'Chin Ups':{p:'Back',s:['Arms']},
+  'Cable Row':{p:'Back',s:['Arms']},
+  'T-Bar Row':{p:'Back',s:['Arms']},
+  'One Arm Row':{p:'Back',s:['Arms']},
+  'One Arm Row, Dumbbell':{p:'Back',s:['Arms']},
+  'Hyperextension':'Back','Back Squat':{p:'Legs',s:['Core']},
+  'OHP':{p:'Shoulders',s:['Arms']},
+  'Military Press':{p:'Shoulders',s:['Arms']},
   'Lateral Raise, Dumbbell':'Shoulders','Rear Delt Fly':'Shoulders','Rear Delt Row':'Shoulders',
-  'Seated Dumbbell Press':'Shoulders','Hip Thrust, Barbell':'Legs',
-  'Calf Raise':'Legs','Leg Curl':'Legs','Lunges':'Legs','Step Up':'Legs',
+  'Seated Dumbbell Press':{p:'Shoulders',s:['Arms']},
+  'Hip Thrust, Barbell':{p:'Legs',s:['Core']},
+  'Calf Raise':'Legs','Leg Curl':'Legs','Lunges':{p:'Legs',s:['Core']},'Step Up':'Legs',
   'Bicep Curl, Barbell':'Arms','Bicep Curl, Dumbbell':'Arms',
   'Barbell Curl':'Arms','Dumbbell Curl':'Arms','Cable Curl':'Arms',
   'Skull Crusher':'Arms','Tricep Extension':'Arms','Tricep Pushdown':'Arms',
-  'Tricep Dips':'Arms','Close Grip Bench Press':'Arms','Overhead Tricep Extension':'Arms',
+  'Tricep Dips':{p:'Arms',s:['Chest','Shoulders']},
+  'Close Grip Bench Press':{p:'Arms',s:['Chest']},
+  'Overhead Tricep Extension':'Arms',
   'Ab Rollout':'Core','Leg Raise':'Core','Cable Crunch':'Core',
 };
 
@@ -3605,27 +3696,69 @@ async function refreshExerciseDBFromAPI() {
       const name = ex.name || ex.id;
       if (!name) continue;
       const primary = ex.targetMuscles?.[0];
-      db[name] = MUSCLE_TO_GROUP[primary] || guessGroup(name);
+      const pGroup = MUSCLE_TO_GROUP[primary] || guessGroup(name);
+      const synergists = (ex.synergistMuscles || [])
+        .map(m => MUSCLE_TO_GROUP[m]).filter(Boolean);
+      const uniqueSyn = [...new Set(synergists)].filter(g => g !== pGroup);
+      db[name] = { p: pGroup, s: uniqueSyn };
     }
     _exerciseDB = db;
   } catch (_) {} // silently keep BUILTIN_EXERCISE_DB already loaded in _exerciseDB
 }
 
+// Fetches Hevy exercise templates to enrich muscle group data for Hevy users
+async function refreshHevyExerciseDB() {
+  try {
+    if (!_sbSession) return;
+    const resp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service: 'hevy', endpoint: '/exercise_templates?page=1&pageSize=200' })
+    });
+    if (!resp.ok) return;
+    const parsed = await resp.json();
+    const exercises = parsed?.exercise_templates || (Array.isArray(parsed) ? parsed : null);
+    if (!Array.isArray(exercises) || exercises.length === 0) return;
+    if (!_exerciseDB) _exerciseDB = {};
+    for (const ex of exercises) {
+      const title = ex.title || ex.name;
+      if (!title) continue;
+      const name = parseHevyExerciseName(title);
+      const pRaw = ex.primary_muscle_group || ex.muscle_group;
+      if (!pRaw) continue;
+      const pGroup = MUSCLE_TO_GROUP[pRaw] || pRaw;
+      const sRaw = ex.secondary_muscle_groups || [];
+      const sGroups = [...new Set(sRaw.map(m => MUSCLE_TO_GROUP[m] || m).filter(Boolean))].filter(g => g !== pGroup);
+      _exerciseDB[name] = { p: pGroup, s: sGroups };
+    }
+  } catch (_) {}
+}
+
+// Returns { primary: string, secondaryGroups: string[] }
+// Accepts both string entries ('Arms') and object entries ({ p:'Arms', s:['Chest'] })
 function getMuscleGroup(name, equipment) {
   const full = equipment ? `${name}, ${equipment}` : name;
-  if (_exerciseDB) return _exerciseDB[full] || _exerciseDB[name] || MUSCLE_MAP[full] || MUSCLE_MAP[name] || guessGroup(name);
-  return MUSCLE_MAP[full] || MUSCLE_MAP[name] || guessGroup(name);
+  const sources = _exerciseDB
+    ? [_exerciseDB[full], _exerciseDB[name], BUILTIN_EXERCISE_DB[full], BUILTIN_EXERCISE_DB[name], MUSCLE_MAP[full], MUSCLE_MAP[name]]
+    : [BUILTIN_EXERCISE_DB[full], BUILTIN_EXERCISE_DB[name], MUSCLE_MAP[full], MUSCLE_MAP[name]];
+  for (const entry of sources) {
+    if (!entry) continue;
+    if (typeof entry === 'string') return { primary: entry, secondaryGroups: [] };
+    if (entry.p) return { primary: entry.p, secondaryGroups: entry.s || [] };
+  }
+  return { primary: guessGroup(name), secondaryGroups: [] };
 }
 
 function guessGroup(name) {
   const n = name.toLowerCase();
-  if (/squat|lunge|leg |calf|hip thrust|glute/.test(n)) return 'Legs';
-  if (/overhead|delt|shoulder|military|ohp/.test(n)) return 'Shoulders';
-  if (/bench press|chest|fly|pec/.test(n)) return 'Chest';
-  if (/row|pull|dead|back|lat/.test(n)) return 'Back';
+  if (/squat|lunge|leg |calf|hip thrust|glute|step.?up|pistol|split squat|leg press|hack squat|bulgarian/.test(n)) return 'Legs';
+  if (/deadlift|rdl|\bgood morning\b/.test(n)) return 'Legs';
+  if (/overhead|delt|shoulder|military|ohp|lateral raise|face pull|upright row/.test(n)) return 'Shoulders';
+  if (/bench press|chest|fly|pec|push.?up/.test(n)) return 'Chest';
+  if (/row(?!ing)|pull.?up|chin.?up|pulldown|lat |back ext|pullover|shrug/.test(n)) return 'Back';
   if (/press/.test(n)) return 'Shoulders';
-  if (/curl|tricep|bicep|skull/.test(n)) return 'Arms';
-  if (/ab |core|plank|crunch|twist/.test(n)) return 'Core';
+  if (/curl|tricep|bicep|skull|pushdown|kickback|hammer/.test(n)) return 'Arms';
+  if (/\babs?\b|core|plank|crunch|twist|sit.?up|leg raise|v.?up|wood.?chop/.test(n)) return 'Core';
   return 'Other';
 }
 
@@ -3668,7 +3801,7 @@ function parseLiftoHistory(text) {
     // Stable composite ID: date + session name + program (survives re-syncs, unique per day)
     const dateKey = header.date instanceof Date ? header.date.toISOString().slice(0, 19) : '';
     header._sourceId = dateKey + '|' + (header.dayName || '') + '|' + (header.program || '');
-    for (const ex of header.exercises) ex.muscleGroup = getMuscleGroup(ex.name, ex.equipment);
+    for (const ex of header.exercises) { const mg = getMuscleGroup(ex.name, ex.equipment); ex.muscleGroup = mg.primary; ex.secondaryMuscleGroups = mg.secondaryGroups; }
     result.push(header);
   }
   return result.sort((a, b) => a.date - b.date);
@@ -3771,9 +3904,11 @@ function parseHevyWorkouts(rawWorkouts) {
         unit:   'kg',
         rpe:    null,
       }));
+      const mg = getMuscleGroup(name, equip);
       return {
         name, equipment: equip,
-        muscleGroup: getMuscleGroup(name, equip),
+        muscleGroup: mg.primary,
+        secondaryMuscleGroups: mg.secondaryGroups,
         note:        ex.notes || null,
         sets:        workSets,
         warmupSets,
@@ -3916,9 +4051,11 @@ function parseStrongCSV(csvText, unit) {
       const equipment = parseHevyEquipment(exRaw);
       const info = exerciseMap[exRaw];
       const uniqueNotes = [...new Set(info.notes)];
+      const mg = getMuscleGroup(name, equipment);
       return {
         name, equipment,
-        muscleGroup: getMuscleGroup(name, equipment),
+        muscleGroup: mg.primary,
+        secondaryMuscleGroups: mg.secondaryGroups,
         note: uniqueNotes.length ? uniqueNotes.join('; ') : null,
         sets: info.sets,
         warmupSets: [],
@@ -4998,7 +5135,10 @@ function renderMuscleChart(fw) {
   let labels, values;
   if (muscleMetric === 'sets') {
     const mg = {};
-    for (const w of fw) for (const ex of w.exercises) { mg[ex.muscleGroup] = (mg[ex.muscleGroup] || 0) + ex.sets.length; }
+    for (const w of fw) for (const ex of w.exercises) {
+      if (ex.muscleGroup) mg[ex.muscleGroup] = (mg[ex.muscleGroup] || 0) + ex.sets.length;
+      for (const sg of (ex.secondaryMuscleGroups || [])) { mg[sg] = (mg[sg] || 0) + ex.sets.length * SECONDARY_WEIGHT; }
+    }
     labels = Object.keys(mg); values = Object.values(mg);
   } else {
     const mg = getMuscleGroupVolume(fw);
@@ -5521,7 +5661,10 @@ function renderMevMrvChart(fw) {
   for (const w of fw) {
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
-      muscleSetTotals[g] = (muscleSetTotals[g] || 0) + ex.sets.length;
+      if (g) muscleSetTotals[g] = (muscleSetTotals[g] || 0) + ex.sets.length;
+      for (const sg of (ex.secondaryMuscleGroups || [])) {
+        muscleSetTotals[sg] = (muscleSetTotals[sg] || 0) + ex.sets.length * SECONDARY_WEIGHT;
+      }
     }
   }
   const muscles = Object.keys(muscleSetTotals).sort();
@@ -5584,7 +5727,10 @@ function renderFreqMuscleChart(fw) {
     if (!weekMap[wk]) weekMap[wk] = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
-      if (!weekMap[wk][g]) { weekMap[wk][g] = true; muscleWeeks[g] = (muscleWeeks[g] || 0) + 1; }
+      if (g && !weekMap[wk][g]) { weekMap[wk][g] = true; muscleWeeks[g] = (muscleWeeks[g] || 0) + 1; }
+      for (const sg of (ex.secondaryMuscleGroups || [])) {
+        if (!weekMap[wk][sg]) { weekMap[wk][sg] = true; muscleWeeks[sg] = (muscleWeeks[sg] || 0) + 1; }
+      }
     }
   }
   const muscles = Object.keys(muscleWeeks).sort();
@@ -5700,19 +5846,42 @@ function renderDensityChart(fw) {
   });
 }
 
-// Push / Pull / Legs balance (by sets)
+// Classifies Arms exercises as Push (triceps) or Pull (biceps) for PPL chart
+function armsPPLCategory(exName) {
+  const n = (exName || '').toLowerCase();
+  if (/tricep|pushdown|skull|close.grip|kickback|french.press|jm.press|overhead.ext/i.test(n)) return 'Push';
+  if (/dip/i.test(n)) return 'Push';
+  if (/bicep|curl|preacher|concentration|hammer/i.test(n)) return 'Pull';
+  return 'Pull'; // default Arms to Pull (most arm exercises)
+}
+
+// Push / Pull / Legs balance (by sets, with secondary muscle contribution)
 function renderPPLChart(fw) {
-  const PPL = { Push: ['Chest', 'Shoulders'], Pull: ['Back', 'Arms'], Legs: ['Legs'], Core: ['Core'], Other: ['Other'] };
+  // Arms handled separately via armsPPLCategory — not in Push or Pull arrays
+  const PPL = { Push: ['Chest', 'Shoulders'], Pull: ['Back'], Legs: ['Legs'], Core: ['Core'], Other: ['Other'] };
   const setCounts = { Push: 0, Pull: 0, Legs: 0, Core: 0, Other: 0 };
+
+  function pplCatForGroup(group, exName) {
+    if (group === 'Arms') return armsPPLCategory(exName);
+    for (const [cat, groups] of Object.entries(PPL)) {
+      if (groups.includes(group)) return cat;
+    }
+    return 'Other';
+  }
+
   for (const w of fw) {
     for (const ex of w.exercises) {
-      for (const [cat, groups] of Object.entries(PPL)) {
-        if (groups.includes(ex.muscleGroup)) { setCounts[cat] += ex.sets.length; break; }
+      const cat = pplCatForGroup(ex.muscleGroup, ex.name);
+      setCounts[cat] += ex.sets.length;
+      // Secondary muscles at 50%
+      for (const sg of (ex.secondaryMuscleGroups || [])) {
+        const sCat = pplCatForGroup(sg, ex.name);
+        setCounts[sCat] += ex.sets.length * SECONDARY_WEIGHT;
       }
     }
   }
   const labels = Object.keys(setCounts).filter(k => setCounts[k] > 0);
-  const values = labels.map(k => setCounts[k]);
+  const values = labels.map(k => +setCounts[k].toFixed(1));
   const total = values.reduce((a, b) => a + b, 0);
   const pplColors = { Push: '#e85d04', Pull: '#2196f3', Legs: '#4caf50', Core: '#00bcd4', Other: '#8892b0' };
 
@@ -5723,7 +5892,7 @@ function renderPPLChart(fw) {
       cutout: '40%',
       plugins: {
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
-        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} sets (${((ctx.raw/total)*100).toFixed(1)}%)` } }
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${+ctx.raw.toFixed(1)} sets (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
   });
@@ -5743,8 +5912,10 @@ function renderMuscleVolumeChart(fw) {
       const mk = localMonthStr(w.date);
       if (!mVol[mk]) mVol[mk] = 0;
       for (const ex of w.exercises) {
-        if (ex.muscleGroup !== muscle) continue;
-        for (const s of ex.sets) mVol[mk] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
+        let factor = 0;
+        if (ex.muscleGroup === muscle) factor = 1;
+        else if ((ex.secondaryMuscleGroups || []).includes(muscle)) factor = SECONDARY_WEIGHT;
+        if (factor > 0) for (const s of ex.sets) mVol[mk] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps * factor;
       }
     }
     upsertChart('muscleVol', {
@@ -5759,8 +5930,10 @@ function renderMuscleVolumeChart(fw) {
       const key = getWeekKey(w.date);
       if (!weekVol[key]) weekVol[key] = 0;
       for (const ex of w.exercises) {
-        if (ex.muscleGroup !== muscle) continue;
-        for (const s of ex.sets) weekVol[key] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
+        let factor = 0;
+        if (ex.muscleGroup === muscle) factor = 1;
+        else if ((ex.secondaryMuscleGroups || []).includes(muscle)) factor = SECONDARY_WEIGHT;
+        if (factor > 0) for (const s of ex.sets) weekVol[key] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps * factor;
       }
     }
     upsertChart('muscleVol', {
@@ -5797,13 +5970,18 @@ function renderMonthlyMuscleChart(fw) {
     if (!months[m]) months[m] = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
-      if (!months[m][g]) months[m][g] = 0;
-      for (const s of ex.sets) months[m][g] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
+      const vol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+      if (g) { months[m][g] = (months[m][g] || 0) + vol; }
+      for (const sg of (ex.secondaryMuscleGroups || [])) {
+        months[m][sg] = (months[m][sg] || 0) + vol * SECONDARY_WEIGHT;
+      }
     }
   }
   const { start, end } = getPeriodBounds(fw);
   const allMonths = generateMonthKeys(start, end);
-  const allGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))];
+  const grpSet = new Set();
+  for (const w of fw) for (const e of w.exercises) { if (e.muscleGroup) grpSet.add(e.muscleGroup); for (const sg of (e.secondaryMuscleGroups || [])) grpSet.add(sg); }
+  const allGroups = [...grpSet];
   upsertChart('monthlyMuscle', {
     type: 'bar',
     data: {
@@ -5985,7 +6163,9 @@ function filterWorkoutsList() {
     });
   }
   if (_activeMuscleFilters.size > 0) {
-    filtered = filtered.filter(w => (w.exercises || []).some(e => _activeMuscleFilters.has(e.muscleGroup)));
+    filtered = filtered.filter(w => (w.exercises || []).some(e =>
+      _activeMuscleFilters.has(e.muscleGroup) || (e.secondaryMuscleGroups || []).some(sg => _activeMuscleFilters.has(sg))
+    ));
   }
 
   // Sort
@@ -6036,9 +6216,12 @@ function hideSearchSuggestions() {
   if (el) el.style.display = 'none';
 }
 
-function _workoutMuscles(w) {
+function _workoutMuscles(w, includeSecondary) {
   const seen = new Set();
-  for (const ex of (w.exercises || [])) if (ex.muscleGroup) seen.add(ex.muscleGroup);
+  for (const ex of (w.exercises || [])) {
+    if (ex.muscleGroup) seen.add(ex.muscleGroup);
+    if (includeSecondary) for (const sg of (ex.secondaryMuscleGroups || [])) seen.add(sg);
+  }
   return [...seen];
 }
 
@@ -6674,14 +6857,22 @@ function _renderWDRadar(w) {
   const exercises = w.exercises || [];
   const ALL_GROUPS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
 
-  // Compute sets and volume per muscle group
+  // Compute sets and volume per muscle group (with secondary muscle contribution)
   const mgSets = {};
   const mgVol = {};
   for (const ex of exercises) {
     const g = ex.muscleGroup || 'Other';
-    if (!ALL_GROUPS.includes(g)) continue;
-    mgSets[g] = (mgSets[g] || 0) + ex.sets.length;
-    mgVol[g] = (mgVol[g] || 0) + ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+    const vol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+    if (ALL_GROUPS.includes(g)) {
+      mgSets[g] = (mgSets[g] || 0) + ex.sets.length;
+      mgVol[g] = (mgVol[g] || 0) + vol;
+    }
+    for (const sg of (ex.secondaryMuscleGroups || [])) {
+      if (ALL_GROUPS.includes(sg)) {
+        mgSets[sg] = (mgSets[sg] || 0) + ex.sets.length * SECONDARY_WEIGHT;
+        mgVol[sg] = (mgVol[sg] || 0) + vol * SECONDARY_WEIGHT;
+      }
+    }
   }
 
   // Only use groups that appear in this workout (min 3 for radar to look good)
@@ -6755,7 +6946,9 @@ function _renderWDRadar(w) {
 // RENDER — SETS PER MUSCLE GROUP PER WEEK
 // ─────────────────────────────────────────────────────────────
 function renderSetsPerMuscleChart(fw) {
-  const muscleGroups = [...new Set(fw.flatMap(w => (w.exercises||[]).map(e => e.muscleGroup)))];
+  const mgSet = new Set();
+  for (const w of fw) for (const e of (w.exercises||[])) { if (e.muscleGroup) mgSet.add(e.muscleGroup); for (const sg of (e.secondaryMuscleGroups||[])) mgSet.add(sg); }
+  const muscleGroups = [...mgSet];
   const monthly = isMonthlyMode(fw);
   const { start, end } = getPeriodBounds(fw);
   const onHover = (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
@@ -6768,8 +6961,10 @@ function renderSetsPerMuscleChart(fw) {
       if (!mSets[mk]) mSets[mk] = {};
       for (const ex of (w.exercises||[])) {
         const g = ex.muscleGroup;
-        if (!mSets[mk][g]) mSets[mk][g] = 0;
-        mSets[mk][g] += ex.sets.length;
+        if (g) { mSets[mk][g] = (mSets[mk][g] || 0) + ex.sets.length; }
+        for (const sg of (ex.secondaryMuscleGroups||[])) {
+          mSets[mk][sg] = (mSets[mk][sg] || 0) + ex.sets.length * SECONDARY_WEIGHT;
+        }
       }
     }
     upsertChart('setsPerMuscle', {
@@ -6777,7 +6972,7 @@ function renderSetsPerMuscleChart(fw) {
       data: {
         labels: monthKeys.map(fmtMonthLabel),
         datasets: muscleGroups.map(g => ({
-          label: g, data: monthKeys.map(mk => mSets[mk]?.[g] || 0),
+          label: g, data: monthKeys.map(mk => +(mSets[mk]?.[g] || 0).toFixed(1)),
           backgroundColor: MUSCLE_COLORS[g] || '#8892b0', borderRadius: 2,
         }))
       },
@@ -6801,8 +6996,10 @@ function renderSetsPerMuscleChart(fw) {
       if (!weekMuscleSets[wk]) weekMuscleSets[wk] = {};
       for (const ex of (w.exercises||[])) {
         const g = ex.muscleGroup;
-        if (!weekMuscleSets[wk][g]) weekMuscleSets[wk][g] = 0;
-        weekMuscleSets[wk][g] += ex.sets.length;
+        if (g) { weekMuscleSets[wk][g] = (weekMuscleSets[wk][g] || 0) + ex.sets.length; }
+        for (const sg of (ex.secondaryMuscleGroups||[])) {
+          weekMuscleSets[wk][sg] = (weekMuscleSets[wk][sg] || 0) + ex.sets.length * SECONDARY_WEIGHT;
+        }
       }
     }
     upsertChart('setsPerMuscle', {
@@ -6810,7 +7007,7 @@ function renderSetsPerMuscleChart(fw) {
       data: {
         labels: weekKeys.map(k => k.slice(5)),
         datasets: muscleGroups.map(g => ({
-          label: g, data: weekKeys.map(wk => weekMuscleSets[wk]?.[g] || 0),
+          label: g, data: weekKeys.map(wk => +(weekMuscleSets[wk]?.[g] || 0).toFixed(1)),
           backgroundColor: MUSCLE_COLORS[g] || '#8892b0', borderRadius: 2,
         }))
       },
@@ -8370,7 +8567,7 @@ function computeCumulativeMetrics(ws, periodStart, periodDays, muscleFilter, exe
     let hasMatch = !muscleFilter && !exerciseFilter;
     if (w.exercises && (muscleFilter || exerciseFilter)) {
       hasMatch = w.exercises.some(ex =>
-        (!muscleFilter || ex.muscleGroup === muscleFilter) &&
+        (!muscleFilter || ex.muscleGroup === muscleFilter || (ex.secondaryMuscleGroups || []).includes(muscleFilter)) &&
         (!exerciseFilter || ex.name === exerciseFilter)
       );
     }
@@ -8382,7 +8579,7 @@ function computeCumulativeMetrics(ws, periodStart, periodDays, muscleFilter, exe
 
     if (w.exercises) {
       for (const ex of w.exercises) {
-        if (muscleFilter && ex.muscleGroup !== muscleFilter) continue;
+        if (muscleFilter && ex.muscleGroup !== muscleFilter && !(ex.secondaryMuscleGroups || []).includes(muscleFilter)) continue;
         if (exerciseFilter && ex.name !== exerciseFilter) continue;
         for (const s of ex.sets) {
           buckets.sets[dayOffset] += 1;
@@ -8464,7 +8661,7 @@ function _populateCmpFilters(ws) {
   for (const w of ws) {
     if (!w.exercises) continue;
     for (const ex of w.exercises) {
-      if (_cmpMuscleFilter && ex.muscleGroup !== _cmpMuscleFilter) continue;
+      if (_cmpMuscleFilter && ex.muscleGroup !== _cmpMuscleFilter && !(ex.secondaryMuscleGroups || []).includes(_cmpMuscleFilter)) continue;
       freq[ex.name] = (freq[ex.name] || 0) + 1;
     }
   }
@@ -9375,6 +9572,7 @@ async function initApp() {
 
   // Now that session is established, refresh exercise DB in background
   refreshExerciseDBFromAPI();
+  refreshHevyExerciseDB();
   applyTheme(_prefs.theme || 'light');
   applyHiitLabel();
   apply1RMFormulaSetting();
@@ -10159,13 +10357,16 @@ function loadSampleData() {
 
   // ── Helpers ────────────────────────────────────────────────
   // Build a parsed Hevy exercise object (weights in kg)
-  const hEx = (name, equip, setsArr) => ({
+  const hEx = (name, equip, setsArr) => {
+    const mg = getMuscleGroup(name, equip);
+    return {
     name, equipment: equip || null,
-    muscleGroup: getMuscleGroup(name, equip),
+    muscleGroup: mg.primary,
+    secondaryMuscleGroups: mg.secondaryGroups,
     note: null,
     sets: setsArr.map(([w, r]) => ({ reps: r, amrap: false, weight: w, unit: 'kg', rpe: null })),
     warmupSets: [], targetSets: [],
-  });
+  };};
   // Build a Hevy workout object
   const hW = (ds, name, dur, exercises) => ({
     date: new Date(ds), dayName: name, program: null, week: null, dayInWeek: null,
