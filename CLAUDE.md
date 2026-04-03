@@ -468,6 +468,16 @@ When normalizing font sizes across a large single-file app with scattered declar
 - **Gotcha**: Font weight changes can unexpectedly affect line height + text overflow behavior — test truncation and wrapping after weight adjustments.
 - **Session note (2026-04-03)**: Standardized 7 high-visibility font declarations: chart card h3 headers (13px→14px), calendar h3 (13px→14px), comparison tab stat values (17px→18px), workout detail hero stat weight (800→700), sub-features table th (600→700), pro badge (8px→9px). Changes create consistent type hierarchy: headings 14px, stat values 22px/18px, badges 9px. Aligned with design best practice of minimal type scale (avoid >10 unique sizes).
 
+### Chart Card Header Layout: 3-Dot Menu & Info Icons
+When laying out chart card headers with multiple interactive elements (title, info icon, 3-dot menu):
+- **Problem**: Using `position: absolute` for floating elements (like 3-dot menu) can cause overlaps with adjacent elements like info icon `(i)` if not carefully positioned
+- **Solution**: Change from absolute positioning to `position: relative` and place menu inline within the h3 — it flows naturally after title text and info icon, eliminating overlap issues
+- **3-Dot Menu Visibility**: SVG size matters for interaction — increase from 10px to 14px for better touch targets; use `--text` color at 45% opacity for subtle appearance (avoid `--muted` which is too faint); add background highlight on hover for affordance
+- **Info Icon Placement**: Move `(i)` label next to the title within the h3 (e.g., "Effort Score Trend (i)"), not as a separate overlay element. This creates consistent inline header layout.
+- **Header Structure**: All elements (title + info + menu) flow naturally in single-line h3: `<h3>Title (i) ⋮</h3>` where menu is positioned relative (not absolute), reducing visual clutter and collision risk
+- **Responsive**: On mobile (≤768px), ensure 3-dot menu remains tappable (≥44px touch target) despite icon being 14px; add padding around the SVG button
+- **Session note (2026-04-20)**: Fixed "Effort Score Trend" chart header overlap. SVG 3-dot menu increased from 10px→14px, changed from `position: absolute` floating to `position: relative` inline within h3, updated color to `--text` at 45% opacity with hover highlight. Info icon `(i)` moved from separate overlay element to inline label "Effort Score Trend (i)" within h3. Result: all header elements (title + info + menu) flow naturally without overlap, consistent with other chart headers.
+
 ---
 
 ## Migrations Applied
