@@ -1459,15 +1459,6 @@ input, select, textarea { font-size: 16px; }
       <div class="chart-wrap tall"><canvas id="monthlyMuscleChart"></canvas></div>
     </div>
 
-    <div class="chart-card" style="margin-bottom:16px">
-      <h3>Volume by Muscle Group per Week</h3>
-      <div class="exercise-select-wrap">
-        <label>Muscle</label>
-        <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
-      </div>
-      <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
-    </div>
-
     <div class="charts-row">
       <div class="chart-card">
         <h3>Workout Duration Over Time</h3>
@@ -1493,9 +1484,19 @@ input, select, textarea { font-size: 16px; }
       </div>
     </div>
 
-    <div class="chart-card" style="margin-bottom:16px">
-      <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
-      <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Volume by Muscle Group per Week</h3>
+        <div class="exercise-select-wrap">
+          <label>Muscle</label>
+          <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
+        </div>
+        <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
+        <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
+      </div>
     </div>
 
   </div>
