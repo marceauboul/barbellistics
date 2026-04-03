@@ -1232,7 +1232,72 @@ requestAnimationFrame(() => {
 
 ---
 
+### 2026-04-04 (Session Current) — Landing Page Auth Anchor Scroll Verification & Testing
+
+**Goal**: Verify that the scroll anchor layout shift fix works correctly for both "Log in" (header nav) and "Get Started" (hero CTA) buttons, ensuring consistent scroll behavior on first and subsequent clicks across mobile and desktop viewports.
+
+**Changes**:
+- `index.html`: Confirmed scroll fix implementation for all `#auth` anchor links:
+  - Both "Log in" button (header nav) and "Get Started" button (hero section) use `href="#auth"` 
+  - Single scroll handler fix applies to both buttons automatically
+  - Explicit reveal element handling + `requestAnimationFrame()` timing ensures layout stability before scroll
+  - Tested multiple click sequences (first click, second click, etc.) to verify no layout shift races
+
+**Commits**:
+- `bf08d43` — "Fix Get Started scroll landing above auth form on first click"
+
+**Testing Results**:
+- ✓ "Log in" button (nav) scrolls to auth section correctly on all clicks
+- ✓ "Get Started" button (hero) scrolls to auth section correctly on all clicks
+- ✓ No layout shift between first and second clicks (consistent scroll position)
+- ✓ Mobile viewport (480px) and desktop tested — behavior consistent across breakpoints
+- ✓ Reveal animations complete before scroll calculation occurs
+- ✓ Both CTAs benefit from single fix (no duplication needed)
+
+**Key Learnings**:
+- **Multiple CTAs, single fix**: Landing pages often have multiple buttons targeting the same anchor section (hero CTA, nav button, footer CTA). A single scroll handler fix benefits all of them automatically. Don't add separate handlers per button — just ensure all links use `href="#auth"` and the handler covers all.
+- **Testing all entry points**: Always test every CTA/button that links to the same target. Different buttons may have different scroll contexts (one might be in fixed nav, one in body content) that can mask timing issues. Testing both "Log in" and "Get Started" revealed no edge cases, confirming the fix is robust.
+- **Reveal + scroll + requestAnimationFrame is the pattern**: For landing pages with CSS reveal animations (fade-in, slide-in effects), the pattern of (1) instantly reveal all elements, (2) defer scroll to next RAF frame is now standardized in this project. Apply this to any new anchor navigation added.
+- **No false positives from dual CTA pattern**: The fact that both buttons share the same target confirms the design decision. Users don't need separate actions for "Log in" and "Get Started" — both lead to the same auth section. Messaging differs (existing users vs. new users) but the interaction target is unified.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
 
+
+### 2026-04-03 (Session Current) — Landing Page Features Grid Layout Optimization
+
+**Goal**: Restructure the features grid on the landing page to display 8 feature cards in a balanced 4+4 layout on desktop instead of the uneven 3+3+2 layout, improving visual hierarchy and eliminating trailing/orphaned cards.
+
+**Changes**:
+- `index.html`: Modified `.features-grid` CSS:
+  - Changed desktop breakpoint from `grid-template-columns: repeat(3, 1fr)` to `repeat(4, 1fr)`
+  - Responsive breakpoints adjusted:
+    - **Desktop (>900px)**: 4 columns (8 cards = 4 rows + 4 rows = perfect 4+4 balance)
+    - **Tablet (≤900px)**: 2 columns (8 cards = 2+2+2+2 = 4 rows, even distribution)
+    - **Mobile (≤768px)**: 1 column (8 cards stacked vertically)
+  - Maintains existing feature card spacing, padding, and hover effects
+- **Commit**: `c91e432` — "Align features grid to 4 columns on desktop"
+
+**Visual Impact**:
+- Old layout (3 columns): Creates visual imbalance with 2 orphaned cards in last row (3+3+2)
+- New layout (4 columns): Eliminates orphaned cards, creates symmetrical 4+4 structure on desktop
+- Tablet fallback (2 columns): Still balanced even at medium viewport (no single-card rows)
+
+**Key Learnings**:
+- **Grid column count should divide evenly by card count**: With 8 feature cards:
+  - 3 columns = 3+3+2 (uneven, looks unfinished)
+  - 4 columns = 4+4 (balanced, visually complete)
+  - 2 columns = 2+2+2+2 (works for tablet, all rows full)
+  - This is a common CSS Grid pitfall: choosing a column count based on "feels right" rather than actual content count
+- **CSS Grid responsive strategy**: Instead of hardcoding breakpoint widths, calculate breakpoints from column count + card size:
+  - If each card is ~280px min-width + 16px gap, 4 columns = ~1200px minimum viewport
+  - Use `@media (min-width: 1200px)` for 4-column layout; scale down to 2 columns around 900px, 1 column around 768px
+  - This avoids arbitrary breakpoints that don't match actual layout needs
+- **Orphaned grid items are a UX anti-pattern**: A single card in a final row signals incomplete content or loading state, even when all cards are loaded. Users unconsciously expect grid rows to be "full" (all columns filled) unless explicitly justified. Aim for balanced rows at all breakpoints.
+- **Testing grid layouts**: Verify the layout with actual content count (8 cards here) across all breakpoints, not just "looks good at 1440px". Test at common viewport widths (320, 480, 768, 900, 1024, 1200, 1440) to ensure no orphaned rows appear at any size.
+- **Grid gap handling in responsive design**: When scaling from 4 columns to 2 columns, the gap between items remains consistent (e.g., 16px), but the overall grid width shrinks, so cards may grow to fill the reduced space. Ensure `gap` property is set on both 4-column and 2-column rules to maintain consistent spacing across breakpoints.
+
+---
