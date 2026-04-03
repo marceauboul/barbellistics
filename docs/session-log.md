@@ -138,3 +138,13 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Save Image button layout**: Changed `.chart-save-btn` from `inline-flex` to `flex` with `width: 100%` to place button on its own line below description text (was previously cramped inline with tooltip content)
 - **Context**: Chart info 3-dot menu tooltips contain help descriptions + export button; refinements improve mobile affordance and layout clarity
 - **No gotchas**: CSS-only changes; tested on mobile and desktop viewports
+
+## 2026-04-03 — Doughnut chart display fixes (Volume & Frequency tab PPL chart)
+- **Problem**: PPL doughnut chart in 240px container was rendering at natural size (180px tall) with ~30px whitespace below, not filling container height
+- **Fixes applied**:
+  1. Changed `maintainAspectRatio: false` → `true` — lets Chart.js calculate appropriate height based on chart's natural aspect ratio instead of forcing canvas to stretch
+  2. Added `tall` class to chart wrapper (300px height instead of 240px) — matches Muscle Group Distribution chart container height for visual consistency
+  3. Added `doughnutOuterLabels: { enabled: false }` to chart plugin config — matches Muscle chart's plugin settings
+- **Root cause**: `maintainAspectRatio: false` doesn't force content to fill container; it only tells Chart.js to ignore aspect ratio when sizing canvas. The doughnut itself sizes based on available space and radius settings.
+- **Gotcha**: Changing `maintainAspectRatio` may cause slight height variance — test on all data ranges (empty/small/large datasets) to ensure no overflow. Doughnut charts with fixed containers need this setting paired with appropriate wrapper heights.
+- **Pattern**: Default to `maintainAspectRatio: true` for dashboard charts; use `false` only with explicit sizing logic or full-screen overlays
