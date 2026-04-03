@@ -90,3 +90,31 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Pattern**: UI state changes (toggles, filters) must refresh ALL dependent render functions, not just the primary table/chart — audit dependent calculations to ensure consistent mode propagation
 - **Gotcha**: Trend sparkline SVG caches data at initialization — must explicitly pass the correct metric (maxE1RM vs maxWeight) to avoid stale charts on mode switch; calling `sparklineSVG()` during `renderPRStats()` ensures freshness
 
+## 2026-04-20 — Muscle classification reclassification & secondary muscle groups
+- **Primary muscle reclassification (major overhaul)**:
+  - All deadlift variations (conventional, RDL, stiff-leg, trap bar, sumo, deficit, single-leg) → **Legs** primary (was Back)
+  - Hip-hinge movements (good morning, kettlebell swing) → **Legs** primary (was Back)
+  - Olympic lifts (clean, clean & jerk, snatch, hang clean) → **Legs** primary (was Back)
+  - All above movements get **Back** as secondary muscle group
+  - **Rationale**: Deadlifts and Olympic lifts are primarily leg-driven movements with significant back involvement; classification now reflects primary driver of movement
+- **Secondary muscle groups (new feature)**:
+  - Added `secondaryMuscleGroups` array to 50+ compound exercises (structured as `[{ name: 'Arms', weight: 1 }, ...]`)
+  - Examples: Bench press → Arms + Shoulders; Pull-up → Arms; Squat → Core; Overhead press → Arms; Bent-over row → Arms, etc.
+  - Secondary muscles count at **50% weight** in all charts (configurable via `SECONDARY_WEIGHT` constant = 0.5)
+  - Pills and card displays remain primary-only for clean visual presentation (no clutter with secondary badges)
+- **PPL chart fix**: New `armsPPLCategory()` classifier routes tricep exercises (pushdowns, skullcrushers, dips) → **Push** and bicep exercises (curls) → **Pull** (previously all Arms were bucketed as Pull, distorting PPL balance)
+- **Improved data sourcing**:
+  - `refreshHevyExerciseDB()` now fetches Hevy's exercise templates API for muscle data (more comprehensive than manual mapping)
+  - `refreshExerciseDBFromAPI()` reads `synergistMuscles` from Liftosaur (in addition to `targetMuscles[0]`), capturing secondary muscle data from source APIs
+  - `guessGroup()` regex expanded: improved deadlift/RDL detection, better coverage for pull-ups, chin-ups, pushdowns, sit-ups, etc.
+- **Data migration**: Existing workouts loaded from Supabase are automatically enriched with current classifications (reclassified primaries + new secondaries) — no manual re-sync required
+- **Patterns discovered**:
+  1. Muscle classification affects downstream analytics (PPL splits, volume-by-muscle charts, muscle frequency) — centralize classifier logic in one place (`guessGroup()`) and test extensively
+  2. Compound exercises have secondary muscle synergy patterns that correlate with exercise mechanics (hip hinge → back, pressing → arms) — mapping these improves analytics accuracy without complicating UI
+  3. Secondary weight parameter (50%) balances contribution to volume charts without overwhelming primary muscle metrics — allows nuance while keeping signals readable
+- **Gotchas**:
+  1. Changing primary muscle on historical data requires re-processing all workouts — leverage automatic enrichment during load, but verify PPL/volume charts reflect new classification
+  2. PPL classification requires understanding tricep-vs-bicep distinction (curl = pull, pushdown = push) — regex-based classifier can be ambiguous; test with actual exercise names from Liftosaur/Hevy
+  3. Secondary muscle weight (50%) is a design choice, not a discovered value — if future analytics show different balance (e.g., 33% or 60%), update constant and re-render charts
+  4. Muscle reclassification (especially deadlifts Legs → back) may surprise users with sudden chart changes on first load — no UI warning implemented, but changes are factually correct and improve classification accuracy
+
