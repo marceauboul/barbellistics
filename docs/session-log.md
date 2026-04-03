@@ -57,3 +57,16 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **PR table (768px)**: Sparkline column hidden; all cells forced to `nowrap` to prevent text wrapping; tighter padding and smaller font sizes
 - **Pattern discovered**: Mobile view optimization often requires hiding non-essential columns (date, charts) and abbreviating labels to fit constrained widths; test thoroughly at 480px and 768px breakpoints
 - **Gotcha**: Pills overflow indicators need manual counting (if count > 3 show "+N"); ellipsis truncation works best with fixed-width containers and `white-space: nowrap`
+
+## 2026-04-03 — PR table Period Change colors & Est. 1RM/True Max toggle
+- **Period Change coloring**: Switched from amber badge backgrounds to inline text colors (green for positive improvement, red for negative regression); simpler, more consistent cross-device
+- **Est. 1RM / True Max toggle**: Added toggle buttons in PR table header to switch between estimated 1RM (via formula) and actual max weight lifted; toggle persists to localStorage
+- **Implementation**: Leverage existing `getAllTrueMaxes()` function (already existed); store mode in `_prMode` state variable; `setPRMode()` updates chart and row values dynamically
+- **Pattern**: Metric/source toggle logic decoupled from color logic — always determine color by delta direction (positive/negative), not by metric type
+- **Gotcha**: None discovered; straightforward data source swap since both `getAllPRs()` and `getAllTrueMaxes()` return same data shape
+
+## 2026-04-03 — Remove activity badge from merged workout cards
+- **Context**: "Lifting + WeightTraining" badge appears on merged workouts (lifting data source + Strava combined on same day); redundant since muscle group pills (Core, Legs, Back, Arms, etc.) already indicate workout type
+- **Change**: Removed `typeBadgeHtml` append in merged workout card pills row rendering — badge no longer displays on merged cards
+- **Rationale**: Muscle pills are clearer and more informative than generic activity type badge; saves precious horizontal space on mobile (480-768px) where cards are cramped
+- **No gotchas**: Lifting-only workouts still display "Lifting" badge as expected; only merged workout display changed
