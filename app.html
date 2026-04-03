@@ -5719,22 +5719,20 @@ function renderMevMrvChart(fw) {
 function renderFreqMuscleChart(fw) {
   const weeks = getWeeklyStats(fw);
   const numWeeks = weeks.length || 1;
-  // count unique workout-weeks per muscle
-  const muscleWeeks = {};
-  const weekMap = {};
+  // count workout sessions per muscle (multiple sessions/week counts correctly)
+  const muscleSessions = {};
   for (const w of fw) {
-    const wk = getWeekKey(w.date);
-    if (!weekMap[wk]) weekMap[wk] = {};
+    const hitInSession = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
-      if (g && !weekMap[wk][g]) { weekMap[wk][g] = true; muscleWeeks[g] = (muscleWeeks[g] || 0) + 1; }
+      if (g && !hitInSession[g]) { hitInSession[g] = true; muscleSessions[g] = (muscleSessions[g] || 0) + 1; }
       for (const sg of (ex.secondaryMuscleGroups || [])) {
-        if (!weekMap[wk][sg]) { weekMap[wk][sg] = true; muscleWeeks[sg] = (muscleWeeks[sg] || 0) + 1; }
+        if (!hitInSession[sg]) { hitInSession[sg] = true; muscleSessions[sg] = (muscleSessions[sg] || 0) + 1; }
       }
     }
   }
-  const muscles = Object.keys(muscleWeeks).sort();
-  const freqs = muscles.map(m => +(muscleWeeks[m] / numWeeks).toFixed(2));
+  const muscles = Object.keys(muscleSessions).sort();
+  const freqs = muscles.map(m => +(muscleSessions[m] / numWeeks).toFixed(2));
   const barColors = freqs.map(v => v >= 2 ? '#16a34a' : v >= 1 ? '#f59e0b' : '#dc2626');
 
   upsertChart('freqMuscle', {
