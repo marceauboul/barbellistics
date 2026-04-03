@@ -6056,8 +6056,7 @@ function _buildWorkoutCard(w, i) {
   if (w.workoutType === 'cardio') typeBadgeHtml = `<span class="activity-badge ab-cardio">${activityIcon(w.stravaType)} ${escapeHtml(w.stravaType || 'Cardio')}</span>`;
   else if (w.workoutType === 'hiit') typeBadgeHtml = `<span class="activity-badge ab-hiit">${escapeHtml(w.stravaType === 'HighIntensityIntervalTraining' ? getHiitLabel() : (w.stravaType || getHiitLabel()))}</span>`;
   else if (w.workoutType === 'weightlifting' && isStrava) typeBadgeHtml = `<span class="activity-badge ab-wl">${escapeHtml(w.stravaType || 'Weight Training')}</span>`;
-  else if (w.isMerged && (w._sources || []).includes('strava')) typeBadgeHtml = `<span class="activity-badge ab-wl">Lifting + ${escapeHtml(w.stravaType || 'Cardio')}</span>`;
-  else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">Lifting</span>`;
+  // Merged workouts: muscle pills are enough, skip the activity badge
 
   // On small screens, limit pills to 3 + overflow indicator
   const isMobile = window.innerWidth <= 480;
@@ -6065,7 +6064,7 @@ function _buildWorkoutCard(w, i) {
   const overflowPill = isMobile && muscles.length > 3 ? `<span class="workout-pill" style="color:var(--muted);border-color:var(--border)">+${muscles.length - 3}</span>` : '';
   const pillsHtml = isStrava
     ? typeBadgeHtml
-    : visibleMuscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${escapeHtml(m)}</span>`).join('') + overflowPill + (w.isMerged ? ' ' + typeBadgeHtml : '');
+    : visibleMuscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${escapeHtml(m)}</span>`).join('') + overflowPill;
 
   let statsHtml = '';
   const score = w.effortScore;
