@@ -2695,7 +2695,7 @@ let activePeriod = 365;  // default 1 year; null = all, number = days back, or n
 let _customStart = null, _customEnd = null;  // for 'custom' period
 
 // ── Sample data mode ─────────────────────────────────────────
-let _usingSampleData = false;
+let _usingSampleData = localStorage.getItem('barbellistics_sample_data') === 'true';
 
 // ── Workout list pagination (Fix 5) ─────────────────────────
 let _wlFiltered  = [];   // full filtered+sorted list (newest first)
@@ -7215,6 +7215,22 @@ function updateDataSection() {
   if (countStrong) countStrong.textContent = `${strongWorkouts.length} workout${strongWorkouts.length !== 1 ? 's' : ''}`;
 }
 
+async function clearAllSampleData() {
+  if (!_usingSampleData) return;
+  await Promise.all([
+    deleteWorkoutsFromCloud('hevy'),
+    deleteWorkoutsFromCloud('strava'),
+    deleteWorkoutsFromCloud('liftosaur'),
+  ]);
+  workouts = [];
+  hevyWorkouts = [];
+  stravaActivities = [];
+  _usingSampleData = false;
+  localStorage.removeItem('barbellistics_sample_data');
+  const banner = document.getElementById('sample-data-banner');
+  if (banner) banner.style.display = 'none';
+}
+
 async function clearLiftosaurData() {
   workouts = [];
   await deleteWorkoutsFromCloud('liftosaur');
@@ -7695,6 +7711,7 @@ async function connectHevy(fullResync = false) {
   showActivityBar('hevy', 'Syncing Hevy workouts…', 2);
 
   try {
+    await clearAllSampleData();
     const allRaw = [];
     let page = 1;
     let pageCount = null;
@@ -8235,6 +8252,7 @@ async function syncStravaActivities(forceFullResync = false) {
   updateActivityBar('strava-sync', 'Strava — fetching activity list…', 5);
 
   try {
+    await clearAllSampleData();
     // ── Step 1: use existing in-memory activities (for incremental sync) ──
     const existing = forceFullResync ? [] : (stravaActivities || []);
     const cachedIds = new Set(existing.map(a => a.id));
@@ -9651,6 +9669,7 @@ async function connectAPI() {
   showActivityBar('liftosaur', 'Syncing Liftosaur workouts…', 2);
 
   try {
+    await clearAllSampleData();
     const allText = [];
     const MAX_PAGES = 100;
     let cursor = null, page = 0, total = null;
@@ -10335,6 +10354,7 @@ function loadSampleData_LEGACY() {
 // ── New multi-source demo data ────────────────────────────────
 function loadSampleData() {
   _usingSampleData = true;
+  localStorage.setItem('barbellistics_sample_data', 'true');
 
   // ── Helpers ────────────────────────────────────────────────
   // Build a parsed Hevy exercise object (weights in kg)
