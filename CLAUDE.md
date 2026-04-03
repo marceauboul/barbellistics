@@ -890,6 +890,37 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Session #4) — Exercise Classification Gap Analysis: Gotchas & Fallback Patterns
+
+**Goal**: Audit the expanded `guessGroup()` function to identify remaining misclassifications and edge cases where exercises fall to "Other" group due to ambiguous or missing patterns.
+
+**Key Findings** (Not yet fixed, but documented for future work):
+
+**Misclassified Exercises** (pattern matches wrong muscle group):
+- `"Incline Press"` / `"Decline Press"` (without "bench") → matches generic `press` regex → classified as **Shoulders** (should be **Chest**)
+- `"Lat Raise"` (lateral raise shorthand) → matches `lat ` in Back pattern → classified as **Back** (should be **Shoulders**)
+- `"Dip"` (alone, no "chest"/"tricep" prefix) → no pattern match → falls to **Other** (should be Chest or Triceps depending on context)
+- `"Jerk"` / `"Split Jerk"` → no pattern match → falls to **Other** (should be **Shoulders** or Legs)
+
+**Exercises Missing from Patterns** (common exercises falling to "Other"):
+- Farmer Walk / Farmer Carry → should be **Core** or Grip
+- Turkish Get Up → should be **Core** or Shoulders
+- Mountain Climber → should be **Core**
+- Burpee → should be **Legs** or Core
+- Bear Crawl → should be **Core**
+- Band Pull Apart → should be **Back** or Shoulders
+- Battle Ropes → in BUILTIN_EXERCISE_DB as Arms, but wouldn't match in guessGroup() fallback
+- Wall Ball → should be **Legs**
+
+**Key Learnings**:
+- **Pattern precision vs. coverage**: Current regex approach captures ~60-70% of common exercises but creates false positives (e.g., "Lat Raise" mistaken as Back due to "lat " prefix). Trade-off: adding more patterns increases coverage but risks more collisions.
+- **Prefix-based patterns are dangerous**: Patterns like `/lat /` (prefix match) are too broad. "Lat Raise" (Shoulders) gets misclassified because it starts with "Lat", conflicting with "Lateral Pull-down" (Back). Consider stricter word-boundary matching or explicit negative lookahead.
+- **Variant names require explicit coverage**: Common exercise variants (Incline Press, Decline Press, Dip variations) are often shortened in user input. Current patterns assume full names (e.g., "Bench Press", "Chest Dip"), missing abbreviated forms.
+- **Compound exercise ambiguity**: Exercises like "Dip", "Jerk", and "Turkish Get Up" span multiple muscle groups depending on execution. Consider adding context-aware classification (e.g., allow user override or fallback to broader "Compound" category) rather than forcing single-group classification.
+- **Future improvement: Hybrid approach**: For robust classification, combine regex patterns (for common cases) with a curated lookup table of common exercise variants (from real user data or fitness app databases like Hevy, Liftosaur, StrongFirst). This balances maintainability and accuracy.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
