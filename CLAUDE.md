@@ -921,6 +921,21 @@ Before finalizing changes, verify:
 
 ---
 
+### Current Session — Remove Sample Data Banner from Landing Page
+
+**Goal**: Simplify landing page hero by removing promotional sample data messaging that may confuse or undermine user trust.
+
+**Changes**:
+- `index.html`: Removed `.hero-badge` div containing "Try free with sample data · No credit card required" text from hero section
+- `index.html` (CSS): Deleted `.hero-badge` styling block and associated `@keyframes slideDown` animation
+
+**Key Learnings**:
+- **Landing page psychology — Trust over features**: Sample data messaging may have been intended as social proof ("try instantly") but can undermine confidence in real analytics. Cleaner hero with single CTA (Get Started) is more focused and trust-building.
+- **Promotional messaging fatigue**: Multiple trust signals (social proof, feature list, pricing comparison) on one page risk overwhelming users. Banner removal simplifies decision path and lets other elements (pricing table, About page) carry social proof.
+- **Pattern**: For SaaS landing pages, reserve badges and banners for time-sensitive promotions (limited offer, beta access) or critical announcements. Static features (sample data availability) are better communicated in secondary locations (FAQ, onboarding) or assumed by users.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
