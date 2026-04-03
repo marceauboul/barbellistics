@@ -492,6 +492,31 @@ When laying out chart card headers with multiple interactive elements (title, in
 - **Responsive**: On mobile (≤768px), ensure 3-dot menu remains tappable (≥44px touch target) despite icon being 14px; add padding around the SVG button
 - **Session note (2026-04-20)**: Fixed "Effort Score Trend" chart header overlap. SVG 3-dot menu increased from 10px→14px, changed from `position: absolute` floating to `position: relative` inline within h3, updated color to `--text` at 45% opacity with hover highlight. Info icon `(i)` moved from separate overlay element to inline label "Effort Score Trend (i)" within h3. Result: all header elements (title + info + menu) flow naturally without overlap, consistent with other chart headers.
 
+### Responsive Button Width Constraints: Full-Width Mobile vs Centered Desktop
+When implementing action buttons that need to be full-width on mobile but centered and constrained on desktop:
+- **Problem**: Full-width buttons (e.g., CTAs in footer/overlay) can look oversized on desktop. Conversely, fixed-width buttons lose affordance on mobile where every pixel counts.
+- **Solution**: Use `max-width` + `margin: 0 auto` to cap button width on desktop while preserving full-width behavior on mobile via CSS cascade
+- **CSS pattern**: 
+  ```css
+  #action-button {
+    width: 100%;  /* Full-width default */
+    max-width: 320px;  /* Cap at ~320px on desktop */
+    margin: 0 auto;  /* Center horizontally */
+    display: block;  /* Required for margin: 0 auto to work */
+  }
+  ```
+- **Responsive variant**: For buttons inside containers with padding/gutters, use `width: 100%` to respect parent bounds:
+  ```css
+  #action-button {
+    width: 100%;  /* Respects parent max-width */
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  ```
+- **Gotchas**: (1) `margin: 0 auto` requires `display: block` or `display: flex`; avoid inline elements. (2) `max-width` doesn't constrain if parent is narrower (e.g., mobile < 320px) — button naturally shrinks, which is correct behavior. (3) Test at multiple viewports (480px, 768px, 1024px) to ensure button looks proportionate.
+- **Use case**: Call-to-action buttons in overlay footers, primary form actions, prominent workflow buttons (e.g., "View Full Details" in workout detail overlay)
+- **Session note (2026-04-20)**: Applied `max-width: 320px; margin: 0 auto` to "View Full Details" button in workout detail overlay. On mobile (<480px), button remains full-width for affordance; on desktop (>900px), button shrinks to 320px and centers, preventing over-sized clickable area that looks awkward on wide screens. Pattern improves perceived UI density and visual hierarchy on desktop without sacrificing mobile usability.
+
 ---
 
 ## Migrations Applied
