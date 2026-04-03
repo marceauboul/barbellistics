@@ -118,3 +118,17 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
   3. Secondary muscle weight (50%) is a design choice, not a discovered value — if future analytics show different balance (e.g., 33% or 60%), update constant and re-render charts
   4. Muscle reclassification (especially deadlifts Legs → back) may surprise users with sudden chart changes on first load — no UI warning implemented, but changes are factually correct and improve classification accuracy
 
+
+## 2026-04-03 — Volume & Frequency tab layout restructure
+- **Layout reorganization**:
+  1. **Volume by Muscle Group** — full-width card (primary metric)
+  2. **Duration + Density** — side-by-side row (complementary metrics showing time efficiency)
+  3. **Avg Weekly Sets per Muscle** — full-width card (frequency detail)
+  4. **Training Frequency + Volume Change** — side-by-side row (session frequency + trend)
+  5. **PPL Balance** — full-width card (periodization overview)
+  6. **Monthly Volume by Muscle** — full-width card (historical trend)
+- **Rationale**: Original layout had Duration and Density as separate full-width cards, creating vertical scrolling fatigue. Pairing Duration (time per session) with Density (reps or tonnage per minute) as side-by-side cards emphasizes their relationship: density answers "am I training smarter in less time?" while duration answers "how long am I spending per session?"
+- **CSS approach**: Used `.volume-row-2col` grid (same pattern as existing rows) with `grid-template-columns: 1fr 1fr` and `gap: 16px`; stacks to single-column on mobile (≤768px) via media query
+- **Chart dimensions**: Both Duration and Density charts fit within 50% width on desktop (no overlap); mobile stacking handled by media query without chart resize needed
+- **UX pattern**: Full-width cards used for "big picture" metrics (total volume, PPL splits, trends); side-by-side cards for related metrics that answer complementary questions (time vs intensity, session count vs volume change)
+- **No gotchas**: Straightforward HTML restructuring; no state changes needed; charts render correctly at both 50% and 100% widths due to responsive container queries in chart library
