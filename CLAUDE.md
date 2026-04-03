@@ -726,6 +726,23 @@ Before finalizing changes, verify:
 
 ---
 
+## Recent Changes (Session History)
+
+### 2026-04-20 — Founder Bio & Photo Integration
+**Goal**: Update About page with real founder information and photos.
+
+**Changes**:
+- `about.html`: Updated founder name to "Marceau Boulenger" in bio section
+- `about.html`: Swapped placeholder divs for real images (`founder1.jpeg` as profile photo, `founder2.JPG` in grid)
+- `about.html`: Maintained existing 4-card gap problem statement, Montreal culture section, and CTA
+
+**Key Learnings**:
+- **Image integration pattern**: Replace `<div class="placeholder-text">...</div>` with `<img src="public/photos/..." alt="description">` for real photos in multi-column layouts (founder profile + grid)
+- **Author persona documentation**: About pages benefit from explicit founder story (15+ years SaaS/AI experience, fitness journey from running→Ironman→CrossFit→lifting) to establish credibility with target audience (serious fitness analytics users)
+- **Asset naming convention**: Use descriptive, semantic filenames (`founder1.jpeg`, `founder2.JPG`) in public/photos directory rather than generic names; test image aspect ratios on mobile and desktop to ensure consistent card heights
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
