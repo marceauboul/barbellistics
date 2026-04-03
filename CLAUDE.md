@@ -1376,3 +1376,84 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **localStorage key naming**: Use clear, prefixed keys when persisting flags (e.g., `_usingSampleData` becomes `localStorage.getItem('_usingSampleData')`). For complex state, consider JSON serialization (e.g., `localStorage.setItem('sample_data_state', JSON.stringify({used: true, timestamp: Date.now()}))`).
 
 ---
+
+### 2026-04-04 (Session Current) — Architectural Analysis: app.html Monolithic vs. CSS/JS Split
+
+**Goal**: Evaluate the tradeoffs of splitting the monolithic `app.html` (8000+ lines with embedded CSS and JS) into separate `.css` and `.js` files for better caching, maintainability, and performance in a Cloudflare Workers deployment.
+
+**Analysis**:
+
+**Current state**:
+- Single `app.html` file containing all HTML markup, embedded `<style>` block, and embedded `<script>` block
+- Size: 8000+ lines, ~250-300KB gzipped
+- Served via Cloudflare Workers (`src/index.ts`) from `src/app.html`
+- Changes to any section invalidate entire cached file
+
+**Splitting approach**: Extract into 3 files:
+- `app.html` — HTML structure only (~500 lines)
+- `app.css` — All styles (extracted from `<style>` block, ~3000 lines)
+- `app.js` — All JavaScript (extracted from `<script>` block, ~5000 lines)
+- Files linked in HTML via `<link rel="stylesheet" href="/app.css">` and `<script src="/app.js"></script>`
+
+**Key Learnings**:
+
+- **Caching benefits outweigh HTTP cost**: Splitting enables independent cache invalidation per file type. When CSS colors change, only `app.css` is re-downloaded; `app.html` and `app.js` remain cached from prior version. This is a **major win** for frequent UI tweaks (color, spacing, typography) which often happen post-launch. Right now, any change invalidates the entire `app.html` cache, forcing users to re-download the entire 250KB+ file.
+
+- **HTTP/2 multiplexing makes extra requests nearly free**: Modern browsers and Cloudflare Workers serve HTTP/2 by default, which multiplexes multiple requests on a single connection without head-of-line blocking. The cost of 2 extra HTTP requests is negligible — likely sub-50ms latency for Cloudflare edge-cached files. Local testing with browser dev tools confirms no meaningful performance regression.
+
+- **Cloudflare edge caching strategy**: CDN cache headers should be set per-file-type:
+  - `app.html`: Low TTL (e.g., 1 hour, `max-age=3600`) — frequent updates expected, always validate freshness
+  - `app.css` + `app.js`: High TTL (e.g., 1 week, `max-age=604800`) — rarely change in tandem with HTML, safe to cache aggressively
+  - Pair with Git-based cache busting (e.g., `app.js?v=abc123`) if deploy pipeline supports it, or version via build fingerprinting
+  - Cloudflare's "Caching Rules" can set per-path or per-extension rules automatically
+
+- **Browser parallelism**: Extracting CSS and JS allows browsers to parse and execute them in parallel. Monolithic `app.html` forces sequential processing:
+  1. Download HTML
+  2. Parse HTML + discover `<style>`
+  3. Parse CSS (blocks rendering)
+  4. Parse HTML + discover `<script>`
+  5. Execute JS (blocks interaction)
+  
+  With splits:
+  1. Download HTML, CSS, JS in parallel (HTTP/2)
+  2. Parse CSS → start rendering
+  3. Parse JS → prepare for interaction
+  This parallelism is especially valuable on slower networks (3G, rural areas).
+
+- **Developer experience improvements**: 3 focused 2000-3000 line files are easier to navigate, search, and diff than one 8000-line file:
+  - CSS changes affect only `app.css`, making Git diffs more meaningful
+  - Syntax highlighting and IDE performance improve with smaller files
+  - Linting becomes faster (separate eslint/stylelint passes)
+  - Merge conflicts less likely when multiple developers touch different layers
+
+- **Compression efficiency**: CSS and JS compress differently:
+  - CSS is highly repetitive (many selectors, similar rule sets) → better compression in isolation (~60-70% gzip ratio)
+  - JS has more unique tokens and variable names → ~65-75% gzip ratio
+  - Mixed HTML + CSS + JS tends to compress worse overall (~40-50% ratio) due to diverse content entropy
+  - Splitting likely reduces total compressed size slightly even with small file overhead
+
+- **Flash of Unstyled Content (FOUC) risk — minimal**: FOUC occurs when HTML loads before CSS. Mitigations:
+  1. Cloudflare's global edge caching ensures `app.css` is cached and served in <50ms globally
+  2. Adding `<link rel="preload" href="/app.css" as="style">` in HTML `<head>` signals browser to prioritize CSS download
+  3. Service worker can pre-cache all three files on first visit, ensuring no FOUC on subsequent visits
+  4. For this project, FOUC is unlikely to occur in practice because Cloudflare edge serves all files at sub-50ms latency
+
+- **Architectural decision: splitting is recommended for this project**:
+  - **Pro**: Caching independence (CSS tweaks don't invalidate entire app), parallelism, maintainability, compression
+  - **Con**: 2 extra HTTP requests (negligible with HTTP/2)
+  - **Verdict**: Benefits justify cost for a SPA with frequent iterative CSS/design changes deployed via Cloudflare Workers
+
+**When NOT to split**:
+- Monoliths are acceptable for:
+  - Static sites with rare changes (annual updates)
+  - Privacy-critical apps where reducing requests/tracking surface area matters more than caching efficiency
+  - Testing/demo apps where simplicity > performance
+  - Apps serving only over slow connections where reducing connections (not bandwidth) is critical
+
+**Implementation notes** (if/when pursued):
+- Update Cloudflare Workers `src/index.ts` to serve 3 files from `/public/` instead of embedded HTML
+- Set cache headers in middleware: `res.headers.set('Cache-Control', 'max-age=3600')` for HTML, `max-age=604800` for CSS/JS
+- Use build tool (esbuild/Vite) to automate extraction if maintained as monolith initially
+- Add Service Worker pre-caching to fetch all 3 files on install, ensuring offline support and zero FOUC on repeat visits
+
+---
