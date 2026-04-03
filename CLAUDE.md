@@ -548,6 +548,51 @@ When managing exercise muscle group assignments across analytics, filtering, and
 - **Pattern**: Compound exercises have mechanical classifications (hip hinge = legs primary, back secondary) that correlate with biomechanics and training principles — use this as a basis for taxonomy design. Centralization makes maintenance easier: updating one exercise affects all downstream analytics consistently.
 - **Session note (2026-04-20)**: Implemented reclassification of deadlifts, hip-hinge, and Olympic lifts from Back to Legs primary (with Back secondary). Added secondary muscle groups to 50+ exercises with 50% weight contribution in charts. New `armsPPLCategory()` fixes PPL chart routing (triceps → Push, biceps → Pull). APIs (Hevy, Liftosaur) now supply secondary muscle data, filling gaps in manual mappings. Existing workouts auto-enrich on load with new classifications.
 
+### Training Frequency Chart: Deduplication Scope (Per-Session vs Per-Week)
+When calculating training frequency for muscle groups (e.g., "Chest — 2× / week"):
+- **Problem**: Chart showed incorrect frequency when same muscle was trained multiple times in one week. E.g., user trained Chest on Monday and Wednesday (same week) but chart displayed only `1× / week` instead of `2× / week`. Root cause: deduplication was scoped per-**week** (`weekMap[wk][g]`) instead of per-**workout-session**, causing multiple sessions of the same muscle in the same week to collapse into a single count.
+- **Old behavior (incorrect)**: 
+  ```javascript
+  const weekMap = {};  // Track week-muscle pairs
+  for (const w of fw) {
+    const wk = getWeekKey(w.date);
+    if (!weekMap[wk]) weekMap[wk] = {};
+    if (g && !weekMap[wk][g]) { 
+      weekMap[wk][g] = true;  // Only count first occurrence per week
+      muscleWeeks[g]++; 
+    }
+  }
+  ```
+  This deduplication meant "Chest trained in week X" = 1, regardless of whether it was 1 session or 3 sessions that week.
+- **New behavior (correct)**:
+  ```javascript
+  for (const w of fw) {  // Loop each workout session
+    const hitInSession = {};  // Reset dedup per session
+    for (const ex of w.exercises) {
+      if (g && !hitInSession[g]) { 
+        hitInSession[g] = true;  // Only count first exercise per muscle in session
+        muscleSessions[g]++; 
+      }
+    }
+  }
+  ```
+  Now deduplication is per-**session**: if a workout has multiple chest exercises, chest counts as 1 session; but two separate chest workouts in the same week count as 2 sessions.
+- **Calculation**: `frequency = muscleSessions[g] / numWeeks` (total workout sessions hitting muscle ÷ weeks in period = sessions per week)
+- **Implications**: 
+  - Frequency chart now correctly reflects actual session count
+  - Multiple exercises targeting same muscle within one workout still count as 1 (correct — avoid inflating via "incline bench + dumbbell bench = 2 sessions")
+  - High-frequency athletes (e.g., training Chest twice per week) now see accurate 2×/week instead of 1× (which misrepresents periodization)
+  - Color coding: ≥2×/week = green (optimal); 1×/week = orange; <1× = red (unchanged)
+- **Location**: `renderFreqMuscleChart()` function (lines 5719-5767 in app.html)
+- **Gotchas**:
+  1. Chart calculates frequency retroactively on all historical data — changing dedup scope causes historical frequency values to shift upward for high-frequency athletes. No UI warning; changes take effect immediately on page load.
+  2. `hitInSession` object must be **reset per workout** (inside outer loop), not per-week — mistakenly placing it outside outer loop reverts to old per-week dedup behavior.
+  3. Secondary muscle groups (if present) also deduplicate per-session — "Chest primary + Core secondary" in one workout = 1 session each, not 2.
+  4. Chart frequency is average over period — if user trained Chest 3× in a 2-week span, frequency = 1.5× / week (3 ÷ 2). Be aware of rounding display behavior.
+- **Testing**: Verify with multi-session weeks: train same muscle on Monday + Wednesday, confirm chart shows ≥2×/week. Test with single-session weeks to ensure single workouts still count as 1×.
+- **Pattern**: **Deduplication scope matters** — define clearly whether you're deduping within a session, within a day, within a week, or across all time. Scope mismatch often causes off-by-one logic errors in frequency/counting charts. Always nest dedup trackers at the correct level and reset at the right boundary (session, day, week).
+- **Session note (2026-04-03)**: Fixed training frequency chart counting logic. Changed deduplication from per-week to per-session: multiple exercises in one workout still count as 1 session (correct), but separate workouts in the same week now correctly count as multiple sessions. Moved `weekMap` tracking (per-week dedup) to `hitInSession` tracking (per-session dedup). Chart now accurately reflects user's actual training frequency, especially for high-frequency athletes training same muscle multiple times per week.
+
 ---
 
 ## Migrations Applied
