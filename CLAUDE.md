@@ -1266,3 +1266,38 @@ requestAnimationFrame(() => {
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
 
+
+### 2026-04-03 (Session Current) — Landing Page Features Grid Layout Optimization
+
+**Goal**: Restructure the features grid on the landing page to display 8 feature cards in a balanced 4+4 layout on desktop instead of the uneven 3+3+2 layout, improving visual hierarchy and eliminating trailing/orphaned cards.
+
+**Changes**:
+- `index.html`: Modified `.features-grid` CSS:
+  - Changed desktop breakpoint from `grid-template-columns: repeat(3, 1fr)` to `repeat(4, 1fr)`
+  - Responsive breakpoints adjusted:
+    - **Desktop (>900px)**: 4 columns (8 cards = 4 rows + 4 rows = perfect 4+4 balance)
+    - **Tablet (≤900px)**: 2 columns (8 cards = 2+2+2+2 = 4 rows, even distribution)
+    - **Mobile (≤768px)**: 1 column (8 cards stacked vertically)
+  - Maintains existing feature card spacing, padding, and hover effects
+- **Commit**: `c91e432` — "Align features grid to 4 columns on desktop"
+
+**Visual Impact**:
+- Old layout (3 columns): Creates visual imbalance with 2 orphaned cards in last row (3+3+2)
+- New layout (4 columns): Eliminates orphaned cards, creates symmetrical 4+4 structure on desktop
+- Tablet fallback (2 columns): Still balanced even at medium viewport (no single-card rows)
+
+**Key Learnings**:
+- **Grid column count should divide evenly by card count**: With 8 feature cards:
+  - 3 columns = 3+3+2 (uneven, looks unfinished)
+  - 4 columns = 4+4 (balanced, visually complete)
+  - 2 columns = 2+2+2+2 (works for tablet, all rows full)
+  - This is a common CSS Grid pitfall: choosing a column count based on "feels right" rather than actual content count
+- **CSS Grid responsive strategy**: Instead of hardcoding breakpoint widths, calculate breakpoints from column count + card size:
+  - If each card is ~280px min-width + 16px gap, 4 columns = ~1200px minimum viewport
+  - Use `@media (min-width: 1200px)` for 4-column layout; scale down to 2 columns around 900px, 1 column around 768px
+  - This avoids arbitrary breakpoints that don't match actual layout needs
+- **Orphaned grid items are a UX anti-pattern**: A single card in a final row signals incomplete content or loading state, even when all cards are loaded. Users unconsciously expect grid rows to be "full" (all columns filled) unless explicitly justified. Aim for balanced rows at all breakpoints.
+- **Testing grid layouts**: Verify the layout with actual content count (8 cards here) across all breakpoints, not just "looks good at 1440px". Test at common viewport widths (320, 480, 768, 900, 1024, 1200, 1440) to ensure no orphaned rows appear at any size.
+- **Grid gap handling in responsive design**: When scaling from 4 columns to 2 columns, the gap between items remains consistent (e.g., 16px), but the overall grid width shrinks, so cards may grow to fill the reduced space. Ensure `gap` property is set on both 4-column and 2-column rules to maintain consistent spacing across breakpoints.
+
+---
