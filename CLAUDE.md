@@ -457,6 +457,17 @@ When refining mobile web app experience (PWA behavior parity with native apps):
 - **Pattern**: Mobile PWA improvements are cumulative and compounding — each small win (scrollbar hiding, keyboard optimization, proper viewport units) individually seems minor, but together they significantly improve perceived quality. Prioritize high-impact, low-effort wins first.
 - **Session note (2026-04-03)**: Audited mobile PWA best practices against existing codebase. Found 6 of 8 features already implemented; added 3 quick wins (hidden scrollbars, inputmode, 100dvh). Skipped "App Shell" refactor as not justified by ROI. Cumulative effect of all 9 features creates near-native mobile experience.
 
+### Font Size Standardization & Type Hierarchy
+When normalizing font sizes across a large single-file app with scattered declarations:
+- **Start with audit**: Count unique font sizes and identify semantic roles (hero stats, section headers, labels, badges). Existing codebase had ~34 sizes across ~226 declarations.
+- **Define minimal type scale**: Consolidate to ~8 sizes instead of 34. Map each size to a semantic role (e.g., "stat values" = 22px, "section titles" = 14px, "badges" = 9px).
+- **Prioritize high-visibility fixes**: Target inconsistencies in components users see most (stat cards, PR table, workout detail). Skip low-visibility areas (internal utility styles).
+- **Consistency patterns**: (1) Stat values across all cards use same size (22px desktop, 18px mobile); (2) Section header h3s aligned to 14px; (3) Font weights standardized (section headers 700, labels 600, badges 600→700); (4) Accessibility baseline: badges must be ≥9px for readability.
+- **Mobile impact**: Font standardization directly impacts readability on mobile — ensure heading size increase (13px→14px) doesn't cause unwanted wrapping. Test at 480px and 768px.
+- **Pattern**: Incremental fixes are safer than wholesale refactor — change 7 declarations in one pass rather than attempting systematic restructuring that risks regression. Document decisions (e.g., "pro badge 8px→9px for accessibility") for maintainability.
+- **Gotcha**: Font weight changes can unexpectedly affect line height + text overflow behavior — test truncation and wrapping after weight adjustments.
+- **Session note (2026-04-03)**: Standardized 7 high-visibility font declarations: chart card h3 headers (13px→14px), calendar h3 (13px→14px), comparison tab stat values (17px→18px), workout detail hero stat weight (800→700), sub-features table th (600→700), pro badge (8px→9px). Changes create consistent type hierarchy: headings 14px, stat values 22px/18px, badges 9px. Aligned with design best practice of minimal type scale (avoid >10 unique sizes).
+
 ---
 
 ## Migrations Applied
