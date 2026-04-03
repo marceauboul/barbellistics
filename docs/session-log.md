@@ -70,3 +70,12 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Change**: Removed `typeBadgeHtml` append in merged workout card pills row rendering — badge no longer displays on merged cards
 - **Rationale**: Muscle pills are clearer and more informative than generic activity type badge; saves precious horizontal space on mobile (480-768px) where cards are cramped
 - **No gotchas**: Lifting-only workouts still display "Lifting" badge as expected; only merged workout display changed
+
+## 2026-04-03 — Mobile PWA polish: scrollbars, inputmode, 100dvh
+- **Scrollbar hiding**: Added `::-webkit-scrollbar { display: none }` + `scrollbar-width: none` for CSS to hide native scrollbars on iOS/Android, creating cleaner native app feel
+- **Input keyboard optimization**: Added `inputmode="numeric"` to integer inputs (age, MEV, MRV, goals) and `inputmode="decimal"` to bodyweight field — mobile browsers now show numeric keyboard instead of full QWERTY
+- **Keyboard resize handling**: Changed `100vh` to `100dvh` (dynamic viewport height) throughout app + manifest, with `100vh` fallback for older browsers — fixes issue where mobile keyboard opening resizes layout awkwardly
+- **Verification**: All PWA polish already in place (6/8 of best practices): overscroll-behavior bounce prevention, tap-highlight removal, input zoom prevention (font-size: 16px), manifest standalone + portrait, `-webkit-overflow-scrolling: touch`, safe area insets throughout
+- **Skipped**: "App Shell" strategy (fixed body, internal scroll container) not worth refactor since current fixed header/fixed bottom bar + normal body scroll already works well with existing overscroll-behavior prevention
+- **Gotchas**: `100dvh` degrades to `100vh` in fallback, still works fine; mobile device logical width often 360-375px (not 480px), test with actual device or DevTools mobile emulation
+- **Patterns discovered**: (1) Mobile PWA optimization is cumulative — each small win (scrollbar, keyboard, viewport units) compounds into more native feel; (2) Vendor prefixes still critical for cross-browser mobile support (`-webkit-*` for iOS, Android Chrome); (3) Feature parity check (already-done vs new-to-add) prevents redundant work and identifies quick wins
