@@ -921,6 +921,172 @@ Before finalizing changes, verify:
 
 ---
 
+### Current Session (2026-04-03) — Landing Page & About Page Badge Cleanup
+
+**Goal**: Remove promotional badges and messaging from landing page and About page to improve design clarity and user trust.
+
+**Changes**:
+- **Landing Page (`index.html`)**: 
+  - Removed `.hero-badge` div containing "Try free with sample data · No credit card required" text from hero section (line ~363)
+  - Deleted associated `.hero-badge` CSS styling block (color, border, border-radius, padding, font-size, animation)
+  - Removed `@keyframes slideDown` animation that was exclusive to badge (reduces CSS bloat)
+  - Fixed auth section scroll offset: added `scroll-margin-top: 60px` to `.auth-section` CSS
+- **About Page (`about.html`)**: 
+  - Removed "Our Story" badge element from About page hero section (removed 2-line HTML block)
+  - Removed associated `.about-hero-badge` CSS styling
+  - This badge was likely a duplicate of another design element or outdated branding
+
+**Commits**:
+- `e10e0bd`: "Remove sample data banner from landing page hero"
+- `e4fd6f3`: "Remove Our Story badge from about page hero"
+- `7f1de58`: "Fix auth section scroll offset behind fixed nav"
+
+**Key Learnings**:
+- **Landing page psychology — Trust over features**: Sample data messaging may have been intended as social proof ("try instantly") but can undermine confidence in real analytics. Cleaner hero with single CTA (Get Started) is more focused and trust-building. Users expect to be able to try a SaaS app; explicitly advertising sample data can imply the app lacks depth or real-world applicability.
+- **Badge fatigue & cognitive load**: Multiple badges/banners (trust signals, promotional messaging, feature highlights) on one page create visual noise and dilute messaging. Hero badges should be reserved for critical information (beta status, limited-time offer, major announcement). Static features (sample data availability) are better communicated in secondary locations (FAQ, onboarding, docs) or simply assumed by users.
+- **About page design principle**: About pages should focus on founder/company story and credibility, not promotional badges. "Our Story" badge (if it was marketing copy) competes with authentic founder narrative. Clean hero (just headline + subheadline) leaves room for the narrative to breathe.
+- **CSS cleanup when removing badges**: When removing UI elements with animations, audit CSS file for orphaned styles:
+  - Unused keyframes (like `@keyframes slideDown` when no element animates with it)
+  - Unused selectors (like `.hero-badge` when the HTML element is removed)
+  - Delete rather than comment-out to avoid maintenance confusion and future style conflicts
+- **Fixed navbar scroll offset pattern**: When anchor links target sections hidden behind a fixed navbar, use CSS `scroll-margin-top` to offset the scroll position. Calculate the offset as approximately navbar height + desired padding (e.g., `nav height ~54px + 6px gap = 60px`). This applies to all fixed-header SPA layouts and is more maintainable than JavaScript scroll event handlers.
+- **SPA design pattern — Consistent messaging across pages**: Landing page (`index.html`) and About page (`about.html`) are both customer-facing entry points in a Cloudflare Workers SPA. Keep messaging tone and design principles consistent (clean, trust-focused, narrative-driven) across both to build cohesive brand experience.
+- **Pattern**: For SaaS landing pages and marketing pages:
+  - Reserve badges/banners for time-sensitive promotions (limited offer, beta access, critical announcement)
+  - Replace static feature badges with narrative copy: instead of "Try Free", show why ("See your strength gains" or "Analyze your training")
+  - Use About pages for founder credibility, not more marketing claims
+  - Let design simplicity (whitespace, clear CTA) build trust more than promotional copy
+  - Test anchor link scroll positioning on mobile & desktop to ensure CTAs don't land behind navigation
+
+---
+
+### Current Session (2026-04-04) — Strava API Link & Workout Detail View Implementation
+
+**Goal**: Make Strava API URL a clickable link in documentation, and implement full-screen workout detail overlay with comprehensive exercise breakdown, muscle activation radar, and historical comparisons.
+
+**Changes**:
+- **`app.html` — Strava API URL Enhancement**:
+  - Changed `strava.com/settings/api` text to clickable `<a>` link with `target="_blank"` and `rel="noopener noreferrer"` 
+  - Link now opens Strava API settings in new tab for seamless credential setup
+- **`app.html` — Workout Detail View (Major Feature)**:
+  - Added full-screen overlay modal (`#wd-overlay`) for detailed workout inspection
+  - Implemented hero stats section: Volume, Total Sets, Duration, Avg RPE, Top Lift, Heart Rate, Calories
+  - Added muscle activation radar chart (shows primary muscle group distribution at a glance)
+  - Volume-by-exercise horizontal bar chart with exercise names, volume values, and color-coded muscle groups
+  - Set breakdown with intensity chips: displays each set's weight×reps×RPE with visual delta comparison to previous workout
+  - Historical set comparison: shows +/- delta vs. matching sets from most recent prior workout with same exercise
+  - Mobile optimization: limit muscle pills to 3 + overflow indicator on screens ≤480px
+  - Strava integration in detail view: "Powered by Strava" badge + link to view on Strava
+  - Added `_renderWDRadar()` function to generate radar chart from exercise muscle group data
+  - Added `_buildWDLifting()` function to construct lifting-focused detail view with all stats
+  - Added `_buildWDStrava()` function placeholder for Strava activity detail rendering
+  - Escape key closes detail view; click outside also closes it
+  - Secondary muscle group support: exercises now track `secondaryMuscleGroups` for more accurate muscle distribution
+  - Workout filter honors secondary muscle groups when filtering by muscle group pill click
+
+**Commits**:
+- Made Strava API settings URL a clickable link (commit: c3ee16f)
+- Major workout detail view implementation with radar charts and set comparisons (commit: [pending])
+
+**Key Learnings**:
+- **Full-screen overlay patterns in SPAs**: Detail views work better as full-screen overlays than modals — users expect to scroll workout details vertically without closing the modal. Use `position: fixed` overlay with `scroll` enabled, and prevent background scroll with `document.body.style.overflow = 'hidden'`.
+- **Historical set comparison UX**: Users care deeply about workout-to-workout progression. Displaying delta (+1.25 kg, new set) directly on each intensity chip provides instant visual feedback on strength progress. Color-code deltas (green for +, red for -) to make trends immediately visible.
+- **Radar charts for muscle activation**: A radar chart showing muscle group distribution (% volume per muscle) is more intuitive than a bar chart for understanding workout balance at a glance. Chart.js radar charts work well for 3–6 muscle groups; beyond that, consider bar charts instead.
+- **Exercise detail hierarchy**: When building set-by-set details:
+  1. Hero stats (volume, sets, duration, effort metrics)
+  2. Muscle activation overview (radar or bar chart)
+  3. Exercise-level breakdown (volume per exercise, ranked by volume)
+  4. Set intensity details (weights, reps, RPE with deltas)
+- **Mobile constraint on pills**: On mobile (≤480px), showing 5+ muscle pills creates line wrapping and visual clutter. Use "+2 more" overflow indicator to cap visible pills at 3, with full list available in detail view.
+- **Secondary muscle groups tracking**: Many exercises involve multiple muscle groups (e.g., Bench Press = Chest + Triceps, Deadlift = Legs + Back). Tracking `secondaryMuscleGroups` (weighted at 0.5x primary volume) improves accuracy of muscle distribution charts and filtering.
+- **Strava integration in details**: Users expect seamless integration with Strava. Including a "View on Strava" link + "Powered by Strava" branding in detail views reinforces data origin and builds trust. Ensure links open in new tab (`target="_blank"`) to keep detail view open.
+- **Accessibility in overlay**: Close button (ESC key + visual ×) + click-outside pattern is standard SPA UX. Include ARIA labels on canvas elements (radar chart) and ensure detail text has sufficient contrast. Test with keyboard navigation (Tab through interactive elements).
+- **Performance consideration**: Rendering radar chart on overlay open should be deferred with `requestAnimationFrame()` to avoid jank. Chart.js `destroy()` must be called before creating new chart instance to prevent memory leaks on repeated detail view opens.
+
+---
+
+### Current Session (2026-04-04) — Sample Data Banner, UI Cleanup, and Strava Links
+
+**Goal**: Remove promotional badges from landing/about pages, fix anchor scroll offset, add sample data banner to dashboard, and make Strava API URL clickable.
+
+**Changes**:
+- **Landing page (`index.html`)**:
+  - Removed `.hero-badge` ("Try free with sample data · No credit card required") from hero section
+  - Deleted associated `.hero-badge` CSS styling and `@keyframes slideDown` animation
+  - Added `scroll-margin-top: 60px` to `.auth-section` to fix anchor link scroll offset behind fixed navbar
+  - Commits: `e10e0bd`, `e4fd6f3`, `7f1de58`
+
+- **About page (`about.html`)**:
+  - Removed "Our Story" badge element from hero section
+  - Removed associated `.about-hero-badge` CSS styling
+
+- **App dashboard (`app.html`)**:
+  - Made Strava API settings URL clickable: changed text link to `<a href="...">` with `target="_blank"` and `rel="noopener noreferrer"`
+  - Added sample data detection banner:
+    - New `_usingSampleData` global flag (set in `loadSampleData()`)
+    - HTML banner: `#sample-data-banner` with text "You're viewing sample data." + "Connect your own data" link + dismissible × button
+    - Styled as subtle rounded bar (surface2 bg, border, muted text, accent link)
+    - Toggle display in `showDashboard()`: `display: _usingSampleData ? 'flex' : 'none'`
+    - Banner link navigates to Settings tab via `switchTab('settings')`
+    - Dismissible via close button (hides banner without page reload)
+    - Commit: `7231335`
+
+**Key Learnings**:
+- **Landing page psychology — Badges create trust friction**: Sample data messaging ("Try free") can undermine confidence in real analytics. Cleaner hero with single CTA (Get Started) is more focused and trust-building. Users expect SaaS apps to have trial/demo modes; explicitly advertising sample data can imply the app lacks depth or real-world applicability.
+- **Fixed navbar scroll offset pattern**: When anchor links target sections hidden behind a fixed navbar, use CSS `scroll-margin-top` to offset the scroll position. Calculate offset as navbar height + desired padding (e.g., ~54px nav + 6px gap = 60px). More maintainable than JavaScript scroll event handlers.
+- **Sample data UX pattern**: Inject banner at top of dashboard (inside main container, not fixed nav) to provide clear context. Make banner dismissible (users may want to focus on data, not be reminded repeatedly) but persistent within session (reappear on refresh/reload). Always provide a direct link to the action (Settings > Data Sources) instead of expecting users to find it.
+- **Clickable links in documentation/settings**: URLs like `strava.com/settings/api` are better as clickable `<a>` tags with `target="_blank"` than plain text. Opens in new tab to preserve user's current context (Settings page). Include `rel="noopener noreferrer"` for security when opening external URLs.
+- **CSS cleanup on element removal**: When removing UI elements (badges, banners), audit CSS file for orphaned styles:
+  - Unused keyframes (if animation was exclusive to removed element)
+  - Unused selectors (if styling wasn't reused elsewhere)
+  - Delete rather than comment-out to avoid maintenance confusion
+- **SPA design consistency**: Landing page (`index.html`), About page (`about.html`), and App (`app.html`) are all customer-facing entry points in a Cloudflare Workers SPA. Keep messaging tone and design principles consistent (clean, trust-focused, narrative-driven) across all three to build cohesive brand experience.
+- **Sample data flag gotcha**: Must set `_usingSampleData = true` in `loadSampleData()` function itself (not just global declaration) so banner displays correctly. Flag persists until page reload or explicit data source connection.
+
+---
+
+### Current Session (2026-04-04, continued) — Dashboard Tagline Refinement
+
+**Goal**: Update the app dashboard landing tagline to better communicate the core value proposition — strength analytics superiority.
+
+**Changes**:
+- `app.html`: Changed landing tagline from "Your complete training dashboard — strength, cardio, hybrid & CrossFit, all beautifully analyzed." to "Strength analytics your lifting app can't give you"
+  - Removes feature laundry list (strength, cardio, hybrid, CrossFit)
+  - Focuses on core differentiation: strength-specific analytics depth
+  - Shorter, punchier copy that stands out from generic "all-in-one" messaging
+  - Subheading still explains data sources and integration features (unchanged)
+
+**Commit**:
+- `4e43ad3`: "Update app landing tagline to match marketing copy"
+
+**Key Learnings**:
+- **Landing copy differentiation**: Instead of listing features ("strength, cardio, hybrid"), leading with a value proposition ("analytics your lifting app can't give you") signals expertise and uniqueness. This attracts users who are already familiar with existing lifting apps and are looking for superior analytics.
+- **Tagline length & retention**: Shorter taglines (≤10 words) are easier to remember and communicate at a glance. Multi-clause taglines with dashes and conjunctions dilute focus. Test with target users: "Strength analytics [X]" vs. "Complete training dashboard [Y]" — most power users gravitate toward specificity over comprehensiveness.
+- **Marketing positioning pattern**: For niche SaaS (fitness analytics), lead with core strength (depth, not breadth). Users evaluating Barbellistics already have lifting apps (Liftosaur, Hevy, Strong). Messaging should emphasize what those apps are missing, not what Barbellistics includes.
+- **Subheading separation of concerns**: Tagline states the value prop; subheading explains "how" (data sources, sync, Strava). This two-layer copy strategy (benefit → mechanism) is more persuasive than feature-focused copy.
+
+---
+
+### 2026-04-03 (Session Current) — Strength Standards Data Source Attribution Cleanup
+
+**Goal**: Remove promotional/data sourcing language from strength standards UI to reduce visual clutter and avoid unverifiable claims about data size/provenance.
+
+**Changes**:
+- `index.html`: Removed "from over 153 million lifts" from strength standards section subtitle
+  - Changed: "Built from over 153 million lifts" → "Strength Standards"
+  - Rationale: Vague attribution (153M lifts from where? when?) weakens credibility; simpler, cleaner UI
+
+**Branch**: `claude/remove-sample-data-banner-AUzTw`  
+**Commit**: `9994e1b` — "Remove data sourcing reference from strength standards section"
+
+**Key Learnings**:
+- **Third-party data attribution strategy**: When sourcing data from third parties (e.g., StrengthLevel percentiles, aggregated lifting data), be cautious about making size claims ("153 million lifts") without explicitly citing the source. Vague claims undermine credibility rather than enhance it. Better approach: credit the source by name (e.g., "Standards based on StrengthLevel data") or omit the claim entirely if attribution isn't legally required.
+- **Data source documentation pattern**: Always check ToS before advertising dataset size or provenance. Store compliance notes in code comments (e.g., `// StrengthLevel: percentile data sourcing doesn't require UI attribution per ToS`). This prevents future removals from being second-guessed.
+- **UI density vs. transparency trade-off**: Adding data source explanations to every data element dilutes message clarity. Reserve attribution for contexts where users care (data sync status in Settings, Strava "View on Strava" links, manual data imports). General analytics (strength standards, comparisons) don't need inline sourcing notes if data is aggregated/anonymized.
+- **Gotcha**: Removing data sourcing text after launch requires audit of all user-facing locations. Search codebase for numeric patterns (`153 million`, `50+ exercises`) to catch stray references. Test on mobile (sometimes attribution hides in responsive layouts and is easy to miss).
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
