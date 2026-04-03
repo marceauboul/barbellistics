@@ -850,6 +850,24 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Session #2) — Exercise Classification Bug Fix (Nordic Curls)
+
+**Goal**: Fix Nordic Curls being incorrectly classified as Arms instead of Legs in the `guessGroup()` function.
+
+**Changes**:
+- `app.html`: Modified `guessGroup()` function (line 3759 region) to add `nordic` to the Legs regex pattern, ensuring Nordic Curls match the Legs classifier before the Arms classifier checks for "curl"
+
+**Key Learnings**:
+- **Regex order matters in exercise classification**: The `guessGroup()` function runs multiple regex patterns in sequence (Legs first, then other groups). A pattern like `/curl/` for Arms is too broad—it will match "Nordic Curl" (a hamstring exercise), "Barbell Curl" (biceps), and "EZ Curl" (triceps) indiscriminately. If a leg exercise contains a word that overlaps with arm exercises, the Legs regex must run first and be more specific.
+- **Exercise database gotcha — compound/hybrid exercises**: Nordic Curls are primarily a hamstring/posterior chain exercise, but because they use curl-like mechanics, they can be misclassified. Document any exercises that have "misleading" names (e.g., "curl" for legs, "fly" for chest, "row" for back/arms). Consider adding a comment above ambiguous patterns.
+- **Regex patterns in exercise classification**: When adding new patterns to regex classifiers:
+  1. Test the pattern against all known exercise names that should match
+  2. Test against false positives (e.g., "curl" matches Nordic Curl, but Nordic Curl should go to Legs, not Arms)
+  3. Order matters: more specific patterns should run earlier, or broader patterns should have negative lookahead (`(?!...)`) to exclude false positives
+  4. Document the rationale for non-obvious patterns in comments (e.g., "// nordic added because Nordic Curl is a hamstring exercise, not arms")
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
