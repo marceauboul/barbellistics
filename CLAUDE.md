@@ -728,6 +728,23 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-03 — Typography: Em Dash to Hyphen Conversion
+**Goal**: Replace all em dashes (`&mdash;`) with regular hyphens on About page for consistency and accessibility.
+
+**Changes**:
+- `about.html`: Replaced 9 instances of `&mdash;` with `-` (regular hyphens) across:
+  - Problem statement section (3 instances: endurance platforms, lifting apps, hybrid athlete definition)
+  - Founder bio section (2 instances: founder background, Barbellistics origin story)
+  - Gap cards section (1 instance: TrainingPeaks/Garmin description)
+  - Montreal section (1 instance: Montreal city description)
+
+**Key Learnings**:
+- **HTML entity consistency**: Em dashes (`&mdash;`) are semantic for typographic emphasis in print design; in web marketing copy, regular hyphens (`-`) with surrounding spaces are clearer for screen readers and align with modern web typography practices
+- **Accessibility note**: Screen readers may handle `&mdash;` inconsistently; plain hyphens provide more predictable rendering across AT (assistive technology)
+- **Marketing copy pattern**: When converting long-form marketing prose from design mockups to HTML, audit HTML entities (curly quotes, em/en dashes, etc.) and simplify to ASCII equivalents unless rich typography is a core brand requirement
+
+---
+
 ### 2026-04-20 — Founder Bio & Photo Integration
 **Goal**: Update About page with real founder information and photos.
 
