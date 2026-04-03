@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T2GRKSDF');</script>
+<!-- End Google Tag Manager -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Barbellistics — Strength Analytics Your Lifting App Can't Give You</title>
@@ -108,7 +115,7 @@ a:hover { text-decoration: underline; }
 .section-header p { font-size: 16px; color: var(--muted); max-width: 520px; margin: 0 auto; }
 
 /* ── FEATURES GRID ── */
-.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; max-width: 960px; margin: 0 auto; }
+.features-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 1100px; margin: 0 auto; }
 .feature-card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: border-color .2s, transform .2s; cursor: pointer; text-decoration: none; color: inherit; }
 .feature-card:hover { border-color: var(--accent); transform: translateY(-2px); text-decoration: none; }
 .feature-icon { margin-bottom: 12px; line-height: 0; }
@@ -314,6 +321,9 @@ a:hover { text-decoration: underline; }
 }
 
 /* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 768px) {
   .nav-links a:not(.nav-cta) { display: none; }
   .hero { padding: 120px 20px 60px; }
@@ -341,6 +351,10 @@ a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T2GRKSDF"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 
 <!-- ═══ NAV ═══ -->
 <nav class="nav">
