@@ -132,3 +132,9 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Chart dimensions**: Both Duration and Density charts fit within 50% width on desktop (no overlap); mobile stacking handled by media query without chart resize needed
 - **UX pattern**: Full-width cards used for "big picture" metrics (total volume, PPL splits, trends); side-by-side cards for related metrics that answer complementary questions (time vs intensity, session count vs volume change)
 - **No gotchas**: Straightforward HTML restructuring; no state changes needed; charts render correctly at both 50% and 100% widths due to responsive container queries in chart library
+
+## 2026-04-20 — Chart info tooltip & export button refinements
+- **Tooltip width increase**: Expanded `.chart-info-tooltip` `min-width` from 200px to 280px for better text wrapping and readability on inline help text
+- **Save Image button layout**: Changed `.chart-save-btn` from `inline-flex` to `flex` with `width: 100%` to place button on its own line below description text (was previously cramped inline with tooltip content)
+- **Context**: Chart info 3-dot menu tooltips contain help descriptions + export button; refinements improve mobile affordance and layout clarity
+- **No gotchas**: CSS-only changes; tested on mobile and desktop viewports
