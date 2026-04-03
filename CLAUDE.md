@@ -517,6 +517,16 @@ When implementing action buttons that need to be full-width on mobile but center
 - **Use case**: Call-to-action buttons in overlay footers, primary form actions, prominent workflow buttons (e.g., "View Full Details" in workout detail overlay)
 - **Session note (2026-04-20)**: Applied `max-width: 320px; margin: 0 auto` to "View Full Details" button in workout detail overlay. On mobile (<480px), button remains full-width for affordance; on desktop (>900px), button shrinks to 320px and centers, preventing over-sized clickable area that looks awkward on wide screens. Pattern improves perceived UI density and visual hierarchy on desktop without sacrificing mobile usability.
 
+### Strava Push UI: Workflow Optimization (Card vs Full Detail Overlay)
+When managing compact UI elements that need different contexts across two views (card summary vs full detail):
+- **Problem**: Action buttons on card footers compete for space with metadata and other controls, appearing cramped and diminishing affordance even when functional.
+- **Solution**: Move high-context actions (those benefiting from full detail view) to a single prominent location in the detail overlay. Reserve card footer for quick-glance metadata only (date, duration, PR count).
+- **Use case**: "Push to Strava" is meaningful only for merged workouts with both Strava activity ID and lifting exercises — not every workout card. Surfacing it in detail view ensures visibility only when relevant and action-safe (can't accidentally push from list view).
+- **UX pattern**: Card footers remain lightweight (metadata + quick stats); detail overlay footers host primary actions ("View Full Details" CTA, "Push lifting stats to Strava", etc.). This creates a clear visual hierarchy: scan cards for quick info, open detail for actions.
+- **Implementation**: Toggle visibility based on `workoutData.stravaId && exerciseCount > 0`; use styled link (not button) for secondary actions to reduce visual weight while maintaining affordance.
+- **Gotcha**: When moving actions between views, verify toggle visibility logic accounts for data dependencies (e.g., Strava push only works if `credentials.strava` exists AND workout has both `stravaId` and lifting exercises). Incomplete checks lead to confusing "hidden but functional" or "visible but disabled" states.
+- **Session note (2026-04-20)**: Moved "Push to Strava" from workout card footers to full detail overlay. Card footer space is now dedicated to metadata (date, duration); "Push lifting stats to Strava activity notes" appears as Strava-orange link at overlay bottom, visible only for merged workouts (`stravaId` + lifting exercises present). Inline style toggling (`display: none/block`) replaces CSS class logic. Result: cards are cleaner, action is more discoverable in full context, and fewer conditional render checks.
+
 ---
 
 ## Migrations Applied
