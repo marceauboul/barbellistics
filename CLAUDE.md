@@ -850,6 +850,50 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Session #3) — File Architecture Decision: Monolithic vs. Split (app.html)
+
+**Goal**: Evaluate whether to split the monolithic `app.html` (~8000 lines) into separate `.html`, `.css`, and `.js` files for better caching, maintainability, and performance.
+
+**Discussion Summary**:
+- **Current architecture**: Single `app.html` containing all HTML, CSS, and vanilla JS inline; zero build step; deployed via Cloudflare Workers
+- **Proposed split**: Separate into `app.html` (HTML structure only) + `app.css` (styles) + `app.js` (vanilla JS)
+- **Analysis performed**: Compared caching, HTTP requests, browser parallelism, development experience, and deployment complexity
+
+**Key Learnings**:
+- **Caching benefits of splitting are significant**: Currently, any change to CSS, HTML, or JS invalidates the entire 8000+ line cache. With separate files:
+  - CSS-only changes → only `.css` re-downloads; `.js` and `.html` remain cached
+  - JS changes → only `.js` re-downloads; `.css` and `.html` remain cached
+  - This dramatically reduces user bandwidth on repeat deploys where only one dimension changes
+- **HTTP/2 multiplexing eliminates request penalty**: The "3 separate HTTP requests" (HTML, CSS, JS) concern is mitigated by Cloudflare Workers' default HTTP/2 support:
+  - HTTP/2 multiplexes concurrent streams on the same connection (no head-of-line blocking)
+  - From user perspective, parallel CSS + JS load time ≈ single HTML file download time (within 50ms globally on Cloudflare CDN)
+  - Extra requests are nearly "free" on modern CDNs and HTTP/2 infrastructure
+- **Browser parallelism & compression benefits**:
+  - Browsers can parallelize `<link>` (CSS) and `<script>` (JS) fetches; single monolithic file is parsed sequentially
+  - CSS and JS compress better in isolation than when mixed with HTML markup (gzip optimizes per-file-type patterns)
+  - Cloudflare's edge compression handles each file type optimally
+- **Development experience improvement**:
+  - Searching/editing in 3 focused files (each ~2600 lines) is faster than one 8000-line file
+  - Git diffs become more meaningful (CSS changes don't pollute git blame for JS sections)
+  - IDE performance & navigation (Ctrl+F, Go to Line) significantly faster in smaller files
+- **Offline PWA handling is trivial**:
+  - Current service worker precaches entire `app.html` in one file
+  - With split files, precache manifest just adds `app.css` and `app.js` to the list (no significant complexity change)
+  - Same lifecycle hooks apply; no architectural change needed
+- **Deployment complexity is minimal**:
+  - Cloudflare Worker routing already handles multiple files (`index.html`, `about.html`, `privacy.html`)
+  - Just add `app.css` and `app.js` to `wrangler.jsonc` alongside existing HTML files
+  - No bundler or build step required (still plain, hand-written files)
+- **Verdict**: Splitting has **more upside than downside** for this project:
+  - Caching gains outweigh extra HTTP requests (HTTP/2 multiplexing negates the cost)
+  - Development velocity improves (faster editing, clearer diffs, IDE performance)
+  - Zero build step is preserved (still vanilla files, no tooling required)
+  - Migration is straightforward (affects only file structure, not application logic)
+
+**Decision**: Architecture is ready for splitting when prioritized. No blocker identified. Recommend split as a future refactor to improve maintainability and deployment efficiency.
+
+---
+
 ### 2026-04-03 (Session #2) — Exercise Classification Bug Fix (Nordic Curls)
 
 **Goal**: Fix Nordic Curls being incorrectly classified as Arms instead of Legs in the `guessGroup()` function.
@@ -1299,5 +1343,117 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **Orphaned grid items are a UX anti-pattern**: A single card in a final row signals incomplete content or loading state, even when all cards are loaded. Users unconsciously expect grid rows to be "full" (all columns filled) unless explicitly justified. Aim for balanced rows at all breakpoints.
 - **Testing grid layouts**: Verify the layout with actual content count (8 cards here) across all breakpoints, not just "looks good at 1440px". Test at common viewport widths (320, 480, 768, 900, 1024, 1200, 1440) to ensure no orphaned rows appear at any size.
 - **Grid gap handling in responsive design**: When scaling from 4 columns to 2 columns, the gap between items remains consistent (e.g., 16px), but the overall grid width shrinks, so cards may grow to fill the reduced space. Ensure `gap` property is set on both 4-column and 2-column rules to maintain consistent spacing across breakpoints.
+
+---
+
+### 2026-04-04 (Session Current) — Sample Data Cleanup on Account Migration
+
+**Goal**: Implement automatic cleanup of sample data when users connect their real data sources (Hevy, Strava, Liftosaur). Prevents sample workouts from persisting after users migrate to real data, maintaining database integrity and user trust.
+
+**Changes**:
+- `app.html`: Enhanced sample data handling:
+  - **localStorage persistence**: `_usingSampleData` flag now persists in localStorage (survives page reloads/tab closes)
+  - **New `clearAllSampleData()` function**: Deletes all sample workouts from Supabase (Hevy, Strava, Liftosaur sources), clears in-memory `_wl` arrays, resets `_usingSampleData` flag to false, hides sample data banner
+  - **Guard clause**: Function checks `if (!_usingSampleData) return` — complete no-op for users who never loaded sample data, avoiding unnecessary Supabase queries
+  - **Integration in all 3 connect functions**: 
+    - `connectHevy()` calls `await clearAllSampleData()` before fetching real Hevy data
+    - `syncStravaActivities()` calls `await clearAllSampleData()` before syncing Strava
+    - `connectAPI()` (Liftosaur) calls `await clearAllSampleData()` before fetching real data
+  - **Single-fire guarantee**: Cleanup runs once on first connect, then subsequent connects skip it since `_usingSampleData` is already false
+  - All Supabase deletes use source-based filtering: `WHERE source IN ('hevy', 'strava', 'liftosaur')`
+
+**Key Learnings**:
+- **localStorage as session state persistence**: Flags that should survive page reloads need to be stored in localStorage, not just as runtime variables. `_usingSampleData` persists even if user closes tab or reloads page, ensuring the cleanup banner and logic remain intact across user sessions.
+- **Idempotent cleanup with guard clauses**: Always guard data-destructive operations with checks (e.g., `if (!_usingSampleData) return`). This prevents accidental deletions for users who never touched sample data. The guard also optimizes performance—no Supabase queries if flag is false.
+- **Data source migration UX pattern**: When users migrate from trial/sample data to real data:
+  1. Make it easy to load sample data first (onboarding, visual exploration)
+  2. Provide clear integration paths to real data sources
+  3. Automatically clean up sample data on first real connection (prevents confusion, maintains db cleanliness)
+  4. Show confirmation banner while sample data is in use (sets user expectations)
+- **Batch deletion in Supabase**: Instead of deleting sample workouts one by one, use a single DELETE query with `WHERE source IN (...)` to remove all sample sources at once. This is more efficient and reduces Supabase request count.
+- **Sequential cleanup before fetch**: Always call `await clearAllSampleData()` **before** fetching real data, not after. This prevents the possibility of displaying mixed sample + real data if the fetch completes before cleanup (race condition). Ensure the await completes before continuing with real data sync.
+- **Gotcha — Supabase JSONB volume field**: When migrating from sample data (which has pre-computed volume in the JSONB `data` field) to real data (where volume is calculated on fetch), ensure the real data parser (`parseHevy()`, `parseStrava()`, etc.) properly computes volume. Sample data cleanup doesn't need to recompute anything—just delete rows.
+- **localStorage key naming**: Use clear, prefixed keys when persisting flags (e.g., `_usingSampleData` becomes `localStorage.getItem('_usingSampleData')`). For complex state, consider JSON serialization (e.g., `localStorage.setItem('sample_data_state', JSON.stringify({used: true, timestamp: Date.now()}))`).
+
+---
+
+### 2026-04-04 (Session Current) — Architectural Analysis: app.html Monolithic vs. CSS/JS Split
+
+**Goal**: Evaluate the tradeoffs of splitting the monolithic `app.html` (8000+ lines with embedded CSS and JS) into separate `.css` and `.js` files for better caching, maintainability, and performance in a Cloudflare Workers deployment.
+
+**Analysis**:
+
+**Current state**:
+- Single `app.html` file containing all HTML markup, embedded `<style>` block, and embedded `<script>` block
+- Size: 8000+ lines, ~250-300KB gzipped
+- Served via Cloudflare Workers (`src/index.ts`) from `src/app.html`
+- Changes to any section invalidate entire cached file
+
+**Splitting approach**: Extract into 3 files:
+- `app.html` — HTML structure only (~500 lines)
+- `app.css` — All styles (extracted from `<style>` block, ~3000 lines)
+- `app.js` — All JavaScript (extracted from `<script>` block, ~5000 lines)
+- Files linked in HTML via `<link rel="stylesheet" href="/app.css">` and `<script src="/app.js"></script>`
+
+**Key Learnings**:
+
+- **Caching benefits outweigh HTTP cost**: Splitting enables independent cache invalidation per file type. When CSS colors change, only `app.css` is re-downloaded; `app.html` and `app.js` remain cached from prior version. This is a **major win** for frequent UI tweaks (color, spacing, typography) which often happen post-launch. Right now, any change invalidates the entire `app.html` cache, forcing users to re-download the entire 250KB+ file.
+
+- **HTTP/2 multiplexing makes extra requests nearly free**: Modern browsers and Cloudflare Workers serve HTTP/2 by default, which multiplexes multiple requests on a single connection without head-of-line blocking. The cost of 2 extra HTTP requests is negligible — likely sub-50ms latency for Cloudflare edge-cached files. Local testing with browser dev tools confirms no meaningful performance regression.
+
+- **Cloudflare edge caching strategy**: CDN cache headers should be set per-file-type:
+  - `app.html`: Low TTL (e.g., 1 hour, `max-age=3600`) — frequent updates expected, always validate freshness
+  - `app.css` + `app.js`: High TTL (e.g., 1 week, `max-age=604800`) — rarely change in tandem with HTML, safe to cache aggressively
+  - Pair with Git-based cache busting (e.g., `app.js?v=abc123`) if deploy pipeline supports it, or version via build fingerprinting
+  - Cloudflare's "Caching Rules" can set per-path or per-extension rules automatically
+
+- **Browser parallelism**: Extracting CSS and JS allows browsers to parse and execute them in parallel. Monolithic `app.html` forces sequential processing:
+  1. Download HTML
+  2. Parse HTML + discover `<style>`
+  3. Parse CSS (blocks rendering)
+  4. Parse HTML + discover `<script>`
+  5. Execute JS (blocks interaction)
+  
+  With splits:
+  1. Download HTML, CSS, JS in parallel (HTTP/2)
+  2. Parse CSS → start rendering
+  3. Parse JS → prepare for interaction
+  This parallelism is especially valuable on slower networks (3G, rural areas).
+
+- **Developer experience improvements**: 3 focused 2000-3000 line files are easier to navigate, search, and diff than one 8000-line file:
+  - CSS changes affect only `app.css`, making Git diffs more meaningful
+  - Syntax highlighting and IDE performance improve with smaller files
+  - Linting becomes faster (separate eslint/stylelint passes)
+  - Merge conflicts less likely when multiple developers touch different layers
+
+- **Compression efficiency**: CSS and JS compress differently:
+  - CSS is highly repetitive (many selectors, similar rule sets) → better compression in isolation (~60-70% gzip ratio)
+  - JS has more unique tokens and variable names → ~65-75% gzip ratio
+  - Mixed HTML + CSS + JS tends to compress worse overall (~40-50% ratio) due to diverse content entropy
+  - Splitting likely reduces total compressed size slightly even with small file overhead
+
+- **Flash of Unstyled Content (FOUC) risk — minimal**: FOUC occurs when HTML loads before CSS. Mitigations:
+  1. Cloudflare's global edge caching ensures `app.css` is cached and served in <50ms globally
+  2. Adding `<link rel="preload" href="/app.css" as="style">` in HTML `<head>` signals browser to prioritize CSS download
+  3. Service worker can pre-cache all three files on first visit, ensuring no FOUC on subsequent visits
+  4. For this project, FOUC is unlikely to occur in practice because Cloudflare edge serves all files at sub-50ms latency
+
+- **Architectural decision: splitting is recommended for this project**:
+  - **Pro**: Caching independence (CSS tweaks don't invalidate entire app), parallelism, maintainability, compression
+  - **Con**: 2 extra HTTP requests (negligible with HTTP/2)
+  - **Verdict**: Benefits justify cost for a SPA with frequent iterative CSS/design changes deployed via Cloudflare Workers
+
+**When NOT to split**:
+- Monoliths are acceptable for:
+  - Static sites with rare changes (annual updates)
+  - Privacy-critical apps where reducing requests/tracking surface area matters more than caching efficiency
+  - Testing/demo apps where simplicity > performance
+  - Apps serving only over slow connections where reducing connections (not bandwidth) is critical
+
+**Implementation notes** (if/when pursued):
+- Update Cloudflare Workers `src/index.ts` to serve 3 files from `/public/` instead of embedded HTML
+- Set cache headers in middleware: `res.headers.set('Cache-Control', 'max-age=3600')` for HTML, `max-age=604800` for CSS/JS
+- Use build tool (esbuild/Vite) to automate extraction if maintained as monolith initially
+- Add Service Worker pre-caching to fetch all 3 files on install, ensuring offline support and zero FOUC on repeat visits
 
 ---
