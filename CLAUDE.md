@@ -8,20 +8,23 @@
 
 ## Project Overview
 
-**Barbellistics** is a single-file PWA fitness analytics dashboard. Everything lives in `app.html` (~8,000 lines) — HTML, CSS, and vanilla JS with no build step. Marketing landing page is `index.html`. Deployed via Cloudflare Workers (`wrangler.jsonc`). Backend is Supabase (auth, Postgres, edge functions).
+**Barbellistics** is a single-file PWA fitness analytics dashboard. Everything lives in `app.html` (~8,000 lines) — HTML, CSS, and vanilla JS with no build step. Marketing site includes `index.html` (landing), `about.html` (founder story), and `privacy.html`. Deployed via Cloudflare Workers (`wrangler.jsonc`). Backend is Supabase (auth, Postgres, edge functions).
 
 - **Domain**: barbellistics.com (www canonical)
 - **Stack**: Vanilla JS, Chart.js 4.4.0, Supabase SDK, localStorage
 - **No framework, no bundler, no tests** — treat app.html as the entire app
 - **Landing page**: `index.html` (marketing, auth) — redirects to `app.html` if logged in
+- **About page**: `about.html` (founder story, company culture, Montreal)
 - **Privacy policy**: `privacy.html`
 
 ---
 
 ## File Architecture
 
-### Two-File Split
-- `index.html` — Marketing landing page (~488 lines): hero, features, pricing, comparison table, auth form
+### Marketing Site + App Split
+- `index.html` — Marketing landing page (~488 lines): hero, features, pricing, comparison table, auth form; footer links to About and Privacy
+- `about.html` — About page (~400 lines): hero, problem statement (4-card gap), founder bio with photos, Montreal section, CTA
+- `privacy.html` — Privacy policy (legal compliance, Strava/Stripe sections)
 - `app.html` — PWA dashboard (~8000 lines): all CSS + HTML + JS inline
 - Auth flow: `/` → auto-redirect to `/app.html` if session exists; `/app.html` → redirect to `/` if no session
 
@@ -720,6 +723,66 @@ Before finalizing changes, verify:
 3. **Architecture**: Single-file organization, no unnecessary abstractions, pagination/lazy-loading efficiency, service worker cache version bumped
 4. **Security**: `escapeHtml()` on user data, no inline onclick, OAuth state params, CORS allowlist, SSRF protection, no credential leakage
 5. **Athlete personas**: Test with powerlifter (heavy/low-rep), CrossFitter (mixed modality), runner (Strava-primary), bodybuilder (high volume/muscle splits), casual lifter (simplicity-first)
+
+---
+
+## Recent Changes (Session History)
+
+### 2026-04-03 — Typography: Em Dash to Hyphen Conversion
+**Goal**: Replace all em dashes (`&mdash;`) with regular hyphens on About page for consistency and accessibility.
+
+**Changes**:
+- `about.html`: Replaced 9 instances of `&mdash;` with `-` (regular hyphens) across:
+  - Problem statement section (3 instances: endurance platforms, lifting apps, hybrid athlete definition)
+  - Founder bio section (2 instances: founder background, Barbellistics origin story)
+  - Gap cards section (1 instance: TrainingPeaks/Garmin description)
+  - Montreal section (1 instance: Montreal city description)
+
+**Key Learnings**:
+- **HTML entity consistency**: Em dashes (`&mdash;`) are semantic for typographic emphasis in print design; in web marketing copy, regular hyphens (`-`) with surrounding spaces are clearer for screen readers and align with modern web typography practices
+- **Accessibility note**: Screen readers may handle `&mdash;` inconsistently; plain hyphens provide more predictable rendering across AT (assistive technology)
+- **Marketing copy pattern**: When converting long-form marketing prose from design mockups to HTML, audit HTML entities (curly quotes, em/en dashes, etc.) and simplify to ASCII equivalents unless rich typography is a core brand requirement
+
+---
+
+### 2026-04-20 — Founder Bio & Photo Integration
+**Goal**: Update About page with real founder information and photos.
+
+**Changes**:
+- `about.html`: Updated founder name to "Marceau Boulenger" in bio section
+- `about.html`: Swapped placeholder divs for real images (`founder1.jpeg` as profile photo, `founder2.JPG` in grid)
+- `about.html`: Maintained existing 4-card gap problem statement, Montreal culture section, and CTA
+
+**Key Learnings**:
+- **Image integration pattern**: Replace `<div class="placeholder-text">...</div>` with `<img src="public/photos/..." alt="description">` for real photos in multi-column layouts (founder profile + grid)
+- **Author persona documentation**: About pages benefit from explicit founder story (15+ years SaaS/AI experience, fitness journey from running→Ironman→CrossFit→lifting) to establish credibility with target audience (serious fitness analytics users)
+- **Asset naming convention**: Use descriptive, semantic filenames (`founder1.jpeg`, `founder2.JPG`) in public/photos directory rather than generic names; test image aspect ratios on mobile and desktop to ensure consistent card heights
+
+---
+
+### 2026-04-03 — Chart Display Consistency & About Page Launch
+**Goal**: Fix Push/Pull/Legs (PPL) balance tile display to match Muscle Group Distribution chart; create About page with founder story and Montreal branding.
+
+**Changes**:
+- `app.html`: Fixed PPL doughnut chart display:
+  - Changed `maintainAspectRatio: true` → `false` (allows chart to fill container instead of constraining to natural aspect ratio)
+  - Added `tall` class to `.chart-wrap` wrapper (300px height, matching Muscle Group Distribution)
+  - Added `doughnutOuterLabels: { enabled: false }` plugin config to match Muscle chart styling
+- `about.html`: Created new About page (~400 lines) with:
+  - Hero section: "Built by a lifter who couldn't find the right dashboard"
+  - Problem statement (4-card grid): gaps in endurance analytics (TrainingPeaks), lifting analytics (great loggers, no analytics), and hybrid athlete tools
+  - Founder bio section: Marceau Boulenger, 15 years in SaaS/marketing/BI/analytics/systems operations, fitness journey (running → Ironman 70.3 → CrossFit → lifting), with profile photo + background tag pills
+  - Photo grid: Two side-by-side training/race photos
+  - Montreal section: Built with love in Montreal QC, highlighting outdoor culture and world-class fitness community
+  - CTA: "Ready to see your data?" with Get Started button
+- `index.html`: Added "About" link in footer under new "Company" section
+
+**Key Learnings**:
+- **Chart.js `maintainAspectRatio` gotcha**: When set to `true`, Chart.js constrains doughnut charts to their natural aspect ratio (square) within the container, causing them to render small and left-aligned. Set to `false` to fill available height. Pair with explicit `min-height` on wrapper for predictable sizing.
+- **Chart plugin config on updates**: Plugin options (e.g., `doughnutOuterLabels`) don't auto-propagate when calling `chart.update()`. Must explicitly set in `chart.options.plugins` during every update, not just initial creation.
+- **About page design pattern**: Multi-section scrollable page with alternating layouts (hero → cards → bio grid → photos → culture section) establishes founder credibility and company culture. Include real photos, specific background (years in industry, disciplines), and geographic branding (Montreal) to build trust with target users.
+- **Founder bio content strategy**: 15+ years SaaS/analytics background + diverse fitness journey (endurance to strength) demonstrates both technical expertise and deep understanding of user pain points across fitness domains. Include specific disciplines and achievements (Ironman, CrossFit) to show authentic athlete experience.
+- **SPA footer navigation**: Marketing site (index.html) and App (app.html) need coordinated footer links. Use relative href for About (`/about.html`) to work with SPA routing via Cloudflare Workers.
 
 ---
 
