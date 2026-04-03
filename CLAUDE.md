@@ -145,10 +145,22 @@ padding-top: calc(env(safe-area-inset-top, 0px) + Npx);
 - Two-row layout: header row (date + title/pills + effort badge) + stats row (border-top divider)
 - Chevron hidden on mobile (whole card is tappable)
 
+### Mobile Workout Cards (480px) — Extreme Compaction
+- **Muscle pills**: Capped at 3 with overflow indicator (e.g., `Core Legs Back +1` when 4+ groups present)
+- **Activity badges**: Truncated at 110px max-width with ellipsis (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`)
+- **Pills row**: Capped at single-line height (22px max) — prevents multi-line wrapping in tight cards
+- **Pattern**: Use conditional rendering or JS-based counting for overflow badges; always pair truncation with fixed-width container
+
+### Mobile PR Table (768px-480px) — Columnar Collapse
+- **768px**: Sparkline column hidden; all cells `white-space: nowrap` to prevent wrapping; tighter padding; smaller font
+- **480px**: Date + Sparkline columns hidden entirely — leaves Exercise, Best Set, Est. 1RM, Period Change
+- **Label abbreviation**: "Best Set" format shortened `405lb × 2 reps` → `405lb ×2` to save character width
+- **Pattern**: For tables on mobile, prioritize essential data (exercise name, key metric) over supplementary columns (dates, visual charts); abbreviate labels without losing clarity
+
 ### Responsive Breakpoints
 - `900px` — single-column charts, tighter dashboard padding
-- `768px` — bottom tab bar, mobile workout layout, stacked filters
-- `480px` — 2-col stat grid, extra compact cards, smaller fonts
+- `768px` — bottom tab bar, mobile workout layout, stacked filters, hidden sparklines, single-line pills
+- `480px` — 2-col stat grid, extra compact cards, smaller fonts, hidden date columns, overflow indicators on pills
 
 ### Chart UI Pattern
 - 3-dot SVG menu (`.chart-info-btn`) at top-right of each chart card
@@ -405,6 +417,26 @@ When displaying workout progression data (e.g., set weights vs previous workout)
 - **Graceful handling**: If exercise not found in previous workout, show "new" indicator; if exercise count differs, show delta only for matched indices
 - **Visual delta encoding**: Color-code deltas (green +, red -, grey "new") for quick scanning; include units in display ("+5 lbs", not just "+5")
 - **Gotcha**: Exercise name changes or removals will break matching — document assumption that exercise names are stable within user's training history, or implement fuzzy name matching (Levenshtein distance) for robustness
+
+### Mobile Extreme Compaction (≤480px)
+When UI space is critical on ultra-narrow screens (480px and below):
+- **Columnar collapse**: Hide non-essential columns entirely (e.g., date, charts/sparklines) rather than squishing; prioritize core data (exercise, weight, key metric)
+- **Overflow indicators**: Cap lists/pills at N items with overflow badge (e.g., "+3 more") — prevents multi-line wrapping that breaks card layout
+- **Label abbreviation**: Shorten labels aggressively but keep clarity (e.g., `405lb ×2` vs `405lb × 2 reps`); test readability with diverse fonts
+- **Fixed-width truncation**: Use `max-width: Npx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis` for long text in constrained containers
+- **Pattern**: Test all views at actual 480px viewport (not zoomed) — mobile devices often have 360-375px logical width; use real device or DevTools mobile emulation
+- **Gotcha**: Don't hide so much that table/card becomes unreadable (always include exercise/date/weight columns); test that abbreviations aren't cryptic to end users
+- **Session note (2026-04-02)**: Optimized workout cards and PR table for 480px: muscle pills capped at 3 with "+N" overflow, activity badges truncated at 110px, PR table loses Date/Sparkline columns entirely on 480px. Pattern: columnar collapse is cleaner UX than attempting to shrink-fit everything into narrow width
+
+### PR Table Period Change Colors & Toggle State
+When displaying period-over-period performance data (e.g., weight change in PR table):
+- **Color-coded deltas**: Use inline `color: var(--green)` for positive changes (improvement), `color: var(--red)` for negative changes (regression). This works cross-device without relying on badge backgrounds.
+- **Metric toggle state**: PR table supports two data sources: "Est. 1RM" (estimated max via formula) and "True Max" (actual heaviest weight lifted). Implement toggle as button group in table header (reuse existing `.metric-toggle` CSS class).
+- **State variable**: Store toggle state in global variable (e.g., `_prMode = 'est1rm'` or `'true_max'`), persist to localStorage for session continuity.
+- **Data source functions**: Leverage existing utility functions (`getAllPRs()` for est. 1RM, `getAllTrueMaxes()` for actual max). Both return same data shape; just swap the weight value.
+- **Toggle callback**: `setPRMode(mode)` function updates state, recalculates period change deltas (compares max weights instead of e1RMs), refreshes column header text, and re-renders all PR rows.
+- **Pattern**: Keep metric/source toggle logic decoupled from color/styling logic — color is always determined by delta direction (positive/negative), not by metric type.
+- **Session note (2026-04-18)**: Implemented Period Change colors (green/red inline text) and Est. 1RM/True Max toggle in PR table header. Toggle buttons use existing `.metric-toggle` style, persist state to localStorage, and dynamically update row values and period change deltas. Discovered: `getAllTrueMaxes()` function already existed in codebase, reducing implementation time.
 
 ---
 
