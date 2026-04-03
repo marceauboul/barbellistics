@@ -1113,6 +1113,39 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Current Session) — Settings Mobile Navigation Overflow Fix
+
+**Goal**: Fix settings sub-menu (pill tabs) not scrollable horizontally on mobile devices; enable active pill to auto-scroll into view when selected.
+
+**Changes**:
+- `app.html`: Restructured CSS media query for settings layout on mobile (max-width: 768px):
+  - Moved `overflow-x: hidden` from `.settings-body` container to `.settings-body > .settings-content` child
+  - **Rationale**: `.settings-body` wraps both the pill sidebar and content area. Clipping overflow on `.settings-body` clipped both siblings. Moving overflow to `.settings-content` only clips content area, allowing `.settings-sidebar` to scroll freely
+  - Added `scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })` to active pill on tab switch
+  - Ensures active tab button scrolls to center of visible pill area when user taps a tab beyond current viewport
+
+**Commit**: `f51a5ae` — "Fix settings sub-menu not scrollable on mobile"
+
+**Key Learnings**:
+- **Overflow containment structure gotcha**: When using `overflow-x: hidden` to prevent horizontal scroll on a multi-child container, the overflow clips all children. Solution: move overflow clipping to the specific child (`.settings-content`) that needs it, leaving sibling elements (`.settings-sidebar`) unclipped for scrolling.
+- **Scrollable navigation pattern on mobile**: Horizontal pill/tab navigation on mobile needs:
+  1. `overflow-x: auto` on sidebar + `flex-wrap: nowrap` to allow horizontal scroll
+  2. `flex-shrink: 0` on individual pill items to prevent compression
+  3. `-webkit-overflow-scrolling: touch` for momentum scrolling on iOS
+  4. Active item scrolling (use `scrollIntoView({ inline: 'center' })` to center active tab in viewport)
+- **`scrollIntoView()` options for UX**:
+  - `behavior: 'smooth'` — animated scroll is less jarring than instant jump
+  - `inline: 'center'` — centers the element horizontally in view (better for long pill lists)
+  - `block: 'nearest'` — don't scroll vertically if already visible (vertical stability)
+- **Mobile settings layout pattern**: On mobile, settings layouts often shift from sidebar-on-left to sidebar-on-top (pills become horizontal scroll). This changes the overflow containment needs: parent wraps both, so moving overflow to content-only is the cleanest solution.
+- **Testing mobile navigation**: When implementing horizontal scroll on mobile, test with:
+  - Real mobile device or Chrome DevTools mobile emulation (480px, 768px breakpoints)
+  - Scroll performance (ensure no jank on old devices)
+  - Active pill visibility after tap (should scroll into center view)
+  - Edge case: pill list longer than viewport but shorter than device width (shouldn't auto-scroll)
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
