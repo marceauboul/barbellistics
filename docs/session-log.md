@@ -161,3 +161,9 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Index.html update**: Added "About" link in footer under new "Company" column
 - **Photo implementation**: Placeholder divs use `<div class="placeholder-text">...</div>` — replace with `<img src="public/photos/your-image.jpg" alt="...">` for real photos
 - **No gotchas**: Straightforward HTML/CSS; design consistent with index.html; responsive at all breakpoints
+
+## 2026-04-03 — Remove sample data banner from landing page hero
+- **Change**: Removed "Try free with sample data · No credit card required" badge from hero section of `index.html`
+- **CSS removal**: Deleted `.hero-badge` styles and `@keyframes slideDown` animation that powered the banner fade-in effect
+- **Rationale**: Sample data messaging may confuse new users or undermine trust in real analytics; cleaner hero without promotional badge
+- **No gotchas**: Straightforward removal; no dependent UI elements or state changes needed

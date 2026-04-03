@@ -279,6 +279,11 @@ details.import-details .drop-zone { margin-top: 10px; }
 
 /* ── DASHBOARD ── */
 #dashboard { display: none; padding: 20px 28px; max-width: 1440px; margin: 0 auto; }
+.sample-data-banner { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+.sample-data-banner a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.sample-data-banner a:hover { text-decoration: underline; }
+.sample-banner-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; margin-left: auto; padding: 0 4px; line-height: 1; }
+.sample-banner-close:hover { color: var(--text); }
 
 /* ── APP LOADING SCREEN ── */
 #app-loading {
@@ -1143,7 +1148,7 @@ input, select, textarea { font-size: 16px; }
     <!-- Hero -->
     <div class="landing-hero">
       <div class="landing-logo">Barbellistics</div>
-      <p class="landing-tagline">Your complete training dashboard — strength, cardio,<br>hybrid &amp; CrossFit, all beautifully analyzed.</p>
+      <p class="landing-tagline">Strength analytics your lifting app can't give you</p>
       <p class="landing-sub">Connect Liftosaur, Hevy, Strong, or Strava. Merge your data, track PRs, and sync lifting details back to Strava — all in seconds.</p>
     </div>
 
@@ -1167,6 +1172,12 @@ input, select, textarea { font-size: 16px; }
 
 <!-- ═══════════════════════════════════════ DASHBOARD ═══════════════════════════════════════ -->
 <div id="dashboard">
+
+  <div id="sample-data-banner" class="sample-data-banner" style="display:none">
+    <span>You're viewing sample data.</span>
+    <a href="#" onclick="event.preventDefault();switchTab('settings')">Connect your own data</a>
+    <button onclick="this.parentElement.style.display='none'" class="sample-banner-close" aria-label="Dismiss">&times;</button>
+  </div>
 
   <div class="tabs">
     <div class="tab active" onclick="switchTab('overview')">Overview</div>
@@ -1638,7 +1649,7 @@ input, select, textarea { font-size: 16px; }
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
             <div id="strava-auth-form">
               <p class="api-hint" style="margin-bottom:10px">
-                Create a free app at <strong>strava.com/settings/api</strong>. Set the redirect URI to:<br>
+                Create a free app at <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener noreferrer"><strong>strava.com/settings/api</strong></a>. Set the redirect URI to:<br>
                 <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text);word-break:break-all"></code>
               </p>
               <div class="api-key-row" style="flex-wrap:wrap;gap:8px">
@@ -2681,6 +2692,9 @@ async function shareChart(btn) {
 
 let activePeriod = 365;  // default 1 year; null = all, number = days back, or named string
 let _customStart = null, _customEnd = null;  // for 'custom' period
+
+// ── Sample data mode ─────────────────────────────────────────
+let _usingSampleData = false;
 
 // ── Workout list pagination (Fix 5) ─────────────────────────
 let _wlFiltered  = [];   // full filtered+sorted list (newest first)
@@ -7148,6 +7162,7 @@ function showDashboard() {
   document.getElementById('import-section').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
   document.getElementById('header-actions').style.display = 'flex';
+  document.getElementById('sample-data-banner').style.display = _usingSampleData ? 'flex' : 'none';
   const fw = getFilteredWorkouts();
   const lfw = getFilteredLiftWorkouts();
   updatePeriodInfo();
@@ -10318,6 +10333,7 @@ function loadSampleData_LEGACY() {
 
 // ── New multi-source demo data ────────────────────────────────
 function loadSampleData() {
+  _usingSampleData = true;
 
   // ── Helpers ────────────────────────────────────────────────
   // Build a parsed Hevy exercise object (weights in kg)
