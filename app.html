@@ -1354,7 +1354,7 @@ input, select, textarea { font-size: 16px; }
         <table>
           <thead><tr>
             <th>Exercise</th><th>Best Set</th><th id="pr-rm-header">Est. 1RM</th>
-            <th>Date</th><th title="First → last session in the selected period">Period Change</th><th title="e1RM trajectory over the selected period">Trend (period)</th>
+            <th>Date</th><th title="First → last session in the selected period">Period Change</th><th id="pr-trend-header" title="e1RM trajectory over the selected period">Trend (period)</th>
           </tr></thead>
           <tbody id="pr-table-body"></tbody>
         </table>
@@ -5329,20 +5329,24 @@ function renderProgressChart() {
 // RENDER — PR TABLE
 // ─────────────────────────────────────────────────────────────
 function renderPRStats(fw) {
-  const prs = getAllPRs(fw);
+  const isTrueMode = _prMode === 'true';
+  const prs = isTrueMode ? getAllTrueMaxes(fw) : getAllPRs(fw);
   if (!prs.length) { document.getElementById('pr-stats').innerHTML = ''; return; }
 
   const totalExercises = prs.length;
-  const best = prs[0]; // already sorted by e1rm desc
+  const best = prs[0]; // already sorted desc
+  const bestVal = isTrueMode ? best.weight : Math.round(best.e1rm);
   const muscles = [...new Set(prs.map(p => p.muscleGroup))];
   const top3 = muscles.slice(0, 3).join(', ');
+  const metricLabel = isTrueMode ? 'True Max' : 'e1RM';
 
   // Period trend analysis
   let improving = 0, declining = 0, totalPct = 0, trendCount = 0;
   for (const p of prs) {
     const hist = getFilteredExerciseHistory(p.key);
     if (hist.length < 2) continue;
-    const first = hist[0].maxE1RM, last = hist[hist.length - 1].maxE1RM;
+    const first = isTrueMode ? hist[0].maxWeight : hist[0].maxE1RM;
+    const last = isTrueMode ? hist[hist.length - 1].maxWeight : hist[hist.length - 1].maxE1RM;
     if (!first) continue;
     const pct = ((last - first) / first) * 100;
     totalPct += pct;
@@ -5355,9 +5359,9 @@ function renderPRStats(fw) {
 
   document.getElementById('pr-stats').innerHTML = `
     <div class="stat-card accent"><div class="label">Exercises Tracked</div><div class="value">${totalExercises}</div><div class="sub">with records</div></div>
-    <div class="stat-card green"><div class="label">Highest e1RM</div><div class="value">${Math.round(best.e1rm)} ${best.unit}</div><div class="sub">${escapeHtml(best.name)}</div></div>
+    <div class="stat-card green"><div class="label">Highest ${metricLabel}</div><div class="value">${bestVal} ${best.unit}</div><div class="sub">${escapeHtml(best.name)}</div></div>
     <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining' : 'in current period'}</div></div>
-    <div class="stat-card purple"><div class="label">Avg e1RM Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">across all exercises</div></div>
+    <div class="stat-card purple"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">across all exercises</div></div>
     <div class="stat-card"><div class="label">Muscle Groups</div><div class="value">${muscles.length}</div><div class="sub">${top3}</div></div>
   `;
 }
@@ -5371,8 +5375,11 @@ function setPRMode(mode, btn) {
   }
   const header = document.getElementById('pr-rm-header');
   if (header) header.textContent = mode === 'true' ? 'True Max' : 'Est. 1RM';
+  const trendHeader = document.getElementById('pr-trend-header');
+  if (trendHeader) trendHeader.title = (mode === 'true' ? 'True max' : 'e1RM') + ' trajectory over the selected period';
   // Re-render with current filter
   const fw = getFilteredWorkouts();
+  renderPRStats(fw);
   const prs = mode === 'true' ? getAllTrueMaxes(fw) : getAllPRs(fw);
   window._allPRs = prs;
   const activeBtn = document.querySelector('#pr-filters .filter-btn.active');
@@ -5400,7 +5407,7 @@ function filterPRs(group, btn) {
 // Build a minimal SVG sparkline for an array of [date, value] pairs
 function sparklineSVG(history, W = 120, H = 38) {
   if (history.length < 2) return '<span style="color:var(--muted);font-size:11px">not enough data</span>';
-  const vals = history.map(h => h.maxE1RM);
+  const vals = history.map(h => _prMode === 'true' ? h.maxWeight : h.maxE1RM);
   const min = Math.min(...vals), max = Math.max(...vals);
   const range = max - min || 1;
   const pts = vals.map((v, i) => {
