@@ -446,6 +446,20 @@ When displaying period-over-period performance data (e.g., weight change in PR t
 - **Pattern**: Keep metric/source toggle logic decoupled from color/styling logic — color is always determined by delta direction (positive/negative), not by metric type.
 - **Session note (2026-04-18)**: Implemented Period Change colors (green/red inline text) and Est. 1RM/True Max toggle in PR table header. Toggle buttons use existing `.metric-toggle` style, persist state to localStorage, and dynamically update row values and period change deltas. Discovered: `getAllTrueMaxes()` function already existed in codebase, reducing implementation time.
 
+### UI State Changes & Dependent Render Propagation
+When implementing toggles, filters, or mode switches that affect multiple visualizations:
+- **Problem**: A single toggle state change (e.g., "Switch to True Max mode") may affect not just the primary table but also dependent charts, stat cards, and trend calculations. If toggle callbacks only update the primary component, secondary visualizations become stale and inconsistent.
+- **Solution**: Identify ALL components that depend on the state variable, then invoke their render functions within the toggle callback. Don't assume the primary render function will auto-cascade.
+- **Example (PR table toggle)**: `setPRMode()` callback must not just update the table rows — it must also call `renderPRStats()` to refresh stat cards (Highest, Improving/Declining, Avg Change) and trigger `sparklineSVG()` to re-plot trend charts with the correct metric (maxE1RM vs maxWeight).
+- **Data flow checklist**:
+  1. Update state variable (`_prMode = mode`)
+  2. Persist to localStorage if session continuity required
+  3. Call all dependent render functions (table rows, stat cards, charts, sparklines) — don't rely on side effects or observers
+  4. Verify each render function receives correct state variable or metric (test toggle multiple times to catch cached data)
+- **Gotcha**: Sparkline SVG charts cache data at initialization — even if row values update, the sparkline won't refresh unless `sparklineSVG()` is explicitly called with fresh data. Similarly, stat card calculations may hardcode a specific data source (e.g., always use `getAllPRs()`) — audit calculation code to ensure state-aware data sourcing.
+- **Pattern**: Treat state-dependent renders as a DAG (directed acyclic graph) — map dependencies and ensure the toggle callback visits all leaf nodes, not just the root. Document dependencies in a comment above the toggle function.
+- **Session note (2026-04-03)**: Fixed PR tab toggle where stats cards and sparklines didn't update on mode switch. Root cause: `sparklineSVG()` hardcoded `maxE1RM`, `renderPRStats()` ignored `_prMode`, and `setPRMode()` never called `renderPRStats()`. Fix: (1) Updated `sparklineSVG()` to check `_prMode` and use `maxWeight` when in true max mode; (2) Updated `renderPRStats()` to use active mode for all stat calculations; (3) Added `renderPRStats()` call in `setPRMode()`. Result: toggle now consistently updates table, stats, and sparklines in one action.
+
 ### Mobile PWA Polish: Scrollbars, Input Modes, Viewport Units
 When refining mobile web app experience (PWA behavior parity with native apps):
 - **Scrollbar hiding**: Add `::-webkit-scrollbar { display: none }` (Webkit/iOS/Android) + `scrollbar-width: none` (CSS standard) to create native-like feeling without visible scroll indicators. Apply globally or per-container. Test that scroll still works (hiding scrollbar doesn't disable scrolling).
