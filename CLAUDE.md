@@ -593,6 +593,76 @@ When calculating training frequency for muscle groups (e.g., "Chest — 2× / we
 - **Pattern**: **Deduplication scope matters** — define clearly whether you're deduping within a session, within a day, within a week, or across all time. Scope mismatch often causes off-by-one logic errors in frequency/counting charts. Always nest dedup trackers at the correct level and reset at the right boundary (session, day, week).
 - **Session note (2026-04-03)**: Fixed training frequency chart counting logic. Changed deduplication from per-week to per-session: multiple exercises in one workout still count as 1 session (correct), but separate workouts in the same week now correctly count as multiple sessions. Moved `weekMap` tracking (per-week dedup) to `hitInSession` tracking (per-session dedup). Chart now accurately reflects user's actual training frequency, especially for high-frequency athletes training same muscle multiple times per week.
 
+### Volume & Frequency Tab Layout: Grouping Semantically Related Charts
+When restructuring dashboard tabs with multiple charts (Volume & Frequency tab has 5 charts):
+- **Problem**: Charts arranged in arbitrary order (full-width, full-width, side-by-side, side-by-side, full-width) made it unclear which charts were conceptually related. Users couldn't easily scan to find related metrics. Week-over-Week Volume Change chart was rarely used and cluttered the layout.
+- **Solution**: Group related charts by analysis type (raw volume, density/intensity, frequency, composition). Use responsive layout grid to pair semantically similar charts:
+  1. **Volume by Muscle Group** — full-width (foundational overview)
+  2. **Duration + Density** — side-by-side (both measure intensity/effort, complementary perspectives)
+  3. **Avg Weekly Sets + Training Frequency** — side-by-side (both measure frequency patterns, inform periodization)
+  4. **PPL Balance** — full-width (macro distribution view)
+  5. **Monthly Volume by Muscle** — full-width (temporal trend, high-level overview)
+- **CSS pattern** for side-by-side pairs (desktop) vs stacked (mobile):
+  ```css
+  .tab-charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;  /* Desktop: 2 equal columns */
+    gap: 1rem;
+  }
+  @media (max-width: 900px) {
+    .tab-charts-row {
+      grid-template-columns: 1fr;  /* Mobile: single column */
+    }
+  }
+  ```
+- **Removed chart**: Week-over-Week Volume Change was redundant (Monthly Volume by Muscle already shows temporal trends) and rarely surfaced actionable insights. Removal simplified layout without feature loss.
+- **Implications**: 
+  - Layout now visually communicates relationships (side-by-side = complementary metrics)
+  - Mobile experience improves: fewer full-width charts means less vertical scrolling
+  - Users can focus on one analysis type at a time (intensity metrics together, frequency metrics together)
+  - Removing low-value chart (Week-over-Week) reduces data processing load
+- **Gotchas**:
+  1. Responsive grid columns must match actual chart count — if you later add/remove charts, update grid layout accordingly. Misaligned grid causes charts to disappear on certain breakpoints.
+  2. Chart sizing must respect parent container constraints — if side-by-side charts are too wide (>50% each), they'll overflow. Always test at 900px breakpoint.
+  3. Removing a chart doesn't delete its render function — old JS code remains in memory and may conflict with new chart IDs. Verify removed chart's HTML + JS render function are both deleted from app.html.
+- **Testing**: Verify layout at 900px+ (side-by-side pairs visible), 900px (stacked), and 480px (full-width cards). Check that removing Week-over-Week chart doesn't break monthly volume chart rendering (different chart ID, different data).
+- **Pattern**: Dashboard layout organization is cumulative — start with semantic grouping (what concepts go together?), then apply responsive grid rules. Document layout intent in code comments for future maintainers refactoring the tab.
+- **Session note (2026-04-03)**: Restructured Volume & Frequency tab layout from arbitrary ordering to semantic grouping. Paired Duration + Density (intensity analysis) and Avg Weekly Sets + Training Frequency (frequency analysis). Removed Week-over-Week Volume Change chart (low utility, redundant with Monthly Volume by Muscle). New layout: 1 full-width + 1 pair + 1 pair + 2 full-width = 5 charts total. Responsive grid handles mobile stacking at 900px breakpoint. All charts render correctly with new IDs and layout spacing.
+
+### Volume by Muscle Group: Dual-Period Rendering & Repositioning
+When a single chart needs to render at different granularities depending on the data period:
+- **Problem**: Aggregating and displaying volume by muscle group works fine for shorter periods (weeks), but for longer periods (years) the x-axis becomes cluttered with 50+ weeks of labels. Users need both weekly granularity (short-term insight) and monthly granularity (long-term trends) in a single chart, but manually switching between two charts wastes dashboard real estate.
+- **Solution**: Use `isMonthlyMode()` (returns `true` if period >= 365 days) to dynamically switch aggregation logic within a single render function. Render function branches on period:
+  - **Weekly mode** (period < 365 days): Groups workouts by week (ISO week number), uses `generateWeekKeys()` for x-axis labels in "Apr 3" format, caps x-axis ticks at 12 for readability
+  - **Monthly mode** (period >= 365 days): Groups workouts by month (year-month string), uses `fmtMonthLabel()` for "Apr 2025" style labels
+- **Repositioning**: Move chart to the **top** of the Volume & Frequency tab (after KPI stats row) to give it prominence as the foundational volume overview, making it the entry point for all volume analysis
+- **Dynamic title**: Store chart title in an `<h3 id="volumeByMuscleTitle">` element; update the text in the render function: `volumeByMuscleTitle.textContent = isMonthlyMode() ? 'Monthly Volume by Muscle Group' : 'Weekly Volume by Muscle Group'`
+- **Implementation details**:
+  ```javascript
+  // In renderMonthlyMuscleChart() or renamed renderVolumeMuscleChart():
+  const isMonthly = isMonthlyMode();
+  const volumeByMuscle = isMonthly 
+    ? { /* month-keyed aggregation */ }
+    : { /* week-keyed aggregation */ };
+  // Update title dynamically
+  document.getElementById('volumeByMuscleTitle').textContent = 
+    isMonthly ? 'Monthly Volume by Muscle Group' : 'Weekly Volume by Muscle Group';
+  // Render chart with appropriate config (ticks, labels, etc.)
+  ```
+- **Implications**:
+  - Users see one unified chart that adapts to their data range — no manual switching required
+  - Longer periods use coarser labels (months) to prevent axis clutter; shorter periods use finer labels (weeks) for precision
+  - Chart remains highly visible at the top of the tab, reinforcing volume as the primary metric
+  - Single render function handles both modes, reducing code duplication vs. separate weekly/monthly charts
+- **Gotchas**:
+  1. `isMonthlyMode()` threshold (365 days) must match other period-sensitive charts (Training Frequency, PPL Balance) to avoid inconsistent UI switching. If you change the threshold in one chart, update all period-aware charts simultaneously.
+  2. Chart ID and data keys must be consistent across both modes — if weekly mode uses `week_3` but monthly mode uses `apr_2025`, the Chart.js dataset keys must be unique to avoid legend/tooltip conflicts.
+  3. X-axis tick cap (12 ticks for weekly) is a heuristic for readability — test with edge cases (e.g., exactly 52 weeks, 55 weeks, 100+ weeks) to ensure labels don't overflow canvas or become unreadable.
+  4. Dynamic title update must happen before chart render — if you set title after creating the chart, the text won't appear (DOM already parsed). Update the `<h3>` textContent in the render function before `new Chart()` instantiation.
+- **Testing**: Load data spanning < 365 days (verify weekly labels in "Apr 3" format, 12 ticks max), then load data >= 365 days (verify monthly labels in "Apr 2025" format, fewer ticks). Check title switches correctly on both transitions. Verify legend/datasets don't conflict between modes.
+- **Pattern**: **Period-aware chart rendering** — when a metric naturally aggregates at different granularities, use a conditional based on `isMonthlyMode()` (or similar period threshold) to branch aggregation logic, rather than maintaining duplicate charts. Document the threshold clearly so future period-sensitive charts stay synchronized.
+- **Session note (2026-04-03)**: Repositioned "Volume by Muscle Group" chart to top of Volume & Frequency tab for prominence. Enhanced `renderMonthlyMuscleChart()` to auto-switch between weekly (period < 365 days) and monthly (period >= 365 days) aggregation using `isMonthlyMode()`. Dynamic title updates to "Weekly Volume by Muscle Group" or "Monthly Volume by Muscle Group" based on selected period. Weekly mode caps x-axis ticks at 12 and formats labels as "Apr 3" style dates for readability. Chart now serves as unified entry point for all volume analysis across both short-term and long-term data ranges.
+
 ---
 
 ## Migrations Applied

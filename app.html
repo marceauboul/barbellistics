@@ -1455,12 +1455,8 @@ input, select, textarea { font-size: 16px; }
     <div class="stats-grid" id="volume-stats" style="margin-bottom:16px"></div>
 
     <div class="chart-card" style="margin-bottom:16px">
-      <h3>Volume by Muscle Group per Week</h3>
-      <div class="exercise-select-wrap">
-        <label>Muscle</label>
-        <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
-      </div>
-      <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+      <h3 id="monthlyMuscleTitle">Volume by Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-monthlyMuscle">Stacked volume by muscle group over time — monthly for long periods, weekly for shorter ones. Click a bar to jump to that time period.</span></span></h3>
+      <div class="chart-wrap tall"><canvas id="monthlyMuscleChart"></canvas></div>
     </div>
 
     <div class="charts-row">
@@ -1488,15 +1484,21 @@ input, select, textarea { font-size: 16px; }
       </div>
     </div>
 
-    <div class="chart-card" style="margin-bottom:16px">
-      <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
-      <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Volume by Muscle Group per Week</h3>
+        <div class="exercise-select-wrap">
+          <label>Muscle</label>
+          <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
+        </div>
+        <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
+        <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
+      </div>
     </div>
 
-    <div class="chart-card" style="margin-bottom:20px">
-      <h3>Monthly Volume by Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-monthlyMuscle">Monthly view helps spot long-term trends in volume distribution across muscle groups — useful for identifying deload periods or training blocks.</span></span></h3>
-      <div class="chart-wrap tall"><canvas id="monthlyMuscleChart"></canvas></div>
-    </div>
   </div>
 
   <!-- CROSSFIT TAB -->
@@ -5897,40 +5899,54 @@ function renderDurationChart(fw) {
 
 function renderMonthlyMuscleChart(fw) {
   fw = fw || getFilteredWorkouts();
-  const months = {};
+  const monthly = isMonthlyMode(fw);
+  const { start, end } = getPeriodBounds(fw);
+
+  // Update title
+  const titleEl = document.getElementById('monthlyMuscleTitle');
+  if (titleEl) {
+    const label = monthly ? 'Monthly' : 'Weekly';
+    titleEl.childNodes[0].textContent = label + ' Volume by Muscle Group ';
+  }
+
+  const buckets = {};
+  const allKeys = monthly ? generateMonthKeys(start, end) : generateWeekKeys(start, end);
   for (const w of fw) {
-    const m = localMonthStr(w.date);
-    if (!months[m]) months[m] = {};
+    const key = monthly ? localMonthStr(w.date) : getWeekKey(w.date);
+    if (!buckets[key]) buckets[key] = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       const vol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
-      if (g) { months[m][g] = (months[m][g] || 0) + vol; }
+      if (g) { buckets[key][g] = (buckets[key][g] || 0) + vol; }
       for (const sg of (ex.secondaryMuscleGroups || [])) {
-        months[m][sg] = (months[m][sg] || 0) + vol * SECONDARY_WEIGHT;
+        buckets[key][sg] = (buckets[key][sg] || 0) + vol * SECONDARY_WEIGHT;
       }
     }
   }
-  const { start, end } = getPeriodBounds(fw);
-  const allMonths = generateMonthKeys(start, end);
   const grpSet = new Set();
   for (const w of fw) for (const e of w.exercises) { if (e.muscleGroup) grpSet.add(e.muscleGroup); for (const sg of (e.secondaryMuscleGroups || [])) grpSet.add(sg); }
   const allGroups = [...grpSet];
+
+  const fmtLabel = monthly
+    ? fmtMonthLabel
+    : k => { const d = new Date(k); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }); };
+
   upsertChart('monthlyMuscle', {
     type: 'bar',
     data: {
-      labels: allMonths.map(fmtMonthLabel),
+      labels: allKeys.map(fmtLabel),
       datasets: allGroups.map((g, i) => ({
-        label: g, data: allMonths.map(m => Math.round(months[m]?.[g] || 0)),
+        label: g, data: allKeys.map(k => Math.round(buckets[k]?.[g] || 0)),
         backgroundColor: MUSCLE_COLORS[g] || CHART_COLORS[i % CHART_COLORS.length], borderRadius: 2
       }))
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      onClick: (e, elements) => { if (elements.length) gotoMonth(allMonths[elements[0].index]); },
-      onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+      onClick: (e, elements) => { if (elements.length && monthly) gotoMonth(allKeys[elements[0].index]); },
+      onHover: (e, elements) => { e.native.target.style.cursor = (elements.length && monthly) ? 'pointer' : 'default'; },
       plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } },
       scales: {
-        x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') } },
+        x: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: monthly ? undefined : 12 } },
         y: { stacked: true, grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) } }
       }
     }
