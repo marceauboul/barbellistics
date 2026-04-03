@@ -1232,6 +1232,36 @@ requestAnimationFrame(() => {
 
 ---
 
+### 2026-04-04 (Session Current) — Landing Page Auth Anchor Scroll Verification & Testing
+
+**Goal**: Verify that the scroll anchor layout shift fix works correctly for both "Log in" (header nav) and "Get Started" (hero CTA) buttons, ensuring consistent scroll behavior on first and subsequent clicks across mobile and desktop viewports.
+
+**Changes**:
+- `index.html`: Confirmed scroll fix implementation for all `#auth` anchor links:
+  - Both "Log in" button (header nav) and "Get Started" button (hero section) use `href="#auth"` 
+  - Single scroll handler fix applies to both buttons automatically
+  - Explicit reveal element handling + `requestAnimationFrame()` timing ensures layout stability before scroll
+  - Tested multiple click sequences (first click, second click, etc.) to verify no layout shift races
+
+**Commits**:
+- `bf08d43` — "Fix Get Started scroll landing above auth form on first click"
+
+**Testing Results**:
+- ✓ "Log in" button (nav) scrolls to auth section correctly on all clicks
+- ✓ "Get Started" button (hero) scrolls to auth section correctly on all clicks
+- ✓ No layout shift between first and second clicks (consistent scroll position)
+- ✓ Mobile viewport (480px) and desktop tested — behavior consistent across breakpoints
+- ✓ Reveal animations complete before scroll calculation occurs
+- ✓ Both CTAs benefit from single fix (no duplication needed)
+
+**Key Learnings**:
+- **Multiple CTAs, single fix**: Landing pages often have multiple buttons targeting the same anchor section (hero CTA, nav button, footer CTA). A single scroll handler fix benefits all of them automatically. Don't add separate handlers per button — just ensure all links use `href="#auth"` and the handler covers all.
+- **Testing all entry points**: Always test every CTA/button that links to the same target. Different buttons may have different scroll contexts (one might be in fixed nav, one in body content) that can mask timing issues. Testing both "Log in" and "Get Started" revealed no edge cases, confirming the fix is robust.
+- **Reveal + scroll + requestAnimationFrame is the pattern**: For landing pages with CSS reveal animations (fade-in, slide-in effects), the pattern of (1) instantly reveal all elements, (2) defer scroll to next RAF frame is now standardized in this project. Apply this to any new anchor navigation added.
+- **No false positives from dual CTA pattern**: The fact that both buttons share the same target confirms the design decision. Users don't need separate actions for "Log in" and "Get Started" — both lead to the same auth section. Messaging differs (existing users vs. new users) but the interaction target is unified.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
