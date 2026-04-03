@@ -185,7 +185,8 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .settings-saved-msg { font-size: 13px; font-weight: 500; color: var(--accent); opacity: 0; transition: opacity .3s; }
 .settings-saved-msg.visible { opacity: 1; }
 @media (max-width: 768px) {
-  .settings-body { flex-direction: column; gap: 12px; overflow-x: hidden; }
+  .settings-body { flex-direction: column; gap: 12px; }
+  .settings-body > .settings-content { overflow-x: hidden; }
   .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
   .settings-sidebar-item { white-space: nowrap; padding: 8px 14px; font-size: 12px; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 20px; }
   .settings-sidebar-item.active { border-left: none !important; border: 1px solid var(--accent); }
@@ -10810,7 +10811,7 @@ function switchSettingsTab(section) {
   document.querySelectorAll('.settings-sidebar-item').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.settings-tab-content').forEach(t => t.classList.remove('active'));
   const btn = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
-  if (btn) btn.classList.add('active');
+  if (btn) { btn.classList.add('active'); btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
   const content = document.getElementById(`settings-${section}`);
   if (content) content.classList.add('active');
 }
