@@ -1067,6 +1067,26 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Session Current) — Strength Standards Data Source Attribution Cleanup
+
+**Goal**: Remove promotional/data sourcing language from strength standards UI to reduce visual clutter and avoid unverifiable claims about data size/provenance.
+
+**Changes**:
+- `index.html`: Removed "from over 153 million lifts" from strength standards section subtitle
+  - Changed: "Built from over 153 million lifts" → "Strength Standards"
+  - Rationale: Vague attribution (153M lifts from where? when?) weakens credibility; simpler, cleaner UI
+
+**Branch**: `claude/remove-sample-data-banner-AUzTw`  
+**Commit**: `9994e1b` — "Remove data sourcing reference from strength standards section"
+
+**Key Learnings**:
+- **Third-party data attribution strategy**: When sourcing data from third parties (e.g., StrengthLevel percentiles, aggregated lifting data), be cautious about making size claims ("153 million lifts") without explicitly citing the source. Vague claims undermine credibility rather than enhance it. Better approach: credit the source by name (e.g., "Standards based on StrengthLevel data") or omit the claim entirely if attribution isn't legally required.
+- **Data source documentation pattern**: Always check ToS before advertising dataset size or provenance. Store compliance notes in code comments (e.g., `// StrengthLevel: percentile data sourcing doesn't require UI attribution per ToS`). This prevents future removals from being second-guessed.
+- **UI density vs. transparency trade-off**: Adding data source explanations to every data element dilutes message clarity. Reserve attribution for contexts where users care (data sync status in Settings, Strava "View on Strava" links, manual data imports). General analytics (strength standards, comparisons) don't need inline sourcing notes if data is aggregated/anonymized.
+- **Gotcha**: Removing data sourcing text after launch requires audit of all user-facing locations. Search codebase for numeric patterns (`153 million`, `50+ exercises`) to catch stray references. Test on mobile (sometimes attribution hides in responsive layouts and is easy to miss).
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
