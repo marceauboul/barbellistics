@@ -786,6 +786,23 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-22 — About Page Photo Layout Refinement
+**Goal**: Consolidate About page photo layout to display exactly 2 photos in a clean, intentional design (profile + full-width).
+
+**Changes**:
+- `about.html`: Removed 2-photo grid layout below founder bio
+- `about.html`: Added single full-width photo (`founder2.JPG`) below bio section (replaces grid)
+- Photo placement: `founder1.jpeg` stays as inline profile photo next to bio text; `founder2.JPG` displays full-width below for visual impact
+- Maintained semantic image alt text for both photos
+
+**Key Learnings**:
+- **About page photo strategy**: Two-photo layout (profile + hero/full-width) is cleaner than multi-photo grid for founder credibility. Profile photo humanizes the bio section; full-width photo provides visual break and emotional impact between sections.
+- **Image scale & hierarchy**: Full-width photos work better when they're high-quality and represent a key moment (training, race, travel). Avoid grid layouts unless you have 3+ photos to justify the grid structure.
+- **Responsive photo handling**: Ensure full-width images have `max-width: 100%` and `height: auto` to maintain aspect ratio on mobile; test on 480px, 768px, and desktop viewports to confirm image doesn't stretch or distort.
+- **DOM cleanup pattern**: When refactoring photo layouts, remove unused grid containers and unused images entirely rather than hiding with CSS `display: none` — keeps HTML cleaner and reduces maintenance debt.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
