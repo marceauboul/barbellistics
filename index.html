@@ -1024,11 +1024,27 @@ const SUPABASE_URL = 'https://lazpjqivgjjafmyjmvjd.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxhenBqcWl2Z2pqYWZteWptdmpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2NDkyOTksImV4cCI6MjA5MDIyNTI5OX0.RgRhecquZ5ziBrCQUCNfB6TfpLvoqrLRQp07qrcbhYA';
 const _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// ── Redirect if already logged in ──
+// ── Show logged-in UI (no auto-redirect) ──
+function _showLoggedInUI() {
+  const navLogin = document.querySelector('.nav-login');
+  if (navLogin) {
+    navLogin.textContent = 'Go to Dashboard';
+    navLogin.href = '/app.html';
+    navLogin.removeAttribute('onclick');
+  }
+  const heroCta = document.querySelector('.hero-cta .btn-primary');
+  if (heroCta) {
+    heroCta.textContent = 'Go to Dashboard';
+    heroCta.href = '/app.html';
+  }
+  const authSection = document.getElementById('auth');
+  if (authSection) authSection.style.display = 'none';
+}
+
 (async function() {
   const { data: { session } } = await _sbClient.auth.getSession();
   if (session) {
-    window.location.href = '/app.html';
+    _showLoggedInUI();
     return;
   }
 
