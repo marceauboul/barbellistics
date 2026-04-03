@@ -5823,7 +5823,7 @@ function renderPPLChart(fw) {
   upsertChart('ppl', {
     type: 'doughnut',
     data: { labels, datasets: [{ data: values, backgroundColor: labels.map(l => pplColors[l]), borderWidth: 0 }] },
-    options: { responsive: true, maintainAspectRatio: false,
+    options: { responsive: true, maintainAspectRatio: true,
       cutout: '40%',
       plugins: {
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
