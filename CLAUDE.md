@@ -930,13 +930,16 @@ Before finalizing changes, verify:
   - Removed `.hero-badge` div containing "Try free with sample data · No credit card required" text from hero section (line ~363)
   - Deleted associated `.hero-badge` CSS styling block (color, border, border-radius, padding, font-size, animation)
   - Removed `@keyframes slideDown` animation that was exclusive to badge (reduces CSS bloat)
+  - Fixed auth section scroll offset: added `scroll-margin-top: 60px` to `.auth-section` CSS
 - **About Page (`about.html`)**: 
   - Removed "Our Story" badge element from About page hero section (removed 2-line HTML block)
+  - Removed associated `.about-hero-badge` CSS styling
   - This badge was likely a duplicate of another design element or outdated branding
 
 **Commits**:
 - `e10e0bd`: "Remove sample data banner from landing page hero"
 - `e4fd6f3`: "Remove Our Story badge from about page hero"
+- `7f1de58`: "Fix auth section scroll offset behind fixed nav"
 
 **Key Learnings**:
 - **Landing page psychology — Trust over features**: Sample data messaging may have been intended as social proof ("try instantly") but can undermine confidence in real analytics. Cleaner hero with single CTA (Get Started) is more focused and trust-building. Users expect to be able to try a SaaS app; explicitly advertising sample data can imply the app lacks depth or real-world applicability.
@@ -946,12 +949,14 @@ Before finalizing changes, verify:
   - Unused keyframes (like `@keyframes slideDown` when no element animates with it)
   - Unused selectors (like `.hero-badge` when the HTML element is removed)
   - Delete rather than comment-out to avoid maintenance confusion and future style conflicts
+- **Fixed navbar scroll offset pattern**: When anchor links target sections hidden behind a fixed navbar, use CSS `scroll-margin-top` to offset the scroll position. Calculate the offset as approximately navbar height + desired padding (e.g., `nav height ~54px + 6px gap = 60px`). This applies to all fixed-header SPA layouts and is more maintainable than JavaScript scroll event handlers.
 - **SPA design pattern — Consistent messaging across pages**: Landing page (`index.html`) and About page (`about.html`) are both customer-facing entry points in a Cloudflare Workers SPA. Keep messaging tone and design principles consistent (clean, trust-focused, narrative-driven) across both to build cohesive brand experience.
 - **Pattern**: For SaaS landing pages and marketing pages:
   - Reserve badges/banners for time-sensitive promotions (limited offer, beta access, critical announcement)
   - Replace static feature badges with narrative copy: instead of "Try Free", show why ("See your strength gains" or "Analyze your training")
   - Use About pages for founder credibility, not more marketing claims
   - Let design simplicity (whitespace, clear CTA) build trust more than promotional copy
+  - Test anchor link scroll positioning on mobile & desktop to ensure CTAs don't land behind navigation
 
 ---
 
