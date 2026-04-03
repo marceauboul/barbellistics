@@ -522,6 +522,8 @@ tr:hover td { background: var(--surface2); }
 .strava-push-btn.sp-success { border-color: #4caf50; color: #4caf50; }
 .strava-push-btn.sp-error { border-color: #e53935; color: #e53935; }
 .strava-push-btn-sm { font-size: 10px; padding: 2px 8px; border-radius: 4px; margin-left: 2px; }
+.strava-push-link { color: var(--strava); font-size: 13px; font-weight: 600; text-decoration: none; }
+.strava-push-link:hover { text-decoration: underline; }
 .sp-status { font-size: 12px; color: var(--muted); }
 .sp-reauth-link { color: var(--strava); text-decoration: underline; font-weight: 600; font-size: 12px; }
 /* "View on Strava" link — per Strava branding guidelines: bold + orange #FC5200 */
@@ -6382,12 +6384,7 @@ function _buildWorkoutFooter(w, idx) {
     return name;
   }).join(' + ');
   const hasLifts = (w.exercises || []).length > 0;
-  const showPush = w.stravaId && hasLifts && idx != null;
-  const pushBtn = showPush
-    ? ` <button class="strava-push-btn strava-push-btn-sm" id="strava-push-${idx}" onclick="event.stopPropagation();pushWorkoutToStrava(${idx})">
-           <span class="sp-label"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Push to Strava</span>
-         </button><span class="sp-status" id="strava-push-status-${idx}"></span>`
-    : '';
+  const pushBtn = '';
   const hasStrava = sources.includes('strava');
   const poweredBy = hasStrava ? ' <span class="strava-powered-inline"><svg width="10" height="10" viewBox="0 0 24 24" fill="#FC5200"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg> Powered by Strava</span>' : '';
   const detailBtn = idx != null ? `<div class="wd-detail-row"><button class="wd-detail-btn" onclick="event.stopPropagation();openWorkoutDetail(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg> View Full Details</button></div>` : '';
@@ -6628,7 +6625,13 @@ function _buildWDLifting(w, idx) {
   // Footer with source info (pass null idx to hide detail button inside overlay)
   const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, null)}</div></div>`;
 
-  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml;
+  // Strava push link (only in full detail view)
+  const hasLifts = (w.exercises || []).length > 0;
+  const pushLinkHtml = w.stravaId && hasLifts
+    ? `<div class="wd-section" style="padding:10px 16px;text-align:center"><a href="#" class="strava-push-link" id="strava-push-${idx}" onclick="event.preventDefault();pushWorkoutToStrava(${idx})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Push lifting stats to Strava activity notes</a><span class="sp-status" id="strava-push-status-${idx}"></span></div>`
+    : '';
+
+  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml;
 }
 
 function _buildWDStrava(w, idx) {
@@ -7657,10 +7660,10 @@ async function pushWorkoutToStrava(idx) {
   if (!w || !w.stravaId || !(w.exercises || []).length) return;
 
   // Loading state
-  btn.disabled = true;
-  btn.classList.remove('sp-success', 'sp-error');
-  btn.classList.add('sp-loading');
-  btn.querySelector('.sp-label').textContent = '⏳ Pushing…';
+  const origText = btn.textContent;
+  btn.style.pointerEvents = 'none';
+  btn.style.opacity = '.5';
+  btn.textContent = '⏳ Pushing…';
   if (statusEl) statusEl.textContent = '';
 
   try {
@@ -7713,26 +7716,27 @@ async function pushWorkoutToStrava(idx) {
 
     // Success — track as pushed
     const pids = _getPushedIds(); pids.add(w.stravaId); _savePushedIds(pids);
-    btn.classList.remove('sp-loading');
-    btn.classList.add('sp-success');
-    btn.querySelector('.sp-label').textContent = 'Copied to Strava!';
+    btn.style.color = 'var(--green)';
+    btn.textContent = '✓ Pushed to Strava notes';
     setTimeout(() => {
-      btn.classList.remove('sp-success');
-      btn.querySelector('.sp-label').textContent = 'Copy to Strava Notes';
-      btn.disabled = false;
+      btn.textContent = origText;
+      btn.style.color = '';
+      btn.style.pointerEvents = '';
+      btn.style.opacity = '';
     }, 3000);
 
   } catch (err) {
-    btn.classList.remove('sp-loading');
-    btn.classList.add('sp-error');
+    btn.style.pointerEvents = '';
+    btn.style.opacity = '';
     if (err && err.reauth) {
-      btn.querySelector('.sp-label').textContent = 'Re-auth needed';
-      if (statusEl) statusEl.innerHTML = `<a href="#" onclick="reauthorizeStrava();return false" class="sp-reauth-link">Re-authorize Strava ↗</a>`;
+      btn.style.color = 'var(--red)';
+      btn.textContent = 'Re-auth needed';
+      if (statusEl) statusEl.innerHTML = ` <a href="#" onclick="reauthorizeStrava();return false" style="color:var(--strava);font-size:12px">Re-authorize Strava ↗</a>`;
     } else {
-      btn.querySelector('.sp-label').textContent = 'Failed';
-      if (statusEl) statusEl.textContent = err.message || 'Unknown error';
+      btn.style.color = 'var(--red)';
+      btn.textContent = 'Push failed';
+      if (statusEl) statusEl.textContent = ' ' + (err.message || 'Unknown error');
     }
-    btn.disabled = false;
   }
 }
 
