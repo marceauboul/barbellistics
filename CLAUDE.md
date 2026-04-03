@@ -1301,3 +1301,34 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **Grid gap handling in responsive design**: When scaling from 4 columns to 2 columns, the gap between items remains consistent (e.g., 16px), but the overall grid width shrinks, so cards may grow to fill the reduced space. Ensure `gap` property is set on both 4-column and 2-column rules to maintain consistent spacing across breakpoints.
 
 ---
+
+### 2026-04-04 (Session Current) — Sample Data Cleanup on Account Migration
+
+**Goal**: Implement automatic cleanup of sample data when users connect their real data sources (Hevy, Strava, Liftosaur). Prevents sample workouts from persisting after users migrate to real data, maintaining database integrity and user trust.
+
+**Changes**:
+- `app.html`: Enhanced sample data handling:
+  - **localStorage persistence**: `_usingSampleData` flag now persists in localStorage (survives page reloads/tab closes)
+  - **New `clearAllSampleData()` function**: Deletes all sample workouts from Supabase (Hevy, Strava, Liftosaur sources), clears in-memory `_wl` arrays, resets `_usingSampleData` flag to false, hides sample data banner
+  - **Guard clause**: Function checks `if (!_usingSampleData) return` — complete no-op for users who never loaded sample data, avoiding unnecessary Supabase queries
+  - **Integration in all 3 connect functions**: 
+    - `connectHevy()` calls `await clearAllSampleData()` before fetching real Hevy data
+    - `syncStravaActivities()` calls `await clearAllSampleData()` before syncing Strava
+    - `connectAPI()` (Liftosaur) calls `await clearAllSampleData()` before fetching real data
+  - **Single-fire guarantee**: Cleanup runs once on first connect, then subsequent connects skip it since `_usingSampleData` is already false
+  - All Supabase deletes use source-based filtering: `WHERE source IN ('hevy', 'strava', 'liftosaur')`
+
+**Key Learnings**:
+- **localStorage as session state persistence**: Flags that should survive page reloads need to be stored in localStorage, not just as runtime variables. `_usingSampleData` persists even if user closes tab or reloads page, ensuring the cleanup banner and logic remain intact across user sessions.
+- **Idempotent cleanup with guard clauses**: Always guard data-destructive operations with checks (e.g., `if (!_usingSampleData) return`). This prevents accidental deletions for users who never touched sample data. The guard also optimizes performance—no Supabase queries if flag is false.
+- **Data source migration UX pattern**: When users migrate from trial/sample data to real data:
+  1. Make it easy to load sample data first (onboarding, visual exploration)
+  2. Provide clear integration paths to real data sources
+  3. Automatically clean up sample data on first real connection (prevents confusion, maintains db cleanliness)
+  4. Show confirmation banner while sample data is in use (sets user expectations)
+- **Batch deletion in Supabase**: Instead of deleting sample workouts one by one, use a single DELETE query with `WHERE source IN (...)` to remove all sample sources at once. This is more efficient and reduces Supabase request count.
+- **Sequential cleanup before fetch**: Always call `await clearAllSampleData()` **before** fetching real data, not after. This prevents the possibility of displaying mixed sample + real data if the fetch completes before cleanup (race condition). Ensure the await completes before continuing with real data sync.
+- **Gotcha — Supabase JSONB volume field**: When migrating from sample data (which has pre-computed volume in the JSONB `data` field) to real data (where volume is calculated on fetch), ensure the real data parser (`parseHevy()`, `parseStrava()`, etc.) properly computes volume. Sample data cleanup doesn't need to recompute anything—just delete rows.
+- **localStorage key naming**: Use clear, prefixed keys when persisting flags (e.g., `_usingSampleData` becomes `localStorage.getItem('_usingSampleData')`). For complex state, consider JSON serialization (e.g., `localStorage.setItem('sample_data_state', JSON.stringify({used: true, timestamp: Date.now()}))`).
+
+---
