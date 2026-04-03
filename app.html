@@ -1454,50 +1454,43 @@ input, select, textarea { font-size: 16px; }
     <!-- KPI row -->
     <div class="stats-grid" id="volume-stats" style="margin-bottom:16px"></div>
 
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Volume by Muscle Group per Week</h3>
-        <div class="exercise-select-wrap">
-          <label>Muscle</label>
-          <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
-        </div>
-        <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+    <div class="chart-card" style="margin-bottom:16px">
+      <h3>Volume by Muscle Group per Week</h3>
+      <div class="exercise-select-wrap">
+        <label>Muscle</label>
+        <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
       </div>
+      <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
+    </div>
+
+    <div class="charts-row">
       <div class="chart-card">
         <h3>Workout Duration Over Time</h3>
         <div class="chart-wrap"><canvas id="durationChart"></canvas></div>
       </div>
-    </div>
-
-    <!-- Sets per muscle with MEV/MRV guidelines -->
-    <div class="chart-card" style="margin-bottom:16px">
-      <div class="chart-hdr">
-        <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume) is the least work that produces gains; MRV (Maximum Recoverable Volume) is the most you can recover from. Adjust both in Settings → Preferences.</span></span></h3>
-        <span id="mev-mrv-subtitle" style="font-size:11px;color:var(--muted)"></span>
-      </div>
-      <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
-    </div>
-
-    <div class="charts-row">
-      <div class="chart-card">
-        <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-freqMuscle">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</span></span></h3>
-        <div class="chart-wrap"><canvas id="freqMuscleChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Week-over-Week Volume Change <span style="font-size:10px;font-weight:400;color:var(--muted)">(progressive overload)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-volChange">Progressive overload — gradually increasing volume or load — is the fundamental driver of strength and size gains over time.</span></span></h3>
-        <div class="chart-wrap"><canvas id="volChangeChart"></canvas></div>
-      </div>
-    </div>
-
-    <div class="charts-row">
       <div class="chart-card">
         <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
         <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
       </div>
+    </div>
+
+    <div class="charts-row">
       <div class="chart-card">
-        <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
-        <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
+        <div class="chart-hdr">
+          <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume) is the least work that produces gains; MRV (Maximum Recoverable Volume) is the most you can recover from. Adjust both in Settings → Preferences.</span></span></h3>
+          <span id="mev-mrv-subtitle" style="font-size:11px;color:var(--muted)"></span>
+        </div>
+        <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
       </div>
+      <div class="chart-card">
+        <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-freqMuscle">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</span></span></h3>
+        <div class="chart-wrap"><canvas id="freqMuscleChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:16px">
+      <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
+      <div class="chart-wrap"><canvas id="pplChart"></canvas></div>
     </div>
 
     <div class="chart-card" style="margin-bottom:20px">
@@ -5618,7 +5611,6 @@ function renderVolumeTab(fw) {
   renderMonthlyMuscleChart(fw);
   renderMevMrvChart(fw);
   renderFreqMuscleChart(fw);
-  renderVolChangeChart(fw);
   renderDensityChart(fw);
   renderPPLChart(fw);
 }
@@ -5719,22 +5711,20 @@ function renderMevMrvChart(fw) {
 function renderFreqMuscleChart(fw) {
   const weeks = getWeeklyStats(fw);
   const numWeeks = weeks.length || 1;
-  // count unique workout-weeks per muscle
-  const muscleWeeks = {};
-  const weekMap = {};
+  // count workout sessions per muscle (multiple sessions/week counts correctly)
+  const muscleSessions = {};
   for (const w of fw) {
-    const wk = getWeekKey(w.date);
-    if (!weekMap[wk]) weekMap[wk] = {};
+    const hitInSession = {};
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
-      if (g && !weekMap[wk][g]) { weekMap[wk][g] = true; muscleWeeks[g] = (muscleWeeks[g] || 0) + 1; }
+      if (g && !hitInSession[g]) { hitInSession[g] = true; muscleSessions[g] = (muscleSessions[g] || 0) + 1; }
       for (const sg of (ex.secondaryMuscleGroups || [])) {
-        if (!weekMap[wk][sg]) { weekMap[wk][sg] = true; muscleWeeks[sg] = (muscleWeeks[sg] || 0) + 1; }
+        if (!hitInSession[sg]) { hitInSession[sg] = true; muscleSessions[sg] = (muscleSessions[sg] || 0) + 1; }
       }
     }
   }
-  const muscles = Object.keys(muscleWeeks).sort();
-  const freqs = muscles.map(m => +(muscleWeeks[m] / numWeeks).toFixed(2));
+  const muscles = Object.keys(muscleSessions).sort();
+  const freqs = muscles.map(m => +(muscleSessions[m] / numWeeks).toFixed(2));
   const barColors = freqs.map(v => v >= 2 ? '#16a34a' : v >= 1 ? '#f59e0b' : '#dc2626');
 
   upsertChart('freqMuscle', {
@@ -5767,63 +5757,6 @@ function renderFreqMuscleChart(fw) {
 }
 
 // Volume change % (week-over-week or month-over-month depending on period span)
-function renderVolChangeChart(fw) {
-  const monthly = isMonthlyMode(fw);
-
-  if (monthly) {
-    const { start, end } = getPeriodBounds(fw);
-    const monthKeys = generateMonthKeys(start, end);
-    const monthVol = {};
-    for (const w of fw) {
-      const mk = localMonthStr(w.date);
-      monthVol[mk] = (monthVol[mk] || 0) + w.exercises.reduce((a, ex) => a + ex.sets.reduce((b, s) => b + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0), 0);
-    }
-    const dataMonths = monthKeys.filter(mk => monthVol[mk] > 0);
-    if (dataMonths.length < 2) { destroyChart('volChange'); return; }
-    const labels = dataMonths.slice(1).map(fmtMonthLabel);
-    const changes = dataMonths.slice(1).map((mk, i) => {
-      const prev = monthVol[dataMonths[i]] || 0;
-      return prev ? +((monthVol[mk] - prev) / prev * 100).toFixed(1) : 0;
-    });
-    const colors = changes.map(v => v >= 0 ? cv('--green') + 'cc' : cv('--red') + 'cc');
-    upsertChart('volChange', {
-      type: 'bar',
-      data: { labels, datasets: [{ data: changes, backgroundColor: colors, borderRadius: 3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev month` } } },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 16, font: { size: 10 } } },
-          y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
-            title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
-        }
-      }
-    });
-  } else {
-    const weeks = getWeeklyStats(fw);
-    if (weeks.length < 2) { destroyChart('volChange'); return; }
-    const labels = weeks.slice(1).map(w => w.key.slice(5));
-    const changes = weeks.slice(1).map((w, i) => {
-      const prev = weeks[i].volume;
-      return prev ? +(( w.volume - prev) / prev * 100).toFixed(1) : 0;
-    });
-    const colors = changes.map(v => v >= 0 ? cv('--green') + 'cc' : cv('--red') + 'cc');
-    upsertChart('volChange', {
-      type: 'bar',
-      data: { labels, datasets: [{ data: changes, backgroundColor: colors, borderRadius: 3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw >= 0 ? '+' : ''}${ctx.raw}% vs prev week` } } },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: cv('--muted'), maxTicksLimit: 12, font: { size: 10 } } },
-          y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => v + '%' },
-            title: { display: true, text: '% change', color: cv('--muted'), font: { size: 10 } } }
-        }
-      }
-    });
-  }
-}
-
 // Workout density (weight/min)
 function renderDensityChart(fw) {
   const ul = document.getElementById('density-unit-label');
