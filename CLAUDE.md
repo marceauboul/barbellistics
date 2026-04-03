@@ -1087,6 +1087,32 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-04 (Session Current) — Pricing Page: Free Plan Feature Unification
+
+**Goal**: Update landing page pricing cards to move "PRs & Records tracking" from premium-only to free tier, unifying the landing page messaging with app implementation which already exposes PRs as a free feature.
+
+**Changes**:
+- `index.html`: Updated pricing section feature lists:
+  - **Free plan card**: Added "PRs & Records tracking" to enabled features (moved from crossed-out/disabled in Pro card)
+  - **Pro plan card**: Removed "PRs & Records tracking" from list (now covered by "Everything in Free" umbrella statement)
+  - No code changes needed in app itself; PRs tab was already implemented as a free feature (no `data-premium` attribute, not in premium gate array)
+  - Rationale: Landing page pricing cards should accurately reflect app implementation; users accessing free plan already see PRs tab without paywall
+
+**Commits**:
+- Updated pricing card feature lists to reflect true feature availability
+
+**Key Learnings**:
+- **Pricing page vs. app feature parity**: Landing page pricing cards and app feature gates must stay synchronized. When implementing free features (like PRs), audit pricing cards to ensure they don't show the feature as premium-only. Misaligned messaging confuses users and weakens trust.
+- **Feature gate architecture pattern**: In Barbellistics, feature availability is controlled by:
+  1. HTML `data-premium` attributes (on dashboard elements like tabs, cards)
+  2. Premium gate array (checks subscription status at runtime)
+  3. Landing page pricing cards (user-facing communication of feature tier)
+  All three must be in sync. PRs were correctly gated in code (free) but incorrectly marketed (shown as Pro in pricing cards).
+- **Pricing card design principle**: Avoid feature duplication across tiers. When a feature moves to Free tier, remove it from higher tiers' lists unless it has tier-specific enhancements. Use "Everything in Free" + tier-specific additions for clarity rather than repeating free features in paid tier descriptions.
+- **UI consistency for pricing**: After updating pricing cards, test on mobile (pricing cards may stack differently) and desktop. Ensure checkmarks/icons align consistently across all feature rows. Review the cards as a comparative table: free features should be visually subordinate or identical to paid tiers' free feature sets.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
