@@ -1301,3 +1301,55 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **Grid gap handling in responsive design**: When scaling from 4 columns to 2 columns, the gap between items remains consistent (e.g., 16px), but the overall grid width shrinks, so cards may grow to fill the reduced space. Ensure `gap` property is set on both 4-column and 2-column rules to maintain consistent spacing across breakpoints.
 
 ---
+
+### 2026-04-04 (Session Current) — Landing Page Auth Navigation for Logged-In Users
+
+**Goal**: Improve user experience for already-logged-in users visiting the landing page. Instead of silently redirecting to the dashboard, display contextual navigation options ("Go to Dashboard") that allow users to consciously navigate to the app.
+
+**Changes**:
+- `index.html`: Implemented logged-in state detection and conditional UI updates:
+  - Added `_showLoggedInUI()` function to update navigation and CTAs for logged-in users
+  - Updated "Log in" button in nav to "Go to Dashboard" (links to `/app.html`)
+  - Updated "Try It Free" button in hero section to "Go to Dashboard"
+  - Hidden auth form section (`.#auth`) since it's not relevant for logged-in users
+  - Preserved fresh sign-in redirect: new users logging in via `onAuthStateChange` still redirect to app
+  - Changed from auto-redirect on page load to explicit user-driven navigation
+
+**Commit**: `693c777` — "Show Go to Dashboard button for logged-in users instead of auto-redirecting"
+
+**UI Changes**:
+- **Old behavior**: Page loads → check if user logged in → auto-redirect to `/app.html` (user sees nothing on landing page)
+- **New behavior**: Page loads → check if user logged in → update nav/CTAs to point to dashboard (user can see landing page, choose to navigate)
+- **Auth section**: Now hidden for logged-in users (they don't need the login form)
+- **CTA messaging**: Consistent "Go to Dashboard" messaging (both nav and hero) indicates destination to users
+
+**Key Learnings**:
+- **Auto-redirect vs. explicit navigation**: Auto-redirecting logged-in users from the landing page prevents them from seeing marketing content or sharing the landing page URL with others. Explicit "Go to Dashboard" navigation preserves user agency and allows them to view the page if desired. This is particularly important for:
+  - Users wanting to reference landing page features (show to colleagues)
+  - Sharing landing page links in chat/email (recipient isn't immediately redirected)
+  - A/B testing or analytics on landing page engagement for logged-in users
+- **Conditional UI pattern for auth state**: Rather than redirect on page load, detect auth state and update UI:
+  1. Check session on page load (non-blocking, async)
+  2. If logged in, update button text/links to point to destination (no page navigation)
+  3. If not logged in, show original auth CTAs
+  - This keeps the HTML simple: both buttons use `href` attributes, JS just swaps text and target URLs
+- **Fresh login flow still redirects**: Users signing in for the first time still get redirected via `onAuthStateChange` listener (in the login form). This is different from page-load redirect. Mixing both is confusing; only use `onAuthStateChange` for post-auth redirects, not page-load checks.
+- **Hiding vs. disabling vs. removing**: For the auth section, `display: none` (hiding) is better than removing from DOM because:
+  - Non-logged-in users can still scroll to it via anchor links or direct navigation
+  - If session check is async and finishes after page render, showing/hiding is fast (no re-render)
+  - Analytics can track section visibility without tracking DOM manipulation
+- **CTA consistency**: When updating multiple CTAs for the same destination, ensure they all say the same thing ("Go to Dashboard" not "View Dashboard" + "Open App"). Consistency signals to users that both buttons do the same thing.
+- **Testing logged-in vs. logged-out flows**: Always test both paths:
+  - Logged-in user visits landing page → should see "Go to Dashboard" and hidden auth form
+  - Logged-out user visits landing page → should see "Try It Free" and auth form
+  - Fresh login from landing page → should redirect to `/app.html` after form submission (via `onAuthStateChange`)
+  - These three scenarios can have subtle bugs (stale session checks, race conditions) if not tested separately.
+
+**Testing Results**:
+- ✓ Logged-in user visits landing page → nav button changes to "Go to Dashboard"
+- ✓ Hero CTA also changes to "Go to Dashboard"
+- ✓ Auth form hidden when user is logged in
+- ✓ Navigation flow: click → goes to `/app.html` (verified via browser behavior)
+- ✓ Fresh sign-ups still redirect via `onAuthStateChange` (unchanged flow)
+
+---
