@@ -85,7 +85,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; transition: background .2s, color .2s; overflow-x: hidden; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100dvh; min-height: 100vh; transition: background .2s, color .2s; overflow-x: hidden; }
 
 /* ── HEADER ── */
 header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
@@ -204,7 +204,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .info-section h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
 
 /* ── IMPORT PAGE ── */
-#import-section { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 61px); padding: 40px 20px; }
+#import-section { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100dvh - 61px); padding: 40px 20px; }
 .import-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; max-width: 620px; width: 100%; box-shadow: var(--shadow); }
 .import-card h2 { font-size: 20px; margin-bottom: 6px; }
 .import-card > p { color: var(--muted); font-size: 14px; margin-bottom: 22px; line-height: 1.6; }
@@ -242,7 +242,7 @@ textarea#paste-input:focus { border-color: var(--accent); }
 .how-to strong { color: var(--text); }
 
 /* ── LANDING PAGE ── */
-#import-section { min-height: calc(100vh - 70px); display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+#import-section { min-height: calc(100dvh - 70px); display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
 .landing-wrap { max-width: 760px; width: 100%; }
 
 /* Hero */
@@ -556,6 +556,9 @@ body { overscroll-behavior-y: none; padding-bottom: env(safe-area-inset-bottom, 
 header { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 /* Prevent iOS zoom on input focus */
 input, select, textarea { font-size: 16px; }
+/* Hide scrollbars for native feel (content still scrollable) */
+::-webkit-scrollbar { display: none; }
+* { scrollbar-width: none; }
 
 /* ── IOS INSTALL BANNER ── */
 #ios-banner { position: fixed; bottom: env(safe-area-inset-bottom, 0px); left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; z-index: 9999; box-shadow: 0 -2px 12px rgba(0,0,0,.12); }
@@ -1815,7 +1818,7 @@ input, select, textarea { font-size: 16px; }
                   </select>
                 </label>
                 <label style="font-size:12px;color:var(--muted);font-weight:500">Age
-                  <input id="settings-age" type="number" min="10" max="120" placeholder="e.g. 28"
+                  <input id="settings-age" type="number" inputmode="numeric" min="10" max="120" placeholder="e.g. 28"
                     style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
@@ -1832,7 +1835,7 @@ input, select, textarea { font-size: 16px; }
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
               </p>
               <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-                <input id="settings-bodyweight" type="number" min="0" step="0.1" placeholder="e.g. 180"
+                <input id="settings-bodyweight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 180"
                   style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                   onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
@@ -1852,12 +1855,12 @@ input, select, textarea { font-size: 16px; }
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
                 <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">MEV (sets/week)
-                  <input id="settings-mev" type="number" min="1" max="50" placeholder="10"
+                  <input id="settings-mev" type="number" inputmode="numeric" min="1" max="50" placeholder="10"
                     style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
                 <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">MRV (sets/week)
-                  <input id="settings-mrv" type="number" min="1" max="50" placeholder="20"
+                  <input id="settings-mrv" type="number" inputmode="numeric" min="1" max="50" placeholder="20"
                     style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
@@ -1872,12 +1875,12 @@ input, select, textarea { font-size: 16px; }
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
                 <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">Monthly goal
-                  <input id="settings-goal-monthly" type="number" min="1" max="60" placeholder="20"
+                  <input id="settings-goal-monthly" type="number" inputmode="numeric" min="1" max="60" placeholder="20"
                     style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
                 <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">Weekly goal
-                  <input id="settings-goal-weekly" type="number" min="1" max="14" placeholder="4"
+                  <input id="settings-goal-weekly" type="number" inputmode="numeric" min="1" max="14" placeholder="4"
                     style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
