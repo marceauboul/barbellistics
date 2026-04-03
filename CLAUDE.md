@@ -803,6 +803,27 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Continued) — About Page Final Polish & Branding Refinements
+**Goal**: Finalize About page with accurate founder information, correct spelling, genuine photos, proper typography, and polished Montreal branding.
+
+**Changes**:
+- `about.html`: Corrected founder name spelling to "Marceau Boulenger" (accented E)
+- `about.html`: Integrated real founder photos:
+  - `founder1.jpeg` — inline profile photo beside bio text (humanizes founder section)
+  - `founder2.JPG` — full-width photo below bio section (visual impact between sections)
+- `about.html`: Updated founder background copy: "15 years in SaaS, marketing, **BI and analytics**, and systems operations" (added explicit BI/analytics mention)
+- `about.html`: Replaced all em dashes (`&mdash;`) with regular hyphens (9 instances across problem statement, founder bio, gap cards, Montreal section)
+- `about.html`: Removed Quebec flag SVG from Montreal section (simplified design, reduced logo clutter, focused on text branding)
+
+**Key Learnings**:
+- **Typography consistency in marketing copy**: Em dashes (`&mdash;`) add semantic richness in print design but inconsistently render in screen readers. Plain hyphens (`-`) with surrounding spaces are more accessible and align with modern web typography conventions. Always audit HTML entities (curly quotes, dashes, etc.) when migrating design mockups to web.
+- **Founder credibility through specificity**: Explicit domain expertise (BI, analytics) matters more than generic "systems operations." Breaking down background into discrete disciplines (SaaS, marketing, BI, analytics, operations) signals depth and establishes credibility with analytical/data-driven audience.
+- **Logo/branding restraint**: Quebec flag + text is redundant when location is already stated ("Built in Montreal QC"). Removing logo reduces visual noise and lets geographic branding speak through copy. Test with target users to confirm logo doesn't communicate essential information.
+- **Real photos vs. placeholders**: Founder photos dramatically increase trust and humanize the brand. Ensure photos match About page's professional but approachable tone. Profile photo + full-width image (2-photo strategy) is optimal — avoids grid clutter while maintaining visual interest.
+- **Photo asset naming**: Use semantic, descriptive filenames (`founder1.jpeg`, `founder2.JPG`) in `public/photos/` or `public/screenshots/` directories. Include both extensions (jpeg, JPG) in documentation if source material comes in mixed formats.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
