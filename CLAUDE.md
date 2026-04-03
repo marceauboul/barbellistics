@@ -491,6 +491,7 @@ When laying out chart card headers with multiple interactive elements (title, in
 - **Header Structure**: All elements (title + info + menu) flow naturally in single-line h3: `<h3>Title (i) ⋮</h3>` where menu is positioned relative (not absolute), reducing visual clutter and collision risk
 - **Responsive**: On mobile (≤768px), ensure 3-dot menu remains tappable (≥44px touch target) despite icon being 14px; add padding around the SVG button
 - **Session note (2026-04-20)**: Fixed "Effort Score Trend" chart header overlap. SVG 3-dot menu increased from 10px→14px, changed from `position: absolute` floating to `position: relative` inline within h3, updated color to `--text` at 45% opacity with hover highlight. Info icon `(i)` moved from separate overlay element to inline label "Effort Score Trend (i)" within h3. Result: all header elements (title + info + menu) flow naturally without overlap, consistent with other chart headers.
+- **Session note (2026-04-03)**: Enhanced 3-dot menu icon visibility and orientation across all 13 chart cards. Changed SVG rotation from vertical (⋮) to **horizontal (⋯)** by applying `transform: rotate(90deg)` to all `.chart-info-btn svg` elements. Increased default opacity from `0.45 → 0.7` for better baseline visibility; hover opacity bumped from `0.75 → 1.0` for stronger interactive feedback. Pattern: menu icons now more prominent and visually consistent with standard UI conventions (horizontal dots = menu icon). Testing shows improved discoverability on both mobile and desktop without adding visual clutter.
 
 ### Responsive Button Width Constraints: Full-Width Mobile vs Centered Desktop
 When implementing action buttons that need to be full-width on mobile but centered and constrained on desktop:
@@ -662,6 +663,39 @@ When a single chart needs to render at different granularities depending on the 
 - **Testing**: Load data spanning < 365 days (verify weekly labels in "Apr 3" format, 12 ticks max), then load data >= 365 days (verify monthly labels in "Apr 2025" format, fewer ticks). Check title switches correctly on both transitions. Verify legend/datasets don't conflict between modes.
 - **Pattern**: **Period-aware chart rendering** — when a metric naturally aggregates at different granularities, use a conditional based on `isMonthlyMode()` (or similar period threshold) to branch aggregation logic, rather than maintaining duplicate charts. Document the threshold clearly so future period-sensitive charts stay synchronized.
 - **Session note (2026-04-03)**: Repositioned "Volume by Muscle Group" chart to top of Volume & Frequency tab for prominence. Enhanced `renderMonthlyMuscleChart()` to auto-switch between weekly (period < 365 days) and monthly (period >= 365 days) aggregation using `isMonthlyMode()`. Dynamic title updates to "Weekly Volume by Muscle Group" or "Monthly Volume by Muscle Group" based on selected period. Weekly mode caps x-axis ticks at 12 and formats labels as "Apr 3" style dates for readability. Chart now serves as unified entry point for all volume analysis across both short-term and long-term data ranges.
+
+### Chart.js `maintainAspectRatio` Behavior: Aspect Ratio Preservation vs Fixed Container Height
+When wrapping Chart.js charts in fixed-height containers, beware the interaction between `maintainAspectRatio` and container constraints:
+- **Problem**: Setting `maintainAspectRatio: false` in Chart.js options tells the chart to fill the parent container fully, ignoring the native aspect ratio (usually 1:2 for bar charts, ~1:1.3 for doughnuts). When the parent container has a fixed height but unconstrained width, the chart stretches horizontally to fill available space. For circular charts like doughnuts, this means the chart itself renders at its natural size but the container wrapper (e.g., `.chart-wrap { height: 240px }`) leaves whitespace below if the chart doesn't fill the full height.
+- **Scenario**: A PPL doughnut chart in a 240px-tall wrapper with `maintainAspectRatio: false` renders the doughnut at its natural circle size (e.g., 180px tall) centered in the canvas, leaving ~30px whitespace at the bottom visible to the user.
+- **Root cause**: `maintainAspectRatio: false` doesn't force the *content* to fill the container — it only tells Chart.js to ignore the aspect ratio constraint when sizing the canvas. The doughnut itself sizes based on available space and its radius settings, not the wrapper height.
+- **Solution**: Use `maintainAspectRatio: true` (default) to let Chart.js calculate an appropriate height based on the chart's natural aspect ratio. The chart will then occupy the full logical space it needs, and the wrapper container will size appropriately. For fixed-height wrappers, this may mean the chart renders slightly smaller, but it eliminates unused whitespace.
+- **Implementation**:
+  ```javascript
+  upsertChart('ppl', {
+    type: 'doughnut',
+    data: { /* ... */ },
+    options: { 
+      responsive: true, 
+      maintainAspectRatio: true,  // Let chart size naturally
+      cutout: '40%',  // Doughnut hole size
+      // ... other options
+    }
+  });
+  ```
+- **Trade-offs**:
+  - ✓ No whitespace artifacts in fixed-height containers
+  - ✓ Chart maintains proper proportions across all viewport sizes
+  - ✗ Container height may vary based on data/chart type (less predictable layout)
+  - ✗ If you absolutely need fixed container height, you'll need to calculate it dynamically or use CSS `aspect-ratio` to enforce a ratio on the wrapper
+- **Gotchas**:
+  1. Changing `maintainAspectRatio` from false to true may cause the chart to render slightly differently in height — test on all data ranges (empty, small, large datasets) to ensure no overflow or awkward spacing
+  2. If the parent container is already constrained by a grid layout (e.g., 2-column grid with `gap`), the chart will respect those constraints regardless of `maintainAspectRatio` — the option only affects *aspect* preservation, not container fit
+  3. Doughnut charts with `cutout: '40%'` still need proper canvas size — using `maintainAspectRatio: true` doesn't change the visual size, it just prevents the canvas from expanding beyond its natural aspect ratio
+  4. If you use CSS `max-height` or `max-width` on the wrapper, `maintainAspectRatio: true` respects those bounds and may cause the chart to shrink further
+- **Testing**: Render the doughnut chart with minimal data, full data, and varying data sizes. Verify no whitespace appears below the doughnut. Check responsive behavior at different viewport sizes (480px, 768px, 1024px).
+- **Pattern**: **Default to `maintainAspectRatio: true`** for nearly all Chart.js charts in dashboards. Use `maintainAspectRatio: false` only if you have explicit sizing logic (e.g., CSS aspect-ratio, calculated canvas height) or are implementing a full-screen overlay chart.
+- **Session note (2026-04-03)**: Fixed whitespace artifact at bottom of PPL doughnut chart by switching from `maintainAspectRatio: false` to `maintainAspectRatio: true`. The false setting was stretching the canvas to fill the 240px `.chart-wrap` height without filling it, leaving the doughnut at its natural size and wasting space. True setting lets the doughnut size naturally and fills the space properly without artifacts.
 
 ---
 
