@@ -824,19 +824,29 @@ Before finalizing changes, verify:
 
 ---
 
-### 2026-04-03 (Current Session) — About Page Photo Consolidation & Git Sync
+### 2026-04-03 (Current Session) — About Page Copywriting Refinement & Dash Removal
 
-**Goal**: Consolidate About page photo display to use single profile photo (`founder2.JPG` as inline profile) next to bio text; resolve git branch divergence and push changes.
+**Goal**: Refine About page marketing copy for better readability and accessibility by removing dashes (em dashes, hyphens used as sentence connectors) and restructuring sentences to flow naturally.
 
 **Changes**:
-- `about.html`: Consolidated photo layout to single `founder2.JPG` displayed inline as profile photo next to founder bio text (removed separate full-width photo below bio)
-- Git workflow: Resolved divergent branch with `git pull --rebase` to sync local commits with remote, then pushed successfully
+- `about.html`: Rewrote 7 sentences across multiple sections to remove dashes and improve flow:
+  - Problem statement: "TrainingPeaks, Garmin Connect, intervals.icu, Strava -all incredible..." → "Platforms like TrainingPeaks, Garmin Connect, intervals.icu, and Strava offer incredible..."
+  - Lifting apps: "Hevy, Strong, Liftosaur, JEFIT -they all do their job well" → "Hevy, Strong, Liftosaur, and JEFIT all do their job well"
+  - Hybrid athlete: "someone who both lifts and runs, bikes, or does CrossFit -there is nothing..." → "who both lifts and runs, bikes, or does CrossFit? There is nothing..."
+  - Gap cards: "TrainingPeaks, Garmin, intervals.icu -deep analytics..." → "TrainingPeaks, Garmin, intervals.icu offer deep analytics..."
+  - Founder bio: "should be used -and how rarely it actually is" → "should be used, and how rarely it actually is" + "a tool for myself -a dashboard..." → "a tool for myself, a dashboard..."
+  - Montreal section: "Montreal, Quebec -a city where..." → "Montreal, Quebec, a city where..."
 - Branch: `claude/fix-balance-tiles-display-IygZw`
 
 **Key Learnings**:
-- **About page photo consolidation pattern**: When simplifying photo layouts, moving from 2+ photos to 1 profile photo works best when the photo is placed inline next to bio text (humanizing the founder section) rather than as a separate full-width hero element. Single profile photo (founder2.JPG) is cleaner and focuses attention on founder credibility.
-- **Git divergent branch handling**: When local and remote branches have conflicting commits (both modified same files), use `git pull --rebase` instead of `git pull --no-rebase` to replay local commits on top of remote, avoiding merge conflicts in simple scenarios. Always push with `-u` flag to track upstream after rebase.
-- **About page iteration pattern**: About pages benefit from iterative refinement of photo strategy. Start with multi-photo approach, gather feedback/analytics, then consolidate to single high-impact image. Final approach: profile photo inline with bio, no separate hero photo.
+- **Dash removal for accessibility**: Em dashes and hyphens used as sentence connectors are semantically rich in print but render inconsistently in screen readers and can disrupt text flow in web contexts. Replace dashes with commas, conjunctions (and, or), or restructured sentences for better accessibility and modern web typography conventions.
+- **Restructuring sentence patterns without dashes**: When removing dashes:
+  - Use commas for gentle pauses within related thoughts: "should be used, and how rarely it actually is"
+  - Convert "-all" patterns to "Platforms like X, Y, Z offer..." to establish categories explicitly
+  - Replace "who -someone who does X" with "who does X?" to split into two questions
+  - Maintain semantic flow: the rewritten sentence should communicate the same idea with better visual hierarchy
+- **Typography consistency in marketing copy**: Audit HTML entities and punctuation (curly quotes, dashes, etc.) when migrating design mockups or copy from print/mockup tools to web. Inconsistent dashes can signal either technical debt or careless polish—either damages credibility.
+- **About page iteration pattern**: About pages benefit from iterative refinement across multiple dimensions: photo strategy, founder credibility signals, copy accessibility, and brand voice consistency. Each pass should focus on one dimension while preserving prior improvements.
 
 ---
 
