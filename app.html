@@ -696,6 +696,12 @@ input, select, textarea { font-size: 16px; }
   .workout-stat .ws-lbl { font-size: 9px; }
   .workout-chevron { display: none; }
   .effort-badge { width: 38px; height: 38px; font-size: 14px; margin-left: auto; }
+  .activity-badge { font-size: 10px; padding: 2px 8px; }
+
+  /* PR table: hide sparkline on tablet, compact */
+  .pr-table-wrap th:nth-child(6), .pr-table-wrap td:nth-child(6) { display: none; }
+  .pr-table-wrap th, .pr-table-wrap td { padding: 8px 8px; font-size: 12px; }
+  .pr-table-wrap th { font-size: 10px; }
 
   /* ── Workout detail: KPI grid ── */
   .workout-analysis { display: grid; grid-template-columns: 1fr 1fr; }
@@ -742,6 +748,8 @@ input, select, textarea { font-size: 16px; }
   .workout-date-sub { font-size: 10px; }
   .workout-title { font-size: 12px; }
   .workout-pill { font-size: 9px; padding: 1px 6px; }
+  .workout-pills { overflow: hidden; max-height: 22px; }
+  .activity-badge { font-size: 9px; padding: 2px 7px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .workout-stats-col { gap: 10px; padding-top: 6px; margin-top: 2px; }
   .workout-stat .ws-val { font-size: 12px; }
   .effort-badge { width: 34px; height: 34px; font-size: 13px; border-width: 2px; }
@@ -753,6 +761,12 @@ input, select, textarea { font-size: 16px; }
   .analysis-kpi .ak-val { font-size: 15px; }
   .ex-table { font-size: 11px; }
   .ex-table th, .ex-table td { padding: 7px 8px; }
+
+  /* PR table: hide sparkline + date, compact cells */
+  .pr-table-wrap th:nth-child(4), .pr-table-wrap td:nth-child(4) { display: none; }
+  .pr-table-wrap th:nth-child(6), .pr-table-wrap td:nth-child(6) { display: none; }
+  .pr-table-wrap th, .pr-table-wrap td { padding: 7px 6px; font-size: 11px; white-space: nowrap; }
+  .pr-table-wrap th { font-size: 9px; letter-spacing: .3px; }
   .set-chip { font-size: 9px; padding: 1px 4px; margin: 1px 1px 1px 0; }
 
   /* Header */
@@ -1384,7 +1398,7 @@ input, select, textarea { font-size: 16px; }
           <button class="mtog" onclick="setStdMetric('true-max',this)">True Max</button>
         </div>
       </div>
-      <div class="std-info">Percentile data from StrengthLevel.com (153M+ lifts), competition records from OpenPowerlifting &amp; IPF. Dumbbell values are per hand. Weighted pull-up/dip values are total load (bodyweight + added).</div>
+
       <div id="std-bars-container"></div>
     </div>
   </div>
@@ -2438,8 +2452,8 @@ function _animateGoalBars(chart, counts, goal) {
     const barH = base - y;
     // Outer glow
     ctx.globalAlpha = 0.18;
-    ctx.fillStyle = cv('--accent');
-    ctx.shadowColor = cv('--accent');
+    ctx.fillStyle = cv('--green');
+    ctx.shadowColor = cv('--green');
     ctx.shadowBlur = 12;
     ctx.beginPath();
     ctx.roundRect(x - barW / 2 - 2, y - 2, barW + 4, barH + 2, 4);
@@ -2484,6 +2498,8 @@ function upsertChart(id, config) {
     // Propagate top-level and plugin options that can change between renders
     if (config.options?.cutout !== undefined) existing.options.cutout = config.options.cutout;
     if (config.options?.plugins?.legend) Object.assign(existing.options.plugins.legend, config.options.plugins.legend);
+    if (config.options?.plugins?.goalLine) existing.options.plugins.goalLine = config.options.plugins.goalLine;
+    if (config.options?.animation) existing.options.animation = config.options.animation;
     existing.update();
     return existing;
   }
@@ -4632,7 +4648,7 @@ function renderWeeklyCharts(fw) {
 
     const counts = monthKeys.map(mk => mCount[mk] || 0);
     const mGoal = _prefs.workout_goal_monthly || 20;
-    const mColors = counts.map(c => c >= mGoal ? cv('--accent') : cv('--blue') + 'aa');
+    const mColors = counts.map(c => c >= mGoal ? cv('--green') : cv('--blue') + 'aa');
     upsertChart('freq', {
       type: 'bar',
       data: { labels, datasets: [
@@ -4703,7 +4719,7 @@ function renderWeeklyCharts(fw) {
 
     const counts = weekKeys.map(wk => weekCounts[wk] || 0);
     const wGoal = _prefs.workout_goal_weekly || 4;
-    const wColors = counts.map(c => c >= wGoal ? cv('--accent') : cv('--blue') + 'aa');
+    const wColors = counts.map(c => c >= wGoal ? cv('--green') : cv('--blue') + 'aa');
     upsertChart('freq', {
       type: 'bar',
       data: { labels, datasets: [
@@ -5399,7 +5415,7 @@ function renderPRRows(prs) {
     const spark = sparklineSVG(hist);
     return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
       <td><strong>${escapeHtml(p.key)}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${escapeHtml(p.muscleGroup)}</span></td>
-      <td>${p.weight}${p.unit} × ${p.reps} rep${p.reps !== 1 ? 's' : ''}</td>
+      <td>${p.weight}${p.unit} ×${p.reps}</td>
       <td><strong>${p.e1rm.toFixed(1)} ${p.unit}</strong></td>
       <td>${fmtDate(p.date)}</td>
       <td>${badge}</td>
@@ -6018,9 +6034,13 @@ function _buildWorkoutCard(w, i) {
   else if (w.isMerged && (w._sources || []).includes('strava')) typeBadgeHtml = `<span class="activity-badge ab-wl">Lifting + ${escapeHtml(w.stravaType || 'Cardio')}</span>`;
   else if (w.isMerged) typeBadgeHtml = `<span class="activity-badge ab-wl">Lifting</span>`;
 
+  // On small screens, limit pills to 3 + overflow indicator
+  const isMobile = window.innerWidth <= 480;
+  const visibleMuscles = isMobile && muscles.length > 3 ? muscles.slice(0, 3) : muscles;
+  const overflowPill = isMobile && muscles.length > 3 ? `<span class="workout-pill" style="color:var(--muted);border-color:var(--border)">+${muscles.length - 3}</span>` : '';
   const pillsHtml = isStrava
     ? typeBadgeHtml
-    : muscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${escapeHtml(m)}</span>`).join('') + (w.isMerged ? ' ' + typeBadgeHtml : '');
+    : visibleMuscles.map(m => `<span class="workout-pill" ${_pillColor(m)}>${escapeHtml(m)}</span>`).join('') + overflowPill + (w.isMerged ? ' ' + typeBadgeHtml : '');
 
   let statsHtml = '';
   const score = w.effortScore;
