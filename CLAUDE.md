@@ -1045,6 +1045,28 @@ Before finalizing changes, verify:
 
 ---
 
+### Current Session (2026-04-04, continued) — Dashboard Tagline Refinement
+
+**Goal**: Update the app dashboard landing tagline to better communicate the core value proposition — strength analytics superiority.
+
+**Changes**:
+- `app.html`: Changed landing tagline from "Your complete training dashboard — strength, cardio, hybrid & CrossFit, all beautifully analyzed." to "Strength analytics your lifting app can't give you"
+  - Removes feature laundry list (strength, cardio, hybrid, CrossFit)
+  - Focuses on core differentiation: strength-specific analytics depth
+  - Shorter, punchier copy that stands out from generic "all-in-one" messaging
+  - Subheading still explains data sources and integration features (unchanged)
+
+**Commit**:
+- `4e43ad3`: "Update app landing tagline to match marketing copy"
+
+**Key Learnings**:
+- **Landing copy differentiation**: Instead of listing features ("strength, cardio, hybrid"), leading with a value proposition ("analytics your lifting app can't give you") signals expertise and uniqueness. This attracts users who are already familiar with existing lifting apps and are looking for superior analytics.
+- **Tagline length & retention**: Shorter taglines (≤10 words) are easier to remember and communicate at a glance. Multi-clause taglines with dashes and conjunctions dilute focus. Test with target users: "Strength analytics [X]" vs. "Complete training dashboard [Y]" — most power users gravitate toward specificity over comprehensiveness.
+- **Marketing positioning pattern**: For niche SaaS (fitness analytics), lead with core strength (depth, not breadth). Users evaluating Barbellistics already have lifting apps (Liftosaur, Hevy, Strong). Messaging should emphasize what those apps are missing, not what Barbellistics includes.
+- **Subheading separation of concerns**: Tagline states the value prop; subheading explains "how" (data sources, sync, Strava). This two-layer copy strategy (benefit → mechanism) is more persuasive than feature-focused copy.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
