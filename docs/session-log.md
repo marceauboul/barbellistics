@@ -50,3 +50,10 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - Removed generic attribution text from comparison tab ("Percentile data from StrengthLevel...") to clean up UI density
 - **Pattern**: Third-party attribution requirements vary — Strava requires prominent branding (CVS buttons, "View on Strava" links), while StrengthLevel attribution can be implicit (standard data sourcing)
 - **Gotcha**: Verify attribution requirements with each API provider's ToS before removing; some require explicit text, others don't. Document decisions in code comments when non-obvious
+
+## 2026-04-02 — Mobile responsiveness optimizations (480px and 768px)
+- **Workout cards (480px)**: Muscle pills capped at 3 with overflow indicator (e.g., `Core Legs Back +1`); activity badges truncated at 110px with ellipsis; pills row capped at 22px height
+- **PR table (480px)**: Date and Sparkline columns hidden entirely, leaving Exercise, Best Set, Est. 1RM, Period Change; "Best Set" format shortened from `405lb × 2 reps` to `405lb ×2`
+- **PR table (768px)**: Sparkline column hidden; all cells forced to `nowrap` to prevent text wrapping; tighter padding and smaller font sizes
+- **Pattern discovered**: Mobile view optimization often requires hiding non-essential columns (date, charts) and abbreviating labels to fit constrained widths; test thoroughly at 480px and 768px breakpoints
+- **Gotcha**: Pills overflow indicators need manual counting (if count > 3 show "+N"); ellipsis truncation works best with fixed-width containers and `white-space: nowrap`
