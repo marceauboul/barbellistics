@@ -593,6 +593,42 @@ When calculating training frequency for muscle groups (e.g., "Chest — 2× / we
 - **Pattern**: **Deduplication scope matters** — define clearly whether you're deduping within a session, within a day, within a week, or across all time. Scope mismatch often causes off-by-one logic errors in frequency/counting charts. Always nest dedup trackers at the correct level and reset at the right boundary (session, day, week).
 - **Session note (2026-04-03)**: Fixed training frequency chart counting logic. Changed deduplication from per-week to per-session: multiple exercises in one workout still count as 1 session (correct), but separate workouts in the same week now correctly count as multiple sessions. Moved `weekMap` tracking (per-week dedup) to `hitInSession` tracking (per-session dedup). Chart now accurately reflects user's actual training frequency, especially for high-frequency athletes training same muscle multiple times per week.
 
+### Volume & Frequency Tab Layout: Grouping Semantically Related Charts
+When restructuring dashboard tabs with multiple charts (Volume & Frequency tab has 5 charts):
+- **Problem**: Charts arranged in arbitrary order (full-width, full-width, side-by-side, side-by-side, full-width) made it unclear which charts were conceptually related. Users couldn't easily scan to find related metrics. Week-over-Week Volume Change chart was rarely used and cluttered the layout.
+- **Solution**: Group related charts by analysis type (raw volume, density/intensity, frequency, composition). Use responsive layout grid to pair semantically similar charts:
+  1. **Volume by Muscle Group** — full-width (foundational overview)
+  2. **Duration + Density** — side-by-side (both measure intensity/effort, complementary perspectives)
+  3. **Avg Weekly Sets + Training Frequency** — side-by-side (both measure frequency patterns, inform periodization)
+  4. **PPL Balance** — full-width (macro distribution view)
+  5. **Monthly Volume by Muscle** — full-width (temporal trend, high-level overview)
+- **CSS pattern** for side-by-side pairs (desktop) vs stacked (mobile):
+  ```css
+  .tab-charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;  /* Desktop: 2 equal columns */
+    gap: 1rem;
+  }
+  @media (max-width: 900px) {
+    .tab-charts-row {
+      grid-template-columns: 1fr;  /* Mobile: single column */
+    }
+  }
+  ```
+- **Removed chart**: Week-over-Week Volume Change was redundant (Monthly Volume by Muscle already shows temporal trends) and rarely surfaced actionable insights. Removal simplified layout without feature loss.
+- **Implications**: 
+  - Layout now visually communicates relationships (side-by-side = complementary metrics)
+  - Mobile experience improves: fewer full-width charts means less vertical scrolling
+  - Users can focus on one analysis type at a time (intensity metrics together, frequency metrics together)
+  - Removing low-value chart (Week-over-Week) reduces data processing load
+- **Gotchas**:
+  1. Responsive grid columns must match actual chart count — if you later add/remove charts, update grid layout accordingly. Misaligned grid causes charts to disappear on certain breakpoints.
+  2. Chart sizing must respect parent container constraints — if side-by-side charts are too wide (>50% each), they'll overflow. Always test at 900px breakpoint.
+  3. Removing a chart doesn't delete its render function — old JS code remains in memory and may conflict with new chart IDs. Verify removed chart's HTML + JS render function are both deleted from app.html.
+- **Testing**: Verify layout at 900px+ (side-by-side pairs visible), 900px (stacked), and 480px (full-width cards). Check that removing Week-over-Week chart doesn't break monthly volume chart rendering (different chart ID, different data).
+- **Pattern**: Dashboard layout organization is cumulative — start with semantic grouping (what concepts go together?), then apply responsive grid rules. Document layout intent in code comments for future maintainers refactoring the tab.
+- **Session note (2026-04-03)**: Restructured Volume & Frequency tab layout from arbitrary ordering to semantic grouping. Paired Duration + Density (intensity analysis) and Avg Weekly Sets + Training Frequency (frequency analysis). Removed Week-over-Week Volume Change chart (low utility, redundant with Monthly Volume by Muscle). New layout: 1 full-width + 1 pair + 1 pair + 2 full-width = 5 charts total. Responsive grid handles mobile stacking at 900px breakpoint. All charts render correctly with new IDs and layout spacing.
+
 ---
 
 ## Migrations Applied
