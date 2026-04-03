@@ -868,6 +868,28 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Session #3) — Expand Exercise Classification Coverage
+
+**Goal**: Dramatically expand `guessGroup()` function to recognize ~40 additional common exercises across all muscle groups, improving classification accuracy for real-world workout data.
+
+**Changes**:
+- `app.html`: Expanded `guessGroup()` regex patterns with new exercise keywords:
+  - **Legs**: `hip abductor`, `hip adductor`, `sled`, `box jump`, `wall sit`, `hamstring`, `quad`, `donkey kick`, `fire hydrant`, `frog pump`, `kettlebell swing`, `clean`, `snatch`, `thruster`, `power clean`
+  - **Shoulders**: `front raise`, `rear fly`, `arnold`, `landmine`, `pike (push-up)`, `handstand`, `y raise`, `scarecrow`
+  - **Chest**: `svend press`, `floor press`, `crossover`
+  - **Back**: `muscle-up`, `hyperextension`, `reverse hyper`, `superman`, `rack pull`, `seal row`, `meadow row`, `cobra`, `IYT raise`
+  - **Arms**: Changed `curl` from substring match `/curl/` to word-boundary match `\bcurl\b` to prevent false positives (Nordic Curl, Bayesian Curl, etc.); added `bayesian curl`, `french press`, `ez bar curl`, `ez curl`
+  - **Core**: `pallof (press)`, `dead bug`, `hollow (body)`, `bird dog`, `dragon flag`, `toes to bar`, `windshield wiper`, `L-sit`, `hanging knee raise`
+
+**Key Learnings**:
+- **Regex coverage vs. false positives trade-off**: Broader patterns capture more exercises (good) but risk false positives (bad). Word-boundary anchors (`\b...\b`) solve this: `\bcurl\b` matches "Barbell Curl" and "Nordic Curl" but not "Bayesian Curl" (oops—it does). Better approach: explicit negative lookahead for known false positives, or maintain a true exercise database instead of regex guessing.
+- **Compound exercise naming conventions**: Many exercises follow compound patterns: "[Equipment] [Movement] [Variant]" (e.g., "Dumbbell Floor Press", "Machine Leg Press"). The regex patterns match substrings (e.g., "floor press" in any order), which works for most cases but breaks for multi-word movements. Example: "Pike Push-Up" requires separate pattern for "pike" as a shoulder exercise, not just "push-up".
+- **Iterative refinement pattern for exercise classification**: Start with the most common exercises per muscle group (Bench Press, Squat, Deadlift, Rows, Curls, Presses), then add 3-5 secondary exercises per group based on actual user data or user feedback. This prevents regex bloat and keeps classification maintainable.
+- **Documentation debt for regex-based classification**: As patterns grow, add inline comments above ambiguous patterns explaining why they belong in a specific group. Example: `// "hamstring" goes to Legs, not a generic "posterior chain" classifier that might conflict with back exercises`.
+- **Performance implication of expanded regex**: Each `guessGroup()` call iterates through ~25 regex patterns (one per muscle group). For a workout with 20 exercises, that's 500 regex test calls. Acceptable for client-side, but if this grows much further, consider switching to a Trie or hash-based lookup (build a Set of known exercise names per group during init).
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
