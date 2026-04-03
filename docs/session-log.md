@@ -79,3 +79,14 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Skipped**: "App Shell" strategy (fixed body, internal scroll container) not worth refactor since current fixed header/fixed bottom bar + normal body scroll already works well with existing overscroll-behavior prevention
 - **Gotchas**: `100dvh` degrades to `100vh` in fallback, still works fine; mobile device logical width often 360-375px (not 480px), test with actual device or DevTools mobile emulation
 - **Patterns discovered**: (1) Mobile PWA optimization is cumulative — each small win (scrollbar, keyboard, viewport units) compounds into more native feel; (2) Vendor prefixes still critical for cross-browser mobile support (`-webkit-*` for iOS, Android Chrome); (3) Feature parity check (already-done vs new-to-add) prevents redundant work and identifies quick wins
+
+## 2026-04-03 — PR tab toggle: stats and sparklines now respect mode switch
+- **Bug**: Est. 1RM / True Max toggle buttons existed but didn't affect sparkline charts or the stat cards (Highest, Improving/Declining, Avg Change) — toggle only updated the table row values
+- **Root causes**:
+  1. `sparklineSVG()` always plotted `h.maxE1RM` regardless of mode — should use `h.maxWeight` when in true max mode
+  2. `renderPRStats()` always used `getAllPRs()` and `maxE1RM` for stat calculations — should respect `_prMode`
+  3. `setPRMode()` didn't call `renderPRStats()` — stat cards were never re-rendered on toggle
+- **Fix**: (1) Updated `sparklineSVG()` to check `_prMode` and use `maxWeight` for true max trend; (2) Updated `renderPRStats()` to use active mode for all calculations (Highest, trend analysis, avg change); (3) Added `renderPRStats()` call in `setPRMode()` to refresh stats immediately on toggle
+- **Pattern**: UI state changes (toggles, filters) must refresh ALL dependent render functions, not just the primary table/chart — audit dependent calculations to ensure consistent mode propagation
+- **Gotcha**: Trend sparkline SVG caches data at initialization — must explicitly pass the correct metric (maxE1RM vs maxWeight) to avoid stale charts on mode switch; calling `sparklineSVG()` during `renderPRStats()` ensures freshness
+
