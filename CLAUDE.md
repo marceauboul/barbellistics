@@ -428,6 +428,14 @@ When UI space is critical on ultra-narrow screens (480px and below):
 - **Gotcha**: Don't hide so much that table/card becomes unreadable (always include exercise/date/weight columns); test that abbreviations aren't cryptic to end users
 - **Session note (2026-04-02)**: Optimized workout cards and PR table for 480px: muscle pills capped at 3 with "+N" overflow, activity badges truncated at 110px, PR table loses Date/Sparkline columns entirely on 480px. Pattern: columnar collapse is cleaner UX than attempting to shrink-fit everything into narrow width
 
+### Redundant Data Indicators on Merged Workouts
+When displaying merged data from multiple sources (e.g., lifting + Strava on same day):
+- **Activity badges**: Generic type badges (e.g., "Lifting", "Lifting + WeightTraining") become redundant when more specific indicators exist
+- **Better pattern**: Use granular indicators instead of generic badges — muscle group pills (Core, Legs, Back, Arms) are more informative and take same or less horizontal space
+- **Space optimization**: On mobile (480-768px), removing redundant badges saves critical horizontal pixels without losing clarity
+- **Context**: Merged workouts appear in cards where both sources contribute data (exercise data + cardio/Strava metadata on same calendar day); pills alone suffice to identify workout type
+- **Session note (2026-04-03)**: Removed "Lifting + WeightTraining" activity badge from merged workout card pills row. Muscle group pills provide clearer type indication with no space penalty.
+
 ### PR Table Period Change Colors & Toggle State
 When displaying period-over-period performance data (e.g., weight change in PR table):
 - **Color-coded deltas**: Use inline `color: var(--green)` for positive changes (improvement), `color: var(--red)` for negative changes (regression). This works cross-device without relying on badge backgrounds.
