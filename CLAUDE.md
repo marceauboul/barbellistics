@@ -1005,6 +1005,46 @@ Before finalizing changes, verify:
 
 ---
 
+### Current Session (2026-04-04) — Sample Data Banner, UI Cleanup, and Strava Links
+
+**Goal**: Remove promotional badges from landing/about pages, fix anchor scroll offset, add sample data banner to dashboard, and make Strava API URL clickable.
+
+**Changes**:
+- **Landing page (`index.html`)**:
+  - Removed `.hero-badge` ("Try free with sample data · No credit card required") from hero section
+  - Deleted associated `.hero-badge` CSS styling and `@keyframes slideDown` animation
+  - Added `scroll-margin-top: 60px` to `.auth-section` to fix anchor link scroll offset behind fixed navbar
+  - Commits: `e10e0bd`, `e4fd6f3`, `7f1de58`
+
+- **About page (`about.html`)**:
+  - Removed "Our Story" badge element from hero section
+  - Removed associated `.about-hero-badge` CSS styling
+
+- **App dashboard (`app.html`)**:
+  - Made Strava API settings URL clickable: changed text link to `<a href="...">` with `target="_blank"` and `rel="noopener noreferrer"`
+  - Added sample data detection banner:
+    - New `_usingSampleData` global flag (set in `loadSampleData()`)
+    - HTML banner: `#sample-data-banner` with text "You're viewing sample data." + "Connect your own data" link + dismissible × button
+    - Styled as subtle rounded bar (surface2 bg, border, muted text, accent link)
+    - Toggle display in `showDashboard()`: `display: _usingSampleData ? 'flex' : 'none'`
+    - Banner link navigates to Settings tab via `switchTab('settings')`
+    - Dismissible via close button (hides banner without page reload)
+    - Commit: `7231335`
+
+**Key Learnings**:
+- **Landing page psychology — Badges create trust friction**: Sample data messaging ("Try free") can undermine confidence in real analytics. Cleaner hero with single CTA (Get Started) is more focused and trust-building. Users expect SaaS apps to have trial/demo modes; explicitly advertising sample data can imply the app lacks depth or real-world applicability.
+- **Fixed navbar scroll offset pattern**: When anchor links target sections hidden behind a fixed navbar, use CSS `scroll-margin-top` to offset the scroll position. Calculate offset as navbar height + desired padding (e.g., ~54px nav + 6px gap = 60px). More maintainable than JavaScript scroll event handlers.
+- **Sample data UX pattern**: Inject banner at top of dashboard (inside main container, not fixed nav) to provide clear context. Make banner dismissible (users may want to focus on data, not be reminded repeatedly) but persistent within session (reappear on refresh/reload). Always provide a direct link to the action (Settings > Data Sources) instead of expecting users to find it.
+- **Clickable links in documentation/settings**: URLs like `strava.com/settings/api` are better as clickable `<a>` tags with `target="_blank"` than plain text. Opens in new tab to preserve user's current context (Settings page). Include `rel="noopener noreferrer"` for security when opening external URLs.
+- **CSS cleanup on element removal**: When removing UI elements (badges, banners), audit CSS file for orphaned styles:
+  - Unused keyframes (if animation was exclusive to removed element)
+  - Unused selectors (if styling wasn't reused elsewhere)
+  - Delete rather than comment-out to avoid maintenance confusion
+- **SPA design consistency**: Landing page (`index.html`), About page (`about.html`), and App (`app.html`) are all customer-facing entry points in a Cloudflare Workers SPA. Keep messaging tone and design principles consistent (clean, trust-focused, narrative-driven) across all three to build cohesive brand experience.
+- **Sample data flag gotcha**: Must set `_usingSampleData = true` in `loadSampleData()` function itself (not just global declaration) so banner displays correctly. Flag persists until page reload or explicit data source connection.
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
