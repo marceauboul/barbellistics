@@ -3750,7 +3750,7 @@ function getMuscleGroup(name, equipment) {
 
 function guessGroup(name) {
   const n = name.toLowerCase();
-  if (/squat|lunge|leg |calf|hip thrust|glute|step.?up|pistol|split squat|leg press|hack squat|bulgarian/.test(n)) return 'Legs';
+  if (/squat|lunge|leg |calf|hip thrust|glute|step.?up|pistol|split squat|leg press|hack squat|bulgarian|nordic/.test(n)) return 'Legs';
   if (/deadlift|rdl|\bgood morning\b/.test(n)) return 'Legs';
   if (/overhead|delt|shoulder|military|ohp|lateral raise|face pull|upright row/.test(n)) return 'Shoulders';
   if (/bench press|chest|fly|pec|push.?up/.test(n)) return 'Chest';
