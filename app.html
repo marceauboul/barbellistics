@@ -1339,12 +1339,18 @@ input, select, textarea { font-size: 16px; }
   <div class="tab-content" id="tab-prs">
     <div class="stats-grid" id="pr-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
-      <h3>All-Time Strength Records</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+        <h3 style="margin:0">All-Time Strength Records</h3>
+        <div class="metric-toggle" style="margin:0">
+          <button class="mtog active" onclick="setPRMode('estimated',this)">Est. 1RM</button>
+          <button class="mtog" onclick="setPRMode('true',this)">True Max</button>
+        </div>
+      </div>
       <div class="filter-row" id="pr-filters"></div>
       <div class="pr-table-wrap">
         <table>
           <thead><tr>
-            <th>Exercise</th><th>Best Set</th><th>Est. 1RM</th>
+            <th>Exercise</th><th>Best Set</th><th id="pr-rm-header">Est. 1RM</th>
             <th>Date</th><th title="First → last session in the selected period">Period Change</th><th title="e1RM trajectory over the selected period">Trend (period)</th>
           </tr></thead>
           <tbody id="pr-table-body"></tbody>
@@ -5353,9 +5359,27 @@ function renderPRStats(fw) {
   `;
 }
 
+let _prMode = 'estimated'; // 'estimated' | 'true'
+
+function setPRMode(mode, btn) {
+  _prMode = mode;
+  if (btn) {
+    btn.closest('.metric-toggle').querySelectorAll('.mtog').forEach(b => b.classList.toggle('active', b === btn));
+  }
+  const header = document.getElementById('pr-rm-header');
+  if (header) header.textContent = mode === 'true' ? 'True Max' : 'Est. 1RM';
+  // Re-render with current filter
+  const fw = getFilteredWorkouts();
+  const prs = mode === 'true' ? getAllTrueMaxes(fw) : getAllPRs(fw);
+  window._allPRs = prs;
+  const activeBtn = document.querySelector('#pr-filters .filter-btn.active');
+  const group = activeBtn?.textContent?.trim();
+  renderPRRows(group && group !== 'All' ? prs.filter(p => p.muscleGroup === group) : prs);
+}
+
 function renderPRTable(fw) {
   renderPRStats(fw);
-  const prs = getAllPRs(fw);
+  const prs = _prMode === 'true' ? getAllTrueMaxes(fw) : getAllPRs(fw);
   const muscles = [...new Set(prs.map(p => p.muscleGroup))].sort();
   document.getElementById('pr-filters').innerHTML =
     `<button class="filter-btn active" onclick="filterPRs('all',this)">All</button>` +
@@ -5399,24 +5423,25 @@ function getFilteredExerciseHistory(exKey) {
 }
 
 function renderPRRows(prs) {
+  const isTrueMode = _prMode === 'true';
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
-    // Improvement: first session in the selected period → last session in the selected period
-    // (matches the sparkline endpoint %, uses the same period baseline)
     const hist = getFilteredExerciseHistory(p.key);
-    const firstSessionE1RM = hist.length ? hist[0].maxE1RM : null;
-    const lastSessionE1RM  = hist.length ? hist[hist.length - 1].maxE1RM : null;
-    const pct = (firstSessionE1RM && lastSessionE1RM !== null)
-      ? (((lastSessionE1RM - firstSessionE1RM) / firstSessionE1RM) * 100).toFixed(1)
+    const firstVal = hist.length ? (isTrueMode ? hist[0].maxWeight : hist[0].maxE1RM) : null;
+    const lastVal  = hist.length ? (isTrueMode ? hist[hist.length - 1].maxWeight : hist[hist.length - 1].maxE1RM) : null;
+    const pct = (firstVal && lastVal !== null)
+      ? (((lastVal - firstVal) / firstVal) * 100).toFixed(1)
       : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
+    const pctColor = pct !== null ? (+pct > 0 ? 'var(--green)' : +pct < 0 ? 'var(--red)' : 'var(--muted)') : '';
     const badge = pct !== null
-      ? `<span class="badge ${+pct >= 0 ? 'badge-pr' : 'badge-neg'}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
+      ? `<span style="font-weight:700;color:${pctColor}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
       : '—';
     const spark = sparklineSVG(hist);
+    const rmVal = isTrueMode ? p.weight : p.e1rm.toFixed(1);
     return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
       <td><strong>${escapeHtml(p.key)}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${escapeHtml(p.muscleGroup)}</span></td>
       <td>${p.weight}${p.unit} ×${p.reps}</td>
-      <td><strong>${p.e1rm.toFixed(1)} ${p.unit}</strong></td>
+      <td><strong>${rmVal} ${p.unit}</strong></td>
       <td>${fmtDate(p.date)}</td>
       <td>${badge}</td>
       <td style="padding-top:6px;padding-bottom:6px">${spark}</td>
