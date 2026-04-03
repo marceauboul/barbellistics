@@ -120,6 +120,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 
 /* ── SETTINGS PAGE ── */
 /* Settings is now a regular tab — no overlay needed */
+#tab-settings { overflow-x: hidden; }
 .settings-body { display: flex; flex-direction: row; gap: 24px; }
 .settings-sidebar { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex-shrink: 0; position: sticky; top: 80px; align-self: flex-start; }
 .settings-sidebar-item { background: transparent; border: none; text-align: left; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; display: flex; align-items: center; gap: 8px; }
@@ -166,14 +167,14 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
   .sub-cta-btn { min-width:110px; padding:12px 20px; }
 }
 .settings-sidebar-item .sidebar-icon { font-size: 14px; flex-shrink: 0; }
-.settings-content { flex: 1; min-width: 0; }
+.settings-content { flex: 1; min-width: 0; overflow-x: hidden; }
 .settings-tab-content { display: none; }
 .settings-tab-content.active { display: flex; flex-direction: column; gap: 16px; max-width: 680px; }
 .settings-tab-content .settings-section { margin-bottom: 0; align-self: start; width: 100%; }
 .settings-tab-content .settings-section.full-width { width: 100%; }
 .settings-tab-sources.active { max-width: 680px; }
 .settings-tab-single.active { max-width: 680px; }
-.settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); max-width: 100%; }
 .settings-section:last-child { margin-bottom: 0; }
 .settings-section h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
 .settings-section .settings-field { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
@@ -184,11 +185,12 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .settings-saved-msg { font-size: 13px; font-weight: 500; color: var(--accent); opacity: 0; transition: opacity .3s; }
 .settings-saved-msg.visible { opacity: 1; }
 @media (max-width: 768px) {
-  .settings-body { flex-direction: column; gap: 12px; }
+  .settings-body { flex-direction: column; gap: 12px; overflow-x: hidden; }
   .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
   .settings-sidebar-item { white-space: nowrap; padding: 8px 14px; font-size: 12px; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 20px; }
   .settings-sidebar-item.active { border-left: none !important; border: 1px solid var(--accent); }
   .settings-tab-content.active { max-width: 100%; }
+  .settings-section { padding: 16px; }
 }
 /* ── INFO DRAWER (effort panel etc.) ── */
 #effort-info-panel { display: none; }
