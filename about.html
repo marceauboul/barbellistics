@@ -17,7 +17,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <meta property="og:title" content="About Barbellistics — Built by a Lifter, for Lifters">
 <meta property="og:description" content="The story behind Barbellistics: why we built the analytics platform for lifters and hybrid athletes.">
 <meta property="og:image" content="https://www.barbellistics.com/public/screenshots/maindashboard.png">
-<meta name="theme-color" content="#e63946">
+<meta name="theme-color" content="#dd6b20">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 /* ── THEME VARIABLES ── */
@@ -26,8 +26,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   --surface: #ffffff;
   --surface2: #eef1f8;
   --border: #dde1f0;
-  --accent: #e63946;
-  --accent2: #c1121f;
+  --accent: #dd6b20;
+  --accent2: #c05621;
   --text: #1a1d2e;
   --muted: #6b7590;
   --green: #16a34a;
@@ -53,7 +53,7 @@ a:hover { text-decoration: underline; }
 /* ── NAV ── */
 .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; background: rgba(244,246,251,.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 [data-theme="dark"] .nav { background: rgba(15,17,23,.85); }
-.nav-logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent), #f4a4ab); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.5px; text-decoration: none; }
+.nav-logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent), #f6ad55); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.5px; text-decoration: none; }
 .nav-links { display: flex; align-items: center; gap: 24px; }
 .nav-links a { font-size: 14px; font-weight: 500; color: var(--muted); transition: color .15s; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
@@ -62,9 +62,9 @@ a:hover { text-decoration: underline; }
 
 /* ── HERO ── */
 .about-hero { padding: 140px 24px 80px; text-align: center; background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); position: relative; overflow: hidden; }
-.about-hero::before { content: ''; position: absolute; top: -120px; right: -120px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(230,57,70,.08) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
+.about-hero::before { content: ''; position: absolute; top: -120px; right: -120px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(221,107,32,.08) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
 .about-hero h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; letter-spacing: -1.5px; line-height: 1.15; max-width: 720px; margin: 0 auto 20px; }
-.about-hero h1 span { background: linear-gradient(135deg, var(--accent), #f4a4ab); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.about-hero h1 span { background: linear-gradient(135deg, var(--accent), #f6ad55); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
 .about-hero-sub { font-size: clamp(15px, 2vw, 18px); color: var(--muted); max-width: 580px; margin: 0 auto; line-height: 1.7; }
 
 /* ── SECTIONS ── */
@@ -73,7 +73,7 @@ a:hover { text-decoration: underline; }
 .about-section.alt .about-inner { max-width: 800px; margin: 0 auto; }
 
 .about-section h2 { font-size: clamp(24px, 3.5vw, 32px); font-weight: 800; letter-spacing: -0.8px; margin-bottom: 24px; line-height: 1.2; }
-.about-section h2 span { background: linear-gradient(135deg, var(--accent), #f4a4ab); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.about-section h2 span { background: linear-gradient(135deg, var(--accent), #f6ad55); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
 .about-section p { font-size: 16px; color: var(--muted); margin-bottom: 20px; line-height: 1.8; }
 .about-section p strong { color: var(--text); font-weight: 600; }
 
@@ -82,9 +82,9 @@ a:hover { text-decoration: underline; }
 .gap-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: transform .2s, box-shadow .2s; }
 .gap-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .gap-card .gap-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 22px; }
-.gap-card .gap-icon.endurance { background: rgba(230,57,70,.1); }
+.gap-card .gap-icon.endurance { background: rgba(221,107,32,.1); }
 .gap-card .gap-icon.logging { background: rgba(124,58,237,.1); }
-.gap-card .gap-icon.hybrid { background: rgba(230,57,70,.1); }
+.gap-card .gap-icon.hybrid { background: rgba(221,107,32,.1); }
 .gap-card .gap-icon.analytics { background: rgba(22,163,74,.1); }
 .gap-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.2px; }
 .gap-card p { font-size: 14px; color: var(--muted); margin-bottom: 0; line-height: 1.6; }
@@ -172,7 +172,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   <div class="gap-grid">
     <div class="gap-card">
-      <div class="gap-icon endurance"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e63946" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+      <div class="gap-icon endurance"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dd6b20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
       <h3>Endurance has everything</h3>
       <p>TrainingPeaks, Garmin, intervals.icu offer deep analytics, TSS, CTL charts, and periodization. Runners and cyclists are covered.</p>
     </div>
@@ -182,7 +182,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p>Hevy, Strong, Liftosaur do an excellent job at logging. But analytics? A few basic charts at best.</p>
     </div>
     <div class="gap-card">
-      <div class="gap-icon hybrid"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e63946" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></div>
+      <div class="gap-icon hybrid"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dd6b20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></div>
       <h3>Hybrid training? Nothing</h3>
       <p>No platform combines your lifting and cardio data into one dashboard with unified analytics and balance tracking.</p>
     </div>
