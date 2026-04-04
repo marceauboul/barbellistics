@@ -1306,6 +1306,50 @@ requestAnimationFrame(() => {
 
 ---
 
+### 2026-04-04 (Current Session) — Billing Portal Button Fix: Supabase SDK Invoke → Raw Fetch
+
+**Goal**: Fix "Manage Billing" and "Update Payment" buttons in Settings that fail to redirect users to Stripe billing portal with silent error.
+
+**Root Cause**: `openBillingPortal()` function used `_sbClient.functions.invoke()` (Supabase SDK wrapper) which returns response body as a Blob/string rather than parsed JSON. As a result, `data?.url` was always falsy, the redirect never fired, and users saw a generic "Failed to open billing portal" alert silently.
+
+**Changes**:
+- `app.html`: Rewrote `openBillingPortal()` function to use raw `fetch()` with explicit auth headers and JSON parsing
+  - Pattern matches existing `startCheckout()` implementation which already uses raw fetch successfully
+  - New implementation:
+    1. Gets auth token from `_sbClient.auth.session()` 
+    2. Calls edge function with explicit `Authorization: Bearer {token}` header
+    3. Explicitly parses response as JSON with `response.json()`
+    4. Extracts `data.url` from parsed response (now reliable)
+    5. Redirects with `window.location.href = data.url`
+  - Both "Manage Billing" and "Update Payment" buttons now correctly redirect to Stripe customer portal
+
+**Commits**:
+- `c610c38` — "Fix Manage Billing button by using raw fetch instead of SDK invoke"
+
+**Key Learnings**:
+- **Supabase SDK wrapper gotcha — `invoke()` returns Blob/string, not JSON**: The `_sbClient.functions.invoke()` wrapper from Supabase SDK is convenient but has a critical limitation: it returns the response body as a raw Blob or string, not automatically parsed JSON. When calling edge functions that return JSON, always use raw `fetch()` with explicit JSON parsing instead. This is undocumented in the Supabase SDK docs but critical for production reliability.
+- **Raw fetch pattern for edge functions**: When calling Supabase edge functions from client code:
+  ```javascript
+  const token = (await _sbClient.auth.session()).session?.access_token;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}` },
+  });
+  const data = await response.json(); // explicit JSON parse
+  ```
+  This pattern ensures you can reliably work with JSON responses. The SDK's `invoke()` wrapper obscures the response type and creates debugging friction.
+- **Consistency across checkout/billing flows**: Both `startCheckout()` (works) and `openBillingPortal()` (was broken) call Stripe-related edge functions. They should use the same HTTP pattern. Keep them in sync: if one changes from SDK invoke to raw fetch, audit the other to ensure parity.
+- **Silent failures from falsy URL redirects**: When `data?.url` is falsy, `window.location.href = undefined` silently fails — no error thrown, no exception caught. User sees "Failed to open billing portal" alert but has no idea why. Always validate redirect URLs before assigning to `window.location.href`. Consider: `if (data?.url) { window.location.href = data.url; } else { throw new Error('No portal URL'); }` to surface the real issue.
+- **Testing workflow buttons in Settings**: Any button that navigates away or opens external URLs should be tested in the browser's Network tab to confirm the fetch request succeeds and returns valid JSON. Don't rely on alert messages alone; trace the actual HTTP response.
+
+**Testing**:
+- ✓ "Manage Billing" button (Settings > Account tab) now redirects to Stripe portal
+- ✓ "Update Payment" button (Settings > Account tab) now redirects to Stripe portal
+- ✓ Network trace confirms fetch request succeeds and returns JSON with `data.url`
+- ✓ Redirect to Stripe portal is immediate (no delays or false alerts)
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
