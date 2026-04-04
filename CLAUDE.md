@@ -1706,3 +1706,39 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **Vertical spacing calculation pattern**: For floating elements above a fixed navbar, use: `bottom: calc(navbar-height + safe-area-inset-bottom + optional-gap)`. This ensures consistent spacing across all device types and notch configurations.
 
 ---
+
+### 2026-04-04 (Session Current — Final) — Navigation Deduplication for Logged-In Users
+
+**Goal**: Fix duplicate "Go to Dashboard" / "Dashboard" buttons appearing in the navigation when users are logged in. Consolidate to a single, prominent orange Dashboard button.
+
+**Changes**:
+- `index.html`: Updated `_showLoggedInUI()` function to hide `.nav-login` element when user is logged in:
+  - `.nav-login` (text "Log in" or "Go to Dashboard") is now hidden with `display: none` for logged-in users
+  - `.nav-dashboard` (orange Dashboard button, originally hidden) is now revealed with `display: inline-flex`
+  - Result: only one dashboard navigation button is visible, not two competing CTAs
+  - The orange Dashboard button is more visually prominent (styled with brand color) than the text link
+- **Rationale**: Prior implementation changed text of `.nav-login` to "Go to Dashboard", but this created two buttons linking to the same destination. Users were confused by duplicate CTAs. Single orange button is clearer and more discoverable.
+- **Commit**: `46e7b7d` — "Hide duplicate nav-login link for logged-in users, keep only Dashboard button"
+
+**Key Learnings**:
+- **CTA deduplication**: When multiple buttons target the same action, consolidate them into a single, most-prominent option. Multiple CTAs for the same action create cognitive friction and dilute visual hierarchy.
+- **Button vs. text link hierarchy**: A stylized button (orange, rounded corners, padding) is visually more prominent than a plain text link. For primary navigation CTAs, prefer buttons over text links when space and layout permit.
+- **Show/hide pattern over element replacement**: Rather than trying to update multiple element states (and managing event listeners), it's cleaner to:
+  1. Define two separate elements in HTML (`.nav-login` and `.nav-dashboard`)
+  2. Hide one and show the other based on auth state via `display` toggle
+  3. This avoids event listener bugs and simplifies maintenance
+- **Navigation consistency across breakpoints**: On desktop and mobile, ensure the same CTA pattern applies. The orange Dashboard button should appear in the nav on all screen sizes, not just desktop.
+- **Testing button visibility**: After CTA consolidation, verify:
+  - Logged-out user sees "Log in" text or form
+  - Logged-in user sees only the orange Dashboard button (no duplicate text link)
+  - Both state transitions are smooth (no flashing or layout shifts)
+  - Mobile and desktop present the same CTA (Dashboard button, no text duplicates)
+
+**Testing Results**:
+- ✓ Logged-in users see single orange Dashboard button in nav (no duplicate text link)
+- ✓ Logged-out users still see "Log in" option or auth form (unchanged)
+- ✓ Orange button is visually distinct and clickable on both mobile and desktop
+- ✓ No event listener conflicts or navigation breaks
+- ✓ CTA is consistent across all sections (primary, only dashboard link visible)
+
+---
