@@ -1397,3 +1397,50 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ Fresh sign-ups still redirect via `onAuthStateChange` (unchanged flow)
 
 ---
+
+### 2026-04-04 — Privacy, Data & Security Page Creation
+**Goal**: Create a comprehensive Privacy, Data & Security page explaining data handling, security measures, tracker transparency, and user rights (export/delete/disconnect) in plain English.
+
+**Changes**:
+- New `security.html` (544 lines): Plain-English privacy/security documentation covering:
+  - **TL;DR card grid** at top (6 cards): quick-scan summary of key security practices
+  - **Sticky sidebar navigation** with scroll-based active highlighting (desktop only)
+  - **9 substantive sections**:
+    - What we collect (authentication, workout data, optional profile)
+    - Security measures (Row-Level Security, encrypted credentials, CSRF, HMAC webhook validation, XSS prevention)
+    - Tracker transparency (GTM on marketing only; zero trackers in app)
+    - User rights with step-by-step instructions (export data, delete account, disconnect services)
+    - Third-party services table (Strava, Supabase, Stripe, Cloudflare, GTM)
+    - Data retention policy (6 months after deletion)
+    - GDPR/PIPEDA/CCPA compliance summary
+  - Inline CSS (no external stylesheet) with light/dark theme support
+  - GTM embedded in `<head>` (marketing page)
+- `index.html`: Added "Privacy & Security" link in footer Company column, positioned between "About" and existing footer links
+
+**Key Learnings**:
+- **Marketing page file size considerations**: A 544-line page with inline CSS, JS, structured HTML, sticky navigation, and SVG icons is reasonable and not excessive. Components include:
+  - Full CSS theme system (light/dark, ~150 lines) + global styles (~180 lines) for proper rendering
+  - Sticky sidebar with Intersection Observer for scroll-based active highlighting (~80 lines of JS)
+  - 6 semantic TL;DR cards with SVG icons (~80 lines HTML)
+  - 9 substantive content sections with tables and code samples (~150 lines)
+  - Footer matching other marketing pages (~40 lines)
+  - This totals ~680 lines before minification; 544 lines with strategic formatting
+- **GTM on marketing pages only — enforced pattern**: Security page, About, and landing (index.html) all include GTM tracking for analytics. This is intentional (marketing metrics) and differs sharply from app.html which has zero trackers. Document this split in security transparency pages to build user trust.
+- **Inline CSS + JS for marketing pages**: Unlike app.html (which may be split into separate files), marketing pages keep CSS and JS inline because:
+  - Single-page loads (no repeat visits with caching benefit)
+  - Consistency with existing pattern (index.html, about.html inline all CSS)
+  - Simple, linear growth as pages are added (no extra HTTP requests per page)
+  - Cloudflare Workers caches entire HTML anyway, so separate files don't reduce cache misses
+- **Sticky sidebar navigation pattern**: Useful for long-form pages (legal, docs, transparency). Implementation:
+  - Fixed sidebar with links to sections (`#what-we-collect`, `#security`, etc.)
+  - Intersection Observer tracks which section is currently in viewport
+  - Sets `data-active` attribute on matching link for CSS highlight
+  - Desktop-only (hidden on mobile with media query) to preserve scroll space
+  - Works seamlessly with `scroll-behavior: smooth` in CSS
+- **User rights with step-by-step instructions**: Legal and compliance pages should include actionable, copy-pasteable instructions for:
+  - **Export data**: "Go to account settings → Data Export → Download JSON" (if available)
+  - **Delete account**: "Settings → Account → Delete (irreversible after 30 days)"
+  - **Disconnect services**: "Connected services → [Service] → Disconnect"
+  - Provides users concrete control, reducing GDPR/PIPEDA complaints and building trust
+
+---
