@@ -88,6 +88,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 /* ── SETTINGS PAGE ── */
 /* Settings is now a regular tab — no overlay needed */
 #tab-settings { overflow-x: hidden; }
+@media (max-width: 768px) { #tab-settings { overflow-x: visible; } }
 .settings-body { display: flex; flex-direction: row; gap: 24px; }
 .settings-sidebar { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex-shrink: 0; position: sticky; top: 80px; align-self: flex-start; }
 .settings-sidebar-item { background: transparent; border: none; text-align: left; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; display: flex; align-items: center; gap: 8px; }
@@ -154,8 +155,11 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 @media (max-width: 768px) {
   .settings-body { flex-direction: column; gap: 12px; }
   .settings-body > .settings-content { overflow-x: hidden; }
-  .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-  .settings-sidebar-item { white-space: nowrap; padding: 8px 14px; font-size: 12px; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 20px; }
+  .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; justify-content: center; gap: 6px; scrollbar-width: none; }
+  .settings-sidebar::-webkit-scrollbar { display: none; }
+  .settings-sidebar-item { white-space: nowrap; padding: 10px 14px; font-size: 0; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 50%; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .settings-sidebar-item .sidebar-icon { font-size: 14px; }
+  .settings-sidebar-item .sidebar-icon svg { width: 18px; height: 18px; }
   .settings-sidebar-item.active { border-left: none !important; border: 1px solid var(--accent); }
   .settings-tab-content.active { max-width: 100%; }
   .settings-section { padding: 16px; }
