@@ -780,6 +780,7 @@ input, select, textarea { font-size: 16px; }
 }
 #back-to-top.visible { opacity: 1; pointer-events: auto; }
 #back-to-top:hover { transform: translateY(-2px); }
+@media (max-width: 768px) { #back-to-top { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); right: 20px; } }
 /* Global activity bar (bottom fixed, stacked operations) */
 .global-activity-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 500; pointer-events: none; }
 .gab-item { background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(0,0,0,.15); padding: 10px 16px; pointer-events: auto; animation: gabSlideUp .25s ease-out; }
