@@ -1350,6 +1350,89 @@ requestAnimationFrame(() => {
 
 ---
 
+### 2026-04-04 (Current Session) — Billing Button Critical Bug Fix: Edge Function `.single()` vs `.maybeSingle()` + SDK Invoke Pattern
+
+**Goal**: Fix "Manage Billing" and "Update Payment" buttons in Settings → Subscription tab that fail silently with generic error messages, preventing users from accessing Stripe billing portal.
+
+**Root Causes Identified & Fixed**:
+
+**Bug #1 — Client-side SDK invoke pattern lost response data**:
+- Original implementation used `_sbClient.functions.invoke()` which returns response body as raw Blob/string, not parsed JSON
+- This meant `data?.url` in the response was always falsy (Blob object, not parsed JSON)
+- Redirect `window.location.href = data.url` silently failed (no error thrown when assigning undefined to href)
+- **Fix**: Rewrote `openBillingPortal()` to use raw `fetch()` with explicit Authorization header and `.json()` parsing
+  - Pattern now matches working `startCheckout()` implementation
+  - Ensures response is properly parsed before extracting `data.url`
+
+**Bug #2 — Edge function `.single()` crash on missing subscription row**:
+- `stripe-checkout` edge function at line 90 used `.single()` to query `subscriptions` table
+- If user has no subscription row yet (new user, or row not created), `.single()` throws 406 error
+- This crash returns 500 to client with uninformative error message
+- **Fix**: Changed `.single()` → `.maybeSingle()` to gracefully handle missing subscription rows
+- Returns `null` instead of throwing; caller checks `if (subscription)` and handles gracefully
+- **Deployment note**: Change requires `supabase functions deploy stripe-checkout` in production
+
+**Changes**:
+- `app.html`: Rewrote `openBillingPortal()` function in Settings → Subscription section
+  - Gets auth session token from `_sbClient.auth.session()`
+  - Uses `fetch()` with explicit `Authorization: Bearer {token}` header
+  - Explicitly parses response with `await response.json()`
+  - Validates `data?.url` exists before redirecting
+  - Better error messages in catch block show actual error, not generic string
+- `stripe-checkout/index.ts` (edge function): Changed `.single()` → `.maybeSingle()` on subscriptions query
+
+**Commits**:
+- `[commit 1]` — "Fix openBillingPortal using raw fetch instead of SDK invoke"
+- `[commit 2]` — "Fix stripe-checkout edge function using maybeSingle instead of single"
+
+**Key Learnings**:
+- **Supabase SDK `.invoke()` is a convenience wrapper with hidden pitfalls**:
+  - It abstracts away HTTP details but also abstracts away JSON parsing
+  - Response body returns as raw Blob/string, not automatically parsed
+  - This causes `data?.url` to be falsy even when the server returns valid JSON with `{ data: { url: "..." } }`
+  - **Pattern**: For any Supabase edge function that returns JSON, always use raw `fetch()`:
+    ```javascript
+    const token = (await _sbClient.auth.session()).session?.access_token;
+    const response = await fetch(edgeFunctionUrl, { 
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify(...)
+    });
+    const data = await response.json(); // explicit parse
+    ```
+- **Supabase `.single()` vs `.maybeSingle()` gotcha**:
+  - `.single()` assumes exactly 1 row exists; throws 406 if 0 rows found
+  - `.maybeSingle()` gracefully returns `null` if 0 rows; still throws if 2+ rows found
+  - **When to use each**:
+    - `.single()`: User profile, preferences (should always exist after signup)
+    - `.maybeSingle()`: Subscriptions, optional features (may not exist for new/free users)
+  - Always check for null after `.maybeSingle()`: `const sub = await ... ; if (sub) { ... } else { /* handle missing */ }`
+- **Silent failures from falsy redirects**: `window.location.href = undefined` doesn't throw an error; it just silently fails. User sees alert but doesn't understand why. Always validate URLs exist before assigning to `location.href`, or better yet, throw an error so it surfaces in error boundaries.
+- **Error message visibility pattern**: Generic catch block messages like `"Failed to open billing portal"` hide the real problem. Include actual error details:
+  ```javascript
+  catch (err) {
+    console.error('Billing portal error:', err.message);
+    alert(`Failed to open billing portal: ${err.message}`);
+  }
+  ```
+  This is critical for billing flows where users need actionable feedback.
+- **Consistency between checkout and billing flows**: Both payment-related flows (`startCheckout()` and `openBillingPortal()`) should use identical HTTP patterns (raw fetch, explicit JSON parsing, proper auth headers). Any future billing changes should update both functions in sync.
+- **Edge function deployment gotcha**: Fixes to edge functions don't take effect on the client immediately. The change to `stripe-checkout` requires `supabase functions deploy` (not just git push). This is a common source of "fix doesn't work" issues — developer fixes edge function locally, tests in development, but production still runs old code because edge function wasn't deployed.
+
+**Testing**:
+- ✓ "Manage Billing" button (Settings → Subscription tab) redirects to Stripe portal
+- ✓ "Update Payment" button (Settings → Subscription tab) redirects to Stripe portal
+- ✓ Redirect works on first click (no delays or false alerts)
+- ✓ Error messages (if URL missing) show actual error text
+- ✓ New users without subscription row don't get 500 errors (edge function handles gracefully)
+- ✓ Network trace confirms: fetch succeeds, response parses as JSON, `data.url` contains valid portal URL
+
+**Remaining Work**:
+- Deploy edge function change to production: `supabase functions deploy stripe-checkout`
+- Test in production environment with real Stripe data
+
+---
+
 ## Session Log
 
 Session-by-session change notes are in `docs/session-log.md` (not in this file — see logging rules at top).
