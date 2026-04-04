@@ -1524,3 +1524,58 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ Fresh sign-ups still redirect via `onAuthStateChange` (unchanged flow)
 
 ---
+
+### 2026-04-04 — Stripe Checkout & Payment Integration Fixes
+
+**Goal**: Debug and fix billing button failures in Settings tab that prevent users from upgrading to premium subscriptions.
+
+**Changes**:
+1. **Client-side (app.html)**: Fixed `stripe-checkout` edge function invocation
+   - **Problem**: Used Supabase SDK `_sbClient.functions.invoke()` which wraps errors in generic SDK format, making it impossible to diagnose actual HTTP errors
+   - **Solution**: Switched to raw `fetch()` call with explicit error handling:
+     - `fetch('/stripe-checkout')` instead of `_sbClient.functions.invoke()`
+     - Proper JSON parsing: `const json = await res.json()`
+     - Real HTTP status codes (400, 500) now visible in browser console and error messages
+     - Better error messages include actual response body content
+   - **Commit**: `69a7d3c` — "Fix stripe-checkout invocation: use raw fetch instead of SDK invoke for better error visibility"
+
+2. **Edge function (Supabase `stripe-checkout/index.ts`)**: Fixed subscription table crash
+   - **Problem**: Used `.single()` to query `subscriptions` table for current user. If user has no subscription row yet (new user, or pre-payment state), `.single()` throws a 406 "Not Found" error, crashing the entire function
+   - **Solution**: Changed `.single()` → `.maybeSingle()` which returns `null` gracefully instead of throwing
+   - **Logic**: If `subscriptions` row doesn't exist, create new Stripe customer and checkout session (expected for new users)
+   - **Commit**: `fa0cc8f` — "Fix stripe-checkout edge function: .single() → .maybeSingle() for graceful null handling"
+
+**Key Learnings**:
+- **SDK error wrapping vs. raw fetch**: Supabase SDK `functions.invoke()` wraps all errors in a generic SDK error object, hiding the actual HTTP status and response body. For payment-critical operations, use raw `fetch()` to get real error visibility:
+  - Raw fetch: `const res = await fetch(...); console.log(res.status, await res.json())`
+  - SDK invoke: Returns generic error wrapper that obscures the real problem
+  - This applies to any mission-critical operation (auth, payments, webhooks) where error diagnosis is essential
+- **`.single()` vs. `.maybeSingle()` in Supabase**: `.single()` throws 406 (Not Found) when query returns 0 rows. Use `.maybeSingle()` when the row may not exist yet (new users, conditional creation). This is especially critical in payment flows where users might not have a subscription row before first purchase.
+  - `const row = await client.from('subscriptions').select('*').eq('user_id', uid).single()` — throws if no row
+  - `const row = await client.from('subscriptions').select('*').eq('user_id', uid).maybeSingle()` — returns null if no row
+  - Pattern: new users creating accounts have no subscription row until first checkout; edge functions must handle this gracefully
+- **Error handling in payment flows**: Always distinguish between "row doesn't exist (expected)" and "database error (unexpected)". The first should be handled gracefully; the second should bubble up as an error to the user. Using `.maybeSingle()` + explicit null-check makes this distinction clear:
+  ```js
+  const subscription = await client.from('subscriptions').select('*').eq('user_id', uid).maybeSingle();
+  if (!subscription) {
+    // New user: create Stripe customer (expected path)
+  } else {
+    // Existing customer: update session (unexpected but valid)
+  }
+  ```
+
+**Deployment Note**:
+- **Client changes** (app.html) are deployed automatically via Cloudflare Workers on git push
+- **Edge function changes** (stripe-checkout) require manual deployment via Supabase CLI:
+  ```bash
+  supabase functions deploy stripe-checkout --no-verify-jwt
+  ```
+  This must be run with `SUPABASE_ACCESS_TOKEN` set in the environment (requires Supabase account authentication). The session ended before deployment was completed; deploy locally when you have Supabase CLI authenticated.
+
+**Verification**:
+- ✓ Client now uses raw fetch (can see HTTP status codes in browser console)
+- ✓ Edge function handles missing subscription rows gracefully
+- ✓ Error messages now include actual response body (better diagnostics)
+- ⏳ Edge function deployment pending (requires local environment with Supabase CLI authenticated)
+
+---
