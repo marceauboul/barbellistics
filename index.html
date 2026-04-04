@@ -1027,29 +1027,37 @@ const _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ── Show logged-in UI (no auto-redirect) ──
 function _showLoggedInUI() {
-  // Clone elements to strip any attached event listeners (e.g. anchor scroll fix)
-  const navLogin = document.querySelector('.nav-login');
-  if (navLogin) {
-    const nl = navLogin.cloneNode(true);
-    nl.textContent = 'Go to Dashboard';
-    nl.href = '/app.html';
-    nl.removeAttribute('onclick');
-    navLogin.parentNode.replaceChild(nl, navLogin);
-  }
-  const heroCta = document.querySelector('.hero-cta .btn-primary');
-  if (heroCta) {
-    const hc = heroCta.cloneNode(true);
-    hc.textContent = 'Go to Dashboard';
-    hc.href = '/app.html';
-    heroCta.parentNode.replaceChild(hc, heroCta);
-  }
-  const authSection = document.getElementById('auth');
+  // Replace ALL auth-targeting links/buttons with dashboard links.
+  // Clone each element to strip scroll-fix event listeners.
+  document.querySelectorAll('a[href="#auth"]').forEach(function(el) {
+    var clone = el.cloneNode(true);
+    clone.href = '/app.html';
+    clone.removeAttribute('onclick');
+    // Update visible text for primary CTAs
+    if (el.classList.contains('nav-login')) {
+      clone.textContent = 'Go to Dashboard';
+    } else if (el.classList.contains('nav-cta')) {
+      clone.textContent = 'Dashboard';
+    } else if (el.classList.contains('btn-primary') || el.classList.contains('pricing-cta')) {
+      clone.textContent = 'Go to Dashboard';
+    } else {
+      // Footer and other secondary links
+      clone.textContent = 'Go to Dashboard';
+    }
+    el.parentNode.replaceChild(clone, el);
+  });
+  // Hide auth form section — not needed for logged-in users
+  var authSection = document.getElementById('auth');
   if (authSection) authSection.style.display = 'none';
 }
 
 (async function() {
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
   const { data: { session } } = await _sbClient.auth.getSession();
   if (session) {
+    // PWA installed: skip landing page entirely, go straight to app
+    if (isStandalone) { window.location.replace('/app.html'); return; }
     _showLoggedInUI();
     return;
   }
