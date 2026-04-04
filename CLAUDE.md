@@ -1742,3 +1742,42 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ CTA is consistent across all sections (primary, only dashboard link visible)
 
 ---
+
+### 2026-04-20 (Session Current) — Privacy & Security Consolidation and Footer Link Deduplication
+
+**Goal**: Consolidate privacy and security policies into a single unified page to reduce maintenance debt, eliminate redundant footer links, and ensure consistent legal messaging across all pages.
+
+**Changes**:
+- `security.html`: Merged all unique content from `privacy.html` into a unified security/privacy policy page:
+  - Added **Anonymous usage data** disclosure (Google Tag Manager on marketing pages only, not app)
+  - Added **"How we use your information"** section with explicit purposes: analytics, authentication, payment processing, transactional emails, customer support
+  - Added **Legal data sharing exceptions**: Stripe payment processor, legal process/court orders, safety/abuse prevention
+  - Maintained all existing Strava and Stripe integration sections with required branding and disclosure
+  - Preserved all contact info, retention policies, and user rights sections
+- `privacy.html`: Replaced entire content with HTTP redirect to `security.html`:
+  - Uses `<meta http-equiv="refresh" content="0;url=https://www.barbellistics.com/security.html">` for instant client-side redirect
+  - Includes `<link rel="canonical" href="https://www.barbellistics.com/security.html">` for search engine signaling
+  - Preserves SEO value for existing "privacy" links and bookmarks (old links still work, auto-redirect)
+  - Fallback text for browsers with meta refresh disabled
+- Footer links across all marketing pages:
+  - `index.html`: Removed duplicate "Privacy Policy" and "Security Policy" links → kept single "Privacy & Security" link
+  - `about.html`: Updated footer link to "Privacy & Security" (pointing to security.html)
+  - `security.html`: Footer link to self (already correct)
+  - Result: All pages now have consistent, single "Privacy & Security" link with no redundancy
+
+**Key Learnings**:
+- **Policy consolidation pattern**: When two legal policies (Privacy + Security) have significant overlap and serve related purposes, consolidate into a single page rather than maintaining two separate policy documents. This reduces:
+  - Maintenance burden (single source of truth for data handling policies)
+  - User confusion (no conflicting or slightly different statements on two pages)
+  - Footer link clutter (single "Privacy & Security" link vs. two separate links)
+  - Search engine confusion (no canonical/duplicate content signals)
+- **Meta refresh for legacy links**: When consolidating pages, use `<meta http-equiv="refresh">` with canonical link to preserve SEO value and ensure old bookmarks/external links still work. This is better than 404 errors and maintains user trust (users land on correct content, not error page).
+- **Privacy vs. Security messaging distinction**: Privacy policies explain *what data is collected and how it's used*; Security policies explain *how data is protected and what measures are in place*. A unified "Security & Privacy" page should clearly label each section so users can find the information they're looking for:
+  - Dedicated "How we use your information" section for privacy concerns
+  - Dedicated "Security measures" section (if applicable) for security posture
+  - Explicit third-party integration sections (Stripe, Strava) for transparency on external data sharing
+- **Footer link consolidation gotcha**: When removing duplicate footer links, ensure *every* page that previously linked to either policy is updated to link to the consolidated page. Audit all pages (index.html, about.html, app.html, marketing pages) for stale links. Use grep/search to find all references: `grep -r "privacy.html\|security.html" --include="*.html"`
+- **Legal compliance documentation**: For financial integrations (Stripe), ensure the unified policy explicitly discloses payment processing and third-party data sharing. Stripe requires merchants to inform customers about PCI DSS compliance and data sharing with Stripe. Consolidating into one page makes this disclosure harder to miss for legal review.
+- **Marketing page footer consistency**: All marketing pages (index, about, security, privacy redirect) should have identical footer structure and links. When adding or removing footer sections, update *all* pages simultaneously to maintain consistent UX. Consider future refactoring: footer HTML could be extracted to a shared partial (via CSS/JS injection or build step) to enforce consistency.
+
+---
