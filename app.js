@@ -10,6 +10,13 @@ let _sbSession = null;
 const STRIPE_PRICE_MONTHLY = 'price_1TGSkUDN3pZmqVutVx8A0ITp';
 const STRIPE_PRICE_YEARLY = 'price_1TGSkUDN3pZmqVutZ3WFvmrY';
 
+// ─────────────────────────────────────────────────────────────
+// BRAND PALETTE — change BRAND to swap accent color everywhere
+// ─────────────────────────────────────────────────────────────
+// const BRAND = { accent: '#e85d04', accent2: '#c44b00', light: '#ff9f5a', bg12: 'rgba(232,93,4,.12)', bg04: 'rgba(232,93,4,.04)', bg40: 'rgba(232,93,4,.4)' };  // Orange (original — close to Strava)
+// const BRAND = { accent: '#2563eb', accent2: '#1d4ed8', light: '#93c5fd', bg12: 'rgba(37,99,235,.12)', bg04: 'rgba(37,99,235,.04)', bg40: 'rgba(37,99,235,.4)' };  // Deep blue
+const BRAND = { accent: '#e63946', accent2: '#c1121f', light: '#f4a4ab', bg12: 'rgba(230,57,70,.12)', bg04: 'rgba(230,57,70,.04)', bg40: 'rgba(230,57,70,.4)' };  // Coral
+
 // ── Subscription state ──
 let _userSubscription = null;
 
@@ -559,7 +566,7 @@ async function shareChart(btn) {
 
   // Branding bar
   const brandY = titleBarH + pad + ch + pad;
-  ctx.fillStyle = '#2563eb';
+  ctx.fillStyle = BRAND.accent;
   ctx.beginPath();
   ctx.roundRect(pad, brandY, cw, brandBarH, [0, 0, 8, 8]);
   ctx.fill();
@@ -2338,8 +2345,8 @@ Chart.register({
   }
 });
 
-const CHART_COLORS = ['#2563eb','#2196f3','#4caf50','#9c27b0','#f59e0b','#00bcd4','#f44336','#ff9800'];
-const MUSCLE_COLORS = { Chest:'#2563eb', Back:'#2196f3', Legs:'#4caf50', Shoulders:'#9c27b0', Arms:'#f59e0b', Core:'#00bcd4', Other:'#8892b0' };
+const CHART_COLORS = [BRAND.accent,'#2196f3','#4caf50','#9c27b0','#f59e0b','#00bcd4','#f44336','#ff9800'];
+const MUSCLE_COLORS = { Chest:BRAND.accent, Back:'#2196f3', Legs:'#4caf50', Shoulders:'#9c27b0', Arms:'#f59e0b', Core:'#00bcd4', Other:'#8892b0' };
 
 // Draws percentage labels directly on doughnut segments
 Chart.register({
@@ -2524,18 +2531,18 @@ function renderStats(fw, lfw) {
     <div class="stat-card">
       <div class="label">Training Split</div>
       <div class="value" style="font-size:17px;display:flex;gap:5px;align-items:baseline;margin-top:2px">
-        <span style="color:#2563eb">${liftPct}%</span>
+        <span style="color:${BRAND.accent}">${liftPct}%</span>
         <span style="color:var(--muted);font-size:12px;font-weight:400">/</span>
         <span style="color:#7c3aed">${hiitPct}%</span>
         <span style="color:var(--muted);font-size:12px;font-weight:400">/</span>
         <span style="color:var(--strava)">${cardioPct}%</span>
       </div>
       <div style="display:flex;gap:1px;border-radius:4px;overflow:hidden;height:5px;margin-top:8px">
-        <div style="width:${liftPct}%;background:#2563eb;transition:width .3s"></div>
+        <div style="width:${liftPct}%;background:${BRAND.accent};transition:width .3s"></div>
         <div style="width:${hiitPct}%;background:#7c3aed;transition:width .3s"></div>
         <div style="width:${cardioPct}%;background:var(--strava);transition:width .3s"></div>
       </div>
-      <div class="sub" style="margin-top:5px"><span style="color:#2563eb">Lift</span> · <span style="color:#7c3aed">${getHiitLabel()}</span> · <span style="color:var(--strava)">Cardio</span></div>
+      <div class="sub" style="margin-top:5px"><span style="color:${BRAND.accent}">Lift</span> · <span style="color:#7c3aed">${getHiitLabel()}</span> · <span style="color:var(--strava)">Cardio</span></div>
     </div>
   `;
 }
@@ -2579,7 +2586,7 @@ function renderEffortTrend(fw) {
       data: {
         labels,
         datasets: [
-          { label: 'Lifting', data: liftData, backgroundColor: '#2563eb', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
+          { label: 'Lifting', data: liftData, backgroundColor: BRAND.accent, borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
           { label: getHiitLabel(), data: hiitData, backgroundColor: '#7c3aed', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
           { label: 'Cardio', data: cardioData, backgroundColor: '#2196f3', borderRadius: 4, barPercentage: 0.7, categoryPercentage: 0.8 },
           { label: 'Overall avg', data: allData, type: 'line', backgroundColor: 'transparent', borderColor: cv('--muted'), borderWidth: 2, borderDash: [6, 3], pointRadius: 0, tension: 0.3, order: -1 }
@@ -2629,7 +2636,7 @@ function renderEffortTrend(fw) {
       type: 'scatter',
       data: {
         datasets: [
-          { label: 'Lifting', data: liftData, backgroundColor: '#2563eb', borderColor: '#2563eb', pointRadius: 4, pointHoverRadius: 6, showLine: false },
+          { label: 'Lifting', data: liftData, backgroundColor: BRAND.accent, borderColor: BRAND.accent, pointRadius: 4, pointHoverRadius: 6, showLine: false },
           { label: getHiitLabel(), data: hiitData, backgroundColor: '#7c3aed', borderColor: '#7c3aed', pointRadius: 4, pointHoverRadius: 6, showLine: false },
           { label: 'Cardio', data: cardioData, backgroundColor: '#2196f3', borderColor: '#2196f3', pointRadius: 4, pointHoverRadius: 6, showLine: false },
           { label: '4-wk avg', data: rollingData, backgroundColor: 'transparent', borderColor: cv('--muted'), borderWidth: 2, borderDash: [6, 3], pointRadius: 0, showLine: true, tension: 0.3, order: 1 }
@@ -3340,7 +3347,7 @@ function renderProgressChart() {
     else repBuckets['16+ (Endurance)']++;
   }
   const repRangeBounds = [[1,3],[4,6],[7,10],[11,15],[16,Infinity]];
-  const repColors = ['#dc2626', '#2563eb', '#2563eb', '#16a34a', '#7c3aed'];
+  const repColors = ['#dc2626', BRAND.accent, BRAND.accent, '#16a34a', '#7c3aed'];
   upsertChart('repRange', {
     type: 'doughnut',
     data: { labels: Object.keys(repBuckets), datasets: [{ data: Object.values(repBuckets), backgroundColor: repColors, borderWidth: 0 }] },
@@ -3761,7 +3768,7 @@ function renderPPLChart(fw) {
   const labels = Object.keys(setCounts).filter(k => setCounts[k] > 0);
   const values = labels.map(k => +setCounts[k].toFixed(1));
   const total = values.reduce((a, b) => a + b, 0);
-  const pplColors = { Push: '#2563eb', Pull: '#2196f3', Legs: '#4caf50', Core: '#00bcd4', Other: '#8892b0' };
+  const pplColors = { Push: BRAND.accent, Pull: '#2196f3', Legs: '#4caf50', Core: '#00bcd4', Other: '#8892b0' };
 
   upsertChart('ppl', {
     type: 'doughnut',
@@ -4120,7 +4127,7 @@ function _workoutMuscles(w, includeSecondary) {
 
 function _pillColor(group) {
   const map = {
-    Chest: { bg: 'rgba(37,99,235,.12)', border: 'rgba(37,99,235,.4)', color: '#2563eb' },
+    Chest: { bg: BRAND.bg12, border: BRAND.bg40, color: BRAND.accent },
     Back: { bg: 'rgba(33,150,243,.12)', border: 'rgba(33,150,243,.4)', color: '#2196f3' },
     Legs: { bg: 'rgba(76,175,80,.12)', border: 'rgba(76,175,80,.4)', color: '#4caf50' },
     Shoulders: { bg: 'rgba(156,39,176,.12)', border: 'rgba(156,39,176,.4)', color: '#9c27b0' },
@@ -6379,7 +6386,7 @@ function renderCrossfitCharts(acts) {
     });
     upsertChart('crossfitEffortDist', {
       type: 'doughnut',
-      data: { labels: Object.keys(buckets), datasets: [{ data: Object.values(buckets), backgroundColor: ['#9ca3af', '#2196f3', '#2563eb', '#ef4444'], borderWidth: 0 }] },
+      data: { labels: Object.keys(buckets), datasets: [{ data: Object.values(buckets), backgroundColor: ['#9ca3af', '#2196f3', BRAND.accent, '#ef4444'], borderWidth: 0 }] },
       options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
         plugins: {
           legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
@@ -6822,7 +6829,7 @@ function _stdLevelInfo(val, std) {
   if (val < std.p50) return { label: 'Novice', style: 'background:rgba(147,197,253,0.2);color:#60a5fa' };
   if (val < std.p75) return { label: 'Intermediate', style: 'background:rgba(96,165,250,0.2);color:#3b82f6' };
   if (std.p100 != null && val >= std.p100) return { label: 'Elite', style: 'background:rgba(29,78,216,0.2);color:#1d4ed8' };
-  return { label: 'Advanced', style: 'background:rgba(59,130,246,0.2);color:#2563eb' };
+  return { label: 'Advanced', style: `background:${BRAND.bg12};color:${BRAND.accent}` };
 }
 
 function _stdBarHTML(std, curVal, prevVal) {
@@ -7039,9 +7046,9 @@ function renderHybridSection() {
   const pct = n => Math.round((n / total) * 100);
 
   document.getElementById('hybrid-stats').innerHTML = `
-    <div class="stat-card" style="border-color:rgba(37,99,235,.3)">
+    <div class="stat-card" style="border-color:${BRAND.accent}4d">
       <div class="label">Weightlifting</div>
-      <div class="value" style="color:#2563eb">${liftCount}</div>
+      <div class="value" style="color:${BRAND.accent}">${liftCount}</div>
       <div class="sub">${pct(liftCount)}% of sessions</div>
     </div>
     <div class="stat-card" style="border-color:rgba(124,58,237,.3)">
@@ -7067,8 +7074,8 @@ function renderHybridSection() {
     data: {
       labels: ['Weightlifting', 'CrossFit/HIIT', 'Cardio'],
       datasets: [{ data: [liftCount, hiitCount, cardioCount],
-        backgroundColor: ['#2563eb', '#7c3aed', '#06b6d4'],
-        borderColor: ['#2563eb', '#7c3aed', '#06b6d4'], borderWidth: 2 }]
+        backgroundColor: [BRAND.accent, '#7c3aed', '#06b6d4'],
+        borderColor: [BRAND.accent, '#7c3aed', '#06b6d4'], borderWidth: 2 }]
     },
     options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
       plugins: { legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } } } }
@@ -7109,7 +7116,7 @@ function renderHybridSection() {
     data: {
       labels,
       datasets: [
-        { label: 'Weightlifting', data: keys.map(k => wLift[k]  || 0), backgroundColor: '#2563ebcc', stack: 'mod' },
+        { label: 'Weightlifting', data: keys.map(k => wLift[k]  || 0), backgroundColor: BRAND.accent + 'cc', stack: 'mod' },
         { label: 'CrossFit/HIIT', data: keys.map(k => wHiit[k]  || 0), backgroundColor: '#7c3aedcc', stack: 'mod' },
         { label: 'Cardio',        data: keys.map(k => wCardio[k]|| 0), backgroundColor: '#06b6d4cc', stack: 'mod' },
       ]
@@ -7212,7 +7219,7 @@ function renderCardioCharts() {
     data: {
       labels: typeLabels,
       datasets: [{ data: typeLabels.map(t => typeCounts[t]),
-        backgroundColor: [STRAVA_COLOR,'#2563eb','#2563eb','#16a34a','#7c3aed','#b45309','#dc2626','#0891b2'].slice(0, typeLabels.length) }]
+        backgroundColor: [STRAVA_COLOR,BRAND.accent,BRAND.accent,'#16a34a','#7c3aed','#b45309','#dc2626','#0891b2'].slice(0, typeLabels.length) }]
     },
     options: { responsive: true, maintainAspectRatio: false,
       cutout: '40%',
