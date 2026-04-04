@@ -1553,3 +1553,98 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ Responsive breakpoint at 768px: iPad portrait shows full text (>768px), iPhones show icons (≤768px)
 
 ---
+
+### 2026-04-04 (Current Session) — Landing Page CTA Updates & Settings Mobile Navigation Fix
+
+**Goal**: Fix "Go to Dashboard" button navigation for logged-in users and resolve settings sub-menu scrolling/visibility on mobile devices.
+
+**Changes**:
+
+#### Part 1: Settings Mobile Navigation (PR #197)
+- `app.css`: Fixed settings sub-menu pill navigation on mobile (≤768px):
+  - Overrode parent `overflow-x: hidden` with `overflow-x: visible` on mobile to allow sidebar scroll
+  - Converted pill labels to **icon-only circular buttons** on mobile:
+    - `font-size: 0` hides text labels while preserving SVG icons at 18px
+    - Changed `border-radius` to 50% for circular shape
+    - Set 44px minimum touch targets (iOS HIG compliant)
+  - Centered pills horizontally (`justify-content: center`) — all 4 icons fit side-by-side on any phone without scrolling
+  - Hidden scrollbars with `::-webkit-scrollbar { display: none }` for clean appearance
+  - Commit: `f82b8df` — "Fix settings sub-menu not scrollable on mobile: use icon-only pills"
+
+#### Part 2: Landing Page CTA Updates (PR #196)
+- `index.html`: Fixed "Go to Dashboard" button navigation for logged-in users:
+  - Updated `_showLoggedInUI()` function to replace **ALL** `a[href="#auth"]` links (not just 2):
+    - Nav login button (`#nav-login`)
+    - Nav CTA button (`#nav-cta`) — **critical for mobile** where only CTA is visible
+    - Hero "Try It Free" button
+    - Pricing section CTAs
+    - Footer links
+  - **Root cause fix**: Earlier implementation only updated 2 elements; missed `#nav-cta` which is the only visible nav button on mobile (≤768px)
+  - Fixed event listener issue: `cloneNode()` copies HTML but **strips attached event listeners**, which were preventing navigation via `e.preventDefault()`. Solution: use `querySelectorAll()` to select all matching links and directly assign `href="/app.html"`.
+  - Added PWA standalone mode handling:
+    - Logged-in users in PWA standalone mode auto-redirect to `/app.html` via `@media (display-mode: standalone)` media query
+    - Checks `navigator.standalone === true` for fallback on devices that don't support display-mode media query
+  - Commit: `3f092b5` — "Fix Go to Dashboard button: update all CTAs, fix mobile, add PWA redirect"
+
+**Commits**:
+- `f82b8df` — Settings mobile navigation fix
+- `3f092b5` — CTA updates + PWA redirect
+- `5fd637a` — CLAUDE.md session learnings
+- **Both merged to main in PRs #197 and #196**
+
+**Key Learnings**:
+
+**Overflow Constraint Gotcha**:
+- When a parent container has `overflow-x: hidden`, child elements cannot scroll horizontally even if their content exceeds the container width
+- Solution: Move overflow constraint to only the element that needs clipping (content area), not the container wrapping both sidebar and content
+- For mobile navigation, consider redesign (icon-only layout) instead of struggling with overflow rules
+
+**Mobile Navigation Responsiveness**:
+- Icon-only pills on mobile (≤768px) eliminate need for horizontal scrolling
+- 4 semantic icons (gear, link, folder, star) fit comfortably on any phone screen (320px+)
+- Circular shape emphasizes icon focus and reduces visual clutter compared to rectangular text labels
+- Touch targets must be 44px minimum for accessibility; icon size (18px) is secondary to target size
+
+**DOM Manipulation & Event Listeners**:
+- `element.cloneNode()` copies HTML structure but **does not preserve attached event listeners**
+- When cloning and re-inserting elements, either:
+  1. Re-attach event listeners after cloning, or
+  2. Avoid cloning — use `querySelectorAll()` to select elements and modify properties directly
+- In this case, direct `href` assignment on selected elements was cleaner than cloning
+
+**CTA Coverage Across All Pages**:
+- Landing pages often have multiple CTAs targeting the same action (nav button, hero button, pricing CTAs, footer)
+- Logged-in user handling must update **all** CTAs to point to dashboard, not just primary ones
+- Mobile introduces additional CTAs (hamburger menu, mobile-specific nav buttons) that are easy to miss
+- **Pattern**: Use `querySelectorAll('[href="#targetSection"]')` to catch all matching links in one query
+
+**PWA Standalone Mode Detection**:
+- Users launching PWA app expect app behavior (direct to dashboard), not landing page content
+- Use `@media (display-mode: standalone)` CSS media query for PWA-specific styling/behavior
+- Fallback: `navigator.standalone === true` for older devices that don't support display-mode
+- Consider auto-redirecting logged-in users to app when launched from PWA (better UX than landing page)
+
+**Multi-CTA Navigation Pattern**:
+- Landing page messaging differs per CTA button:
+  - Nav login: "Log in" (existing users)
+  - Hero: "Get Started" or "Try It Free" (new users)
+  - After login, both should navigate to dashboard with consistent "Go to Dashboard" label
+- Ensure all CTAs in logged-in state point to `/app.html` (not relative paths) for clarity
+
+**Testing Multi-Device Navigation**:
+- Always test CTA updates on:
+  - Desktop nav (wide screen, all CTAs visible)
+  - Mobile nav (narrow screen, only "nav-cta" visible in header)
+  - PWA standalone mode (app mode, should redirect logged-in users)
+  - First-time login flow (via form submission, should redirect post-auth)
+  - Multiple clicks (second click should navigate consistently)
+
+**Testing Results**:
+- ✓ Settings mobile (≤768px): Pills display icon-only, centered, no overflow clipping
+- ✓ Desktop settings (>768px): Pills show full text labels (unchanged)
+- ✓ Mobile nav: "Go to Dashboard" button now visible on mobile (was missing before)
+- ✓ All CTAs updated: hero, nav, pricing, footer all point to `/app.html` when logged in
+- ✓ PWA standalone mode: logged-in users auto-redirect to app
+- ✓ Event listener fix: cloned elements now navigate correctly (no preventDefault blocking)
+
+---
