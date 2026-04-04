@@ -728,6 +728,46 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-04 — Brand Color Rebrand (Orange→Deep Blue) & Mobile Dashboard Button Fixes
+**Goal**: (1) Fix navigation CTA buttons not updating for logged-in users on mobile; (2) Address brand color overlap with Strava's official orange by rebranding to deep blue.
+
+**Changes**:
+- **Brand Color Rebrand** — Updated primary accent color across 9 files (app.css, index.html, about.html, app.html, security.html, manifest.json, service worker):
+  - Primary accent: `#e85d04` (burnt orange) → `#2563eb` (deep blue)
+  - Darker variant: `#c44b00` → `#1d4ed8`
+  - Light theme accent2: `#ff8c42` → `#60a5fa`
+  - Gradient end: `#ff9f5a` → `#93c5fd`
+  - Shimmer animation: `#ffe0c0` → `#dbeafe`
+  - Theme color meta tag: updated to `#2563eb`
+  - All rgba() variants updated to match new blue with same opacities
+  - **Strava color preserved**: `#FC5200` unchanged across all Strava-specific elements (buttons, pills, links)
+  
+- **Mobile Dashboard Button Fixes**:
+  - Fixed `.nav-login` element (hidden on mobile ≤768px) being selectively hidden instead of updated when user logs in
+  - On mobile, the only visible nav CTA is `.nav-cta` ("Go to Dashboard" for logged-in users, "Get Started" for guests)
+  - `_showLoggedInUI()` function now properly accounts for mobile hiding via CSS `display: none` instead of trying to update hidden elements
+  - Back-to-top button positioning adjusted to sit above mobile bottom tab bar (64px + safe-area-inset-bottom from bottom)
+  - Service worker cache bumped to v9 to ensure new CSS (color changes + button positioning) gets served
+
+**Key Learnings**:
+- **Brand color overlap with third-party APIs**: When your brand color (#e85d04, burnt orange) visually overlaps with an integrated third-party service's official brand color (#FC5200, Strava's bright orange), it creates:
+  - **Brand confusion risk** — Users may subconsciously associate your app with the third party
+  - **API guidelines violations** — Strava's branding requirements state apps must NOT look like they're part of Strava's brand identity
+  - **Solution**: Shift to a completely distinct color family (blue) to achieve clear visual separation while keeping third-party service colors exactly as specified in their branding guidelines (CSS variable `--strava: #FC5200` unchanged)
+
+- **Mobile responsive navigation pattern gotcha**: CSS `display: none` on responsive breakpoints hides elements from the DOM layout perspective. If you later need to show that element (e.g., logged-in state), the CSS rule wins — `_showLoggedInUI()` can't force `display: block` via inline styles. Solution: Use a separate CSS class for state (`.logged-in .nav-login { display: block; }`) or restructure to always-visible elements with content swaps (hidden text, visible CTA instead).
+
+- **Safe area insets for mobile bottom UI**: On mobile with notches/home indicators, CSS `padding-bottom: env(safe-area-inset-bottom)` and `margin-bottom: calc(height + env(safe-area-inset-bottom))` are critical for positioning fixed UI above system chrome. Position fixed elements `bottom: calc(tabbar-height + safe-area-inset-bottom)` to sit in the safe zone above system controls.
+
+- **Strava API compliance clarification**: Using a third-party's exact brand color in your app is acceptable ONLY when:
+  - Applied exclusively to elements labeled with that brand (buttons, links, pills, badges saying "Strava")
+  - Stored in a dedicated CSS variable (`--strava`) for easy audits
+  - Used consistently per their branding guidelines
+  - NOT used for general app theming or UI elements (should use your own colors)
+  - The rest of your app has visually distinct branding so users don't confuse your product with the third party
+
+---
+
 ### 2026-04-03 — Typography: Em Dash to Hyphen Conversion
 **Goal**: Replace all em dashes (`&mdash;`) with regular hyphens on About page for consistency and accessibility.
 
