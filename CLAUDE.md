@@ -1781,3 +1781,54 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **Marketing page footer consistency**: All marketing pages (index, about, security, privacy redirect) should have identical footer structure and links. When adding or removing footer sections, update *all* pages simultaneously to maintain consistent UX. Consider future refactoring: footer HTML could be extracted to a shared partial (via CSS/JS injection or build step) to enforce consistency.
 
 ---
+
+---
+
+### 2026-04-20 (Session Current) — Brand Color Analysis: Barbellistics vs. Strava Differentiation
+
+**Goal**: Analyze and evaluate whether Barbellistics brand colors are too similar to Strava's, which could cause brand confusion or user perception issues.
+
+**Analysis**:
+- **Barbellistics primary accent**: `#e85d04` (deep burnt orange, RGB 232, 93, 4)
+- **Strava brand orange**: `#FC5200` (bright vivid orange, RGB 252, 82, 0)
+- **Logo gradient**: `#e85d04` → `#ff9f5a` (dark burnt orange to light coral)
+
+**Findings**:
+- Colors are **very similar** — both are dark/burnt oranges in the same perceptual family
+- Barbellistics `#e85d04` is slightly darker and more muted than Strava `#FC5200`
+- Strava `#FC5200` is brighter and more saturated
+- Side-by-side, they're distinguishable, but the overlap is significant
+- Logo gradient pushes even closer to Strava orange in its lighter end (`#ff9f5a`)
+- Visual distinction is challenged when "View on Strava" links (explicit Strava branding) are placed near Barbellistics buttons
+
+**Risks Identified**:
+- **Brand confusion**: Users may subconsciously associate Barbellistics with Strava due to color similarity
+- **Strava branding guidelines**: Apps integrating Strava should not look like they're *part of* Strava's brand identity
+- **Visual hierarchy ambiguity**: "View on Strava" links and Barbellistics CTA buttons can appear as the same element or brand family to users
+- **Cohesion perception**: The color relationship suggests Barbellistics might be a Strava feature rather than an independent app
+
+**Potential Solutions** (not yet implemented):
+- **Teal/cyan** (`#0891b2`) — strong fitness connotation, very distinct from Strava, modern feel
+- **Deep blue** (`#2563eb`) — professional, analytics-forward, clear differentiation, strong contrast on white backgrounds
+- **Coral/red-orange** (`#dc2626`) — still warm/energetic but distinctly different from Strava, risk of Hevy confusion (similar platform)
+- **Purple** (`#7c3aed`) — distinct, but already used by Hevy (Barbellistics' other main integration)
+
+**Key Learnings**:
+- **Brand color affinity analysis**: When integrating with third-party platforms (Strava), explicitly compare accent colors to ensure they're not so similar that users perceive integration as part of the parent brand. Rule of thumb: colors should be visually distinct in side-by-side UI layouts, especially where both brands appear together.
+- **Color psychology in fitness apps**: Orange is heavily associated with fitness and energy (used by Strava, Peloton, Garmin, etc.). Choosing a similar orange is safe for brand perception but creates confusion risk. Consider alternative accent colors that still convey fitness/energy without the orange bias: teal (Fitbit, Oura), blue (Apple Health, Microsoft Band), red/coral.
+- **Gradient complexity**: When using color gradients (Barbellistics: `#e85d04` → `#ff9f5a`), ensure the lighter end of the gradient doesn't drift so close to competitors' primary colors that it suggests brand affiliation. Test the entire gradient range against competitor color palettes.
+- **Integration visual language**: For apps heavily integrated with external platforms (Strava, Hevy), consider visual cues *beyond* color to differentiate:
+  - Logo placement and treatment (Barbellistics branding in buttons)
+  - Typography differences (distinctive font for primary brand)
+  - Iconography (unique icons for Barbellistics features vs. integration features)
+  - Border/shadow treatment (distinct visual treatment for primary vs. secondary brand elements)
+- **User perception testing**: Don't rely solely on hex-to-hex color comparison. Test color differentiation with actual users or conduct A/B tests where buttons with Strava branding are placed next to Barbellistics CTAs. Desktop mockups and mobile screenshots will reveal perception issues invisible in design specs.
+
+**Recommendation**: 
+Before making color changes, consider:
+1. Conducting user research: "Do you think Barbellistics is affiliated with Strava?" (test with current orange vs. alternative colors)
+2. Auditing UI layouts: Map all pages where Strava branding and Barbellistics branding appear together (integration flows, external links)
+3. Evaluating color psychology: If switching away from orange, ensure alternative color still conveys fitness/energy/performance without the orange connotation
+4. Gradual rollout: If changing accent colors, roll out incrementally and monitor user feedback for confusion/brand perception changes
+
+---
