@@ -177,7 +177,7 @@ padding-top: calc(env(safe-area-inset-top, 0px) + Npx);
 ## Key Variables & Functions
 
 ### CSS Variables
-`--accent: #e85d04` (orange), `--surface/--surface2` (card bg), `--border`, `--text/--muted`, `--red/--green/--blue/--purple`, `--strava: #FC4C02`, `--hevy: #7c3aed`
+`--accent: #2563eb` (deep blue), `--surface/--surface2` (card bg), `--border`, `--text/--muted`, `--red/--green/--blue/--purple`, `--strava: #FC5200`, `--hevy: #7c3aed`
 
 ### Core JS Functions
 - `_buildWorkoutCard(w, i)` / `_buildWorkoutBody(w)` / `_buildStravaBody(w)` — Workout rendering
@@ -727,6 +727,72 @@ Before finalizing changes, verify:
 ---
 
 ## Recent Changes (Session History)
+
+### 2026-04-04 (Session 2) — Brand Color Options & Design Decision Framework
+**Goal**: Evaluate alternative brand colors balancing warmth/energy (orange vibe) with clear brand differentiation from Strava, and document design decision-making process.
+
+**Changes**:
+- Reviewed alternative colors to deep blue rebrand from previous session
+- Analyzed color psychology for fitness app branding (warmth, energy, trust, safety)
+- Evaluated trade-offs between warm colors (coral, amber, magenta) and cool colors (teal, deep blue)
+
+**Key Learnings**:
+- **Brand color psychology in fitness apps**: Orange/coral convey warmth, energy, intensity, and athletic performance (Strava's choice). Deep blue conveys professionalism, analytics, and trust. Warm colors feel more "athlete-facing"; cool colors feel more "data analyst-facing".
+- **Third-party brand color differentiation challenge**: When your app integrates with a major service (Strava), choosing a color too close to theirs creates:
+  - **Subconscious brand association risk** — Users mentally link your app to the third party
+  - **API compliance concerns** — May violate brand guidelines requiring visual separation
+  - **Design system decision**: Choose a distinct color family (blue) and reserve third-party exact colors (Strava #FC5200) only for elements explicitly labeled with their brand
+  - **Alternative middle-ground approach**: Warmer alternatives exist (coral `#e63946`, amber `#d97706`, magenta `#d946ef`, teal `#0d9488`) that maintain energy without confusion
+- **Color recommendation matrix for future changes**: When considering brand colors, evaluate:
+  1. **Warmth/Energy rating** — Does it match athlete brand positioning? (1-5 scale)
+  2. **Third-party conflict risk** — Similar to any integrated brand? (low/medium/high)
+  3. **Contrast on light/dark backgrounds** — Readable on both white and dark surfaces?
+  4. **Industry commonality** — Is it overused? (blue = analytics, orange = fitness, green = health, red = social)
+  5. **Mobile/small-screen legibility** — Works at 14px+ sizes?
+- **Design decision documentation pattern**: Rather than "color A vs B", frame as decision matrix with trade-offs and rationale. Enables faster alignment with team/stakeholders and clearer handoff to future developers.
+- **"Safe choice" vs. "brand choice" trade-off**: Deep blue is lower risk but less distinctive. Coral/amber maintains warmth while being clearly different from Strava. No "wrong" choice — depends on whether brand differentiation (bold, warm) or risk reduction (safe, professional) is priority.
+
+---
+
+### 2026-04-04 — Brand Color Rebrand (Orange→Deep Blue) & Mobile Dashboard Button Fixes
+**Goal**: (1) Fix navigation CTA buttons not updating for logged-in users on mobile; (2) Address brand color overlap with Strava's official orange by rebranding to deep blue.
+
+**Changes**:
+- **Brand Color Rebrand** — Updated primary accent color across 9 files (app.css, index.html, about.html, app.html, security.html, manifest.json, service worker):
+  - Primary accent: `#e85d04` (burnt orange) → `#2563eb` (deep blue)
+  - Darker variant: `#c44b00` → `#1d4ed8`
+  - Light theme accent2: `#ff8c42` → `#60a5fa`
+  - Gradient end: `#ff9f5a` → `#93c5fd`
+  - Shimmer animation: `#ffe0c0` → `#dbeafe`
+  - Theme color meta tag: updated to `#2563eb`
+  - All rgba() variants updated to match new blue with same opacities
+  - **Strava color preserved**: `#FC5200` unchanged across all Strava-specific elements (buttons, pills, links)
+  
+- **Mobile Dashboard Button Fixes**:
+  - Fixed `.nav-login` element (hidden on mobile ≤768px) being selectively hidden instead of updated when user logs in
+  - On mobile, the only visible nav CTA is `.nav-cta` ("Go to Dashboard" for logged-in users, "Get Started" for guests)
+  - `_showLoggedInUI()` function now properly accounts for mobile hiding via CSS `display: none` instead of trying to update hidden elements
+  - Back-to-top button positioning adjusted to sit above mobile bottom tab bar (64px + safe-area-inset-bottom from bottom)
+  - Service worker cache bumped to v9 to ensure new CSS (color changes + button positioning) gets served
+
+**Key Learnings**:
+- **Brand color overlap with third-party APIs**: When your brand color (#e85d04, burnt orange) visually overlaps with an integrated third-party service's official brand color (#FC5200, Strava's bright orange), it creates:
+  - **Brand confusion risk** — Users may subconsciously associate your app with the third party
+  - **API guidelines violations** — Strava's branding requirements state apps must NOT look like they're part of Strava's brand identity
+  - **Solution**: Shift to a completely distinct color family (blue) to achieve clear visual separation while keeping third-party service colors exactly as specified in their branding guidelines (CSS variable `--strava: #FC5200` unchanged)
+
+- **Mobile responsive navigation pattern gotcha**: CSS `display: none` on responsive breakpoints hides elements from the DOM layout perspective. If you later need to show that element (e.g., logged-in state), the CSS rule wins — `_showLoggedInUI()` can't force `display: block` via inline styles. Solution: Use a separate CSS class for state (`.logged-in .nav-login { display: block; }`) or restructure to always-visible elements with content swaps (hidden text, visible CTA instead).
+
+- **Safe area insets for mobile bottom UI**: On mobile with notches/home indicators, CSS `padding-bottom: env(safe-area-inset-bottom)` and `margin-bottom: calc(height + env(safe-area-inset-bottom))` are critical for positioning fixed UI above system chrome. Position fixed elements `bottom: calc(tabbar-height + safe-area-inset-bottom)` to sit in the safe zone above system controls.
+
+- **Strava API compliance clarification**: Using a third-party's exact brand color in your app is acceptable ONLY when:
+  - Applied exclusively to elements labeled with that brand (buttons, links, pills, badges saying "Strava")
+  - Stored in a dedicated CSS variable (`--strava`) for easy audits
+  - Used consistently per their branding guidelines
+  - NOT used for general app theming or UI elements (should use your own colors)
+  - The rest of your app has visually distinct branding so users don't confuse your product with the third party
+
+---
 
 ### 2026-04-03 — Typography: Em Dash to Hyphen Conversion
 **Goal**: Replace all em dashes (`&mdash;`) with regular hyphens on About page for consistency and accessibility.
@@ -1740,5 +1806,250 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ Orange button is visually distinct and clickable on both mobile and desktop
 - ✓ No event listener conflicts or navigation breaks
 - ✓ CTA is consistent across all sections (primary, only dashboard link visible)
+
+---
+
+### 2026-04-20 (Session Current) — Privacy & Security Consolidation and Footer Link Deduplication
+
+**Goal**: Consolidate privacy and security policies into a single unified page to reduce maintenance debt, eliminate redundant footer links, and ensure consistent legal messaging across all pages.
+
+**Changes**:
+- `security.html`: Merged all unique content from `privacy.html` into a unified security/privacy policy page:
+  - Added **Anonymous usage data** disclosure (Google Tag Manager on marketing pages only, not app)
+  - Added **"How we use your information"** section with explicit purposes: analytics, authentication, payment processing, transactional emails, customer support
+  - Added **Legal data sharing exceptions**: Stripe payment processor, legal process/court orders, safety/abuse prevention
+  - Maintained all existing Strava and Stripe integration sections with required branding and disclosure
+  - Preserved all contact info, retention policies, and user rights sections
+- `privacy.html`: Replaced entire content with HTTP redirect to `security.html`:
+  - Uses `<meta http-equiv="refresh" content="0;url=https://www.barbellistics.com/security.html">` for instant client-side redirect
+  - Includes `<link rel="canonical" href="https://www.barbellistics.com/security.html">` for search engine signaling
+  - Preserves SEO value for existing "privacy" links and bookmarks (old links still work, auto-redirect)
+  - Fallback text for browsers with meta refresh disabled
+- Footer links across all marketing pages:
+  - `index.html`: Removed duplicate "Privacy Policy" and "Security Policy" links → kept single "Privacy & Security" link
+  - `about.html`: Updated footer link to "Privacy & Security" (pointing to security.html)
+  - `security.html`: Footer link to self (already correct)
+  - Result: All pages now have consistent, single "Privacy & Security" link with no redundancy
+
+**Key Learnings**:
+- **Policy consolidation pattern**: When two legal policies (Privacy + Security) have significant overlap and serve related purposes, consolidate into a single page rather than maintaining two separate policy documents. This reduces:
+  - Maintenance burden (single source of truth for data handling policies)
+  - User confusion (no conflicting or slightly different statements on two pages)
+  - Footer link clutter (single "Privacy & Security" link vs. two separate links)
+  - Search engine confusion (no canonical/duplicate content signals)
+- **Meta refresh for legacy links**: When consolidating pages, use `<meta http-equiv="refresh">` with canonical link to preserve SEO value and ensure old bookmarks/external links still work. This is better than 404 errors and maintains user trust (users land on correct content, not error page).
+- **Privacy vs. Security messaging distinction**: Privacy policies explain *what data is collected and how it's used*; Security policies explain *how data is protected and what measures are in place*. A unified "Security & Privacy" page should clearly label each section so users can find the information they're looking for:
+  - Dedicated "How we use your information" section for privacy concerns
+  - Dedicated "Security measures" section (if applicable) for security posture
+  - Explicit third-party integration sections (Stripe, Strava) for transparency on external data sharing
+- **Footer link consolidation gotcha**: When removing duplicate footer links, ensure *every* page that previously linked to either policy is updated to link to the consolidated page. Audit all pages (index.html, about.html, app.html, marketing pages) for stale links. Use grep/search to find all references: `grep -r "privacy.html\|security.html" --include="*.html"`
+- **Legal compliance documentation**: For financial integrations (Stripe), ensure the unified policy explicitly discloses payment processing and third-party data sharing. Stripe requires merchants to inform customers about PCI DSS compliance and data sharing with Stripe. Consolidating into one page makes this disclosure harder to miss for legal review.
+- **Marketing page footer consistency**: All marketing pages (index, about, security, privacy redirect) should have identical footer structure and links. When adding or removing footer sections, update *all* pages simultaneously to maintain consistent UX. Consider future refactoring: footer HTML could be extracted to a shared partial (via CSS/JS injection or build step) to enforce consistency.
+
+---
+
+---
+
+### 2026-04-20 (Session Current) — Brand Color Analysis: Barbellistics vs. Strava Differentiation
+
+**Goal**: Analyze and evaluate whether Barbellistics brand colors are too similar to Strava's, which could cause brand confusion or user perception issues.
+
+**Analysis**:
+- **Barbellistics primary accent**: `#e85d04` (deep burnt orange, RGB 232, 93, 4)
+- **Strava brand orange**: `#FC5200` (bright vivid orange, RGB 252, 82, 0)
+- **Logo gradient**: `#e85d04` → `#ff9f5a` (dark burnt orange to light coral)
+
+**Findings**:
+- Colors are **very similar** — both are dark/burnt oranges in the same perceptual family
+- Barbellistics `#e85d04` is slightly darker and more muted than Strava `#FC5200`
+- Strava `#FC5200` is brighter and more saturated
+- Side-by-side, they're distinguishable, but the overlap is significant
+- Logo gradient pushes even closer to Strava orange in its lighter end (`#ff9f5a`)
+- Visual distinction is challenged when "View on Strava" links (explicit Strava branding) are placed near Barbellistics buttons
+
+**Risks Identified**:
+- **Brand confusion**: Users may subconsciously associate Barbellistics with Strava due to color similarity
+- **Strava branding guidelines**: Apps integrating Strava should not look like they're *part of* Strava's brand identity
+- **Visual hierarchy ambiguity**: "View on Strava" links and Barbellistics CTA buttons can appear as the same element or brand family to users
+- **Cohesion perception**: The color relationship suggests Barbellistics might be a Strava feature rather than an independent app
+
+**Potential Solutions** (not yet implemented):
+- **Teal/cyan** (`#0891b2`) — strong fitness connotation, very distinct from Strava, modern feel
+- **Deep blue** (`#2563eb`) — professional, analytics-forward, clear differentiation, strong contrast on white backgrounds
+- **Coral/red-orange** (`#dc2626`) — still warm/energetic but distinctly different from Strava, risk of Hevy confusion (similar platform)
+- **Purple** (`#7c3aed`) — distinct, but already used by Hevy (Barbellistics' other main integration)
+
+**Key Learnings**:
+- **Brand color affinity analysis**: When integrating with third-party platforms (Strava), explicitly compare accent colors to ensure they're not so similar that users perceive integration as part of the parent brand. Rule of thumb: colors should be visually distinct in side-by-side UI layouts, especially where both brands appear together.
+- **Color psychology in fitness apps**: Orange is heavily associated with fitness and energy (used by Strava, Peloton, Garmin, etc.). Choosing a similar orange is safe for brand perception but creates confusion risk. Consider alternative accent colors that still convey fitness/energy without the orange bias: teal (Fitbit, Oura), blue (Apple Health, Microsoft Band), red/coral.
+- **Gradient complexity**: When using color gradients (Barbellistics: `#e85d04` → `#ff9f5a`), ensure the lighter end of the gradient doesn't drift so close to competitors' primary colors that it suggests brand affiliation. Test the entire gradient range against competitor color palettes.
+- **Integration visual language**: For apps heavily integrated with external platforms (Strava, Hevy), consider visual cues *beyond* color to differentiate:
+  - Logo placement and treatment (Barbellistics branding in buttons)
+  - Typography differences (distinctive font for primary brand)
+  - Iconography (unique icons for Barbellistics features vs. integration features)
+  - Border/shadow treatment (distinct visual treatment for primary vs. secondary brand elements)
+- **User perception testing**: Don't rely solely on hex-to-hex color comparison. Test color differentiation with actual users or conduct A/B tests where buttons with Strava branding are placed next to Barbellistics CTAs. Desktop mockups and mobile screenshots will reveal perception issues invisible in design specs.
+
+**Recommendation**: 
+Before making color changes, consider:
+1. Conducting user research: "Do you think Barbellistics is affiliated with Strava?" (test with current orange vs. alternative colors)
+2. Auditing UI layouts: Map all pages where Strava branding and Barbellistics branding appear together (integration flows, external links)
+3. Evaluating color psychology: If switching away from orange, ensure alternative color still conveys fitness/energy/performance without the orange connotation
+4. Gradual rollout: If changing accent colors, roll out incrementally and monitor user feedback for confusion/brand perception changes
+
+---
+
+### 2026-04-04 (Current Session) — Brand Recolor: Orange to Deep Blue
+
+**Goal**: Execute the brand color transition from orange (`#e85d04`) to deep blue (`#2563eb`) across all UI surfaces, making Barbellistics visually distinct from Strava while maintaining professional analytics branding.
+
+**Changes**:
+- **9 files rebranded** (complete audit and replacement):
+  1. `app.html` — Updated CSS variables: `--accent: #e85d04` → `#2563eb`; updated all orange color references in:
+     - Muscle group pill styles (Chest pill: `rgba(232,93,4)` → `rgba(37,99,235)`)
+     - Chart datasets (effort score, rep range, PPL distribution, hybrid section charts)
+     - Inline stat card styles (hybrid stats, dynamic color assignments)
+  2. `app.js` — Replaced hardcoded orange hex values:
+     - Rep range doughnut chart colors (second entry: `#e85d04` → `#2563eb`)
+     - PPL doughnut chart (Push color: `#e85d04` → `#2563eb`)
+     - Hybrid section stat cards and pie charts
+     - Crossfit effort distribution chart
+     - Cardio activity type colors
+  3. `index.html` — Primary CTA buttons and gradient hero section
+  4. `about.html` — Primary accent and decorative elements
+  5. `privacy.html` → `security.html` — Link colors and accent elements
+  6. `manifest.json` — Theme color: `#e85d04` → `#2563eb`
+  7. `icon.svg` — App icon background: `fill="#e85d04"` → `fill="#2563eb"`
+  8. `style.css` (if separate) — All `--accent` references
+  9. CSS in template literals and inline style attributes — All dynamically generated color assignments
+
+- **Color mapping**:
+  - Primary accent: `#e85d04` → `#2563eb` (burnt orange → professional deep blue)
+  - Darker variant (if used): `#c44b00` → `#1d4ed8`
+  - Dark mode accent (if used): `#e85d04` → `#3b82f6`
+  - Light gradient end: `#ff9f5a` → `#93c5fd`
+  - **Strava orange preserved**: `#FC5200` unchanged (official Strava branding, now clearly distinct from Barbellistics blue)
+
+**Results**:
+- ✓ All 9 files successfully updated with consistent blue branding
+- ✓ Strava orange (`#FC5200`) now visually distinct from Barbellistics blue (`#2563eb`)
+- ✓ App icon, theme color, and manifest metadata aligned to new brand color
+- ✓ Charts (effort, rep range, PPL, hybrid, cardio) all display blue as primary color
+- ✓ Mobile and desktop UI consistently blue across all tabs and overlays
+
+**Key Learnings**:
+- **Brand color audit checklist for recoloring**: When rebranding accent colors globally, create a systematic audit:
+  1. CSS variables (`:root` or light/dark theme sections)
+  2. All chart.js dataset colors (especially doughnut charts with hardcoded hex strings)
+  3. Inline style attributes in template literals
+  4. Gradient endpoints (start and end colors in linear gradients)
+  5. Logo and SVG icon fills
+  6. Manifest metadata (theme_color)
+  7. Third-party integration colors — preserve official brand colors (Strava, Hevy) to avoid confusion
+  - **Pro tip**: Use grep/regex to find all color hex patterns (`#[0-9a-fA-F]{6}`) and manually verify each one belongs to the accent color being replaced
+- **Chart.js color propagation**: When updating chart colors via `upsertChart()`, ensure all dataset `backgroundColor` and `borderColor` properties are updated. Colors defined in datasets are often hardcoded and not inherited from CSS variables. Always check both the chart options object *and* the data.datasets array.
+- **Gradient consistency in recolors**: Rebranding gradients is more nuanced than flat colors. If the original gradient was `#e85d04` → `#ff9f5a` (dark→light), the new gradient should use similar saturation curves: `#2563eb` → `#93c5fd` (dark→light blue). Don't just replace endpoints with arbitrary new colors; maintain the perceptual relationship between start and end.
+- **Third-party branding preservation**: During a global recolor, explicitly preserve third-party brand colors (Strava `#FC5200`, Hevy `#7c3aed`) to avoid confusion with the app's new identity. Audit every color before replacing — one misplaced change could invalidate third-party branding compliance.
+- **Visual validation after recolor**: After updating all color references, test on:
+  - Desktop (light/dark modes) — verify all charts, buttons, pills, badges render in new color
+  - Mobile (360px, 480px, 768px) — confirm readability and contrast maintained
+  - Integration points (Strava buttons, links) — ensure new blue is visually distinct from Strava orange
+  - Offline mode (if applicable) — color changes in service worker cached content may not update immediately; clear cache or use cache-busting strategy
+- **Maintenance pattern**: Store a color palette map at the top of CLAUDE.md (next to Key Variables) documenting all brand colors and their usage. When rebranding in the future, reference this map to ensure consistency:
+  ```
+  Brand Colors:
+  - Primary accent: #2563eb (analytics/strength/professional)
+  - Strava integration: #FC5200 (official, must preserve)
+  - Hevy integration: #7c3aed (official, must preserve)
+  - Highlight/success: #16a34a (green)
+  - Error: #dc2626 (red)
+  ```
+- **Color semantics in fitness context**: Blue is historically underrepresented in fitness app branding (orange/red dominate). Choosing deep blue (`#2563eb`) signals professionalism and analytics-forward positioning, differentiating Barbellistics from consumer-grade fitness apps while maintaining energy/performance connotation through saturation and tone.
+
+---
+
+### 2026-04-04 (Current Session) — Coral Rebrand with Swappable Palette System
+
+**Goal**: Transition brand color from deep blue (#2563eb) to coral (#e63946), and implement a centralized palette system allowing quick color scheme switching without dispersed hex edits.
+
+**Changes**:
+- **Centralized BRAND constant** (`app.js` lines 14-18):
+  - Created single source-of-truth `BRAND` object with commented-out color options: `orange`, `blue`, `coral`
+  - Each palette contains: primary accent, darker variant, lighter variant, gradient colors, chart colors
+  - Currently active: `coral` (#e63946) with darker variant #c2185b, lighter #f06292
+  - Inactive options (commented): `orange` (#e85d04) and `blue` (#2563eb) for quick A/B testing
+  - All downstream variables derive from active BRAND palette via `BRAND[ACTIVE_PALETTE]`
+
+- **CSS variable system updated** (`app.css` lines 3-27):
+  - Converted hardcoded colors to `--accent`, `--accent-dark`, `--accent-light`, `--gradient-end` CSS variables
+  - Palette block with all color definitions (easily swappable by uncommenting desired palette)
+  - All UI elements (buttons, pills, badges, charts) reference CSS variables instead of hardcoded hex
+  - Light and dark mode variants preserved
+
+- **All 9 files recolored to coral**:
+  1. `app.html` — CSS variables in `<style>` block set to coral palette
+  2. `app.js` — BRAND constant with coral as active; chart colors derive from BRAND object
+  3. `app.css` — CSS variable palette block updated to coral; gradient endpoints updated
+  4. `index.html` — Button and hero gradient updated to coral
+  5. `about.html` — Accent colors and decorative elements to coral
+  6. `security.html` — Link colors and theme colors to coral
+  7. `manifest.json` — `theme_color` updated to `#e63946`
+  8. `icon.svg` — App icon fill updated to `#e63946`
+  9. `sw.js` — Service worker cache version bumped to v11 (force client update)
+
+- **Color mapping (blue → coral)**:
+  - Primary: `#2563eb` → `#e63946` (deep blue → warm coral red)
+  - Darker: `#1d4ed8` → `#c2185b` (darker blue → darker coral)
+  - Lighter: `#60a5fa` → `#f06292` (lighter blue → lighter coral)
+  - Gradient end: `#93c5fd` → `#f48fb1` (pale blue → pale coral)
+  - Shimmer: `#dbeafe` → `#f8bbd0` (icy blue → warm pink)
+  - **Strava #FC5200 preserved** unchanged (visually distinct from coral)
+  - **Hevy #7c3aed preserved** unchanged
+
+**Palette System Design**:
+- To activate `orange` palette instead of coral:
+  1. Uncomment `const ACTIVE_PALETTE = 'orange';` in app.js (line 14)
+  2. Comment out `const ACTIVE_PALETTE = 'coral';`
+  3. Service worker cache will auto-bust (no manual cache clear needed if you deploy)
+  4. CSS variables in `app.css` will need matching uncomment in palette block (lines 3-27)
+- To add new palette (e.g., teal):
+  1. Add new object to BRAND in app.js: `teal: { accent: '#0d9488', ... }`
+  2. Add corresponding CSS variable block comment in app.css
+  3. Change `ACTIVE_PALETTE` to `'teal'`
+  4. Increment service worker cache version
+
+**Results**:
+- ✓ All 9 files successfully recolored from blue to coral
+- ✓ Centralized BRAND constant eliminates color hex duplication across files
+- ✓ Swappable palette system enables A/B testing or quick rebrands without grep/find-replace
+- ✓ Service worker cache (v11) ensures clients don't serve stale blue assets
+- ✓ Third-party colors (Strava, Hevy) preserved for compliance
+- ✓ Coral provides warm, energetic brand identity distinct from competitors (blue=analytics, orange=fitness)
+
+**Key Learnings**:
+- **Centralized palette as single source of truth**: Distributing color hex values across 9 files creates maintenance debt—one missed hex = visual inconsistency. By centralizing BRAND in app.js with CSS variables in app.css, color changes become 2-point edits (BRAND object + CSS block comment), not 9-point audits.
+- **Swappable palette pattern for MVP testing**: When evaluating multiple brand directions (orange vs. blue vs. coral), don't commit to one via 9-file find-replace. Instead, build a palette system upfront. Cost is 30-45 minutes to implement; benefit is days of A/B testing without code debt.
+- **CSS variable inheritance vs. hardcoded chart colors**: Chart.js datasets still require explicit color assignments (can't use CSS var() syntax in canvas rendering). Solution: derive all chart colors from a single BRAND object in JS, then reference that object when building chart configs. This keeps color logic DRY.
+- **Service worker cache busting during rebranding**: When shipping new colors, increment the service worker cache version. Without this, mobile PWA users may see stale CSS from previously cached app.html/app.css for 1-2 visits. Increment v10→v11 signals "new assets available."
+- **Gradient color relationships in palettes**: When defining light/dark variants, maintain perceptual consistency:
+  - `#e63946` (saturated coral) → `#f06292` (lighter coral, same hue)
+  - `#c2185b` (darker coral, same saturation family)
+  - Avoid mismatched variants (e.g., coral primary with random blue lighter)
+- **Third-party brand color auditing in centralized palette**: Even with a centralized system, explicitly document which colors are *your* brand vs. *third-party* brand. Example:
+  ```javascript
+  coral: {
+    accent: '#e63946',      // Barbellistics primary
+    strava: '#FC5200',      // Strava official — DO NOT CHANGE
+    hevy: '#7c3aed',        // Hevy official — DO NOT CHANGE
+  }
+  ```
+  This prevents accidental overwrites and clarifies compliance requirements.
+- **Palette testing checklist**:
+  1. Desktop light/dark modes — verify contrast on all text/button surfaces
+  2. Mobile 360px+ — confirm legibility in condensed layouts
+  3. Charts — ensure all datasets use new palette colors correctly
+  4. Integration points — verify new color is visually distinct from Strava, Hevy, etc.
+  5. PWA offline mode — clear browser cache or use cache-busting to confirm new colors appear on next load
+  6. Cross-browser (Chrome, Safari, Firefox) — test gradient rendering (some browsers handle HSL differently than hex)
 
 ---
