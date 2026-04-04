@@ -94,7 +94,7 @@ async function openBillingPortal() {
     window.location.href = data.url;
   } catch (e) {
     console.error('Billing portal exception:', e);
-    alert('Failed to open billing portal. Please try again.');
+    alert('Failed to open billing portal: ' + e.message);
   }
 }
 
