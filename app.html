@@ -604,6 +604,12 @@
         <button class="settings-sidebar-item" onclick="switchSettingsTab('subscription')">
           <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span> Subscription
         </button>
+        <div class="settings-sidebar-feedback">
+          <a href="#" class="settings-feedback-link" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
+            Send feedback
+          </a>
+        </div>
       </nav>
       <div class="settings-content">
 
@@ -1117,6 +1123,9 @@
   </div>
 
   <div class="dashboard-footer" id="period-info"></div>
+  <div class="app-footer-links">
+    <a href="#" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer">Send feedback</a>
+  </div>
 
 </div>
 
