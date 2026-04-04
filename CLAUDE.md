@@ -728,6 +728,32 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-04 (Session 2) — Brand Color Options & Design Decision Framework
+**Goal**: Evaluate alternative brand colors balancing warmth/energy (orange vibe) with clear brand differentiation from Strava, and document design decision-making process.
+
+**Changes**:
+- Reviewed alternative colors to deep blue rebrand from previous session
+- Analyzed color psychology for fitness app branding (warmth, energy, trust, safety)
+- Evaluated trade-offs between warm colors (coral, amber, magenta) and cool colors (teal, deep blue)
+
+**Key Learnings**:
+- **Brand color psychology in fitness apps**: Orange/coral convey warmth, energy, intensity, and athletic performance (Strava's choice). Deep blue conveys professionalism, analytics, and trust. Warm colors feel more "athlete-facing"; cool colors feel more "data analyst-facing".
+- **Third-party brand color differentiation challenge**: When your app integrates with a major service (Strava), choosing a color too close to theirs creates:
+  - **Subconscious brand association risk** — Users mentally link your app to the third party
+  - **API compliance concerns** — May violate brand guidelines requiring visual separation
+  - **Design system decision**: Choose a distinct color family (blue) and reserve third-party exact colors (Strava #FC5200) only for elements explicitly labeled with their brand
+  - **Alternative middle-ground approach**: Warmer alternatives exist (coral `#e63946`, amber `#d97706`, magenta `#d946ef`, teal `#0d9488`) that maintain energy without confusion
+- **Color recommendation matrix for future changes**: When considering brand colors, evaluate:
+  1. **Warmth/Energy rating** — Does it match athlete brand positioning? (1-5 scale)
+  2. **Third-party conflict risk** — Similar to any integrated brand? (low/medium/high)
+  3. **Contrast on light/dark backgrounds** — Readable on both white and dark surfaces?
+  4. **Industry commonality** — Is it overused? (blue = analytics, orange = fitness, green = health, red = social)
+  5. **Mobile/small-screen legibility** — Works at 14px+ sizes?
+- **Design decision documentation pattern**: Rather than "color A vs B", frame as decision matrix with trade-offs and rationale. Enables faster alignment with team/stakeholders and clearer handoff to future developers.
+- **"Safe choice" vs. "brand choice" trade-off**: Deep blue is lower risk but less distinctive. Coral/amber maintains warmth while being clearly different from Strava. No "wrong" choice — depends on whether brand differentiation (bold, warm) or risk reduction (safe, professional) is priority.
+
+---
+
 ### 2026-04-04 — Brand Color Rebrand (Orange→Deep Blue) & Mobile Dashboard Button Fixes
 **Goal**: (1) Fix navigation CTA buttons not updating for logged-in users on mobile; (2) Address brand color overlap with Strava's official orange by rebranding to deep blue.
 
