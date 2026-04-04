@@ -1676,3 +1676,33 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - **Mobile-first CSS gotcha**: A change affecting mobile (icon-only pills) may be invisible on desktop testing if the change is inside a mobile media query. Service worker cache can mask this discovery.
 
 ---
+
+### Current Session (2026-04-04, very late) — Back-to-Top Button Mobile Positioning Fix
+
+**Goal**: Fix back-to-top button being hidden behind the mobile bottom tab navigation bar on small screens.
+
+**Problem**:
+- Floating "back-to-top" button (bottom-right corner) was positioned absolutely with `bottom: 24px`, causing it to overlap and hide behind the fixed `nav-bottom` tab bar on mobile devices (≤768px)
+- Expected behavior: button should sit just above the tab bar, respecting safe-area insets (iPhone notch/safe zones)
+
+**Changes**:
+- `app.css`: Updated `.scroll-to-top` positioning on mobile (≤768px media query):
+  - Changed from `bottom: 24px` → `bottom: calc(64px + env(safe-area-inset-bottom))`
+  - `64px` = height of fixed bottom tab bar (`nav-bottom`)
+  - `env(safe-area-inset-bottom)` = iOS safe area inset (notch/home indicator clearance)
+  - Result: button floats 64px + safe-area above the bottom of the viewport, positioning it just above the tab bar
+- `sw.js`: Bumped cache version from `barbellistics-v8` → `barbellistics-v9`
+  - Forces service worker to re-download and cache the new `app.css` with corrected mobile positioning
+
+**Commit**:
+- `f9fe927`: "Move back-to-top button above mobile bottom nav bar"
+  - 2 files changed: `app.css` (bottom positioning), `sw.js` (cache version bump)
+
+**Key Learnings**:
+- **Fixed element z-stacking on mobile**: When a page has multiple fixed-position elements (floating button + bottom nav bar), ensure their vertical positioning accounts for each other. The floating button's `bottom` value must be ≥ the height of the tab bar it's floating above.
+- **Safe-area inset pattern for mobile**: Use `env(safe-area-inset-bottom)` with `calc()` to dynamically account for notches, home indicators, and bottom nav bars. This is essential for iPhone X+ and Android devices with gesture navigation. Pattern: `bottom: calc(navbar-height + env(safe-area-inset-bottom))`
+- **Service worker cache version is coupled to any CSS change affecting layout**: When updating CSS that affects positioning, z-index, or visibility on any viewport, bump the service worker cache version in the same commit. Otherwise, users with the app installed will see the old CSS and misaligned UI.
+- **Mobile testing gotcha**: Desktop browser emulation (DevTools mobile view) doesn't fully simulate safe-area insets or fixed bottom nav bars. Always test on actual mobile devices (iOS with iPhone X+ notch, Android with gesture nav) to verify floating button positioning.
+- **Vertical spacing calculation pattern**: For floating elements above a fixed navbar, use: `bottom: calc(navbar-height + safe-area-inset-bottom + optional-gap)`. This ensures consistent spacing across all device types and notch configurations.
+
+---
