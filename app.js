@@ -15,7 +15,8 @@ const STRIPE_PRICE_YEARLY = 'price_1TGSkUDN3pZmqVutZ3WFvmrY';
 // ─────────────────────────────────────────────────────────────
 // const BRAND = { accent: '#e85d04', accent2: '#c44b00', light: '#ff9f5a', bg12: 'rgba(232,93,4,.12)', bg04: 'rgba(232,93,4,.04)', bg40: 'rgba(232,93,4,.4)' };  // Orange (original — close to Strava)
 // const BRAND = { accent: '#2563eb', accent2: '#1d4ed8', light: '#93c5fd', bg12: 'rgba(37,99,235,.12)', bg04: 'rgba(37,99,235,.04)', bg40: 'rgba(37,99,235,.4)' };  // Deep blue
-const BRAND = { accent: '#e63946', accent2: '#c1121f', light: '#f4a4ab', bg12: 'rgba(230,57,70,.12)', bg04: 'rgba(230,57,70,.04)', bg40: 'rgba(230,57,70,.4)' };  // Coral
+// const BRAND = { accent: '#e63946', accent2: '#c1121f', light: '#f4a4ab', bg12: 'rgba(230,57,70,.12)', bg04: 'rgba(230,57,70,.04)', bg40: 'rgba(230,57,70,.4)' };  // Coral
+const BRAND = { accent: '#dd6b20', accent2: '#c05621', light: '#f6ad55', bg12: 'rgba(221,107,32,.12)', bg04: 'rgba(221,107,32,.04)', bg40: 'rgba(221,107,32,.4)' };  // Warm orange (distinct from Strava #FC5200)
 
 // ── Subscription state ──
 let _userSubscription = null;
