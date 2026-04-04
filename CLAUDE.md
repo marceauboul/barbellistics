@@ -2053,3 +2053,71 @@ Before making color changes, consider:
   6. Cross-browser (Chrome, Safari, Firefox) — test gradient rendering (some browsers handle HSL differently than hex)
 
 ---
+
+### 2026-04-04 (Session Current) — Logo HD PNG Generation & Brand Color Inconsistency Discovery
+
+**Goal**: Generate a high-definition version of the Barbellistics logo (1024×1024px PNG) from the SVG icon for use in marketing materials and higher-resolution contexts.
+
+**Changes**:
+- **Generated high-resolution logo PNG**:
+  - Created `public/logo-hd.png` at 1024×1024px, 20KB (optimized)
+  - Generated from `icon.svg` using Python + Pillow (PIL) SVG rendering pipeline
+  - Suitable for app stores, social media, marketing sites, print materials
+  - Maintains barbell icon + rounded square (squircle) background
+
+**Commits**:
+- [Pending] — Logo HD PNG generation
+
+**Discovered Issues**:
+- **Brand color inconsistency**: `icon.svg` still contains old brand color `#dd6b20` (orange), but per CLAUDE.md session notes and codebase (BRAND palette), the brand was rebranded to coral `#e63946`. This creates a mismatch:
+  - SVG icon uses old orange
+  - Logo HD PNG inherits old orange from SVG
+  - App.js BRAND object uses new coral
+  - Marketing materials + app dashboards use coral
+  - Favicon + PWA icon use old orange
+- **Action item**: Update `icon.svg` to use coral `#e63946` and regenerate logo-hd.png, OR keep orange for brand consistency depending on design decision
+
+**Key Learnings**:
+- **Asset file sync pattern for rebranding**: When rebranding (orange → coral), audit all asset files:
+  1. **SVG sources** (icon.svg, logos, illustrations) — hardcoded hex colors
+  2. **PNG/JPEG exports** (logo.png, favicon.png, PWA icons) — rasterized from SVG
+  3. **CSS files** (app.css, index.css) — CSS variables and color definitions
+  4. **JS configuration** (app.js, BRAND object) — palette definitions
+  5. **Manifest files** (manifest.json) — `theme_color` meta tag
+  
+  Failure to update **all** sources results in inconsistent brand color across different asset types, especially problematic for PWA icons (which may use old cached PNG) and favicons.
+
+- **SVG vs. rasterized asset maintenance**: SVG files are the source of truth for logos and icons. Generated PNG/JPEG exports should always be regenerated after SVG source changes:
+  - Edit `icon.svg` hex color
+  - Regenerate logo-hd.png
+  - Update favicon.png (if derived from icon.svg)
+  - Bump service worker cache version
+  
+  Storing both SVG and PNG without clear source→output dependency creates sync debt.
+
+- **Logo versioning for marketing workflows**: High-resolution logos (1024×1024+) are often requested by:
+  - App store listings (Apple requires ≥1024px, Google ≥512px)
+  - Press kits (marketers want 2000×2000px+ for print)
+  - Press releases (partners embed logos at varying sizes)
+  - Social media (custom sizes per platform)
+  
+  Solution: Generate logo at 2048×2048px as master, then downscale to specific sizes (1024×1024 for app stores, 512×512 for web thumbnails). Store master + generated set in `public/logos/` directory with clear naming (e.g., `logo-master.svg`, `logo-hd-1024.png`, `logo-store-512.png`).
+
+- **SVG rasterization tool selection**: Multiple options for SVG → PNG:
+  - **Pillow + Cairo** (Python) — requires system cairo installation, but excellent rendering quality
+  - **ImageMagick** — widely available, handles SVG with proper DPI scaling
+  - **headless-chrome / Puppeteer** — Node.js, requires Chromium, overkill for simple logos
+  - **Inkscape CLI** — most accurate (uses native rendering), but large/slow, typically not available on cloud platforms
+  
+  For CI/CD workflows, prefer ImageMagick (small footprint) or Puppeteer (Node.js native). For local development, Inkscape is ideal.
+
+- **Gotcha — SVG rendering inconsistency**: Different rasterizers produce slightly different results:
+  - Pillow may render strokes differently than browser SVG rendering
+  - Inkscape may smooth bezier curves differently than ImageMagick
+  - Anti-aliasing and DPI settings change output sharpness
+  
+  Solution: Define a single source-of-truth rasterizer (e.g., "always use Inkscape for official assets") and document in CLAUDE.md. Test generated PNGs visually on target platforms (app stores, web) to catch rendering quirks before deployment.
+
+- **PWA icon color inheritance**: PWA manifest.json `icons` array references PNG files (favicon.png, icon-192.png, icon-512.png). When rebranding, update all referenced PNG files, not just the primary icon.svg. Missing this causes PWA home screen icons to show old colors while app dashboard shows new colors—jarring for users.
+
+---
