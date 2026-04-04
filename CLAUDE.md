@@ -1967,3 +1967,89 @@ Before making color changes, consider:
 - **Color semantics in fitness context**: Blue is historically underrepresented in fitness app branding (orange/red dominate). Choosing deep blue (`#2563eb`) signals professionalism and analytics-forward positioning, differentiating Barbellistics from consumer-grade fitness apps while maintaining energy/performance connotation through saturation and tone.
 
 ---
+
+### 2026-04-04 (Current Session) — Coral Rebrand with Swappable Palette System
+
+**Goal**: Transition brand color from deep blue (#2563eb) to coral (#e63946), and implement a centralized palette system allowing quick color scheme switching without dispersed hex edits.
+
+**Changes**:
+- **Centralized BRAND constant** (`app.js` lines 14-18):
+  - Created single source-of-truth `BRAND` object with commented-out color options: `orange`, `blue`, `coral`
+  - Each palette contains: primary accent, darker variant, lighter variant, gradient colors, chart colors
+  - Currently active: `coral` (#e63946) with darker variant #c2185b, lighter #f06292
+  - Inactive options (commented): `orange` (#e85d04) and `blue` (#2563eb) for quick A/B testing
+  - All downstream variables derive from active BRAND palette via `BRAND[ACTIVE_PALETTE]`
+
+- **CSS variable system updated** (`app.css` lines 3-27):
+  - Converted hardcoded colors to `--accent`, `--accent-dark`, `--accent-light`, `--gradient-end` CSS variables
+  - Palette block with all color definitions (easily swappable by uncommenting desired palette)
+  - All UI elements (buttons, pills, badges, charts) reference CSS variables instead of hardcoded hex
+  - Light and dark mode variants preserved
+
+- **All 9 files recolored to coral**:
+  1. `app.html` — CSS variables in `<style>` block set to coral palette
+  2. `app.js` — BRAND constant with coral as active; chart colors derive from BRAND object
+  3. `app.css` — CSS variable palette block updated to coral; gradient endpoints updated
+  4. `index.html` — Button and hero gradient updated to coral
+  5. `about.html` — Accent colors and decorative elements to coral
+  6. `security.html` — Link colors and theme colors to coral
+  7. `manifest.json` — `theme_color` updated to `#e63946`
+  8. `icon.svg` — App icon fill updated to `#e63946`
+  9. `sw.js` — Service worker cache version bumped to v11 (force client update)
+
+- **Color mapping (blue → coral)**:
+  - Primary: `#2563eb` → `#e63946` (deep blue → warm coral red)
+  - Darker: `#1d4ed8` → `#c2185b` (darker blue → darker coral)
+  - Lighter: `#60a5fa` → `#f06292` (lighter blue → lighter coral)
+  - Gradient end: `#93c5fd` → `#f48fb1` (pale blue → pale coral)
+  - Shimmer: `#dbeafe` → `#f8bbd0` (icy blue → warm pink)
+  - **Strava #FC5200 preserved** unchanged (visually distinct from coral)
+  - **Hevy #7c3aed preserved** unchanged
+
+**Palette System Design**:
+- To activate `orange` palette instead of coral:
+  1. Uncomment `const ACTIVE_PALETTE = 'orange';` in app.js (line 14)
+  2. Comment out `const ACTIVE_PALETTE = 'coral';`
+  3. Service worker cache will auto-bust (no manual cache clear needed if you deploy)
+  4. CSS variables in `app.css` will need matching uncomment in palette block (lines 3-27)
+- To add new palette (e.g., teal):
+  1. Add new object to BRAND in app.js: `teal: { accent: '#0d9488', ... }`
+  2. Add corresponding CSS variable block comment in app.css
+  3. Change `ACTIVE_PALETTE` to `'teal'`
+  4. Increment service worker cache version
+
+**Results**:
+- ✓ All 9 files successfully recolored from blue to coral
+- ✓ Centralized BRAND constant eliminates color hex duplication across files
+- ✓ Swappable palette system enables A/B testing or quick rebrands without grep/find-replace
+- ✓ Service worker cache (v11) ensures clients don't serve stale blue assets
+- ✓ Third-party colors (Strava, Hevy) preserved for compliance
+- ✓ Coral provides warm, energetic brand identity distinct from competitors (blue=analytics, orange=fitness)
+
+**Key Learnings**:
+- **Centralized palette as single source of truth**: Distributing color hex values across 9 files creates maintenance debt—one missed hex = visual inconsistency. By centralizing BRAND in app.js with CSS variables in app.css, color changes become 2-point edits (BRAND object + CSS block comment), not 9-point audits.
+- **Swappable palette pattern for MVP testing**: When evaluating multiple brand directions (orange vs. blue vs. coral), don't commit to one via 9-file find-replace. Instead, build a palette system upfront. Cost is 30-45 minutes to implement; benefit is days of A/B testing without code debt.
+- **CSS variable inheritance vs. hardcoded chart colors**: Chart.js datasets still require explicit color assignments (can't use CSS var() syntax in canvas rendering). Solution: derive all chart colors from a single BRAND object in JS, then reference that object when building chart configs. This keeps color logic DRY.
+- **Service worker cache busting during rebranding**: When shipping new colors, increment the service worker cache version. Without this, mobile PWA users may see stale CSS from previously cached app.html/app.css for 1-2 visits. Increment v10→v11 signals "new assets available."
+- **Gradient color relationships in palettes**: When defining light/dark variants, maintain perceptual consistency:
+  - `#e63946` (saturated coral) → `#f06292` (lighter coral, same hue)
+  - `#c2185b` (darker coral, same saturation family)
+  - Avoid mismatched variants (e.g., coral primary with random blue lighter)
+- **Third-party brand color auditing in centralized palette**: Even with a centralized system, explicitly document which colors are *your* brand vs. *third-party* brand. Example:
+  ```javascript
+  coral: {
+    accent: '#e63946',      // Barbellistics primary
+    strava: '#FC5200',      // Strava official — DO NOT CHANGE
+    hevy: '#7c3aed',        // Hevy official — DO NOT CHANGE
+  }
+  ```
+  This prevents accidental overwrites and clarifies compliance requirements.
+- **Palette testing checklist**:
+  1. Desktop light/dark modes — verify contrast on all text/button surfaces
+  2. Mobile 360px+ — confirm legibility in condensed layouts
+  3. Charts — ensure all datasets use new palette colors correctly
+  4. Integration points — verify new color is visually distinct from Strava, Hevy, etc.
+  5. PWA offline mode — clear browser cache or use cache-busting to confirm new colors appear on next load
+  6. Cross-browser (Chrome, Safari, Firefox) — test gradient rendering (some browsers handle HSL differently than hex)
+
+---
