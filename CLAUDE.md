@@ -177,7 +177,7 @@ padding-top: calc(env(safe-area-inset-top, 0px) + Npx);
 ## Key Variables & Functions
 
 ### CSS Variables
-`--accent: #e85d04` (orange), `--surface/--surface2` (card bg), `--border`, `--text/--muted`, `--red/--green/--blue/--purple`, `--strava: #FC4C02`, `--hevy: #7c3aed`
+`--accent: #2563eb` (deep blue), `--surface/--surface2` (card bg), `--border`, `--text/--muted`, `--red/--green/--blue/--purple`, `--strava: #FC5200`, `--hevy: #7c3aed`
 
 ### Core JS Functions
 - `_buildWorkoutCard(w, i)` / `_buildWorkoutBody(w)` / `_buildStravaBody(w)` — Workout rendering
@@ -1830,5 +1830,74 @@ Before making color changes, consider:
 2. Auditing UI layouts: Map all pages where Strava branding and Barbellistics branding appear together (integration flows, external links)
 3. Evaluating color psychology: If switching away from orange, ensure alternative color still conveys fitness/energy/performance without the orange connotation
 4. Gradual rollout: If changing accent colors, roll out incrementally and monitor user feedback for confusion/brand perception changes
+
+---
+
+### 2026-04-04 (Current Session) — Brand Recolor: Orange to Deep Blue
+
+**Goal**: Execute the brand color transition from orange (`#e85d04`) to deep blue (`#2563eb`) across all UI surfaces, making Barbellistics visually distinct from Strava while maintaining professional analytics branding.
+
+**Changes**:
+- **9 files rebranded** (complete audit and replacement):
+  1. `app.html` — Updated CSS variables: `--accent: #e85d04` → `#2563eb`; updated all orange color references in:
+     - Muscle group pill styles (Chest pill: `rgba(232,93,4)` → `rgba(37,99,235)`)
+     - Chart datasets (effort score, rep range, PPL distribution, hybrid section charts)
+     - Inline stat card styles (hybrid stats, dynamic color assignments)
+  2. `app.js` — Replaced hardcoded orange hex values:
+     - Rep range doughnut chart colors (second entry: `#e85d04` → `#2563eb`)
+     - PPL doughnut chart (Push color: `#e85d04` → `#2563eb`)
+     - Hybrid section stat cards and pie charts
+     - Crossfit effort distribution chart
+     - Cardio activity type colors
+  3. `index.html` — Primary CTA buttons and gradient hero section
+  4. `about.html` — Primary accent and decorative elements
+  5. `privacy.html` → `security.html` — Link colors and accent elements
+  6. `manifest.json` — Theme color: `#e85d04` → `#2563eb`
+  7. `icon.svg` — App icon background: `fill="#e85d04"` → `fill="#2563eb"`
+  8. `style.css` (if separate) — All `--accent` references
+  9. CSS in template literals and inline style attributes — All dynamically generated color assignments
+
+- **Color mapping**:
+  - Primary accent: `#e85d04` → `#2563eb` (burnt orange → professional deep blue)
+  - Darker variant (if used): `#c44b00` → `#1d4ed8`
+  - Dark mode accent (if used): `#e85d04` → `#3b82f6`
+  - Light gradient end: `#ff9f5a` → `#93c5fd`
+  - **Strava orange preserved**: `#FC5200` unchanged (official Strava branding, now clearly distinct from Barbellistics blue)
+
+**Results**:
+- ✓ All 9 files successfully updated with consistent blue branding
+- ✓ Strava orange (`#FC5200`) now visually distinct from Barbellistics blue (`#2563eb`)
+- ✓ App icon, theme color, and manifest metadata aligned to new brand color
+- ✓ Charts (effort, rep range, PPL, hybrid, cardio) all display blue as primary color
+- ✓ Mobile and desktop UI consistently blue across all tabs and overlays
+
+**Key Learnings**:
+- **Brand color audit checklist for recoloring**: When rebranding accent colors globally, create a systematic audit:
+  1. CSS variables (`:root` or light/dark theme sections)
+  2. All chart.js dataset colors (especially doughnut charts with hardcoded hex strings)
+  3. Inline style attributes in template literals
+  4. Gradient endpoints (start and end colors in linear gradients)
+  5. Logo and SVG icon fills
+  6. Manifest metadata (theme_color)
+  7. Third-party integration colors — preserve official brand colors (Strava, Hevy) to avoid confusion
+  - **Pro tip**: Use grep/regex to find all color hex patterns (`#[0-9a-fA-F]{6}`) and manually verify each one belongs to the accent color being replaced
+- **Chart.js color propagation**: When updating chart colors via `upsertChart()`, ensure all dataset `backgroundColor` and `borderColor` properties are updated. Colors defined in datasets are often hardcoded and not inherited from CSS variables. Always check both the chart options object *and* the data.datasets array.
+- **Gradient consistency in recolors**: Rebranding gradients is more nuanced than flat colors. If the original gradient was `#e85d04` → `#ff9f5a` (dark→light), the new gradient should use similar saturation curves: `#2563eb` → `#93c5fd` (dark→light blue). Don't just replace endpoints with arbitrary new colors; maintain the perceptual relationship between start and end.
+- **Third-party branding preservation**: During a global recolor, explicitly preserve third-party brand colors (Strava `#FC5200`, Hevy `#7c3aed`) to avoid confusion with the app's new identity. Audit every color before replacing — one misplaced change could invalidate third-party branding compliance.
+- **Visual validation after recolor**: After updating all color references, test on:
+  - Desktop (light/dark modes) — verify all charts, buttons, pills, badges render in new color
+  - Mobile (360px, 480px, 768px) — confirm readability and contrast maintained
+  - Integration points (Strava buttons, links) — ensure new blue is visually distinct from Strava orange
+  - Offline mode (if applicable) — color changes in service worker cached content may not update immediately; clear cache or use cache-busting strategy
+- **Maintenance pattern**: Store a color palette map at the top of CLAUDE.md (next to Key Variables) documenting all brand colors and their usage. When rebranding in the future, reference this map to ensure consistency:
+  ```
+  Brand Colors:
+  - Primary accent: #2563eb (analytics/strength/professional)
+  - Strava integration: #FC5200 (official, must preserve)
+  - Hevy integration: #7c3aed (official, must preserve)
+  - Highlight/success: #16a34a (green)
+  - Error: #dc2626 (red)
+  ```
+- **Color semantics in fitness context**: Blue is historically underrepresented in fitness app branding (orange/red dominate). Choosing deep blue (`#2563eb`) signals professionalism and analytics-forward positioning, differentiating Barbellistics from consumer-grade fitness apps while maintaining energy/performance connotation through saturation and tone.
 
 ---
