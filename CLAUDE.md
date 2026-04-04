@@ -1648,3 +1648,31 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ Event listener fix: cloned elements now navigate correctly (no preventDefault blocking)
 
 ---
+
+### Current Session (2026-04-04, late) — Service Worker Cache Bust for Mobile Pill Icon Fix
+
+**Goal**: Debug and fix icon-only mobile pills not appearing in Settings tab despite CSS changes being merged.
+
+**Problem Discovery**:
+- User reported mobile Settings pills still showing text labels even after CSS changes merged and deployed
+- Expected behavior: `font-size: 0` rule should hide text on mobile (≤768px), showing icon-only
+- CSS was correct on main branch, media query was properly set
+- Root cause: **Service worker cache** — `app.css` uses cache-first strategy, so the old CSS from `barbellistics-v7` cache was still being served to the device
+
+**Changes**:
+- `sw.js`: Bumped cache version from `barbellistics-v7` to `barbellistics-v8`
+  - Forces re-download of all static assets on next visit
+  - Service worker will cache the new `app.css` with icon-only mobile rules
+  - Old cache is discarded when new version name is detected
+
+**Commit**:
+- `dc95fc7`: "Bump service worker cache to v8 to bust stale app.css"
+
+**Key Learnings**:
+- **Service worker cache-first strategy gotcha**: When deploying CSS/asset changes, the service worker's cache-first strategy can hide updates from users. They'll continue serving old assets from `barbellistics-v7` until the cache version is bumped.
+- **Cache versioning is critical for PWA deployments**: Unlike traditional web apps where browsers auto-check `Cache-Control` headers, PWAs with service workers rely on explicit cache version bumps to force asset reloads. Always bump cache version when deploying CSS, JS, or critical asset changes.
+- **User experience impact**: On PWA-installed apps, users may see stale UI after deployment until they close and reopen the app or do a hard refresh. This is a known PWA limitation — consider educating users to clear app cache or restart the app after major updates.
+- **Testing pattern for PWA changes**: After deploying CSS/JS changes, always verify on actual device with DevTools or by testing cache behavior — emulation may not accurately reflect service worker caching.
+- **Mobile-first CSS gotcha**: A change affecting mobile (icon-only pills) may be invisible on desktop testing if the change is inside a mobile media query. Service worker cache can mask this discovery.
+
+---
