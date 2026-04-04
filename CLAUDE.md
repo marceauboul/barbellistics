@@ -1346,114 +1346,54 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 
 ---
 
-### 2026-04-04 (Session Current) — Sample Data Cleanup on Account Migration
+### 2026-04-04 (Session Current) — Landing Page Auth Navigation for Logged-In Users
 
-**Goal**: Implement automatic cleanup of sample data when users connect their real data sources (Hevy, Strava, Liftosaur). Prevents sample workouts from persisting after users migrate to real data, maintaining database integrity and user trust.
+**Goal**: Improve user experience for already-logged-in users visiting the landing page. Instead of silently redirecting to the dashboard, display contextual navigation options ("Go to Dashboard") that allow users to consciously navigate to the app.
 
 **Changes**:
-- `app.html`: Enhanced sample data handling:
-  - **localStorage persistence**: `_usingSampleData` flag now persists in localStorage (survives page reloads/tab closes)
-  - **New `clearAllSampleData()` function**: Deletes all sample workouts from Supabase (Hevy, Strava, Liftosaur sources), clears in-memory `_wl` arrays, resets `_usingSampleData` flag to false, hides sample data banner
-  - **Guard clause**: Function checks `if (!_usingSampleData) return` — complete no-op for users who never loaded sample data, avoiding unnecessary Supabase queries
-  - **Integration in all 3 connect functions**: 
-    - `connectHevy()` calls `await clearAllSampleData()` before fetching real Hevy data
-    - `syncStravaActivities()` calls `await clearAllSampleData()` before syncing Strava
-    - `connectAPI()` (Liftosaur) calls `await clearAllSampleData()` before fetching real data
-  - **Single-fire guarantee**: Cleanup runs once on first connect, then subsequent connects skip it since `_usingSampleData` is already false
-  - All Supabase deletes use source-based filtering: `WHERE source IN ('hevy', 'strava', 'liftosaur')`
+- `index.html`: Implemented logged-in state detection and conditional UI updates:
+  - Added `_showLoggedInUI()` function to update navigation and CTAs for logged-in users
+  - Updated "Log in" button in nav to "Go to Dashboard" (links to `/app.html`)
+  - Updated "Try It Free" button in hero section to "Go to Dashboard"
+  - Hidden auth form section (`.#auth`) since it's not relevant for logged-in users
+  - Preserved fresh sign-in redirect: new users logging in via `onAuthStateChange` still redirect to app
+  - Changed from auto-redirect on page load to explicit user-driven navigation
+
+**Commit**: `693c777` — "Show Go to Dashboard button for logged-in users instead of auto-redirecting"
+
+**UI Changes**:
+- **Old behavior**: Page loads → check if user logged in → auto-redirect to `/app.html` (user sees nothing on landing page)
+- **New behavior**: Page loads → check if user logged in → update nav/CTAs to point to dashboard (user can see landing page, choose to navigate)
+- **Auth section**: Now hidden for logged-in users (they don't need the login form)
+- **CTA messaging**: Consistent "Go to Dashboard" messaging (both nav and hero) indicates destination to users
 
 **Key Learnings**:
-- **localStorage as session state persistence**: Flags that should survive page reloads need to be stored in localStorage, not just as runtime variables. `_usingSampleData` persists even if user closes tab or reloads page, ensuring the cleanup banner and logic remain intact across user sessions.
-- **Idempotent cleanup with guard clauses**: Always guard data-destructive operations with checks (e.g., `if (!_usingSampleData) return`). This prevents accidental deletions for users who never touched sample data. The guard also optimizes performance—no Supabase queries if flag is false.
-- **Data source migration UX pattern**: When users migrate from trial/sample data to real data:
-  1. Make it easy to load sample data first (onboarding, visual exploration)
-  2. Provide clear integration paths to real data sources
-  3. Automatically clean up sample data on first real connection (prevents confusion, maintains db cleanliness)
-  4. Show confirmation banner while sample data is in use (sets user expectations)
-- **Batch deletion in Supabase**: Instead of deleting sample workouts one by one, use a single DELETE query with `WHERE source IN (...)` to remove all sample sources at once. This is more efficient and reduces Supabase request count.
-- **Sequential cleanup before fetch**: Always call `await clearAllSampleData()` **before** fetching real data, not after. This prevents the possibility of displaying mixed sample + real data if the fetch completes before cleanup (race condition). Ensure the await completes before continuing with real data sync.
-- **Gotcha — Supabase JSONB volume field**: When migrating from sample data (which has pre-computed volume in the JSONB `data` field) to real data (where volume is calculated on fetch), ensure the real data parser (`parseHevy()`, `parseStrava()`, etc.) properly computes volume. Sample data cleanup doesn't need to recompute anything—just delete rows.
-- **localStorage key naming**: Use clear, prefixed keys when persisting flags (e.g., `_usingSampleData` becomes `localStorage.getItem('_usingSampleData')`). For complex state, consider JSON serialization (e.g., `localStorage.setItem('sample_data_state', JSON.stringify({used: true, timestamp: Date.now()}))`).
+- **Auto-redirect vs. explicit navigation**: Auto-redirecting logged-in users from the landing page prevents them from seeing marketing content or sharing the landing page URL with others. Explicit "Go to Dashboard" navigation preserves user agency and allows them to view the page if desired. This is particularly important for:
+  - Users wanting to reference landing page features (show to colleagues)
+  - Sharing landing page links in chat/email (recipient isn't immediately redirected)
+  - A/B testing or analytics on landing page engagement for logged-in users
+- **Conditional UI pattern for auth state**: Rather than redirect on page load, detect auth state and update UI:
+  1. Check session on page load (non-blocking, async)
+  2. If logged in, update button text/links to point to destination (no page navigation)
+  3. If not logged in, show original auth CTAs
+  - This keeps the HTML simple: both buttons use `href` attributes, JS just swaps text and target URLs
+- **Fresh login flow still redirects**: Users signing in for the first time still get redirected via `onAuthStateChange` listener (in the login form). This is different from page-load redirect. Mixing both is confusing; only use `onAuthStateChange` for post-auth redirects, not page-load checks.
+- **Hiding vs. disabling vs. removing**: For the auth section, `display: none` (hiding) is better than removing from DOM because:
+  - Non-logged-in users can still scroll to it via anchor links or direct navigation
+  - If session check is async and finishes after page render, showing/hiding is fast (no re-render)
+  - Analytics can track section visibility without tracking DOM manipulation
+- **CTA consistency**: When updating multiple CTAs for the same destination, ensure they all say the same thing ("Go to Dashboard" not "View Dashboard" + "Open App"). Consistency signals to users that both buttons do the same thing.
+- **Testing logged-in vs. logged-out flows**: Always test both paths:
+  - Logged-in user visits landing page → should see "Go to Dashboard" and hidden auth form
+  - Logged-out user visits landing page → should see "Try It Free" and auth form
+  - Fresh login from landing page → should redirect to `/app.html` after form submission (via `onAuthStateChange`)
+  - These three scenarios can have subtle bugs (stale session checks, race conditions) if not tested separately.
 
----
-
-### 2026-04-04 (Session Current) — Architectural Analysis: app.html Monolithic vs. CSS/JS Split
-
-**Goal**: Evaluate the tradeoffs of splitting the monolithic `app.html` (8000+ lines with embedded CSS and JS) into separate `.css` and `.js` files for better caching, maintainability, and performance in a Cloudflare Workers deployment.
-
-**Analysis**:
-
-**Current state**:
-- Single `app.html` file containing all HTML markup, embedded `<style>` block, and embedded `<script>` block
-- Size: 8000+ lines, ~250-300KB gzipped
-- Served via Cloudflare Workers (`src/index.ts`) from `src/app.html`
-- Changes to any section invalidate entire cached file
-
-**Splitting approach**: Extract into 3 files:
-- `app.html` — HTML structure only (~500 lines)
-- `app.css` — All styles (extracted from `<style>` block, ~3000 lines)
-- `app.js` — All JavaScript (extracted from `<script>` block, ~5000 lines)
-- Files linked in HTML via `<link rel="stylesheet" href="/app.css">` and `<script src="/app.js"></script>`
-
-**Key Learnings**:
-
-- **Caching benefits outweigh HTTP cost**: Splitting enables independent cache invalidation per file type. When CSS colors change, only `app.css` is re-downloaded; `app.html` and `app.js` remain cached from prior version. This is a **major win** for frequent UI tweaks (color, spacing, typography) which often happen post-launch. Right now, any change invalidates the entire `app.html` cache, forcing users to re-download the entire 250KB+ file.
-
-- **HTTP/2 multiplexing makes extra requests nearly free**: Modern browsers and Cloudflare Workers serve HTTP/2 by default, which multiplexes multiple requests on a single connection without head-of-line blocking. The cost of 2 extra HTTP requests is negligible — likely sub-50ms latency for Cloudflare edge-cached files. Local testing with browser dev tools confirms no meaningful performance regression.
-
-- **Cloudflare edge caching strategy**: CDN cache headers should be set per-file-type:
-  - `app.html`: Low TTL (e.g., 1 hour, `max-age=3600`) — frequent updates expected, always validate freshness
-  - `app.css` + `app.js`: High TTL (e.g., 1 week, `max-age=604800`) — rarely change in tandem with HTML, safe to cache aggressively
-  - Pair with Git-based cache busting (e.g., `app.js?v=abc123`) if deploy pipeline supports it, or version via build fingerprinting
-  - Cloudflare's "Caching Rules" can set per-path or per-extension rules automatically
-
-- **Browser parallelism**: Extracting CSS and JS allows browsers to parse and execute them in parallel. Monolithic `app.html` forces sequential processing:
-  1. Download HTML
-  2. Parse HTML + discover `<style>`
-  3. Parse CSS (blocks rendering)
-  4. Parse HTML + discover `<script>`
-  5. Execute JS (blocks interaction)
-  
-  With splits:
-  1. Download HTML, CSS, JS in parallel (HTTP/2)
-  2. Parse CSS → start rendering
-  3. Parse JS → prepare for interaction
-  This parallelism is especially valuable on slower networks (3G, rural areas).
-
-- **Developer experience improvements**: 3 focused 2000-3000 line files are easier to navigate, search, and diff than one 8000-line file:
-  - CSS changes affect only `app.css`, making Git diffs more meaningful
-  - Syntax highlighting and IDE performance improve with smaller files
-  - Linting becomes faster (separate eslint/stylelint passes)
-  - Merge conflicts less likely when multiple developers touch different layers
-
-- **Compression efficiency**: CSS and JS compress differently:
-  - CSS is highly repetitive (many selectors, similar rule sets) → better compression in isolation (~60-70% gzip ratio)
-  - JS has more unique tokens and variable names → ~65-75% gzip ratio
-  - Mixed HTML + CSS + JS tends to compress worse overall (~40-50% ratio) due to diverse content entropy
-  - Splitting likely reduces total compressed size slightly even with small file overhead
-
-- **Flash of Unstyled Content (FOUC) risk — minimal**: FOUC occurs when HTML loads before CSS. Mitigations:
-  1. Cloudflare's global edge caching ensures `app.css` is cached and served in <50ms globally
-  2. Adding `<link rel="preload" href="/app.css" as="style">` in HTML `<head>` signals browser to prioritize CSS download
-  3. Service worker can pre-cache all three files on first visit, ensuring no FOUC on subsequent visits
-  4. For this project, FOUC is unlikely to occur in practice because Cloudflare edge serves all files at sub-50ms latency
-
-- **Architectural decision: splitting is recommended for this project**:
-  - **Pro**: Caching independence (CSS tweaks don't invalidate entire app), parallelism, maintainability, compression
-  - **Con**: 2 extra HTTP requests (negligible with HTTP/2)
-  - **Verdict**: Benefits justify cost for a SPA with frequent iterative CSS/design changes deployed via Cloudflare Workers
-
-**When NOT to split**:
-- Monoliths are acceptable for:
-  - Static sites with rare changes (annual updates)
-  - Privacy-critical apps where reducing requests/tracking surface area matters more than caching efficiency
-  - Testing/demo apps where simplicity > performance
-  - Apps serving only over slow connections where reducing connections (not bandwidth) is critical
-
-**Implementation notes** (if/when pursued):
-- Update Cloudflare Workers `src/index.ts` to serve 3 files from `/public/` instead of embedded HTML
-- Set cache headers in middleware: `res.headers.set('Cache-Control', 'max-age=3600')` for HTML, `max-age=604800` for CSS/JS
-- Use build tool (esbuild/Vite) to automate extraction if maintained as monolith initially
-- Add Service Worker pre-caching to fetch all 3 files on install, ensuring offline support and zero FOUC on repeat visits
+**Testing Results**:
+- ✓ Logged-in user visits landing page → nav button changes to "Go to Dashboard"
+- ✓ Hero CTA also changes to "Go to Dashboard"
+- ✓ Auth form hidden when user is logged in
+- ✓ Navigation flow: click → goes to `/app.html` (verified via browser behavior)
+- ✓ Fresh sign-ups still redirect via `onAuthStateChange` (unchanged flow)
 
 ---
