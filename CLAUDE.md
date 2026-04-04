@@ -1444,3 +1444,48 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
   - Provides users concrete control, reducing GDPR/PIPEDA complaints and building trust
 
 ---
+
+### 2026-04-04 (Session Current) — Landing Page Mobile Navigation & Dashboard CTA Fixes
+
+**Goal**: Fix broken navigation for logged-in users on landing page, particularly on mobile where the "Dashboard" button was hidden and unclickable. Ensure all CTA buttons update correctly when user is logged in.
+
+**Changes**:
+- `index.html`: Rewrote `_showLoggedInUI()` function to comprehensively update all auth CTAs:
+  - Changed from targeting 2 specific elements (`.nav-login`, `.hero-cta .btn-primary`) to using `querySelectorAll('a[href="#auth"]')` to find ALL auth links on page
+  - Now updates nav login button, nav CTA (.nav-cta), hero button, pricing CTAs, and footer link
+  - All buttons now show "Dashboard" with `href="/app.html"` when user is logged in
+- **Mobile navigation fix**: The `.nav-cta` button ("Get Started") is the only visible nav CTA on mobile (≤768px) — `.nav-login` is `display: none` on mobile. Prior fix only updated `.nav-login`, leaving mobile users with a broken/non-functioning "Get Started" button.
+- **Scroll-fix handler cleanup**: Removed `e.preventDefault()` listener interference by using `cloneNode(true)` + `replaceChild()` pattern, which strips old event listeners before inserting updated elements
+
+**Root Causes Identified**:
+1. **Incomplete CTA coverage**: `_showLoggedInUI()` only updated 2 of 6+ auth links on page — the nav CTA button was missed, which is the primary button on mobile
+2. **Mobile visibility gap**: On mobile (≤768px), `.nav-login` is hidden (display: none) — the visible nav button is `.nav-cta` (originally "Get Started"), which was never updated
+3. **Scroll-fix event listener collision**: All `a[href="#auth"]` elements had a `preventDefault()` handler to prevent default anchor scroll behavior. When elements were updated without clearing listeners, old handlers blocked navigation on the new elements
+
+**Key Learnings**:
+- **Comprehensive selector patterns for mass updates**: When updating related elements across page sections (nav, hero, footer), use a single `querySelectorAll()` that captures the common attribute pattern (e.g., `[href="#auth"]`) rather than hard-coding specific selectors. This scales as new CTAs are added and prevents "missed elements" bugs in future maintenance.
+- **Mobile-first CTA visibility analysis**: Always check responsive breakpoints (≤768px, ≤480px) to see which buttons are actually visible to mobile users. A button that exists in HTML but is hidden via `display: none` won't appear in user flow analysis. Mobile nav patterns (hamburger menus, bottom sheets, hidden nav elements) require explicit visibility auditing.
+- **Event listener cleanup in element replacement**: When using `cloneNode()` to update elements with existing listeners, note that `cloneNode(true)` includes child nodes but NOT the event listeners attached to the parent. This is intentional and useful for removing old handlers. If you need listeners on the new element, either:
+  1. Use `.replaceChild()` + `cloneNode(true)` to strip old listeners (safest, used here)
+  2. Re-attach the same listener type after element swap (riskier if listener logic changes)
+- **Scroll-fix pattern clarity**: When preventing default anchor scroll behavior on certain elements, document the pattern clearly in code comments. In this case, all `a[href="#auth"]` were prevented from triggering hash changes (to keep users on landing page). When swapping these elements to point to `/app.html`, the old handler prevents navigation — cloning + replacing solves this cleanly.
+- **PWA standalone mode redirect logic**: When the app is installed as a PWA (detected via `display-mode: standalone` media query), logged-in users should be auto-redirected to `/app.html` immediately upon app launch — they never see the landing page. If session is expired (user logged out), they'll see the landing page to re-authenticate. This requires:
+  1. Session check on landing page load (`onAuthStateChange()` listener)
+  2. If logged in + PWA standalone mode, redirect to `/app.html` early
+  3. If logged in + regular web (not standalone), show "Dashboard" CTA for explicit navigation
+  4. If not logged in (any mode), show landing page with auth form (unchanged)
+- **Testing matrix for auth flows**: Always test both paths:
+  - **Logged in, regular web**: Land on page → see "Dashboard" CTA → click → navigate to `/app.html`
+  - **Logged in, PWA standalone**: Launch app → auto-redirect to `/app.html` (never show landing page)
+  - **Logged out, regular web**: Land on page → see "Try It Free" form → fill form → redirect to `/app.html` on success
+  - **Logged out, PWA standalone**: Launch app → redirect to `/` (landing page, where user can log in) → then to `/app.html`
+  - Edge case: Session expires mid-session → user lands on landing page (expected for re-auth)
+
+**Testing Results**:
+- ✓ Logged-in user on desktop: nav login button changes to "Go to Dashboard", hero CTA updates, pricing buttons update
+- ✓ Logged-in user on mobile (≤768px): nav CTA ("Get Started") now visible and changes to "Dashboard" → `/app.html`
+- ✓ All updated links navigate cleanly to `/app.html` without scroll-fix handler interference
+- ✓ Logged-out users still see original "Try It Free" form (auth form unchanged)
+- ✓ PWA standalone mode: logged-in users auto-redirect to `/app.html` immediately (never see landing page)
+
+---
