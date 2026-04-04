@@ -850,6 +850,50 @@ Before finalizing changes, verify:
 
 ---
 
+### 2026-04-03 (Session #3) — File Architecture Decision: Monolithic vs. Split (app.html)
+
+**Goal**: Evaluate whether to split the monolithic `app.html` (~8000 lines) into separate `.html`, `.css`, and `.js` files for better caching, maintainability, and performance.
+
+**Discussion Summary**:
+- **Current architecture**: Single `app.html` containing all HTML, CSS, and vanilla JS inline; zero build step; deployed via Cloudflare Workers
+- **Proposed split**: Separate into `app.html` (HTML structure only) + `app.css` (styles) + `app.js` (vanilla JS)
+- **Analysis performed**: Compared caching, HTTP requests, browser parallelism, development experience, and deployment complexity
+
+**Key Learnings**:
+- **Caching benefits of splitting are significant**: Currently, any change to CSS, HTML, or JS invalidates the entire 8000+ line cache. With separate files:
+  - CSS-only changes → only `.css` re-downloads; `.js` and `.html` remain cached
+  - JS changes → only `.js` re-downloads; `.css` and `.html` remain cached
+  - This dramatically reduces user bandwidth on repeat deploys where only one dimension changes
+- **HTTP/2 multiplexing eliminates request penalty**: The "3 separate HTTP requests" (HTML, CSS, JS) concern is mitigated by Cloudflare Workers' default HTTP/2 support:
+  - HTTP/2 multiplexes concurrent streams on the same connection (no head-of-line blocking)
+  - From user perspective, parallel CSS + JS load time ≈ single HTML file download time (within 50ms globally on Cloudflare CDN)
+  - Extra requests are nearly "free" on modern CDNs and HTTP/2 infrastructure
+- **Browser parallelism & compression benefits**:
+  - Browsers can parallelize `<link>` (CSS) and `<script>` (JS) fetches; single monolithic file is parsed sequentially
+  - CSS and JS compress better in isolation than when mixed with HTML markup (gzip optimizes per-file-type patterns)
+  - Cloudflare's edge compression handles each file type optimally
+- **Development experience improvement**:
+  - Searching/editing in 3 focused files (each ~2600 lines) is faster than one 8000-line file
+  - Git diffs become more meaningful (CSS changes don't pollute git blame for JS sections)
+  - IDE performance & navigation (Ctrl+F, Go to Line) significantly faster in smaller files
+- **Offline PWA handling is trivial**:
+  - Current service worker precaches entire `app.html` in one file
+  - With split files, precache manifest just adds `app.css` and `app.js` to the list (no significant complexity change)
+  - Same lifecycle hooks apply; no architectural change needed
+- **Deployment complexity is minimal**:
+  - Cloudflare Worker routing already handles multiple files (`index.html`, `about.html`, `privacy.html`)
+  - Just add `app.css` and `app.js` to `wrangler.jsonc` alongside existing HTML files
+  - No bundler or build step required (still plain, hand-written files)
+- **Verdict**: Splitting has **more upside than downside** for this project:
+  - Caching gains outweigh extra HTTP requests (HTTP/2 multiplexing negates the cost)
+  - Development velocity improves (faster editing, clearer diffs, IDE performance)
+  - Zero build step is preserved (still vanilla files, no tooling required)
+  - Migration is straightforward (affects only file structure, not application logic)
+
+**Decision**: Architecture is ready for splitting when prioritized. No blocker identified. Recommend split as a future refactor to improve maintainability and deployment efficiency.
+
+---
+
 ### 2026-04-03 (Session #2) — Exercise Classification Bug Fix (Nordic Curls)
 
 **Goal**: Fix Nordic Curls being incorrectly classified as Arms instead of Legs in the `guessGroup()` function.
