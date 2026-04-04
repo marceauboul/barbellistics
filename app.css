@@ -99,6 +99,12 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 @media (max-width: 768px) { #tab-settings { overflow-x: visible; } }
 .settings-body { display: flex; flex-direction: row; gap: 24px; }
 .settings-sidebar { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex-shrink: 0; position: sticky; top: 80px; align-self: flex-start; }
+.settings-sidebar-feedback { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.settings-feedback-link { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); text-decoration: none; padding: 6px 8px; border-radius: 6px; white-space: nowrap; }
+.settings-feedback-link:hover { color: var(--text); background: var(--surface2); }
+.app-footer-links { text-align: center; padding: 6px 16px 20px; font-size: 12px; }
+.app-footer-links a { color: var(--muted); text-decoration: none; }
+.app-footer-links a:hover { color: var(--text); }
 .settings-sidebar-item { background: transparent; border: none; text-align: left; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; display: flex; align-items: center; gap: 8px; }
 .settings-sidebar-item:hover { background: var(--surface2); color: var(--text); }
 .settings-sidebar-item.active { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: var(--shadow); border-left: 3px solid var(--accent); padding-left: 11px; }
@@ -166,6 +172,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
   .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; justify-content: center; gap: 6px; scrollbar-width: none; }
   .settings-sidebar::-webkit-scrollbar { display: none; }
   .settings-sidebar-item { white-space: nowrap; padding: 10px 14px; font-size: 0; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 50%; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .settings-sidebar-feedback { display: none; }
   .settings-sidebar-item .sidebar-icon { font-size: 14px; }
   .settings-sidebar-item .sidebar-icon svg { width: 18px; height: 18px; }
   .settings-sidebar-item.active { border-left: none !important; border: 1px solid var(--accent); }

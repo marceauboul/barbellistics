@@ -2304,6 +2304,15 @@ function _effortTooltip(w) {
 function fmtDate(d) { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
 function localDateStr(d) { const dt = d instanceof Date ? d : new Date(d); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
 function localMonthStr(d) { const dt = d instanceof Date ? d : new Date(d); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); }
+function _buildFeedbackHref() {
+  const email = _sbSession?.user?.email || 'unknown';
+  const plan = isPremium() ? 'Pro' : 'Free';
+  const date = new Date().toLocaleDateString('en-CA');
+  const ua = navigator.userAgent;
+  const body = `Hi,\n\n[Your feedback here]\n\n---\nAccount: ${email}\nPlan: ${plan}\nDate: ${date}\nBrowser: ${ua}`;
+  return `mailto:hello@barbellistics.com?subject=Feedback&body=${encodeURIComponent(body)}`;
+}
+
 function fmtNum(n) {
   if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
   if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
