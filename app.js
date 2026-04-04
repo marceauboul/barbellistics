@@ -69,15 +69,31 @@ async function startCheckout(planType) {
 
 async function openBillingPortal() {
   try {
-    const { data, error } = await _sbClient.functions.invoke('stripe-checkout', {
-      body: { action: 'create_portal' }
+    const session = await _sbClient.auth.getSession();
+    const token = session?.data?.session?.access_token;
+    if (!token) { alert('Not logged in'); return; }
+    const resp = await fetch(SUPABASE_URL + '/functions/v1/stripe-checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token,
+        'apikey': SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ action: 'create_portal' }),
     });
-    if (error || !data?.url) {
-      alert('Failed to open billing portal. Please try again.');
+    const text = await resp.text();
+    if (!resp.ok) {
+      alert('Billing portal error (' + resp.status + '): ' + text);
+      return;
+    }
+    const data = JSON.parse(text);
+    if (!data.url) {
+      alert('Billing portal error: no URL in response');
       return;
     }
     window.location.href = data.url;
-  } catch {
+  } catch (e) {
+    console.error('Billing portal exception:', e);
     alert('Failed to open billing portal. Please try again.');
   }
 }
