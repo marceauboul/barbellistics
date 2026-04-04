@@ -1026,16 +1026,21 @@ const _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ── Show logged-in UI (no auto-redirect) ──
 function _showLoggedInUI() {
+  // Clone elements to strip any attached event listeners (e.g. anchor scroll fix)
   const navLogin = document.querySelector('.nav-login');
   if (navLogin) {
-    navLogin.textContent = 'Go to Dashboard';
-    navLogin.href = '/app.html';
-    navLogin.removeAttribute('onclick');
+    const nl = navLogin.cloneNode(true);
+    nl.textContent = 'Go to Dashboard';
+    nl.href = '/app.html';
+    nl.removeAttribute('onclick');
+    navLogin.parentNode.replaceChild(nl, navLogin);
   }
   const heroCta = document.querySelector('.hero-cta .btn-primary');
   if (heroCta) {
-    heroCta.textContent = 'Go to Dashboard';
-    heroCta.href = '/app.html';
+    const hc = heroCta.cloneNode(true);
+    hc.textContent = 'Go to Dashboard';
+    hc.href = '/app.html';
+    heroCta.parentNode.replaceChild(hc, heroCta);
   }
   const authSection = document.getElementById('auth');
   if (authSection) authSection.style.display = 'none';
