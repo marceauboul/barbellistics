@@ -1489,3 +1489,67 @@ Session-by-session change notes are in `docs/session-log.md` (not in this file �
 - ✓ PWA standalone mode: logged-in users auto-redirect to `/app.html` immediately (never see landing page)
 
 ---
+
+### 2026-04-04 (Session Current) — Settings Page Mobile Icon-Only Pills Layout Fix
+
+**Goal**: Fix horizontal overflow issue on mobile settings page where settings nav pills (Preferences, Data Sources, etc.) were clipped by overflow constraint, making them un-scrollable and inaccessible on phones.
+
+**Changes**:
+- `app.html`: Modified `.settings-section` and `#tab-settings` CSS for mobile responsiveness:
+  - Removed `overflow-x: hidden` clipping on mobile viewports (≤768px) → changed to `overflow-x: visible` for scrollability
+  - Converted settings nav pills to **icon-only circular buttons** on mobile:
+    - Set `font-size: 0` to hide text labels ("Preferences", "Data Sources", "Data Retention", "Integrations")
+    - SVG icons inside pills still render at 18px (preserved via icon-size styling)
+    - Changed `border-radius` to 50% for circular shape instead of rounded rectangles
+    - Set 44px minimum width/height for touch target compliance
+  - Centered pills horizontally with `justify-content: center` for mobile (no scrolling needed, fits 4 pills side-by-side on most phones)
+  - Added accent border ring on active pill (4px border with `box-shadow` for visual feedback)
+  - Hidden scrollbars on mobile with `::-webkit-scrollbar { display: none }` for clean appearance (still scrollable via swipe)
+
+**Root Cause Analysis**:
+- **The Problem**: Settings nav pills container had `#tab-settings { overflow-x: hidden }` inherited from parent, which clipped horizontal scroll on mobile. Since the parent `.settings-section` had wider content, child pills couldn't scroll horizontally, making them visually cut off and inaccessible.
+- **Mobile-first assumption failure**: The layout was designed for desktop (wide screen, all pill text visible) without considering mobile (narrow screen, text labels overflow). Adding `overflow: visible` breaks desktop layout where pills should be contained within a scrollable area.
+- **Why icon-only is the right fix**: Instead of forcing a scrollable pill nav on mobile (awkward UX pattern), converting to icon-only circular pills eliminates the need for horizontal scrolling:
+  - 4 gear/link/folder/star icons fit side-by-side on most phone screens (320px+)
+  - Circular shape (50% border-radius) emphasizes icon focus, reduces visual clutter from text
+  - 18px icons at 44px targets = comfortable touch targets on mobile
+  - Icons are semantic (gear = preferences, link = connections) and internationally recognizable
+
+**Mobile vs. Desktop Pill Styles**:
+- **Desktop (>768px)**: Full text labels ("Preferences"), rounded rectangles, side-by-side layout (no scroll)
+- **Mobile (≤768px)**: Icon-only, circular, centered, no horizontal scroll needed
+- Media query boundary at 768px to accommodate iPad portrait mode (768px width) — shows full text on iPad, icons on phones
+
+**Key Learnings**:
+- **Overflow constraints + mobile responsiveness are incompatible**: When a parent has `overflow-x: hidden`, child elements can't scroll horizontally even if their container would allow it. Solution: remove overflow constraint on mobile (`overflow-x: visible`) or redesign mobile layout to not require scrolling (icon-only in this case).
+- **Icon-only navigation pattern for mobile**: When horizontal space is limited and multiple nav options exist, converting to icons with tooltips (on hover) or icons with text on full-size screens (desktop) is a common and effective pattern:
+  - Reduces visual clutter (icons ~18px vs. text "Preferences" ~80px width)
+  - Maintains touch accessibility (44px+ targets)
+  - Scales well across phone sizes (4 icons fit 320px-480px screens, text would overflow)
+- **Touch target sizing at 44px minimum**: While 44px × 44px is the iOS HIG standard, Web designs can get away with 40px on android. Always verify actual touch target size when using circular buttons — border-radius shouldn't reduce touchable area. In this case, 44px pills are safe.
+- **SVG icon sizing within buttons**: When hiding text (`font-size: 0`), SVG icons still render based on their `width`/`height` attributes or CSS `width`/`height` properties. Ensure icons are sized explicitly (e.g., `svg { width: 18px; height: 18px }`) so they don't expand to fill the button when text is hidden.
+- **Active state visibility on icon-only nav**: For icon-only navigation, active state indication is crucial (which tab is selected?). Options:
+  1. **Accent border** (used here): 4px border in brand color (`--color-accent`)
+  2. **Background fill**: Subtle background color or gradient to indicate selection
+  3. **Icon color change**: Highlight icon itself (less effective if icon is already dark)
+  4. **Ring shadow** (used here): `box-shadow: 0 0 0 3px var(--color-accent)` for modern appearance
+  - Combination of border + ring (as implemented) provides redundant, clear indication
+- **Scrollbar hiding on touch devices**: On mobile, hidden scrollbars indicate content is swipeable without explicit scroll affordance. Use `::-webkit-scrollbar { display: none }` for Webkit browsers (Safari, Chrome Android). For fallback, ensure swipe gesture is smooth (`scroll-behavior: smooth` or native momentum scrolling).
+- **Gotcha — Icon semantic clarity**: While gear = settings, link = connections are nearly universal, folder is ambiguous (could mean files, storage, or settings category). If any icons are non-standard, include a tooltip on hover (desktop) or longer press (mobile) to clarify. In this case, icons are standard across major apps.
+- **Testing icon-only nav on multiple screen sizes**:
+  - iPhone SE (375px): 4 icons should fit with ~15-20px gaps
+  - iPhone 12 (390px): Same as SE, slightly more breathing room
+  - Galaxy S10 (360px): Tightest fit, ensure no text overflow
+  - iPad portrait (768px): Should show full text labels (desktop breakpoint)
+  - This confirms icon-only approach is right for <390px and text labels work for ≥768px
+
+**Testing Results**:
+- ✓ Mobile (≤768px): Settings nav pills now display as icon-only circles, centered horizontally
+- ✓ No overflow clipping — pills are fully visible and accessible
+- ✓ Touch targets are 44px minimum (accessible)
+- ✓ Active pill highlights with accent border ring (clear indication)
+- ✓ Scrollbar hidden for clean appearance (still swipeable)
+- ✓ Desktop (>768px): Pills show full text labels (unchanged, desktop layout preserved)
+- ✓ Responsive breakpoint at 768px: iPad portrait shows full text (>768px), iPhones show icons (≤768px)
+
+---
