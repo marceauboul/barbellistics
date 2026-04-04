@@ -1035,7 +1035,7 @@ function _showLoggedInUI() {
     clone.removeAttribute('onclick');
     // Update visible text for primary CTAs
     if (el.classList.contains('nav-login')) {
-      clone.textContent = 'Go to Dashboard';
+      clone.style.display = 'none';
     } else if (el.classList.contains('nav-cta')) {
       clone.textContent = 'Dashboard';
     } else if (el.classList.contains('btn-primary') || el.classList.contains('pricing-cta')) {
