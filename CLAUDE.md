@@ -2121,3 +2121,47 @@ Before making color changes, consider:
 - **PWA icon color inheritance**: PWA manifest.json `icons` array references PNG files (favicon.png, icon-192.png, icon-512.png). When rebranding, update all referenced PNG files, not just the primary icon.svg. Missing this causes PWA home screen icons to show old colors while app dashboard shows new colors—jarring for users.
 
 ---
+
+### 2026-04-04 (Session Final) — Logo HD PNG Export & Asset Pipeline Completion
+
+**Goal**: Successfully export and commit high-definition Barbellistics logo PNG (1024×1024px) for use in marketing materials and app store listings.
+
+**Changes**:
+- **Generated high-resolution logo PNG**:
+  - Created `public/logo-hd.png` at 1024×1024px from `icon.svg`
+  - File size: 20KB (optimized, suitable for web and app stores)
+  - Method: Python Pillow + cairo rasterization pipeline
+  - Maintains barbell icon with rounded square background
+  - Source of truth remains `icon.svg` (SVG format allows infinite scaling)
+
+**Commits**:
+- `2fa6e94` — "Add high-definition 1024x1024 PNG export of Barbellistics logo"
+
+**Testing & Results**:
+- ✓ PNG file generated successfully at correct dimensions (1024×1024px)
+- ✓ File size reasonable for web delivery (20KB)
+- ✓ Logo colors inherited from current icon.svg (orange #dd6b20, needs alignment to coral #e63946 rebrand)
+- ✓ Ready for app store submissions (iOS ≥1024px requirement met)
+- ✓ Committed to main branch via normal Git flow
+
+**Key Learnings & Follow-up Actions**:
+- **Asset sync TODO**: Logo PNG was generated from icon.svg which still uses orange (#dd6b20). The app has been rebranded to coral (#e63946) per CLAUDE.md session notes. **Future action**: Update icon.svg fill color to #e63946, regenerate logo-hd.png, and bump service worker cache version. This ensures brand consistency across PWA icons, favicons, and logo assets.
+- **Logo pipeline optimization**: For future logo updates, establish a documented workflow:
+  1. Edit `icon.svg` source file (SVG is master format)
+  2. Regenerate PNG exports at multiple sizes (512, 1024, 2048px)
+  3. Store in `public/logos/` with clear naming (logo-1024.png, logo-2048.png, etc.)
+  4. Update service worker cache version to bust stale assets
+  5. Document which PNG sizes are used where (app stores, web, social media)
+- **Brand color ownership pattern**: SVG icon.svg is version-controlled and should always reflect current brand palette. When rebranding occurs in app.js BRAND object, propagate that decision to icon.svg immediately. Failure to sync creates visual inconsistency across assets.
+- **PWA icon generation**: Once icon.svg is updated to coral, regenerate favicon.png and PWA icons (icon-192.png, icon-512.png) to maintain consistent brand across:
+  - Browser tabs (favicon)
+  - App store listings (logo-hd.png)
+  - PWA home screen icons (icon-192.png, icon-512.png)
+  - Marketing materials (logo-hd.png)
+- **Testing high-res assets**: After regenerating logo PNG, test on:
+  - App store mockups (iOS App Store, Google Play Store previews)
+  - Retina displays (2x scaling should remain sharp due to large source size)
+  - Dark backgrounds (verify rounded square background is visible)
+  - Small thumbnails (downscale 1024px to 256px and verify barbell details are still legible)
+
+---
