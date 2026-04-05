@@ -598,7 +598,7 @@ input, select, textarea { font-size: 16px; }
 
 /* ── CALENDAR TYPE COLORS ── */
 :root {
-  --cal-cardio-1: #dbeafe; --cal-cardio-2: #f6ad55; --cal-cardio-3: var(--accent);
+  --cal-cardio-1: #dbeafe; --cal-cardio-2: #60a5fa; --cal-cardio-3: #2563eb;
   --cal-hiit-1: #f3e8ff; --cal-hiit-2: #c084fc; --cal-hiit-3: #7c3aed;
 }
 [data-theme="dark"] {
@@ -821,7 +821,7 @@ input, select, textarea { font-size: 16px; }
 .cmp-period-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: stretch; }
 .cmp-period-left { display: flex; flex-direction: column; gap: 6px; }
 .cmp-period-right { min-width: 0; display: flex; flex-direction: column; }
-.cmp-period-right > div:last-child { flex: 1; min-height: 350px; }
+.cmp-period-right > div:last-child { flex: 1; min-height: 403px; }
 
 /* Summary cards (clickable metric selectors) */
 .cmp-summary-grid { display: flex; flex-direction: column; gap: 6px; }
