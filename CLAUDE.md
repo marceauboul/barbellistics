@@ -2382,3 +2382,17 @@ Before making color changes, consider:
 - **Preserving visual design through interactive changes**: When converting static elements to interactive (like logo → link), take care to preserve all visual properties. Inline styles on the element ensure the design doesn't break during the transition.
 
 ---
+### 2026-04-05 (Session 5) — Minor UI Adjustments & Chart Height Optimization
+**Goal**: Apply small targeted UI fixes and optimize chart layout on the Period vs Period Comparison tab for better desktop appearance.
+
+**Changes**:
+1. **Chart height adjustment on Comparison tab** (`app.css`):
+   - Increased `min-height` of the right-side chart container from `350px` to `403px` on the Period vs Period Comparison tab
+   - Applies only to desktop layout (grid-based); mobile continues to stack in single column
+   - Improves visual balance and readability of comparison charts without breaking responsive design
+
+**Key Learnings**:
+- **Responsive container sizing**: When adjusting min-height values for chart containers, verify that the change only applies to the appropriate viewport (desktop grid layout vs. mobile stack). Using CSS grid media queries or container-specific selectors ensures mobile UX remains unaffected.
+- **Chart container sizing psychology**: Users expect similar visual weight for side-by-side charts. A 53px increase in container height makes the layout feel more balanced and intentional on desktop, even though the chart data itself hasn't changed. Small height adjustments can significantly impact perceived design quality.
+
+---
