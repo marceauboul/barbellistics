@@ -76,6 +76,9 @@ async function startCheckout(planType) {
 }
 
 async function openBillingPortal() {
+  const btns = document.querySelectorAll('[onclick="openBillingPortal()"]');
+  const origLabels = [...btns].map(b => b.textContent);
+  btns.forEach(b => { b.disabled = true; b.textContent = 'Loading…'; });
   try {
     const session = await _sbClient.auth.getSession();
     const token = session?.data?.session?.access_token;
@@ -92,17 +95,20 @@ async function openBillingPortal() {
     const text = await resp.text();
     if (!resp.ok) {
       alert('Billing portal error (' + resp.status + '): ' + text);
+      btns.forEach((b, i) => { b.disabled = false; b.textContent = origLabels[i]; });
       return;
     }
     const data = JSON.parse(text);
     if (!data.url) {
       alert('Billing portal error: no URL in response');
+      btns.forEach((b, i) => { b.disabled = false; b.textContent = origLabels[i]; });
       return;
     }
     window.location.href = data.url;
   } catch (e) {
     console.error('Billing portal exception:', e);
     alert('Failed to open billing portal. Please try again.');
+    btns.forEach((b, i) => { b.disabled = false; b.textContent = origLabels[i]; });
   }
 }
 
@@ -7633,6 +7639,9 @@ async function initApp() {
   if (stravaJustConnected) syncStravaActivities();
   else if (arPrefs.strava === true && stravaActivities.length && !isSyncCooldownActive('strava')) syncStravaActivities();
 
+  // Clear plan selection from sessionStorage (prevents stale state on future visits)
+  sessionStorage.removeItem('selectedPlan');
+
   // Handle checkout return
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('subscription') === 'success') {
@@ -7640,6 +7649,12 @@ async function initApp() {
     setTimeout(() => loadSubscriptionStatus(), 2000);
   } else if (urlParams.get('subscription') === 'canceled') {
     window.history.replaceState({}, '', window.location.pathname);
+  }
+  // Auto-trigger checkout if user signed up with a Pro plan selected
+  const planParam = urlParams.get('plan');
+  if (planParam && (planParam === 'pro' || planParam === 'pro_yearly') && !isPremium()) {
+    window.history.replaceState({}, '', window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
+    setTimeout(() => startCheckout(planParam === 'pro_yearly' ? 'yearly' : 'monthly'), 800);
   }
   if (urlParams.get('tab') === 'settings') switchTab('settings');
 }
