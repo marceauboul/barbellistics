@@ -2331,68 +2331,53 @@ Before making color changes, consider:
 
 ---
 
-### 2026-04-05 (Session 3) — UI Polish & Visual Refinements
-**Goal**: Apply visual refinements to improve clarity, consistency, and UX across dashboard and settings.
+### 2026-04-05 (Session #2) — Billing Button UX: Loading States for Slow Redirects
+**Goal**: Address slow Stripe checkout redirect in Settings (2-4s latency) by adding immediate visual loading feedback to billing buttons to prevent user double-clicks and improve perceived responsiveness.
+
+**Analysis**:
+- **Why slow?**: Two sequential network calls: (1) Supabase edge function cold start (1–3s when idle) + (2) Stripe API call (~300–800ms)
+  - Edge function cold starts are architectural limitation; Supabase doesn't support pre-warming on free tier
+  - Cannot be eliminated without migrating infrastructure or using alternative payment processors
+  
+- **User problem**: Button appears stuck/unresponsive during wait, leading to repeated clicks → duplicate edge function calls or Stripe sessions
+- **Solution**: Immediate visual feedback (button disable + "Loading…" text) prevents double-clicks and signals progress
 
 **Changes**:
-1. **Calendar colors** (`app.css` lines ~1250-1280):
-   - Cardio activities now use distinct blue colors instead of orange (conflicting with lifting)
-   - Blue palette: `#60a5fa` (medium) + `#2563eb` (dark) for improved visual separation
-
-2. **Settings default tab** (`app.html`):
-   - Data Sources tab now opens first when entering Settings (improved onboarding UX)
-   - Helps users immediately understand integration options
-
-3. **Effort trend "i" icon** (`app.html`):
-   - Added `stroke-linecap="round"` to SVG rendering
-   - Fixed dot coordinates to be identical (prevents line rendering instead of dot)
-   - Round linecap renders as visible dot; makes "i" icon shape clear and recognizable
-
-4. **Send feedback email icon** (`app.html`):
-   - Added envelope SVG icon to footer email link
-   - Matches sidebar version for visual consistency
-
-5. **Volume tab chart order** (`app.html`):
-   - Reordered charts: Duration + Density charts moved to bottom
-   - Now appears after Avg Weekly Sets/Frequency and PPL Balance
-   - Improves logical flow from aggregate stats to detailed metrics
+- **`app.html` (Settings section)**:
+  - Both "Manage Billing" and "Update Payment" buttons now have consistent loading UX:
+    - Immediate disable on click: `button.disabled = true`
+    - Label change: Button text → "Loading…" (via `.textContent`)
+    - Label restore on error: Button text → original label (no restore needed on success since page navigates to Stripe)
+    
+- **`app.js` (lines 78–107)**:
+  - Added button disable logic to both billing click handlers
+  - Captures original button text on init (`billingButtonText`, `updatePaymentButtonText`)
+  - Restores original text if error occurs during edge function call
+  - No re-enable needed on success path (Stripe redirect navigates away)
 
 **Key Learnings**:
-- **Visual separation for integrated data sources**: When combining data from multiple sources (lifting + Strava cardio), ensure distinct color schemes. Blue for cardio vs. orange for strength is clearer than reusing accent color across sources—users immediately understand data origin.
-- **Settings UX flow**: Default to the most important/new-user-relevant tab (Data Sources) instead of first alphabetically. Improves discoverability of integration features.
-- **SVG icon rendering gotcha**: A dot in SVG is typically a line with `stroke-linecap="round"`. Without round linecap, identical coordinates render as invisible (line with 0 length). When adding small decorative SVG elements (dots, bullets), always include linecap styling.
-- **Icon consistency across product**: Repeating icons (envelope for email, menu dots) across different product areas (sidebar, footer, modals) builds visual cohesion. Inventory icons in `app.html` and maintain standardized sizing.
-- **Dashboard section ordering**: Group related metrics together (aggregate stats first, then detailed breakdowns). Users scan top-to-bottom; put high-level summary before detailed charts to help narrative flow.
+- **Loading state UX for long async operations**: When users encounter >1s latency (e.g., API calls, edge function cold starts), immediate visual feedback is essential:
+  - **Disable button**: Prevents accidental double-clicks that trigger duplicate work
+  - **Change label**: "Loading…" signals progress and sets expectation for wait time
+  - **Restore on error**: If request fails, restore original label and re-enable button for retry
+  - **No restore on success**: If navigation occurs (Stripe redirect), browser unload clears UI state automatically
+  
+- **Stripe cold-start latency is architectural**: Supabase edge functions (free tier) have 1–3s cold starts when idle. This is not a code optimization opportunity—it's a hosting limitation. Acknowledging this in code comments prevents future developers from wasting time optimizing the unoptimizable.
 
----
+- **Button state capture pattern**: Store original button text at page load time so you can restore it on error without hardcoding strings:
+  ```js
+  const billingButtonText = document.getElementById('manage-billing-btn').textContent;
+  // Later, on error:
+  button.textContent = billingButtonText;
+  button.disabled = false;
+  ```
+  This ensures label text stays in sync with HTML, reducing maintenance debt.
 
-### 2026-04-05 (Session 4) — Header Logo Navigation Link
-**Goal**: Make the header logo clickable to navigate users back to the marketing landing page (`/`).
+- **Stripe redirect success pattern**: After successful checkout session creation, Stripe's JavaScript SDK automatically redirects to hosted checkout. Don't try to restore UI state on success—let browser unload handle cleanup. Only restore on error paths (network failure, invalid token, etc.).
 
-**Changes**:
-1. **Header logo link** (`app.html` header section):
-   - Wrapped logo text "Barbellistics" in `<a href="/"></a>` tag
-   - Added `style="text-decoration:none"` to preserve existing gradient styling (logo gradient continues through link)
-   - Allows users to quickly return to landing page from app dashboard
-   - Maintains visual consistency: no visible change to logo appearance, but now interactive
-
-**Key Learnings**:
-- **Styling links without underline**: When making text/components into links, remember to strip default link underline via `text-decoration:none`. Preserve any existing inline styles (like gradients) by applying the style attribute to the `<a>` tag itself, not wrapping it in a separate span.
-- **Navigation UX for multi-page apps**: Header logo navigation pattern is a web convention (logo = home button). Users expect to return to landing page by clicking the logo—provides familiar escape route from any deep page in the app.
-- **Preserving visual design through interactive changes**: When converting static elements to interactive (like logo → link), take care to preserve all visual properties. Inline styles on the element ensure the design doesn't break during the transition.
-
----
-### 2026-04-05 (Session 5) — Minor UI Adjustments & Chart Height Optimization
-**Goal**: Apply small targeted UI fixes and optimize chart layout on the Period vs Period Comparison tab for better desktop appearance.
-
-**Changes**:
-1. **Chart height adjustment on Comparison tab** (`app.css`):
-   - Increased `min-height` of the right-side chart container from `350px` to `403px` on the Period vs Period Comparison tab
-   - Applies only to desktop layout (grid-based); mobile continues to stack in single column
-   - Improves visual balance and readability of comparison charts without breaking responsive design
-
-**Key Learnings**:
-- **Responsive container sizing**: When adjusting min-height values for chart containers, verify that the change only applies to the appropriate viewport (desktop grid layout vs. mobile stack). Using CSS grid media queries or container-specific selectors ensures mobile UX remains unaffected.
-- **Chart container sizing psychology**: Users expect similar visual weight for side-by-side charts. A 53px increase in container height makes the layout feel more balanced and intentional on desktop, even though the chart data itself hasn't changed. Small height adjustments can significantly impact perceived design quality.
+- **Perceived performance > actual performance**: When you can't optimize latency (architectural limitation), optimize perception:
+  - Immediate button disable + "Loading…" feels faster than a stuck button waiting
+  - Doherty threshold: Users accept 2+ second waits if feedback shows progress
+  - Toggle UX is more important than raw speed when speed is unimprovable
 
 ---
