@@ -728,6 +728,74 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-05 — App Loading Delay Investigation & Optimization Roadmap
+**Goal**: Understand and document why the Barbellistics app takes 2-6+ seconds to display the dashboard after the loading screen appears.
+
+**Analysis & Findings**:
+- **Investigation method**: Used subagent Explore to trace entire app initialization flow (`app.js` lines 7441-7560), identifying all async blocking operations and bottleneck points.
+- **Loading screen anatomy**:
+  - HTML overlay: `app.html` lines 38-42 (`#app-loading` div with spinner)
+  - CSS fade-out animation: `app.css` lines 276-300 (0.3s opacity transition + 300ms setTimeout = 600ms total fade time)
+  - Removal trigger: `hideAppLoading()` called at `app.js` line 7560, final step of `initApp()`
+
+**Critical Bottlenecks Identified**:
+1. **Workout data loading (PRIMARY BOTTLENECK)** — `app.js:7526-7531`, `loadWorkoutsFromCloud()` lines 302-331
+   - Fetches up to 100 pages × 1000 rows = 100,000 total workouts from 4 sources in parallel (Liftosaur, Hevy, Strong, Strava)
+   - Each page is a separate Supabase query with `.range(from, from + PAGE - 1)`
+   - Additional per-workout enrichment: Synchronously calls `getMuscleGroup()` for every exercise in every workout (lines 324-328)
+   - **Time impact**: 1-4 seconds depending on data volume and network latency
+
+2. **Sequential metadata queries** — `app.js:7512-7514`
+   - 3 sequential `await` operations (not parallelized with workout load):
+     - `loadPreferencesFromCloud()` → 1 DB query
+     - `loadCredentialsFromCloud()` → 1 DB query  
+     - `Promise.all([loadSubscriptionStatus(), loadStrengthStandards()])` → 3 DB queries
+   - **Time impact**: 300-900ms (each round-trip adds ~100-300ms)
+   - **Gotcha**: These could be parallelized with workout loading to save time
+
+3. **Data merging (CPU-bound)** — `app.js:7554`, `buildAllWorkouts()` lines 1052-1161
+   - Synchronously merges all 4 workout sources with complex logic
+   - **Called twice**: Line 7554 AND inside `showDashboard()` at line 5103 (redundant!)
+   - **Time impact**: 200-500ms
+
+4. **Rendering pipeline (DOM/GPU)** — `showDashboard()` lines 5116-5123, calls 6 render functions:
+   - `renderStats()`, `renderWeeklyCharts()`, `renderCalendar()`, `renderMuscleChart()`, `renderTopExercises()`, `renderPRTable()`
+   - Heavy Chart.js rendering for weekly/calendar/muscle/PR charts
+   - **Time impact**: 200-500ms
+
+5. **Loading screen fade-out delay** — Adds 600ms after dashboard is technically ready (visual artifact, not functional)
+
+6. **Auth check & OAuth handling** — `app.js:7453`, `handleStravaCallback()` lines 7534-7541
+   - 1 Supabase auth round-trip + Strava OAuth parsing
+   - **Time impact**: 200-500ms
+
+**Total Blocking Sequence**:
+```
+DOMContentLoaded → Auth check → Preferences → Credentials → Standards + Subscription 
+→ Workout load (4 sources in parallel, each paginated) → Strava OAuth → UI updates 
+→ buildAllWorkouts() → showDashboard() → hideAppLoading() (+ 600ms fade)
+= 1.5-6+ seconds
+```
+
+**Key Learnings**:
+- **Pagination exhaustion pattern**: `loadWorkoutsFromCloud()` loops with `while (pageNum < MAX_PAGES)` and breaks on empty pages. On first load, every single page is fetched sequentially. Caching or limiting initial page count would dramatically improve cold-load time.
+- **Synchronous enrichment in async context**: While paginating workout data, every exercise gets enriched with `getMuscleGroup()` in the `.map()` callback (line 324). This synchronous CPU work delays the entire array return, stalling the next async operation.
+- **Double-render gotcha**: `buildAllWorkouts()` is called at line 7554, then again inside `showDashboard()` at line 5103. First call builds the data structure, second call rebuilds it again before rendering — the first call is wasted.
+- **Sequential metadata pattern**: Preferences, credentials, and standards are loaded one-by-one instead of in a single `Promise.all()` — could parallelize at least the subscription + standards load earlier.
+- **Service worker caching strategy**: `sw.js` uses network-first strategy (network → cache) for API calls. Repeat loads still hit the network first, so caching isn't helping cold loads.
+
+**Optimization Opportunities** (Roadmap for future sessions):
+1. **Implement progressive rendering**: Show dashboard skeleton immediately, load workout data in background
+2. **Parallelize metadata queries**: Move preferences/credentials/standards into same `Promise.all()` as workout fetch
+3. **Implement workout data caching**: Cache paginated results in IndexedDB or localStorage for repeat loads
+4. **Deduplicate render calls**: Remove redundant `buildAllWorkouts()` call at line 7554
+5. **Lazy-load workout charts**: Render table first, charts on secondary thread or on-demand
+6. **Limit initial page count**: Load only first 10 pages initially, lazy-load remaining pages as user scrolls
+7. **Switch service worker to cache-first**: For API responses, try cache first for faster repeat loads
+8. **Batch enrichment**: Move `getMuscleGroup()` enrichment outside the data load, run as background task after render
+
+---
+
 ### 2026-04-04 (Session 2) — Brand Color Options & Design Decision Framework
 **Goal**: Evaluate alternative brand colors balancing warmth/energy (orange vibe) with clear brand differentiation from Strava, and document design decision-making process.
 
