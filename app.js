@@ -6585,7 +6585,7 @@ function renderComparisonTab(fw) {
     const curCumul = computeCumulativeMetrics(curWs, curStart, periodDays, _cmpMuscleFilter, _cmpExerciseFilter);
     const prevCumul = computeCumulativeMetrics(prevWs, prevRange.start, periodDays, _cmpMuscleFilter, _cmpExerciseFilter);
 
-    _cmpCumulData = { curCumul, prevCumul, periodDays };
+    _cmpCumulData = { curCumul, prevCumul, periodDays, curStart, prevStart: prevRange.start };
 
     // Render summary cards
     renderCmpSummaryCards(curCumul, prevCumul, periodDays);
@@ -6695,11 +6695,15 @@ function renderCmpSummaryCards(cur, prev, days) {
 
 function renderCmpRaceChart() {
   if (!_cmpCumulData) return;
-  const { curCumul, prevCumul, periodDays } = _cmpCumulData;
+  const { curCumul, prevCumul, periodDays, curStart, prevStart } = _cmpCumulData;
   const metric = _cmpMetric;
-
+  const _MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fmtD = d => _MONTHS[d.getMonth()] + ' ' + d.getDate();
   const labels = [];
-  for (let i = 0; i < periodDays; i++) labels.push('Day ' + (i + 1));
+  for (let i = 0; i < periodDays; i++) {
+    const d = new Date(curStart); d.setDate(d.getDate() + i);
+    labels.push(fmtD(d));
+  }
 
   const curData = curCumul[metric];
   const prevData = prevCumul[metric];
@@ -6752,6 +6756,12 @@ function renderCmpRaceChart() {
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
         tooltip: {
           callbacks: {
+            title: ctx => {
+              const i = ctx[0].dataIndex;
+              const cd = new Date(curStart); cd.setDate(cd.getDate() + i);
+              const pd = new Date(prevStart); pd.setDate(pd.getDate() + i);
+              return fmtD(cd) + '  vs  ' + fmtD(pd);
+            },
             label: ctx => {
               const val = ctx.raw;
               if (metric === 'volume') return ctx.dataset.label + ': ' + fmtNum(val) + ' ' + unit;

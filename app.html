@@ -44,7 +44,7 @@
 <!-- ═══════════════════════════════════════ APP START ═══════════════════════════════════════ -->
 
 <header style="display:none" id="app-header">
-  <span class="logo-group"><span class="logo">Barbellistics</span> <span class="tagline">Your fitness data, beautifully analyzed</span></span>
+  <span class="logo-group"><a href="/" class="logo" style="text-decoration:none">Barbellistics</a> <span class="tagline">Your fitness data, beautifully analyzed</span></span>
   <div class="header-period" id="header-period">
     <span class="period-label">Period</span>
     <div class="period-pills">
@@ -294,7 +294,7 @@
     <div class="charts-row">
       <div class="chart-card" style="grid-column: 1 / -1">
         <div class="chart-hdr">
-          <h3>Effort Score Trend <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
+          <h3>Effort Score Trend <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="8"/></svg></span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-effortTrend">Your effort score over time, showing the relative intensity of each session compared to your history. Scores are type-specific percentiles (0–100).</span></span></h3>
         </div>
         <div class="chart-wrap"><canvas id="effortTrendChart"></canvas></div>
       </div>
@@ -502,17 +502,6 @@
 
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Workout Duration Over Time</h3>
-        <div class="chart-wrap"><canvas id="durationChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
-        <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
-      </div>
-    </div>
-
-    <div class="charts-row">
-      <div class="chart-card">
         <div class="chart-hdr">
           <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume) is the least work that produces gains; MRV (Maximum Recoverable Volume) is the most you can recover from. Adjust both in Settings → Preferences.</span></span></h3>
           <span id="mev-mrv-subtitle" style="font-size:11px;color:var(--muted)"></span>
@@ -537,6 +526,17 @@
       <div class="chart-card">
         <h3>Push / Pull / Legs Balance <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-ppl">Balancing pushing, pulling, and lower-body movements prevents muscle imbalances and supports long-term joint health.</span></span></h3>
         <div class="chart-wrap tall"><canvas id="pplChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Workout Duration Over Time</h3>
+        <div class="chart-wrap"><canvas id="durationChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
+        <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
       </div>
     </div>
 
@@ -600,10 +600,10 @@
   <div class="tab-content" id="tab-settings">
     <div class="settings-body">
       <nav class="settings-sidebar">
-        <button class="settings-sidebar-item active" onclick="switchSettingsTab('preferences')">
+        <button class="settings-sidebar-item" onclick="switchSettingsTab('preferences')">
           <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Preferences
         </button>
-        <button class="settings-sidebar-item" onclick="switchSettingsTab('sources')">
+        <button class="settings-sidebar-item active" onclick="switchSettingsTab('sources')">
           <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> Data Sources
         </button>
         <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
@@ -622,7 +622,7 @@
       <div class="settings-content">
 
         <!-- ── DATA SOURCES TAB ── -->
-        <div class="settings-tab-content settings-tab-sources" id="settings-sources">
+        <div class="settings-tab-content settings-tab-sources active" id="settings-sources">
 
           <!-- Liftosaur API -->
           <div class="settings-section" id="liftosaur-box">
@@ -806,7 +806,7 @@
         </div>
 
         <!-- ── PREFERENCES TAB ── -->
-        <div class="settings-tab-content active" id="settings-preferences">
+        <div class="settings-tab-content" id="settings-preferences">
 
           <!-- Account -->
           <div class="settings-section">
@@ -1115,7 +1115,7 @@
 
   <div class="dashboard-footer" id="period-info"></div>
   <div class="app-footer-links">
-    <a href="#" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer">Send feedback</a>
+    <a href="#" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>Send feedback</a>
   </div>
 
 </div>
