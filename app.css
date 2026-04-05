@@ -417,9 +417,6 @@ details.import-details .drop-zone { margin-top: 10px; }
 @media (max-width: 700px) { .quick-exercises { display: none; } }
 .exercise-select-wrap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .exercise-select-wrap label { font-size: 12px; color: var(--muted); font-weight: 600; }
-.vol-sec-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); cursor: pointer; user-select: none; margin-bottom: 8px; }
-.vol-sec-toggle input[type="checkbox"] { width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
-.chart-sec-row { display: flex; align-items: center; }
 select { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 13px; outline: none; cursor: pointer; max-width: 300px; }
 select:focus { border-color: var(--accent); }
 
