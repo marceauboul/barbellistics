@@ -917,7 +917,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <li class="disabled"><span class="pf-icon dash">&times;</span> Hybrid Training insights</li>
         <li class="disabled"><span class="pf-icon dash">&times;</span> Push stats to Strava activities</li>
       </ul>
-      <a href="#auth" class="pricing-cta pricing-cta-secondary">Get Started Free</a>
+      <a href="#auth" class="pricing-cta pricing-cta-secondary" onclick="selectPlan('free')">Get Started Free</a>
     </div>
 
     <div class="pricing-card featured reveal">
@@ -935,7 +935,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <li><span class="pf-icon check">&#10003;</span> Push stats to Strava activities</li>
         <li><span class="pf-icon check">&#10003;</span> Priority support</li>
       </ul>
-      <a href="#auth" class="pricing-cta pricing-cta-primary">Start 7-Day Free Trial</a>
+      <a href="#auth" class="pricing-cta pricing-cta-primary" onclick="selectPlan(_isPricingYearly ? 'pro_yearly' : 'pro')">Start 7-Day Free Trial</a>
     </div>
   </div>
 
@@ -965,7 +965,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section class="auth-section" id="auth">
   <div class="auth-card">
     <h2 id="auth-title">Create your account</h2>
-    <p class="auth-subtitle">Try free with sample data. No credit card required to get started.</p>
+    <p class="auth-subtitle">Free forever. No credit card needed.</p>
+    <div id="auth-plan-chip" style="display:none;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;margin-bottom:12px;width:fit-content"><span class="auth-plan-chip-label">Pro — 7-day free trial</span><button onclick="selectPlan('free')" style="background:none;border:none;color:#fff;cursor:pointer;padding:0;font-size:16px;line-height:1;opacity:0.8;margin-left:2px">&times;</button></div>
     <div id="auth-error" class="auth-error"></div>
     <div id="auth-form">
       <div class="auth-field">
@@ -976,7 +977,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <label for="auth-password">Password</label>
         <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password">
       </div>
-      <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign up</button>
+      <button class="auth-btn auth-btn-primary" id="auth-submit-btn" onclick="handleAuthSubmit()">Get Started Free</button>
       <p class="auth-consent" id="auth-consent">By signing up, you agree to our <a href="terms-conditions.html" target="_blank">Terms &amp; Conditions</a> and <a href="security.html" target="_blank">Privacy Policy</a>.</p>
       <div class="auth-divider">or</div>
       <button class="auth-btn-google" onclick="handleGoogleSignIn()">
@@ -1065,6 +1066,9 @@ function _showLoggedInUI() {
     return;
   }
 
+  // Restore plan chip if user navigated back after selecting a plan
+  _updateAuthCardForPlan();
+
   _sbClient.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       const newPw = prompt('Enter your new password (min 6 characters):');
@@ -1077,18 +1081,48 @@ function _showLoggedInUI() {
       return;
     }
     if (session) {
-      window.location.href = '/app.html';
+      const plan = sessionStorage.getItem('selectedPlan');
+      const planParam = (plan && plan !== 'free') ? '?plan=' + plan : '';
+      window.location.href = '/app.html' + planParam;
     }
   });
 })();
+
+// ── Plan selection state ──
+let _selectedPlan = sessionStorage.getItem('selectedPlan') || null; // 'free'|'pro'|'pro_yearly'
+let _isPricingYearly = false;
+
+function selectPlan(planType) {
+  _selectedPlan = planType;
+  sessionStorage.setItem('selectedPlan', planType);
+  _updateAuthCardForPlan();
+}
+
+function _updateAuthCardForPlan() {
+  const isPro = _selectedPlan === 'pro' || _selectedPlan === 'pro_yearly';
+  const isYearly = _selectedPlan === 'pro_yearly';
+  const price = isYearly ? '$24.99/yr' : '$2.99/mo';
+  const titleEl = document.getElementById('auth-title');
+  const subtitleEl = document.querySelector('.auth-subtitle');
+  const submitBtn = document.getElementById('auth-submit-btn');
+  if (titleEl && _authIsSignUp) titleEl.textContent = isPro ? 'Start your 7-day free trial' : 'Create your account';
+  if (subtitleEl && _authIsSignUp) subtitleEl.textContent = isPro
+    ? `Full Pro access free for 7 days, then ${price}. Cancel anytime.`
+    : 'Free forever. No credit card needed.';
+  if (submitBtn && _authIsSignUp) submitBtn.textContent = isPro ? 'Start Free Trial' : 'Get Started Free';
+  const chip = document.getElementById('auth-plan-chip');
+  if (chip) {
+    chip.style.display = (isPro && _authIsSignUp) ? 'flex' : 'none';
+    const label = chip.querySelector('.auth-plan-chip-label');
+    if (label) label.textContent = `Pro — 7-day free trial${isYearly ? ' (Yearly)' : ''}`;
+  }
+}
 
 // ── Auth UI ──
 let _authIsSignUp = true;
 
 function toggleAuthMode() {
   _authIsSignUp = !_authIsSignUp;
-  document.getElementById('auth-title').textContent = _authIsSignUp ? 'Create your account' : 'Welcome back';
-  document.getElementById('auth-submit-btn').textContent = _authIsSignUp ? 'Sign up' : 'Sign in';
   document.getElementById('auth-toggle-text').textContent = _authIsSignUp ? 'Already have an account?' : "Don't have an account?";
   document.getElementById('auth-toggle-link').textContent = _authIsSignUp ? 'Sign in' : 'Sign up';
   document.getElementById('auth-password').setAttribute('autocomplete', _authIsSignUp ? 'new-password' : 'current-password');
@@ -1096,9 +1130,15 @@ function toggleAuthMode() {
   if (forgotRow) forgotRow.style.display = _authIsSignUp ? 'none' : '';
   const consentEl = document.getElementById('auth-consent');
   if (consentEl) consentEl.style.display = _authIsSignUp ? '' : 'none';
-  document.querySelector('.auth-subtitle').textContent = _authIsSignUp
-    ? 'Try free with sample data. No credit card required to get started.'
-    : 'Sign in to access your dashboard.';
+  if (_authIsSignUp) {
+    _updateAuthCardForPlan(); // restore plan-aware title/subtitle/button
+  } else {
+    document.getElementById('auth-title').textContent = 'Welcome back';
+    document.getElementById('auth-submit-btn').textContent = 'Sign in';
+    document.querySelector('.auth-subtitle').textContent = 'Sign in to access your dashboard.';
+    const chip = document.getElementById('auth-plan-chip');
+    if (chip) chip.style.display = 'none';
+  }
   hideAuthError();
 }
 
@@ -1125,30 +1165,40 @@ async function handleAuthSubmit() {
   try {
     let result;
     if (_authIsSignUp) {
-      result = await _sbClient.auth.signUp({ email, password });
+      const isPro = _selectedPlan === 'pro' || _selectedPlan === 'pro_yearly';
+      const emailRedirectTo = isPro
+        ? window.location.origin + '/app.html?plan=' + _selectedPlan
+        : window.location.origin + '/app.html';
+      result = await _sbClient.auth.signUp({ email, password, options: { emailRedirectTo } });
     } else {
       result = await _sbClient.auth.signInWithPassword({ email, password });
     }
     if (result.error) throw result.error;
     if (_authIsSignUp && !result.data.session) {
-      showAuthError('Check your email to confirm your account, then sign in.');
+      const isPro = _selectedPlan === 'pro' || _selectedPlan === 'pro_yearly';
+      showAuthError(isPro
+        ? 'Check your email to confirm your account. After confirming, you\'ll be taken straight to checkout.'
+        : 'Check your email to confirm your account, then sign in.');
       btn.disabled = false;
-      btn.textContent = 'Sign up';
+      btn.textContent = isPro ? 'Start Free Trial' : 'Get Started Free';
       return;
     }
   } catch (e) {
     showAuthError(e.message || 'Authentication failed.');
   } finally {
     btn.disabled = false;
-    btn.textContent = _authIsSignUp ? 'Sign up' : 'Sign in';
+    const isPro = _selectedPlan === 'pro' || _selectedPlan === 'pro_yearly';
+    btn.textContent = _authIsSignUp ? (isPro ? 'Start Free Trial' : 'Get Started Free') : 'Sign in';
   }
 }
 
 async function handleGoogleSignIn() {
   try {
+    const isPro = _selectedPlan === 'pro' || _selectedPlan === 'pro_yearly';
+    const planParam = isPro ? '?plan=' + _selectedPlan : '';
     const { error } = await _sbClient.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin + '/app.html' }
+      options: { redirectTo: window.location.origin + '/app.html' + planParam }
     });
     if (error) throw error;
   } catch (e) {
@@ -1183,6 +1233,7 @@ function setPricingPeriod(yearly) {
   applyPricingPeriod(yearly);
 }
 function applyPricingPeriod(isYearly) {
+  _isPricingYearly = isYearly;
   document.getElementById('toggle-monthly-label').classList.toggle('active', !isYearly);
   document.getElementById('toggle-yearly-label').classList.toggle('active', isYearly);
   var amountEl = document.getElementById('pro-price-amount');
@@ -1195,6 +1246,12 @@ function applyPricingPeriod(isYearly) {
     if (originalEl) originalEl.textContent = isYearly ? '$44.99' : '$4.99';
     amountEl.classList.remove('price-out');
   }, 150);
+  // Sync plan selection if Pro already chosen
+  if (_selectedPlan === 'pro' || _selectedPlan === 'pro_yearly') {
+    _selectedPlan = isYearly ? 'pro_yearly' : 'pro';
+    sessionStorage.setItem('selectedPlan', _selectedPlan);
+    _updateAuthCardForPlan();
+  }
 }
 
 // Apply saved theme

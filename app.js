@@ -7629,6 +7629,9 @@ async function initApp() {
   if (stravaJustConnected) syncStravaActivities();
   else if (arPrefs.strava === true && stravaActivities.length && !isSyncCooldownActive('strava')) syncStravaActivities();
 
+  // Clear plan selection from sessionStorage (prevents stale state on future visits)
+  sessionStorage.removeItem('selectedPlan');
+
   // Handle checkout return
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('subscription') === 'success') {
@@ -7636,6 +7639,12 @@ async function initApp() {
     setTimeout(() => loadSubscriptionStatus(), 2000);
   } else if (urlParams.get('subscription') === 'canceled') {
     window.history.replaceState({}, '', window.location.pathname);
+  }
+  // Auto-trigger checkout if user signed up with a Pro plan selected
+  const planParam = urlParams.get('plan');
+  if (planParam && (planParam === 'pro' || planParam === 'pro_yearly') && !isPremium()) {
+    window.history.replaceState({}, '', window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
+    setTimeout(() => startCheckout(planParam === 'pro_yearly' ? 'yearly' : 'monthly'), 800);
   }
   if (urlParams.get('tab') === 'settings') switchTab('settings');
 }
