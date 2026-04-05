@@ -598,7 +598,7 @@ input, select, textarea { font-size: 16px; }
 
 /* ── CALENDAR TYPE COLORS ── */
 :root {
-  --cal-cardio-1: #dbeafe; --cal-cardio-2: #f6ad55; --cal-cardio-3: var(--accent);
+  --cal-cardio-1: #dbeafe; --cal-cardio-2: #60a5fa; --cal-cardio-3: #2563eb;
   --cal-hiit-1: #f3e8ff; --cal-hiit-2: #c084fc; --cal-hiit-3: #7c3aed;
 }
 [data-theme="dark"] {
