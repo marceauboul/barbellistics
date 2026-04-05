@@ -646,6 +646,20 @@ function _fwKey(fw) {
 // ─────────────────────────────────────────────────────────────
 let activeWorkoutTypeFilter = 'all'; // 'all' | 'weightlifting' | 'hiit' | 'cardio'
 let activeWorkoutSourceFilter = 'all'; // 'all' | 'liftosaur' | 'hevy'
+
+// Per-tile secondary-muscle toggle state for Volume tab (default: include)
+const _volSecondary = { monthlyMuscle: true, mevMrv: true, freqMuscle: true, muscleVol: true, ppl: true };
+function _toggleVolSecondary(key) {
+  _volSecondary[key] = !_volSecondary[key];
+  const fw = getFilteredWorkouts();
+  switch (key) {
+    case 'monthlyMuscle': renderMonthlyMuscleChart(fw); break;
+    case 'mevMrv':        renderMevMrvChart(fw); break;
+    case 'freqMuscle':    renderFreqMuscleChart(fw); break;
+    case 'muscleVol':     renderMuscleVolumeChart(fw); break;
+    case 'ppl':           renderPPLChart(fw); break;
+  }
+}
 let calTypeFilter = 'all'; // 'all' | 'rest' | 'lifting' | 'cardio' | 'hiit' | 'mixed'
 
 function setCalFilter(type) {
@@ -3616,7 +3630,7 @@ function renderMevMrvChart(fw) {
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       if (g) muscleSetTotals[g] = (muscleSetTotals[g] || 0) + ex.sets.length;
-      for (const sg of (ex.secondaryMuscleGroups || [])) {
+      if (_volSecondary.mevMrv) for (const sg of (ex.secondaryMuscleGroups || [])) {
         muscleSetTotals[sg] = (muscleSetTotals[sg] || 0) + ex.sets.length * SECONDARY_WEIGHT;
       }
     }
@@ -3680,7 +3694,7 @@ function renderFreqMuscleChart(fw) {
     for (const ex of w.exercises) {
       const g = ex.muscleGroup;
       if (g && !hitInSession[g]) { hitInSession[g] = true; muscleSessions[g] = (muscleSessions[g] || 0) + 1; }
-      for (const sg of (ex.secondaryMuscleGroups || [])) {
+      if (_volSecondary.freqMuscle) for (const sg of (ex.secondaryMuscleGroups || [])) {
         if (!hitInSession[sg]) { hitInSession[sg] = true; muscleSessions[sg] = (muscleSessions[sg] || 0) + 1; }
       }
     }
@@ -3769,7 +3783,7 @@ function renderPPLChart(fw) {
       const cat = pplCatForGroup(ex.muscleGroup, ex.name);
       setCounts[cat] += ex.sets.length;
       // Secondary muscles at 50%
-      for (const sg of (ex.secondaryMuscleGroups || [])) {
+      if (_volSecondary.ppl) for (const sg of (ex.secondaryMuscleGroups || [])) {
         const sCat = pplCatForGroup(sg, ex.name);
         setCounts[sCat] += ex.sets.length * SECONDARY_WEIGHT;
       }
@@ -3810,7 +3824,7 @@ function renderMuscleVolumeChart(fw) {
       for (const ex of w.exercises) {
         let factor = 0;
         if (ex.muscleGroup === muscle) factor = 1;
-        else if ((ex.secondaryMuscleGroups || []).includes(muscle)) factor = SECONDARY_WEIGHT;
+        else if (_volSecondary.muscleVol && (ex.secondaryMuscleGroups || []).includes(muscle)) factor = SECONDARY_WEIGHT;
         if (factor > 0) for (const s of ex.sets) mVol[mk] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps * factor;
       }
     }
@@ -3828,7 +3842,7 @@ function renderMuscleVolumeChart(fw) {
       for (const ex of w.exercises) {
         let factor = 0;
         if (ex.muscleGroup === muscle) factor = 1;
-        else if ((ex.secondaryMuscleGroups || []).includes(muscle)) factor = SECONDARY_WEIGHT;
+        else if (_volSecondary.muscleVol && (ex.secondaryMuscleGroups || []).includes(muscle)) factor = SECONDARY_WEIGHT;
         if (factor > 0) for (const s of ex.sets) weekVol[key] += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps * factor;
       }
     }
@@ -3879,13 +3893,13 @@ function renderMonthlyMuscleChart(fw) {
       const g = ex.muscleGroup;
       const vol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
       if (g) { buckets[key][g] = (buckets[key][g] || 0) + vol; }
-      for (const sg of (ex.secondaryMuscleGroups || [])) {
+      if (_volSecondary.monthlyMuscle) for (const sg of (ex.secondaryMuscleGroups || [])) {
         buckets[key][sg] = (buckets[key][sg] || 0) + vol * SECONDARY_WEIGHT;
       }
     }
   }
   const grpSet = new Set();
-  for (const w of fw) for (const e of w.exercises) { if (e.muscleGroup) grpSet.add(e.muscleGroup); for (const sg of (e.secondaryMuscleGroups || [])) grpSet.add(sg); }
+  for (const w of fw) for (const e of w.exercises) { if (e.muscleGroup) grpSet.add(e.muscleGroup); if (_volSecondary.monthlyMuscle) for (const sg of (e.secondaryMuscleGroups || [])) grpSet.add(sg); }
   const allGroups = [...grpSet];
 
   const fmtLabel = monthly
