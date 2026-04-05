@@ -2330,3 +2330,54 @@ Before making color changes, consider:
 - **Loading screen timing psychology**: Users perceive <500ms waits as "instant" (Doherty threshold). By caching workout data and hiding the loading screen before network finishes, repeat users experience "instant" dashboard rendering, dramatically improving app feel even when background data fetch takes 2-3 seconds.
 
 ---
+
+### 2026-04-05 (Session #2) — Billing Button UX: Loading States for Slow Redirects
+**Goal**: Address slow Stripe checkout redirect in Settings (2-4s latency) by adding immediate visual loading feedback to billing buttons to prevent user double-clicks and improve perceived responsiveness.
+
+**Analysis**:
+- **Why slow?**: Two sequential network calls: (1) Supabase edge function cold start (1–3s when idle) + (2) Stripe API call (~300–800ms)
+  - Edge function cold starts are architectural limitation; Supabase doesn't support pre-warming on free tier
+  - Cannot be eliminated without migrating infrastructure or using alternative payment processors
+  
+- **User problem**: Button appears stuck/unresponsive during wait, leading to repeated clicks → duplicate edge function calls or Stripe sessions
+- **Solution**: Immediate visual feedback (button disable + "Loading…" text) prevents double-clicks and signals progress
+
+**Changes**:
+- **`app.html` (Settings section)**:
+  - Both "Manage Billing" and "Update Payment" buttons now have consistent loading UX:
+    - Immediate disable on click: `button.disabled = true`
+    - Label change: Button text → "Loading…" (via `.textContent`)
+    - Label restore on error: Button text → original label (no restore needed on success since page navigates to Stripe)
+    
+- **`app.js` (lines 78–107)**:
+  - Added button disable logic to both billing click handlers
+  - Captures original button text on init (`billingButtonText`, `updatePaymentButtonText`)
+  - Restores original text if error occurs during edge function call
+  - No re-enable needed on success path (Stripe redirect navigates away)
+
+**Key Learnings**:
+- **Loading state UX for long async operations**: When users encounter >1s latency (e.g., API calls, edge function cold starts), immediate visual feedback is essential:
+  - **Disable button**: Prevents accidental double-clicks that trigger duplicate work
+  - **Change label**: "Loading…" signals progress and sets expectation for wait time
+  - **Restore on error**: If request fails, restore original label and re-enable button for retry
+  - **No restore on success**: If navigation occurs (Stripe redirect), browser unload clears UI state automatically
+  
+- **Stripe cold-start latency is architectural**: Supabase edge functions (free tier) have 1–3s cold starts when idle. This is not a code optimization opportunity—it's a hosting limitation. Acknowledging this in code comments prevents future developers from wasting time optimizing the unoptimizable.
+
+- **Button state capture pattern**: Store original button text at page load time so you can restore it on error without hardcoding strings:
+  ```js
+  const billingButtonText = document.getElementById('manage-billing-btn').textContent;
+  // Later, on error:
+  button.textContent = billingButtonText;
+  button.disabled = false;
+  ```
+  This ensures label text stays in sync with HTML, reducing maintenance debt.
+
+- **Stripe redirect success pattern**: After successful checkout session creation, Stripe's JavaScript SDK automatically redirects to hosted checkout. Don't try to restore UI state on success—let browser unload handle cleanup. Only restore on error paths (network failure, invalid token, etc.).
+
+- **Perceived performance > actual performance**: When you can't optimize latency (architectural limitation), optimize perception:
+  - Immediate button disable + "Loading…" feels faster than a stuck button waiting
+  - Doherty threshold: Users accept 2+ second waits if feedback shows progress
+  - Toggle UX is more important than raw speed when speed is unimprovable
+
+---
