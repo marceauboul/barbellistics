@@ -162,7 +162,7 @@ let _prefs = {
   bodyweight: null,
   bw_volume_enabled: false,
   auto_reload: { liftosaur: true, hevy: false, strava: false },
-  strava_fetch_period: 365,
+  strava_fetch_period: null,
   strava_autopush: false,
   strava_pushed_ids: [],
   orm_formula: 'epley',
@@ -5592,7 +5592,6 @@ async function updateStravaConnectUI() {
     document.getElementById('strava-client-id').value = creds.client_id || '';
   }
   refreshAllAutoReloadBtns();
-  applyStravaPeriodUI();
 }
 
 function showStravaError(msg) {
@@ -6169,15 +6168,6 @@ async function _pushWorkoutsToStrava(eligible, label) {
   setTimeout(hideGlobalBar, 5000);
 }
 
-// Bulk push (from settings)
-async function bulkPushToStrava(days) {
-  const cutoff = days ? new Date(Date.now() - days * 86400000) : null;
-  const eligible = allWorkouts.filter(w =>
-    w.stravaId && (w.exercises || []).length > 0 && (!cutoff || w.date >= cutoff)
-  );
-  await _pushWorkoutsToStrava(eligible, 'Bulk push');
-}
-
 // Auto-push: only net-new workouts not yet pushed
 async function autoPushNewToStrava() {
   if (!isStravaAutoPush()) return;
@@ -6190,25 +6180,8 @@ async function autoPushNewToStrava() {
   await _pushWorkoutsToStrava(eligible, 'Auto-push');
 }
 
-// ── Strava period helpers ─────────────────────────────────────
-function getStravaPeriodDays() {
-  const v = _prefs.strava_fetch_period;
-  if (v == null) return null;
-  return isNaN(v) ? 365 : v;
-}
-function setStravaPeriod(days) {
-  _prefs.strava_fetch_period = days === 'null' ? null : Number(days);
-  savePreferencesToCloud({ strava_fetch_period: _prefs.strava_fetch_period });
-  applyStravaPeriodUI();
-}
-function applyStravaPeriodUI() {
-  const days = getStravaPeriodDays();
-  const key = days === null ? 'null' : String(days);
-  ['90','365','1095','1825','null'].forEach(k => {
-    const btn = document.getElementById(`strava-period-${k}`);
-    if (btn) btn.classList.toggle('active', k === key);
-  });
-}
+// ── Strava period helper ─────────────────────────────────────
+function getStravaPeriodDays() { return null; } // always load all history
 
 let _stravaIsSyncing = false;
 
@@ -7782,7 +7755,14 @@ function updateLastSyncUI(source) {
   const el = document.getElementById(source + '-last-sync');
   if (!el) return;
   const ts = getLastSync(source);
-  if (!ts) { el.textContent = 'Never synced'; return; }
+  if (!ts) {
+    const hasData = (source === 'strava' && stravaActivities.length) ||
+                    (source === 'hevy' && hevyWorkouts.length) ||
+                    (source === 'liftosaur' && workouts.length) ||
+                    (source === 'strong' && strongWorkouts.length);
+    el.textContent = hasData ? 'Previously synced' : 'Never synced';
+    return;
+  }
   const ago = Date.now() - ts;
   const mins = Math.floor(ago / 60000);
   if (mins < 1) el.textContent = 'Last synced: just now';

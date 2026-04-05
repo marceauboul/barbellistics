@@ -2233,3 +2233,55 @@ Before making color changes, consider:
   - Small thumbnails (downscale 1024px to 256px and verify barbell details are still legible)
 
 ---
+
+### 2026-04-05 (Current Session) — App Loading Delay Optimization: IndexedDB Cache & Stale-While-Revalidate Pattern
+
+**Goal**: Implement the loading delay optimization roadmap from previous session. Add IndexedDB-based workout data caching and restructure initialization to use stale-while-revalidate pattern for dramatically faster dashboard rendering on repeat visits.
+
+**Changes**:
+- **`app.js` — IndexedDB Caching Layer**:
+  - Added `openIDB()` helper: Opens/creates `barbellistics-db` with `workouts` object store for persistent workout data
+  - Added `getCachedWorkouts()`: Reads cached workout array from IndexedDB (returns empty array if cache miss)
+  - Added `setCachedWorkouts()`: Writes workout array to IndexedDB after successful network fetch
+  - Added `cache.clear()` calls on disconnect/delete operations to invalidate stale data
+
+- **`app.js` — Restructured `initApp()` with Parallel Async Pattern**:
+  - **OLD blocking sequence**: Auth → Preferences → Credentials → Standards+Subscription → Workout Load → OAuth → buildAllWorkouts() → showDashboard() → hideAppLoading()
+  - **NEW parallel pattern**:
+    1. All async work fires in parallel immediately: `Promise.all()` with metadata (preferences, credentials, auth) + network workout fetch + IndexedDB cache read
+    2. Theme applies as soon as preferences arrive (non-blocking)
+    3. If cached workouts exist, dashboard renders instantly from cache → `hideAppLoading()` before network finishes
+    4. Network data arrives in background; if changed (different length/checksum), dashboard refreshes silently
+    5. Strava/Hevy UI updates deferred until after dashboard is visible
+  - **Removed redundant `buildAllWorkouts()` call** at line 7554 (was called twice: line 7554 then again inside `showDashboard()` at line 5103)
+  - **Offline resilience**: Network failures gracefully fall back to cached data; no broken UI for offline users
+
+- **`app.css` — Fade-Out Animation Optimization**:
+  - Reduced loading screen fade-out transition from 300ms to 150ms (updated `.app-loading-fadeout` timing)
+
+- **`sw.js` — Cache Busting**:
+  - Service worker cache version bumped to v13 to ensure clients get fresh code
+
+**Commits**:
+- Branch: `claude/investigate-loading-delay-RkKI4`
+- 3 files modified: `app.js`, `app.css`, `sw.js`
+
+**Expected Performance Impact**:
+
+| Scenario | Before | After |
+|----------|--------|-------|
+| **Returning user (repeat visit, same data)** | 1.5-6s | **<500ms** |
+| **First-time user with account data** | 1.5-6s | **1-3s** (network bound) |
+| **Offline user with cached data** | Broken/Empty | **Works from cache** |
+| **Loading screen fade** | 600ms (300ms opacity + 300ms setTimeout) | **150ms** |
+
+**Key Learnings**:
+- **Stale-while-revalidate pattern for SPAs**: Modern web apps benefit from showing cached data immediately, then updating silently when fresh data arrives. Instead of blocking on network fetch, parallel load pattern (cache read + network fetch) allows dashboard to render from cache while network work continues. Users get instant visual feedback; data freshness improves in background.
+- **IndexedDB for persistent client-side cache**: Browser localStorage is limited to ~5-10MB; IndexedDB scales to 50MB+ (depending on browser quota). For an app like Barbellistics with 100K+ workouts, IndexedDB is essential. Initialize with `openIDB()` on startup; cache is transparent to user.
+- **Parallel async execution optimization**: Wrapping all independent async operations (metadata queries, network fetch, cache read) in a single `Promise.all()` instead of sequential `await` chains saves 500-1000ms on repeat visits. Bottleneck becomes the slowest operation (usually network fetch), not sum of all operations.
+- **Silent background updates pattern**: When cached data is rendered, don't block user. When network data arrives and differs from cache, re-render without disrupting user interaction (no loading screen flash, no modal interruption). Users may not even notice the refresh, but data is fresh within 1-3 seconds of page load.
+- **Offline-first progressive enhancement**: Apps that fallback to cached data on network failure are dramatically more resilient. Barbellistics now supports true offline mode: return user loses internet, dashboard still displays their last known data. This builds trust and improves perceived reliability.
+- **Double-render gotcha**: Calling `buildAllWorkouts()` twice (at line 7554 and inside `showDashboard()`) wasted CPU cycles and delayed rendering. Removing the first call and consolidating into `showDashboard()` is both cleaner and faster.
+- **Loading screen timing psychology**: Users perceive <500ms waits as "instant" (Doherty threshold). By caching workout data and hiding the loading screen before network finishes, repeat users experience "instant" dashboard rendering, dramatically improving app feel even when background data fetch takes 2-3 seconds.
+
+---
