@@ -2365,3 +2365,20 @@ Before making color changes, consider:
 - **Dashboard section ordering**: Group related metrics together (aggregate stats first, then detailed breakdowns). Users scan top-to-bottom; put high-level summary before detailed charts to help narrative flow.
 
 ---
+
+### 2026-04-05 (Session 4) — Header Logo Navigation Link
+**Goal**: Make the header logo clickable to navigate users back to the marketing landing page (`/`).
+
+**Changes**:
+1. **Header logo link** (`app.html` header section):
+   - Wrapped logo text "Barbellistics" in `<a href="/"></a>` tag
+   - Added `style="text-decoration:none"` to preserve existing gradient styling (logo gradient continues through link)
+   - Allows users to quickly return to landing page from app dashboard
+   - Maintains visual consistency: no visible change to logo appearance, but now interactive
+
+**Key Learnings**:
+- **Styling links without underline**: When making text/components into links, remember to strip default link underline via `text-decoration:none`. Preserve any existing inline styles (like gradients) by applying the style attribute to the `<a>` tag itself, not wrapping it in a separate span.
+- **Navigation UX for multi-page apps**: Header logo navigation pattern is a web convention (logo = home button). Users expect to return to landing page by clicking the logo—provides familiar escape route from any deep page in the app.
+- **Preserving visual design through interactive changes**: When converting static elements to interactive (like logo → link), take care to preserve all visual properties. Inline styles on the element ensure the design doesn't break during the transition.
+
+---
