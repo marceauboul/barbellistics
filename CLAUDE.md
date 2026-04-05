@@ -1028,6 +1028,51 @@ DOMContentLoaded → Auth check → Preferences → Credentials → Standards + 
 
 ---
 
+### 2026-04-05 — Refactor Secondary Muscle Toggle to Global Pill (Volume Tab)
+
+**Goal**: Consolidate 5 scattered native HTML checkboxes (one per Volume chart) into a single global pill toggle at the top of the Volume tab, reusing the `.metric-toggle` design pattern from the Volume/Sets switcher.
+
+**Changes**:
+- **app.html** — Added global "Primary | + Secondary" pill toggle after KPI stats row in Volume tab; removed 5 individual checkbox elements from:
+  - Bar chart (by muscle group)
+  - Doughnut chart (by muscle group)
+  - Heat map (volume distribution)
+  - Exercise volume table
+  - Top 10 exercises chart
+  
+- **app.js** — Replaced per-chart state management (`_volSecondary` object tracking checkbox state per chart) with single global boolean (`_includeSecondary`):
+  - New function `setSecondaryMuscles(include)` toggles the boolean and re-renders all 5 Volume charts at once
+  - Removed 7 per-chart checkbox event listeners and state variable updates
+  
+- **app.css** — Removed unused styles:
+  - `.vol-sec-toggle` (native checkbox styling)
+  - `.chart-sec-row` (checkbox row layout)
+
+**Key Learnings**:
+- **Global state toggle pattern**: When multiple UI elements need synchronized state (5 charts all showing/hiding secondary muscles), a single global toggle + `setXxx()` render function is cleaner than per-element checkboxes. The pattern:
+  1. Single global boolean in state object (`_includeSecondary`)
+  2. Single UI element (pill toggle or checkbox) that updates the boolean
+  3. Single render function that respects the boolean for all dependent charts (`setSecondaryMuscles()`)
+  4. Each chart's render call reads the global state, not per-chart state
+  - Avoids checkbox-soup in the DOM and makes changes apply instantly across all charts
+  
+- **Reuse existing design patterns across tabs**: The `.metric-toggle` pill pattern (used for Volume/Sets switcher) is consistent, semantic, and user-friendly. When consolidating multiple controls, audit existing patterns first before inventing new UI. Using the same component increases visual consistency and reduces CSS maintenance.
+  
+- **Checkbox removal gotcha — event listeners and CSS**: Native checkboxes have:
+  - Click event listeners (`addEventListener('change', ...)`)
+  - Associated CSS classes for styling (`.vol-sec-toggle`)
+  - HTML elements that need to be removed from multiple chart containers
+  - Requires careful audit to find all instances (5 in this case) and remove in correct order
+  - Solution: Search codebase for old checkbox class names or function names to ensure all references are removed
+  
+- **Re-render strategy for dependent charts**: When global state changes, re-render all dependent charts immediately:
+  - Don't rely on individual chart `update()` calls with incremental data changes
+  - Instead, call each chart's full render function with fresh data (let Chart.js handle efficient updates internally)
+  - Example: `setSecondaryMuscles()` calls `renderBarChartByMuscle()`, `renderDoughnutByMuscle()`, `renderHeatMap()`, etc. in sequence
+  - Ensures consistency: all charts reflect the new state without risk of partial updates
+
+---
+
 ### 2026-04-03 (Session #2) — Exercise Classification Bug Fix (Nordic Curls)
 
 **Goal**: Fix Nordic Curls being incorrectly classified as Arms instead of Legs in the `guessGroup()` function.
