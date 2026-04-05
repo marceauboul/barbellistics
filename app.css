@@ -278,7 +278,7 @@ details.import-details .drop-zone { margin-top: 10px; }
   background: var(--bg);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 24px;
-  transition: opacity .3s ease;
+  transition: opacity .15s ease;
 }
 #app-loading.fade-out { opacity: 0; pointer-events: none; }
 #app-loading .loading-logo {
