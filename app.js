@@ -4937,6 +4937,9 @@ async function _parseWhiteboard(idx) {
   errEl.style.display = 'none';
   resultsEl.style.display = 'none';
 
+  const abortCtrl = new AbortController();
+  const abortTimer = setTimeout(() => abortCtrl.abort(), 30000);
+
   try {
     const body = { comments, unit: _prefs.unit || 'lb' };
     if (_wbImageBase64) body.image = _wbImageBase64;
@@ -4953,6 +4956,7 @@ async function _parseWhiteboard(idx) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
+      signal: abortCtrl.signal,
     });
 
     if (!resp.ok) {
@@ -4986,11 +4990,15 @@ async function _parseWhiteboard(idx) {
 
     _renderWbResults(data, idx);
   } catch (err) {
-    errEl.textContent = err.message;
-    errEl.style.display = 'block';
+    const errDisplay = document.getElementById('wb-error') || errEl;
+    errDisplay.textContent = err.name === 'AbortError' ? 'Request timed out. Please try again.' : err.message;
+    errDisplay.style.display = 'block';
   } finally {
-    btn.textContent = origText;
-    btn.disabled = false;
+    clearTimeout(abortTimer);
+    // Use fresh lookup in case overlay re-rendered during the await
+    const liveBtn = document.getElementById('wb-parse-btn') || btn;
+    liveBtn.textContent = origText;
+    liveBtn.disabled = false;
   }
 }
 
