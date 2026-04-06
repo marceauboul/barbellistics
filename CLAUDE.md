@@ -728,6 +728,38 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 — Landing Page Scroll-to-Section Bug Fix: Image Layout Shift Root Cause
+**Goal**: Debug why clicking "Pricing" and "Get Started" buttons on landing page (`index.html`) jumps to the wrong section on first click, but works correctly on second click.
+
+**Root Cause Analysis**:
+- **The actual culprit**: Hero section `<img>` tag (`maindashboard.png`) lacking explicit dimensions
+- **What was happening**: 
+  - On first page load, hero image hasn't loaded yet → hero section height ≈ 0
+  - User clicks "Pricing" → `scrollIntoView()` calculates target section position based on page layout with zero-height hero
+  - Image loads moments later, pushes every section down by ~600px+
+  - User lands at wrong scroll position (off by ~600px)
+  - On second click, image is cached and pre-loaded → layout is stable → scroll works correctly
+- **Why "Features" section worked despite this bug**: It's the first section below hero. Even with missing image height, Features was barely below viewport, so scrolling to it appeared correct even when hero later expanded
+- **The fix**: Added explicit `width="3038" height="2112"` attributes to the `<img>` tag
+  - Browser now reserves correct space for image (maintaining aspect ratio) before image loads
+  - Layout is stable from page load → zero layout shift → scroll calculations accurate on first click
+
+**Pattern Discovered**:
+- **Layout shift gotcha in single-page apps**: Any image without explicit dimensions in a scroll-sensitive layout can cause `scrollIntoView()` to target incorrect positions
+- **Prevention pattern**: Always include `width` and `height` attributes on `<img>` tags, even with CSS sizing. This tells the browser the aspect ratio upfront, allowing it to reserve space while image is loading
+- **Best practice**: For hero images or any above-the-fold content that anchors scroll targets, explicit dimensions are critical to prevent layout thrashing
+
+**Files Modified**:
+- `index.html` — Added `width="3038" height="2112"` to hero image; committed to branch `claude/fix-pricing-link-click-GOEXW`
+
+**Key Learning - Layout Stability & Scroll Target Accuracy**:
+- When using `Element.scrollIntoView()`, the calculation happens at click time based on current DOM layout
+- If layout changes *after* the scroll is triggered but *before* the scroll completes, target position becomes stale
+- Images are the most common culprit because they're async-loaded resources that affect layout
+- **Solution pattern**: Explicit `width`/`height` on all images in scroll-critical layouts; alternatively, use `IntersectionObserver` instead of `scrollIntoView()` for more robust positioning
+
+---
+
 ### 2026-04-05 — App Loading Delay Investigation & Optimization Roadmap
 **Goal**: Understand and document why the Barbellistics app takes 2-6+ seconds to display the dashboard after the loading screen appears.
 
