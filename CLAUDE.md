@@ -2719,3 +2719,36 @@ Before making color changes, consider:
    - Support additional photo types (gym mirrors, Apple Watch screenshots of workouts, coach notes)
 
 ---
+
+### 2026-04-06 (Session 3) — Edge Function Deployment Guidance & Tooling Limitations
+**Goal**: Deploy `parse-whiteboard` Supabase edge function to production and verify configuration.
+
+**Changes**: None (deployment deferred to user's local terminal)
+
+**Context**:
+- Session explored deploying the `parse-whiteboard` edge function (implemented in Session 2)
+- Edge function proxies whiteboard photos to Claude Vision API with JWT auth
+- JWT verification enabled (same as `proxy-api` function — no `--no-verify-jwt` flag needed)
+- Function available at: `https://lazpjqivgjjafmyjmvjd.supabase.co/functions/v1/parse-whiteboard` after deployment
+
+**Key Learnings**:
+- **Supabase CLI not available in Claude Code environment**: Claude Code session has GitHub MCP tools (for GitHub operations: PRs, issues, code) but not Supabase CLI. Edge function deployment requires local terminal with Supabase CLI authenticated to the project.
+- **Deployment commands**: Two-step process:
+  1. Deploy function: `supabase functions deploy parse-whiteboard`
+  2. Verify secrets: `supabase secrets list` (confirm `ANTHROPIC_API_KEY` env var exists)
+- **MCP tool limitations**: GitHub MCP tools are scoped to GitHub (repo operations, pull requests) — not applicable to Supabase infrastructure deployments. This is a tooling boundary worth documenting for future reference.
+
+**Gotchas & Edge Cases**:
+1. **Environment-specific tool availability**: Some tasks require local environment (Supabase CLI, cloud provider CLIs). Claude Code sessions have GitHub tools available but not cloud platform CLIs. Plan edge function testing/deployment as manual steps in user's local environment.
+2. **JWT auth consistency**: `parse-whiteboard` uses `verify_jwt: true` (default), same as `proxy-api`. This is correct — matches existing edge function security model. No additional configuration needed.
+3. **ANTHROPIC_API_KEY persistence**: Confirm env var is set before deployment attempt. Function will fail at runtime if key is missing, returning 403 Unauthorized.
+
+**Architectural Patterns**:
+- **Separation of concerns between cloud infrastructure and code**: Supabase edge functions themselves (code) can be version-controlled and reviewed in GitHub. Deployment and secrets management happen separately via CLI, outside of Git workflow. This is expected and standard for cloud deployments.
+
+**Next Steps**:
+- User runs `supabase functions deploy parse-whiteboard` from local terminal with Supabase CLI
+- Verify function is reachable at `/functions/v1/parse-whiteboard` endpoint
+- Test whiteboard parsing end-to-end from app UI (already implemented in Session 2)
+
+---
