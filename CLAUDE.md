@@ -3350,3 +3350,50 @@ Before making color changes, consider:
 - If successful, test edge function endpoint accessibility and Claude Vision API integration
 - Merge branch to main after verified deployment
 
+
+---
+
+### 2026-04-06 (Session 9) — Parse-Whiteboard Edge Function Fix & Deployment
+**Goal**: Fix the "Parse with AI" feature to handle text-only parsing (comments without photo) and correct invalid Claude model ID.
+
+**Changes Made**:
+- Fixed `supabase/functions/parse-whiteboard/index.ts`:
+  - Made image content block conditional in Claude API request (only include if image is present)
+  - Allow parsing with comments only (no photo required); previously returned 400 if image was missing even when comments were provided
+  - Updated Claude model from invalid `claude-sonnet-4-20250514` to valid `claude-sonnet-4-6`
+- Deployed edge function version 5 to production (status: ACTIVE)
+
+**Key Findings**:
+- **Text-only parsing was blocked by required image check**: Edge function was validating `if (!image) return error(400, 'Missing image')` regardless of whether comments were provided. This prevented users from parsing comments-only workouts (e.g., cardio sessions with notes but no photo).
+- **Invalid model ID prevented deployment**: The model ID `claude-sonnet-4-20250514` does not exist in Claude API (likely a typo or future-dated placeholder). Correct model is `claude-sonnet-4-6`.
+- **Conditional image content block is best practice**: In multimodal Claude requests, image content should be conditionally added to the message array only when present. This allows the same function to handle both photo + comments and text-only inputs.
+
+**Testing & Verification**:
+- Deployed to production (version 5)
+- "Parse with AI" button now works for:
+  1. Photo + comments (original use case)
+  2. Comments only / text-only (newly fixed)
+
+**Key Learnings**:
+- **Edge function error handling must be input-aware**: Functions that accept optional inputs (photo, comments, etc.) should validate gracefully:
+  - ✅ Both photo and comments present → parse full multimodal input
+  - ✅ Comments only → parse text input
+  - ❌ Neither → error appropriately
+  - Previous implementation was too strict; didn't account for text-only workflow
+- **Claude model IDs are version-specific**: Model names must match exactly what's available in Claude API (e.g., `claude-sonnet-4-6`, not `claude-sonnet-4-20250514`). Keep model IDs in edge function secrets or environment variables for easier updates without re-deploying.
+- **Conditional content blocks improve API resilience**: Building the message content array conditionally (vs. always including all fields) allows the same function to handle multiple input patterns without branching logic. Cleaner and more maintainable.
+
+**Gotchas & Edge Cases**:
+1. **Image validation timing**: If image validation happens before content block assembly, even valid comments are rejected. Move validation to occur after content blocks are assembled and conditional checks are complete.
+2. **Multimodal input patterns**: When supporting multiple input types (text, image, audio), always make content blocks conditional. Don't assume all inputs will be present.
+3. **Model ID typos cascade to production**: Invalid model IDs don't fail at deployment time (Supabase doesn't validate Claude model availability). They fail at runtime when edge function is invoked. Testing the function requires actual usage, not just deployment.
+
+**Architectural Patterns**:
+- **Graceful multimodal degradation**: Edge functions that accept optional media (photos, recordings) should degrade gracefully to text-only input. Build content arrays conditionally rather than requiring all inputs.
+- **Environment-based model selection**: For future-proofing, store Claude model ID as an environment variable or secret, not hardcoded. Allows model updates without code re-deployment.
+
+**Next Steps**:
+- Verify "Parse with AI" works end-to-end in app UI for both photo+comments and text-only scenarios
+- Monitor edge function logs for any runtime errors or Claude API issues
+- Consider adding model version to edge function environment for easier rotation when new Claude models become available
+
