@@ -2501,3 +2501,110 @@ Before making color changes, consider:
 - **Hardcoded RPE/HR/terrain multipliers vs. user configuration**: Effort scoring multipliers are deeply embedded in code. Users who don't care about HR (strength-only athletes) or who have different HR max values get inaccurate relative effort. Future: Store user parameters (max HR, effort weighting) in preferences. Trade-off: UX complexity vs. personalization.
 
 ---
+
+### 2026-04-06 (Current Session) — AI-Powered Exercise Extraction for HIIT/CrossFit: Architecture Analysis
+
+**Goal**: Assess feasibility of adding AI-powered exercise extraction from photos (whiteboard captures) for CrossFit/HIIT sessions, including parsing user comments and pushing structured exercises to Liftosaur/Hevy.
+
+**Analysis & Findings**:
+
+**Research Method**: Launched parallel design agents to explore:
+1. Current HIIT/CrossFit workout data flow (how workouts are stored and enriched)
+2. Database save and push-to-app APIs (Supabase write paths, Liftosaur/Hevy integrations)
+3. Full architectural implications of adding AI-parsed exercises to HIIT workouts
+
+**Key Findings**:
+
+1. **HIIT Workouts Currently Have Empty Exercise Arrays**
+   - Strava-classified HIIT activities (CrossFit, Workout, Boxing, etc.) are stored with `exercises: []` (empty)
+   - They contain only Strava metadata: duration, avgHeartRate, calories, stravaId, stravaType
+   - Effort is calculated as `duration × avgHeartRate × 1.2` (no volume-based scoring)
+   - **AI-parsed exercises would be a fundamentally new data path** — changing workout structure from pure Strava metadata to hybrid (Strava + AI)
+
+2. **The Merge Algorithm's Source Priority Chain**
+   - Current priority: Liftosaur > Hevy > Strong > Strava (hardcoded at line 1164)
+   - Merging happens in `buildAllWorkouts()`: groups by calendar day, picks winning source per day, enriches with Strava if available
+   - **New "AI/manual" source needs to fit into priority chain** without conflicting:
+     - If AI source has higher priority than Strava, it becomes the primary source for HIIT days
+     - If lower priority, Strava becomes primary (but HIIT exercises are now available as secondary data)
+     - Recommendation: Create separate "AI-parsed exercises" field on Strava-backed workouts rather than creating new source priority
+     - Alternative: Let AI exercises coexist with Strava metadata, marked with metadata flag (`_aiParsed: true`)
+
+3. **Effort Scoring Diverges by Workout Type**
+   - **Weightlifting**: `volume × RPE × density` (weights, reps, rest intervals matter)
+   - **HIIT/Cardio**: `duration × avgHeartRate × 1.2` (no volume component)
+   - **Problem**: If you add AI-parsed exercises to an HIIT workout, which scoring model applies?
+     - **Option A**: Keep Strava scoring (duration × HR), ignore exercise data for effort calculation
+     - **Option B**: Hybrid scoring (use exercise volume if available, fall back to HR-based if sparse)
+     - **Option C**: Let user toggle between scoring models in settings
+   - **Recommendation**: Start with Option A (preserve Strava scoring), add exercise data as display-only enrichment. Document that HIIT effort remains HR-based even with exercises visible.
+
+4. **Push-to-Liftosaur/Hevy APIs Are Read-Heavy**
+   - **Current state**: App reads workouts from both (Liftosaur via JSON export, Hevy via API)
+   - **Liftosaur**: No public write API (exports only). Would need local-first sync or community integration
+   - **Hevy**: Has POST `/api/v1/workouts` endpoint to create workouts programmatically
+   - **Strong**: CSV import only, no programmatic API
+   - **Current architecture**: All pushes are manual (user exports from Barbellistics as CSV, imports to Strong/Liftosaur/Hevy)
+   - **Recommendation**: 
+     - **For MVP**: Allow user to save AI-parsed exercises to Barbellistics database, offer manual export to CSV for user to import to Hevy/Liftosaur (mirrors current Strong workflow)
+     - **For future**: Implement Hevy direct push via POST API (requires user OAuth token)
+     - **Liftosaur integration**: Ask maintainers to implement push API, or use local-first PWA sync (Liftosaur's export format is well-documented)
+
+5. **API Key Security: AI Proxy Layer Required**
+   - **Problem**: Claude Vision API key cannot live in client-side code (the PWA front-end). Users could inspect network calls or DevTools and steal the key.
+   - **Current architecture**: Single-file PWA with vanilla JS. No backend.
+   - **Required solution**: Supabase edge function (serverless Node.js) as middleware:
+     - Client sends: photo + user comments (multipart form)
+     - Edge function: Calls Claude Vision API with protected key
+     - Returns: Parsed exercise data as JSON
+   - **Alternative**: Use third-party vision API service (cloud functions via Firebase, AWS Lambda, etc.) if Supabase edge functions are insufficient
+   - **Implementation complexity**: Low (Supabase edge functions are well-documented), but adds operational dependency (new code path to debug, monitor)
+
+6. **Data Persistence: Supabase Write Path**
+   - **Current pattern**: Workouts are saved/upserted via `supabase.from('workouts').upsert([...])`
+   - **Unique constraint**: `(user_id, source, source_id)` ensures no duplicates
+   - **For AI-parsed exercises**:
+     - Option A: Create new source `'ai-parsed'` with unique IDs (uuid or hash of photo + timestamp)
+     - Option B: Embed AI exercises in existing Strava workout (modify `exercises` field, add `_aiParsed: true` flag)
+     - Option C: Create separate `ai_parsed_exercises` table, link to workouts via `workout_id`
+   - **Recommendation**: Option B (embed in Strava workout with metadata flag) is simplest, avoids duplicate workout entries
+
+---
+
+**Key Tensions Identified** (Not Yet Resolved):
+
+1. **Data ownership & re-sync safety**: If user re-syncs Strava after adding AI exercises, should AI data be preserved or overwritten? Current merge logic is stateless — if Strava data changes, entire workout is re-merged. Need conflict resolution strategy.
+
+2. **Exercise classification quality**: User-written comments + whiteboard photo may have ambiguous exercise names. Should AI request clarification (multi-turn conversation) or make best guess? MVP likely goes with best guess + user override option.
+
+3. **Effort scoring consistency**: HIIT workouts remain HR-based even with exercises visible. Users may expect effort to increase as they add exercises (better data → higher effort?). Needs UX clarification or scoring logic update.
+
+4. **Hevy direct push vs. user export**: Implementing full Hevy sync (read + write) adds maintenance burden but provides seamless UX. Manual CSV export is lower-friction but requires user action. MVP decision: likely CSV export to match Strong workflow.
+
+**Architectural Learnings**:
+- **Multi-source data fusion is complex**: Combining AI-parsed exercises with Strava metadata requires careful attention to data ownership (which source wins on conflict), precedence rules (what happens during re-sync), and scoring logic (does new data change effort calculations?).
+- **Edge functions are essential for AI**: Any client-side call to protected APIs (Claude, OpenAI, etc.) must go through a serverless proxy. Security principles apply: never expose API keys in client-side code, even in PWAs. Supabase edge functions are low-friction option for this stack.
+- **Effort scoring is a policy decision, not a technical one**: Whether HIIT effort should incorporate exercise data is a user experience question, not an implementation question. Recommend documenting the policy clearly in help text: "HIIT effort is based on heart rate, not exercise count. Exercises are logged for reference and future analysis."
+- **Source priority chains become fragile**: Adding a fifth source (AI) to an already complex four-source priority system requires explicit documentation of precedence rules. Current rules (Liftosaur > Hevy > Strong) assume equal data quality. AI data may have different quality characteristics (high precision for exercise names from user input, low confidence for extracted weights/reps from photo). Consider confidence scores rather than strict priority.
+- **Database schema decisions impact downstream logic**: Choosing between embedding AI exercises in Strava workouts vs. creating separate table affects merge logic, filtering, export, and display. Embedding (Option B) is simpler but less flexible. Separate table (Option C) is more modular but requires join logic everywhere. Recommend embedding for MVP, refactor to table if complexity grows.
+
+**Next Steps (If Prioritized)**:
+1. **Immediate (MVP)**:
+   - Design UI for photo capture + comment input
+   - Implement Supabase edge function for Claude Vision proxy
+   - Add AI exercises to Strava workout via `_aiParsed` flag
+   - Test with real CrossFit whiteboard photos
+   - Implement CSV export for manual Hevy/Liftosaur sync
+
+2. **Phase 2 (Post-MVP)**:
+   - Implement Hevy direct push API (requires user OAuth token)
+   - Add Liftosaur write integration (if maintainers add API)
+   - Multi-turn conversation for clarifying exercise names
+   - Confidence scoring for AI-parsed data (allow user to see/override weights/reps with confidence)
+
+3. **Phase 3 (Future)**:
+   - Update effort scoring to optionally incorporate exercise data for HIIT
+   - Historical learning: train model on user's actual exercises to improve extraction accuracy
+   - Support additional photo types (gym mirrors, Apple Watch screenshots of workouts, coach notes)
+
+---
