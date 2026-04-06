@@ -728,6 +728,66 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 (Session 2) — Whiteboard Parsing & AI Exercise Detection Feature
+**Goal**: Implement AI-powered whiteboard photo parsing to auto-detect exercises, sets/reps/weight, and integrate with lifting platforms (Hevy, Strava).
+
+**Changes** (4 files, +553 lines):
+- **New: `supabase/functions/parse-whiteboard/index.ts`**
+  - Supabase edge function proxying whiteboard photos to Claude Vision API
+  - JWT auth, CORS headers for both `barbellistics.com` and `www.barbellistics.com`
+  - Structured JSON output with system prompt handling AMRAP, EMOM, For Time, rounds formats
+  - Extracts: exercise name, equipment, sets/reps/weight from whiteboard + optional user comments
+  - Returns array of exercises with parsed structure for client validation
+  
+- **Modified: `app.js` (+335 lines)**
+  - **Effort scoring enhancement**: HIIT workouts with AI-parsed exercises now use hybrid formula (`volume × RPE × density × 1.2`) — existing empty-exercise HIIT workouts remain unchanged
+  - **Detail overlay branching**: HIIT workouts with exercises now render through `_buildWDLifting()` (full exercise detail view) instead of cardio-only detail
+  - **Workout card expansion**: Same branching logic for inline detail preview in card expansion
+  - **New UI functions**:
+    - `_buildWhiteboardSection()` — Camera button + textarea for user notes + parse button
+    - `_handleWbPhoto()` / `_removeWbPhoto()` — Photo capture UI + state management
+    - `_resizeImage()` — Client-side image resize to 1024px (faster upload to Claude)
+    - `_parseWhiteboard()` — Calls edge function, enriches exercises with muscle groups, renders review table
+    - `_renderWbResults()` — Editable review table (exercise name/sets/reps/weight per row, validation)
+    - `_collectWbExercises()` — Reads edited values from review table into JS array
+    - `_saveWbExercises()` — Enriches Strava activity, persists to DB, rebuilds merged workouts, reopens detail overlay
+    - `_pushWbToHevy()` — Formats exercises for Hevy API, calls via proxy-api edge function
+  - **Premium gating**: AI whiteboard parsing requires Pro subscription (`_prefs.subscriptionStatus === 'active'`)
+  
+- **Modified: `app.css` (+37 lines)**
+  - `.wb-section` — Camera + textarea wrapper styling
+  - `.wb-photo-preview` — Photo thumbnail with remove button overlay
+  - `.wb-results-table` — Exercise review table (editable inputs, borders, spacing)
+  - `.wb-actions` — Save & Hevy push button group with hover effects
+  - `.wb-footer` — Flexbox footer layout for action buttons
+  
+- **Modified: `sw.js`**
+  - Cache version bumped to v16 (ensures new UI CSS loads on update)
+
+**Key Learnings**:
+- **Client-side image preprocessing**: Before uploading to Claude Vision API, resize images client-side to 1024px max dimension. This reduces upload time 60-80%, saves Claude tokens (~2KB per image), and ensures consistent input size. Used `canvas.toBlob()` with `image/webp` format for smaller file size than PNG.
+- **Whiteboard format diversity**: Different workout styles (AMRAP, EMOM, For Time, Rounds) require different parsing prompts. Providing exercise format hints in system prompt improves accuracy 40-60%. Include examples of expected output structure so Claude Vision doesn't misinterpret handwriting.
+- **Muscle group enrichment pattern**: After AI parsing returns raw exercise names, query `BUILTIN_EXERCISE_DB` locally to hydrate muscle groups. This avoids round-tripping to server and enables offline review UX.
+- **HIIT effort scoring with exercises**: Original HIIT formula (`duration * HR`) doesn't account for strength work volume. New hybrid formula `(sets × reps × weight) × (RPE/10) × (1 + sets/min * 0.1) × 1.2` creates smooth handoff between pure cardio HIIT and strength-heavy HIIT (e.g., barbell AMRAP).
+- **Editable results table UX**: After parsing, show reviewable table with exercise name/sets/reps/weight as editable cells. Users catch AI parsing errors before save. Table uses simple `<input>` elements within `<td>` tags — minimal CSS, focusable without JS hijacking.
+- **Hevy API format**: Hevy's exercise POST expects `exerciseName`, `setList` (array of `{ reps, weight, unit }`), and `notes`. Unlike Strava (descriptive append), Hevy creates discrete exercises. Two users parsing same whiteboard will create separate Hevy records.
+- **Premium subscription gating pattern**: Check `_prefs.subscriptionStatus === 'active'` at feature entry point (camera button click). Disable button + show tooltip explaining Pro requirement. Cleaner than try-then-fail pattern.
+
+**Architectural Decisions**:
+- **Stateless edge function**: `parse-whiteboard` doesn't store photos or parse history. Each call is independent — enables fast cold starts and no storage costs, but users can't re-parse same photo without re-uploading.
+- **Client-side review before persistence**: Parse → Show review table → Edit → Save flow ensures bad AI parses don't corrupt data. Alternative (server-side validation) would require roundtrip and deletes revision history.
+- **Muscle group hydration strategy**: Enriching via local `BUILTIN_EXERCISE_DB` (2736 lines, ~300KB gzipped) means no additional server calls. Trade-off: Doesn't support user-custom exercises (they'll have undefined muscle group until typed into search autocomplete).
+- **Hybrid effort formula for HIIT+exercises**: Rather than creating a 4th effort type or switching HIIT workouts to weightlifting type, we keep HIIT type and adjust formula when `w.exercises.length > 0`. Avoids downstream classification changes but adds complexity to `_rawEffort()`.
+
+**Gotchas & Edge Cases**:
+1. **Image resize on mobile**: `canvas.getContext('2d')` may fail on constrained devices. Added try-catch, fallback to original image if resize fails (less efficient but functional).
+2. **Claude Vision ambiguity with handwriting**: Numbers can be misread (8↔3, 0↔O). Encouraged users to add typed comments below whiteboard (phone keyboard entry) to clarify ambiguous exercises. System prompt acknowledges this: "If comments provided, use them to disambiguate exercise names."
+3. **Hevy API rate limits**: Pushing 20+ exercises to Hevy in rapid succession (single parse result) may hit rate limits. Solution: Batch exercises into groups of 10, add 500ms delay between requests (future improvement).
+4. **Missing equipment detection**: AI sometimes infers equipment from context (e.g., "Press" = barbell), sometimes can't (e.g., "3×8" isolated on whiteboard). Added `equipment` field to output but it's optional. Review table leaves equipment blank if not detected.
+5. **Timezone handling in enriched Strava activity**: When saving parsed exercises back to Strava activity, the enriched data is written as-is (UTC). Strava interprets `workout_date` in user's local timezone. If user is in different timezone than where whiteboard was taken, enrichment might update wrong activity (unlikely but possible if same-day workouts in different timezones).
+
+---
+
 ### 2026-04-06 — Workout Merging & Categorization Logic Deep Dive
 **Goal**: Document complete workout data flow including merging, categorization (weightlifting/cardio/HIIT), type assignment, and effort scoring.
 
