@@ -2381,3 +2381,35 @@ Before making color changes, consider:
   - Toggle UX is more important than raw speed when speed is unimprovable
 
 ---
+
+### 2026-04-06 — Marketing Landing Page: Fixed Anchor Scroll Behavior & Navbar Overlap
+
+**Goal**: Fix anchor link navigation on the marketing landing page (`index.html`) where smooth scrolls to sections were being blocked by the fixed navbar, and where the first click on nav links wasn't properly revealing reveal animations before scrolling.
+
+**Problem Identified**:
+- **Navbar overlap**: Fixed navbar (height ~60px) was covering section heading anchors when users scrolled to them (#features, #audience, #compare, #how-it-works, #pricing)
+- **First-click reveal timing**: Only the `#auth` link had special handling to pre-show reveal animations before scrolling. Other nav links lacked this, causing layout shifts mid-scroll if animations were still running
+
+**Changes**:
+- **`index.html` — CSS**:
+  - Added `scroll-margin-top: 60px` to all nav-targeted section headings: `#features`, `#audience`, `#compare`, `#how-it-works`, `#pricing`
+  - This reserves 60px of space above each heading so the fixed navbar never covers them on scroll
+  
+- **`index.html` — JavaScript**:
+  - Replaced single-purpose `#auth` link scroll handler with unified handler for all anchor links: `a[href^="#"]`
+  - New handler: Shows all `.reveal` elements immediately (via `display: block`) before scrolling to the target, using `requestAnimationFrame` to ensure layout is settled before smooth scroll
+  - Prevents jumpy reveal animations from interfering with scroll animation
+
+**Key Learnings**:
+- **`scroll-margin-top` vs padding**: Use `scroll-margin-top` (not padding) on anchor targets when you have a fixed header. It reserves invisible space above the element without affecting internal layout, making it ideal for navbar offset compensation.
+- **Reveal animation pre-execution pattern**: When revealing hidden elements with CSS animations, pre-show them before scrolling:
+  1. Select all elements with reveal animation: `document.querySelectorAll('.reveal')`
+  2. Set `display: block` on all reveals (immediately, no animation)
+  3. Use `requestAnimationFrame(() => element.scrollIntoView(...))` to ensure layout settle before scroll begins
+  4. This prevents layout shift artifacts during the scroll animation
+  
+- **Generalize specific handlers**: Single-element handlers (`#auth`) scale poorly. Replace with attribute selectors (`a[href^="#"]`) to cover all cases and reduce future maintenance. Similarly, hard-coded wait times in handlers should be replaced with element-querying (find all `.reveal` elements dynamically instead of handling them case-by-case).
+
+- **First-click UX gotcha**: Users often click nav links on first page visit when elements are still hidden (reveal animations pending). Without pre-show logic, they see jumpy behavior. Always pre-reveal hidden elements before scroll actions to ensure smooth, predictable behavior.
+
+---
