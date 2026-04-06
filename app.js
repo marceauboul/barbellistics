@@ -4941,10 +4941,14 @@ async function _parseWhiteboard(idx) {
     const body = { comments, unit: _prefs.unit || 'lb' };
     if (_wbImageBase64) body.image = _wbImageBase64;
 
+    // Get fresh token (session may have been refreshed since page load)
+    const { data: { session: freshSession } } = await _sbClient.auth.getSession();
+    if (!freshSession) throw new Error('Not logged in');
+
     const resp = await fetch(SUPABASE_URL + '/functions/v1/parse-whiteboard', {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer ' + _sbSession.access_token,
+        Authorization: 'Bearer ' + freshSession.access_token,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
