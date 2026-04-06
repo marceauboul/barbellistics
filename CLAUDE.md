@@ -2871,3 +2871,54 @@ Before making color changes, consider:
 - Continue with `parse-whiteboard` deployment (blocked on user providing Supabase access token)
 
 ---
+
+### 2026-04-06 (Session 7) — Supabase Access Token Authentication & Gitignore Hygiene
+**Goal**: Attempt edge function deployment using provided access token and fix deployment artifacts.
+
+**Changes Made**:
+- Added `supabase/.temp/` to `.gitignore` to prevent build artifacts from being committed
+- Attempted `parse-whiteboard` edge function deployment with Supabase CLI
+- Pushed changes to remote branch `claude/document-workout-logic-j5McP`
+
+**Deployment Attempt & Results**:
+- **Initial deployment**: Ran `supabase functions deploy parse-whiteboard` — failed with `Forbidden` error
+- **Token validation**: Supabase CLI accepted access token and attempted HTTP POST to `api.supabase.com/v1/projects/lazpjqivgjjafmyjmvjd/functions/deploy?slug=parse-whiteboard`
+- **Failure reason**: `Forbidden` response from Supabase API — indicates token was syntactically valid but lacked necessary permissions or was invalid for the project
+- **Docker warning**: Supabase CLI reported Docker not running, but this is non-critical for direct cloud deployment (Docker only needed for local function testing)
+
+**Key Learnings**:
+- **Token permission granularity**: Supabase access tokens have scope-based permissions. A `Forbidden` response suggests token either:
+  1. Was generated without "Functions" or "Admin" scope
+  2. Was intended for a different project
+  3. Has been revoked or expired since generation
+  4. Lacks organization-level permissions needed for edge function deployment
+- **Supabase CLI validation layers**: CLI validates token presence and project reference before attempting HTTP request. Failure happens at API layer, not CLI validation layer — token is syntactically correct but lacks authorization.
+- **Access token generation best practices**: When creating Supabase access tokens for edge function deployment:
+  - Generate at organization level (not project level) if possible
+  - Explicitly enable "Functions" and "Database" scopes
+  - Verify token permissions in Supabase dashboard before use
+  - Consider token expiration date if recently rotated
+
+**Gotchas & Edge Cases**:
+1. **Token scope vs. project scope confusion**: A valid token for one Supabase project won't work if it's scoped incorrectly. The error doesn't distinguish between "wrong project" and "insufficient permissions" — both return `Forbidden`.
+2. **CLI doesn't warn about token issues early**: Supabase CLI accepts token from environment variable and loads project reference, but only fails when attempting HTTP request. Could benefit from token pre-validation step.
+3. **Build artifacts in repo**: The `supabase/.temp/` directory was being tracked in git despite being build output. Added to `.gitignore` to prevent future commits containing temporary build artifacts.
+
+**Architectural Patterns**:
+- **Deployment requires authentication layer**: Supabase functions deployment is gated behind access token authentication. Unlike GitHub (which has MCP-based authentication), Supabase requires manual token management and rotation.
+- **CLI-based cloud deployments maintain credential separation**: Access tokens are passed via environment variables (e.g., `SUPABASE_ACCESS_TOKEN=...`), keeping credentials out of committed code. This is security best practice.
+
+**Unresolved Issues**:
+- `parse-whiteboard` edge function deployment blocked on valid Supabase access token with appropriate scopes
+- User needs to generate new access token from https://supabase.com/dashboard/account/tokens with:
+  - Full permissions (or at minimum: Functions + Database read/write)
+  - Correct organization/project association
+  - Adequate expiration date
+
+**Next Steps**:
+- User generates fresh Supabase access token with verified scope and permissions
+- Retry deployment: `SUPABASE_ACCESS_TOKEN=<new-token> supabase functions deploy parse-whiteboard --project-ref lazpjqivgjjafmyjmvjd`
+- After successful deployment, test `parse-whiteboard` edge function end-to-end in app UI
+- Merge branch to main once deployment verified and working
+
+---
