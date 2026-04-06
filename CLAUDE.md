@@ -728,6 +728,27 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 (Session 3) — MCP Tool Investigation & Documentation Gap Discovery
+**Goal**: Deploy `parse-whiteboard` Supabase edge function and investigate available MCP tools for the task.
+
+**Investigation & Findings**:
+- **Objective**: Searched for Supabase MCP tools to automate edge function deployment within Claude Code environment
+- **Search attempts**: Tried multiple queries (`supabase`, `deploy function edge`, `mcp supabase`, `+mcp deploy create function`) across ToolSearch
+- **Result**: No Supabase MCP server connected to this Claude Code session
+- **Available MCP tools**: Only GitHub operations (`mcp__github__*`) + standard tools (Read, Write, Edit, Bash, Grep, Glob, WebFetch, WebSearch)
+- **Fallback command**: Manual deployment via terminal: `supabase functions deploy parse-whiteboard`
+
+**Key Learnings**:
+- **MCP tool availability**: Not all services have MCP servers available. Supabase integration may need to be configured in Claude Code settings (`.claude/settings.json`) or may not exist yet
+- **MCP verification pattern**: Use `/mcp` CLI command in Claude Code to list all connected MCP servers (available for future sessions)
+- **Documentation gap**: The CLAUDE.md file was last updated mid-session (2026-04-06 Session 2) but didn't account for what would need to happen post-implementation — e.g., deployment step still required manual Supabase CLI commands despite implementing the edge function
+
+**Architectural Decisions & Gotchas**:
+- **Edge function deployment is manual**: Unlike GitHub actions (which integrate with GitHub MCP), Supabase deployments require local `supabase` CLI. No current tooling to automate within Claude Code web environment.
+- **Service integration planning**: When building features that depend on external services (Supabase, Stripe, etc.), verify MCP availability BEFORE implementation starts. Otherwise, implementation gets stranded at deployment stage.
+
+---
+
 ### 2026-04-06 (Session 2) — Whiteboard Parsing & AI Exercise Detection Feature
 **Goal**: Implement AI-powered whiteboard photo parsing to auto-detect exercises, sets/reps/weight, and integrate with lifting platforms (Hevy, Strava).
 
