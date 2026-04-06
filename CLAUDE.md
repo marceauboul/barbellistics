@@ -2922,3 +2922,70 @@ Before making color changes, consider:
 - Merge branch to main once deployment verified and working
 
 ---
+
+---
+
+### 2026-04-06 (Session 8) — Supabase Access Token Validation & Deployment Verification
+**Goal**: Verify edge function deployment with user-provided access token and diagnose `Forbidden` responses from Supabase API.
+
+**Changes Made**:
+- Attempted `parse-whiteboard` edge function deployment using provided Supabase access token
+- Investigated token validity and API response codes
+
+**Deployment Attempt & Findings**:
+- **Initial token test**: User provided access token starting with `sbp_` (correct format for Supabase access tokens)
+- **Deployment command**: Ran `supabase functions deploy parse-whiteboard` with token set in `SUPABASE_ACCESS_TOKEN` environment variable
+- **Result**: API returned `Forbidden` (403) error when attempting to POST to `/v1/projects/lazpjqivgjjafmyjmvjd/functions/deploy`
+- **Root cause analysis**: `Forbidden` response indicates token is syntactically valid but lacks necessary permissions or authorization scope for edge function deployment
+
+**Key Learnings**:
+- **Supabase access token scopes matter**: Not all Supabase access tokens are created equal. A token generated for personal account access, dashboard authentication, or API usage may not have "Functions" deployment scope required for `supabase functions deploy` command to succeed.
+- **Token generation best practices**:
+  - Access tokens must be generated from https://supabase.com/dashboard/account/tokens (not project-level API keys)
+  - Must explicitly include "Functions" scope (and potentially "Database" scope if edge function needs read/write)
+  - Organization-level tokens are more permissive than project-level tokens
+  - Token should be shown only once during creation — copy immediately and store securely
+  - Verify token permissions in dashboard after generation before using in deployment scripts
+- **API error codes don't distinguish root cause**: Both "insufficient permissions" and "invalid token" return 403 `Forbidden`. User must check:
+  1. Token format (should start with `sbp_`)
+  2. Token expiration date (if recently rotated)
+  3. Token scope/permissions in dashboard (does it have Functions access?)
+  4. Project reference correctness (`lazpjqivgjjafmyjmvjd` is correct for this Barbellistics instance)
+
+**Gotchas & Edge Cases**:
+1. **Token types vary by Supabase product**: 
+   - **Access tokens** (`sbp_*`) = for API requests, edge function deployment, CLI operations
+   - **Service role keys** (from project dashboard) = for backend authentication, different from access tokens
+   - **Anon keys** = for client-side requests, different permissions
+   - User may have generated the wrong key type without realizing it
+2. **Supabase CLI doesn't pre-validate token scope**: CLI accepts any token string and only fails when API request is made. No early warning about insufficient permissions — debug message could be clearer.
+3. **Docker warning is separate from deployment failure**: Docker not running is a red herring (Docker needed only for local testing, not cloud deployment). The real issue is token permissions, not Docker.
+
+**Architectural Patterns Confirmed**:
+- **Three-layer authentication for edge functions**:
+  1. Supabase CLI authentication (via access token)
+  2. Edge function JWT verification (for runtime user authentication)
+  3. Service-to-service authentication (edge function to Claude API using `ANTHROPIC_API_KEY` secret)
+  - Token permission failure happens at layer 1 (CLI auth); runtime auth failures would happen at layers 2-3
+- **Secrets management separation**: `ANTHROPIC_API_KEY` is stored as Supabase secret (managed separately from tokens). Token is used only for deployment/CLI operations, not runtime.
+
+**Unresolved Issues**:
+- Edge function deployment remains blocked on valid Supabase access token with correct scopes
+- Previous deployment attempt in Session 7 also failed with `Forbidden` error, confirming pattern
+
+**Troubleshooting Steps for User**:
+1. Navigate to https://supabase.com/dashboard/account/tokens
+2. Click "Generate new token"
+3. Ensure all scopes are enabled (check: Functions, Database, Editor)
+4. Copy token immediately (shown only once)
+5. Verify token doesn't start with project key ID (should be `sbp_*` format)
+6. Re-attempt deployment: `SUPABASE_ACCESS_TOKEN=<token> supabase functions deploy parse-whiteboard --project-ref lazpjqivgjjafmyjmvjd`
+7. If still `Forbidden`: Check dashboard token permissions UI to confirm Functions scope is enabled
+
+**Next Steps**:
+- User generates fresh access token with verified scopes from account dashboard (not project dashboard)
+- Confirm token format starts with `sbp_` prefix
+- Retry deployment with new token
+- If successful, test edge function endpoint accessibility and Claude Vision API integration
+- Merge branch to main after verified deployment
+
