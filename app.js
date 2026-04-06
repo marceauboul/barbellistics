@@ -4949,6 +4949,7 @@ async function _parseWhiteboard(idx) {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + freshSession.access_token,
+        apikey: SUPABASE_ANON_KEY,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
