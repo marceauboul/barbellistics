@@ -728,6 +728,7 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+<<<<<<< claude/document-workout-logic-j5McP
 ### 2026-04-06 (Session 11) — Whiteboard Parsing Edge Function Deployment & Full Feature Launch
 **Goal**: Deploy `parse-whiteboard` edge function to Supabase and verify end-to-end whiteboard capture workflow.
 
@@ -1064,6 +1065,37 @@ supabase functions deploy parse-whiteboard --project-ref lazpjqivgjjafmyjmvjd
 1. **Empty Strava WeightTraining activities**: If Strava WeightTraining has no exercise data + no HR data, effort calculation falls back to duration-only (`duration_min * 0.5`). This under-reports effort for real sessions without data.
 2. **Percentile ties at boundary**: When multiple workouts share same effort value, `computeEffortScores` averages their ranks. User sees same score, but internal rank is fractional (e.g., ranks [1, 2, 2, 4] with two tied at position 2). Unlikely to matter but worth noting if effort math seems off by 1 point.
 3. **Terrain bonus cap asymmetry**: Elevation gain adds up to +40% (cap 1.4x), but there's no symmetry for downhill. A 2000m descent is treated same as flat run (no bonus). Design choice, but not intuitive.
+=======
+### 2026-04-06 — Landing Page Scroll-to-Section Bug Fix: Image Layout Shift Root Cause
+**Goal**: Debug why clicking "Pricing" and "Get Started" buttons on landing page (`index.html`) jumps to the wrong section on first click, but works correctly on second click.
+
+**Root Cause Analysis**:
+- **The actual culprit**: Hero section `<img>` tag (`maindashboard.png`) lacking explicit dimensions
+- **What was happening**: 
+  - On first page load, hero image hasn't loaded yet → hero section height ≈ 0
+  - User clicks "Pricing" → `scrollIntoView()` calculates target section position based on page layout with zero-height hero
+  - Image loads moments later, pushes every section down by ~600px+
+  - User lands at wrong scroll position (off by ~600px)
+  - On second click, image is cached and pre-loaded → layout is stable → scroll works correctly
+- **Why "Features" section worked despite this bug**: It's the first section below hero. Even with missing image height, Features was barely below viewport, so scrolling to it appeared correct even when hero later expanded
+- **The fix**: Added explicit `width="3038" height="2112"` attributes to the `<img>` tag
+  - Browser now reserves correct space for image (maintaining aspect ratio) before image loads
+  - Layout is stable from page load → zero layout shift → scroll calculations accurate on first click
+
+**Pattern Discovered**:
+- **Layout shift gotcha in single-page apps**: Any image without explicit dimensions in a scroll-sensitive layout can cause `scrollIntoView()` to target incorrect positions
+- **Prevention pattern**: Always include `width` and `height` attributes on `<img>` tags, even with CSS sizing. This tells the browser the aspect ratio upfront, allowing it to reserve space while image is loading
+- **Best practice**: For hero images or any above-the-fold content that anchors scroll targets, explicit dimensions are critical to prevent layout thrashing
+
+**Files Modified**:
+- `index.html` — Added `width="3038" height="2112"` to hero image; committed to branch `claude/fix-pricing-link-click-GOEXW`
+
+**Key Learning - Layout Stability & Scroll Target Accuracy**:
+- When using `Element.scrollIntoView()`, the calculation happens at click time based on current DOM layout
+- If layout changes *after* the scroll is triggered but *before* the scroll completes, target position becomes stale
+- Images are the most common culprit because they're async-loaded resources that affect layout
+- **Solution pattern**: Explicit `width`/`height` on all images in scroll-critical layouts; alternatively, use `IntersectionObserver` instead of `scrollIntoView()` for more robust positioning
+>>>>>>> main
 
 ---
 
@@ -2721,6 +2753,7 @@ Before making color changes, consider:
 
 ---
 
+<<<<<<< claude/document-workout-logic-j5McP
 ### 2026-04-06 — Comprehensive Workout Merging & Categorization Logic Documentation
 
 **Goal**: Provide complete, line-by-line breakdown of the workout data pipeline (4 sources → muscle group classification → merging → effort scoring) to enable assessment of architecture and potential improvements.
@@ -3196,3 +3229,36 @@ Before making color changes, consider:
 - If successful, test edge function endpoint accessibility and Claude Vision API integration
 - Merge branch to main after verified deployment
 
+=======
+### 2026-04-06 — Marketing Landing Page: Fixed Anchor Scroll Behavior & Navbar Overlap
+
+**Goal**: Fix anchor link navigation on the marketing landing page (`index.html`) where smooth scrolls to sections were being blocked by the fixed navbar, and where the first click on nav links wasn't properly revealing reveal animations before scrolling.
+
+**Problem Identified**:
+- **Navbar overlap**: Fixed navbar (height ~60px) was covering section heading anchors when users scrolled to them (#features, #audience, #compare, #how-it-works, #pricing)
+- **First-click reveal timing**: Only the `#auth` link had special handling to pre-show reveal animations before scrolling. Other nav links lacked this, causing layout shifts mid-scroll if animations were still running
+
+**Changes**:
+- **`index.html` — CSS**:
+  - Added `scroll-margin-top: 60px` to all nav-targeted section headings: `#features`, `#audience`, `#compare`, `#how-it-works`, `#pricing`
+  - This reserves 60px of space above each heading so the fixed navbar never covers them on scroll
+  
+- **`index.html` — JavaScript**:
+  - Replaced single-purpose `#auth` link scroll handler with unified handler for all anchor links: `a[href^="#"]`
+  - New handler: Shows all `.reveal` elements immediately (via `display: block`) before scrolling to the target, using `requestAnimationFrame` to ensure layout is settled before smooth scroll
+  - Prevents jumpy reveal animations from interfering with scroll animation
+
+**Key Learnings**:
+- **`scroll-margin-top` vs padding**: Use `scroll-margin-top` (not padding) on anchor targets when you have a fixed header. It reserves invisible space above the element without affecting internal layout, making it ideal for navbar offset compensation.
+- **Reveal animation pre-execution pattern**: When revealing hidden elements with CSS animations, pre-show them before scrolling:
+  1. Select all elements with reveal animation: `document.querySelectorAll('.reveal')`
+  2. Set `display: block` on all reveals (immediately, no animation)
+  3. Use `requestAnimationFrame(() => element.scrollIntoView(...))` to ensure layout settle before scroll begins
+  4. This prevents layout shift artifacts during the scroll animation
+  
+- **Generalize specific handlers**: Single-element handlers (`#auth`) scale poorly. Replace with attribute selectors (`a[href^="#"]`) to cover all cases and reduce future maintenance. Similarly, hard-coded wait times in handlers should be replaced with element-querying (find all `.reveal` elements dynamically instead of handling them case-by-case).
+
+- **First-click UX gotcha**: Users often click nav links on first page visit when elements are still hidden (reveal animations pending). Without pre-show logic, they see jumpy behavior. Always pre-reveal hidden elements before scroll actions to ensure smooth, predictable behavior.
+
+---
+>>>>>>> main
