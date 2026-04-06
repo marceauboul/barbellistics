@@ -728,6 +728,34 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 (Session 10) — Network Isolation Confirmation & Deployment Documentation
+**Goal**: Verify network restrictions in Claude Code environment and confirm deployment strategy for whiteboard parsing feature.
+
+**Investigation & Findings**:
+- **Network isolation confirmed**: Claude Code sandbox uses outbound proxy with strict host whitelisting
+- **API blocking mechanism**: cURL verbose output showed `403 Forbidden - host_not_allowed` at proxy layer before any authentication checks
+- **Root cause**: Proxy configuration (`Proxy-Authorization: Basic...`) succeeded, but `api.supabase.com` not on whitelist
+- **Token status**: Verified Supabase account-level token (`sbp_` prefix) is valid; issue is environment, not credentials
+- **Curl error code 56**: CONNECT tunnel failure due to proxy blocking, not SSL/connection issues
+
+**Actions Taken**:
+- Diagnosed network environment using detailed cURL verbose mode
+- Confirmed three deployment options for users: CLI, Supabase Dashboard, GitHub Actions
+- Pushed final changes to feature branch (`claude/document-workout-logic-j5McP`)
+- Committed existing Session 9 documentation to repository
+
+**Key Learnings & Patterns**:
+- **Sandbox network restrictions**: Claude Code environment has outbound proxy with whitelisted hosts only — external API deployments must happen from local machine
+- **Debugging network proxies**: Use `curl -v` to inspect proxy headers and `x-deny-reason` response header to identify proxy-level blocking
+- **Deployment strategy for sandbox**: For features requiring external API calls, complete implementation in sandbox, then document local/CI deployment steps
+- **Token vs. Network distinction**: Authentication token can be valid while environment networking blocks the API — always test connectivity separately from credentials
+
+**Unresolved**:
+- Edge function remains undeployed (requires local machine or GitHub Actions)
+- Feature is production-ready code-wise; deployment is operational, not technical
+
+---
+
 ### 2026-04-06 (Session 9) — Whiteboard Parsing Feature Completion & Network Environment Discovery
 **Goal**: Deploy whiteboard photo parsing edge function and troubleshoot network restrictions preventing deployment from Claude Code environment.
 
