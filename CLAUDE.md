@@ -770,13 +770,18 @@ Before finalizing changes, verify:
 **Status & Next Steps**:
 - ✅ CORS preflight (OPTIONS) returning 200
 - ✅ Client-side token refresh logic implemented
-- ⏳ Pending: Edge function redeployment with enhanced error logging
-- ⏳ After deployment: Test "Parse with AI" button to verify 401 is resolved
+- ✅ Changes committed and pushed to remote (`claude/document-workout-logic-j5McP` branch)
+- ⏳ Pending: Edge function redeployment with enhanced error logging from Supabase Dashboard or CLI:
+  ```bash
+  supabase functions deploy parse-whiteboard --project-ref lazpjqivgjjafmyjmvjd
+  ```
+- ⏳ After deployment: Clear service worker cache (v17) and test "Parse with AI" button to verify 401 is resolved
 
 **Gotchas for Similar Patterns**:
 - **Don't cache auth tokens across multiple requests**: Each authenticated call should fetch fresh token, especially if time elapses between requests (user waits, page sits idle, etc.)
 - **CORS preflight is always unauthenticated**: Browsers send OPTIONS without auth header. If gateway validates JWT on OPTIONS, preflight fails silently (shows generic CORS error to developer, not helpful). Use `verify_jwt = false` in edge function config for CORS-enabled endpoints.
 - **Network isolation in Claude Code**: No MCP tool available for Supabase deployment. Manual redeploy required from local terminal or GitHub Actions.
+- **Supabase MCP unavailability pattern**: Claude Code sessions have GitHub MCP available by default, but Supabase MCP requires explicit configuration. When deploying edge functions, plan for local CLI execution or GitHub Actions CI/CD, not Claude Code direct deployment.
 
 ---
 
