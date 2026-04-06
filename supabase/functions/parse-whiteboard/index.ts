@@ -82,8 +82,8 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { image, comments, unit } = body;
 
-    if (!image) {
-      return new Response(JSON.stringify({ error: "Missing image" }), {
+    if (!image && !comments?.trim()) {
+      return new Response(JSON.stringify({ error: "Missing image or comments" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -97,17 +97,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Build user message with image + optional comments
-    const userParts: Array<Record<string, unknown>> = [
-      {
+    // Build user message with optional image + text
+    const userParts: Array<Record<string, unknown>> = [];
+    if (image) {
+      userParts.push({
         type: "image",
         source: {
           type: "base64",
           media_type: "image/jpeg",
           data: image,
         },
-      },
-    ];
+      });
+    }
 
     let textPrompt = `Parse this whiteboard photo into structured exercise data. Use ${unit || "lb"} as the weight unit.`;
     if (comments && comments.trim()) {
@@ -124,7 +125,7 @@ Deno.serve(async (req) => {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-4-6",
         max_tokens: 2048,
         system: SYSTEM_PROMPT,
         messages: [
