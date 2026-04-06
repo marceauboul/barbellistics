@@ -728,6 +728,58 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 (Session 13) — 401 Authentication Debugging & Token Refresh Implementation
+**Goal**: Fix 401 Unauthorized errors on whiteboard parse requests after CORS preflight fix (config.toml).
+
+**Root Cause Analysis & Solution**:
+1. **CORS preflight was fixed** (Session 12's `config.toml` with `verify_jwt = false`)
+   - OPTIONS requests now return 200 successfully
+   - Browser proceeds to actual POST request
+
+2. **POST request returns 401** — Edge function's internal JWT validation fails
+   - **Investigation**: Checked auth token flow: `_parseWhiteboard()` → `Authorization: Bearer _sbSession.access_token` → edge function `supabase.auth.getUser()`
+   - **Root cause identified**: Session token (`_sbSession.access_token`) cached at page load becomes stale/expired by the time user clicks "Parse with AI"
+   - **Supabase SDK behavior**: Access tokens have finite lifetime (6-hour Strava-like refresh cycle). Page load session doesn't auto-refresh unless explicitly called.
+
+3. **Client-side fix**: Fetch fresh session token immediately before each authenticated edge function request
+   - Updated `_parseWhiteboard()` to call `_sbClient.auth.getSession()` or `_sbClient.auth.refreshSession()` before POST
+   - Fresh token ensures edge function's `supabase.auth.getUser()` call succeeds
+
+4. **Enhanced error logging**: Improved edge function error response with `detail` field
+   - Changed from generic `{ error: "Unauthorized" }` to `{ error: "Unauthorized", detail: "reason" }`
+   - Logs auth failure reason to browser console for debugging
+
+**Key Patterns & Learnings**:
+- **Session token staleness**: Cached session tokens from page load expire independently. Always refresh before authenticated API calls, don't assume page-load session is valid.
+- **Edge function auth flow**: Edge functions with `verify_jwt = true` (default) validate JWTs themselves via `supabase.auth.getUser()`. Must be called with fresh token.
+- **CORS vs. Auth separation**: `verify_jwt = false` solves CORS preflight blocking, but function still needs auth via request header. Caller must send fresh `Authorization: Bearer token`.
+- **Structured error responses**: Always include `detail` field with actionable error context (not just error code). Saves debugging time when integrations fail mysteriously.
+
+**Changes Made**:
+- **Modified: `app.js`** — `_parseWhiteboard()` now refreshes session before edge function request
+- **Modified: `supabase/functions/parse-whiteboard/index.ts`** — Error response includes `detail: authError.message`
+- **Modified: `sw.js`** — Cache version bumped to v17 (already pushed in Session 12)
+
+**Deployment Required**:
+- **Edge function redeployment**: Redeploy `parse-whiteboard` with updated error logging via Supabase CLI:
+  ```bash
+  supabase functions deploy parse-whiteboard --project-ref lazpjqivgjjafmyjmvjd
+  ```
+- **App deployment**: `app.js` changes already pushed to main branch
+
+**Status & Next Steps**:
+- ✅ CORS preflight (OPTIONS) returning 200
+- ✅ Client-side token refresh logic implemented
+- ⏳ Pending: Edge function redeployment with enhanced error logging
+- ⏳ After deployment: Test "Parse with AI" button to verify 401 is resolved
+
+**Gotchas for Similar Patterns**:
+- **Don't cache auth tokens across multiple requests**: Each authenticated call should fetch fresh token, especially if time elapses between requests (user waits, page sits idle, etc.)
+- **CORS preflight is always unauthenticated**: Browsers send OPTIONS without auth header. If gateway validates JWT on OPTIONS, preflight fails silently (shows generic CORS error to developer, not helpful). Use `verify_jwt = false` in edge function config for CORS-enabled endpoints.
+- **Network isolation in Claude Code**: No MCP tool available for Supabase deployment. Manual redeploy required from local terminal or GitHub Actions.
+
+---
+
 ### 2026-04-06 (Session 12) — CORS & Authentication Fixes for Whiteboard Parse Edge Function
 **Goal**: Fix 401 Unauthorized and CORS errors preventing whiteboard parse requests from reaching the edge function.
 
