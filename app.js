@@ -1126,7 +1126,8 @@ function buildAllWorkouts() {
     avgSpeed: a.average_speed || null,
     elevationGain: a.total_elevation_gain || null,
     note: a.description || null,
-    exercises: [],
+    exercises: a.exercises || [],
+    _aiParsed: a._aiParsed || false,
     stravaData: a,
   }));
 
@@ -5077,14 +5078,24 @@ async function _saveWbExercises(idx) {
   const w = _wlFiltered[idx];
   if (!w || !w.stravaId) return;
 
-  // Find the raw Strava activity and enrich it with exercises
-  const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
-  if (sa) {
-    sa.exercises = exercises;
-    sa._aiParsed = true;
-    sa._aiComments = document.getElementById('wb-comments')?.value?.trim() || '';
-    // Persist just this one activity to DB
-    await syncWorkoutsToCloud('strava', [sa]);
+  const saveBtn = document.querySelector('.wb-save-actions .btn-accent');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+
+  try {
+    // Find the raw Strava activity and enrich it with exercises
+    const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
+    if (sa) {
+      sa.exercises = exercises;
+      sa._aiParsed = true;
+      sa._aiComments = document.getElementById('wb-comments')?.value?.trim() || '';
+      // Persist just this one activity to DB
+      await syncWorkoutsToCloud('strava', [sa]);
+    }
+  } catch (err) {
+    if (saveBtn) { saveBtn.textContent = 'Save failed'; saveBtn.disabled = false; }
+    const errEl = document.getElementById('wb-error');
+    if (errEl) { errEl.textContent = err.message; errEl.style.display = 'block'; }
+    return;
   }
 
   // Rebuild merged workouts and refresh UI
