@@ -211,6 +211,9 @@ a:hover { text-decoration: underline; }
 .pricing-cta-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
 .pricing-note { text-align: center; margin-top: 24px; font-size: 13px; color: var(--muted); }
 
+/* ── ANCHOR SCROLL OFFSET (fixed navbar clearance) ── */
+#features, #audience, #compare, #how-it-works, #pricing { scroll-margin-top: 60px; }
+
 /* ── AUTH SECTION ── */
 .auth-section { padding: 80px 24px; display: flex; flex-direction: column; align-items: center; scroll-margin-top: 60px; }
 .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; max-width: 420px; width: 100%; box-shadow: var(--shadow); }
@@ -1290,12 +1293,15 @@ function applyPricingPeriod(isYearly) {
 })();
 
 // ── Fix anchor scroll when reveal animations shift layout ──
-document.querySelectorAll('a[href="#auth"]').forEach(function(link) {
+document.querySelectorAll('a[href^="#"]').forEach(function(link) {
   link.addEventListener('click', function(e) {
+    var targetId = this.getAttribute('href').slice(1);
+    var target = document.getElementById(targetId);
+    if (!target) return;
     e.preventDefault();
     document.querySelectorAll('.reveal').forEach(function(el) { el.classList.add('visible'); });
     requestAnimationFrame(function() {
-      document.getElementById('auth').scrollIntoView({ behavior: 'smooth' });
+      target.scrollIntoView({ behavior: 'smooth' });
     });
   });
 });
