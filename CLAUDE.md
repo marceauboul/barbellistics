@@ -2,6 +2,42 @@
 
 > **Session logging rules:** Do NOT append histories/change logs here. Keep under 350 lines. Log sessions in `docs/session-log.md` (date, goal, bullet changes, key gotcha). This file is **evergreen reference only**.
 
+## Working Principles
+
+### Before Implementing Anything Non-Trivial
+Spin up parallel agents to explore the solution space first:
+- **Architect agent** — data flow, component boundaries, edge cases, trade-offs
+- **Security agent** — attack surface, input validation, auth paths, data exposure risks
+- **UI/UX agent** — athlete perspective: does it feel fast, beautiful, data-rich?
+
+Only proceed to implementation once all three angles are resolved. For simple bug fixes, inline reasoning is fine.
+
+### The User: An Athlete Who Loves Data
+Every UI decision should be judged through this lens:
+- **Data density matters** — athletes want numbers, not empty states; show context (vs. last week, vs. PR)
+- **Beautiful by default** — charts should be polished, consistent, export-worthy
+- **Speed is a feature** — perceived performance (skeleton states, instant feedback) is as important as actual perf
+- **Mobile-first** — most logging happens on a phone at the gym
+
+### Never Fail Silently
+- All `catch` blocks must log or surface a human-readable error — never `catch(e) {}`
+- Edge function errors must return `{ error: string, detail: string }` — never a bare 4xx with no body
+- Client-side: show a toast/banner on failure; don't leave the UI in a broken state
+- Async operations (sync, parse, export) need loading + error states in the UI
+
+### Security Non-Negotiables
+- `escapeHtml()` on **all** user-supplied strings before DOM insertion
+- No API keys or secrets in client-side code — edge functions only
+- Always validate and sanitize at system boundaries (user input, external API responses)
+- OAuth CSRF: `crypto.randomUUID()` state param + sessionStorage validation on every OAuth flow
+- RLS enforced on every Supabase table — test that users cannot read other users' rows
+- Before adding any new data collection: ask "do we need this? how long do we keep it?"
+
+### Test Before You Ship
+- Manually verify the happy path AND at least one failure path before marking done
+- For any auth/payment flow: test with an expired session, a network error, and a malformed response
+- For UI changes: check at 480px, 768px, and desktop; check light and dark mode
+
 ## Project Overview
 
 **Barbellistics** — single-file PWA fitness analytics dashboard. Everything in `app.html` (~8,000 lines): HTML, CSS, vanilla JS, no build step. Backend: Supabase (auth, Postgres, edge functions). Deployed via Cloudflare Workers.
