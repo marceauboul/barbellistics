@@ -728,6 +728,64 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 (Session 16) — Fix AI-Parsed Exercises Lost on Dashboard Rebuild
+**Goal**: Debug why AI-parsed exercises disappear after saving them through the whiteboard feature, even though they're stored in the database.
+
+**Issue Found & Fixed**:
+1. **`buildAllWorkouts()` hardcoding empty exercises array for Strava activities** (Commit: `472be08`)
+   - **Root cause**: Line 1129 in `buildAllWorkouts()` was unconditionally setting `exercises: []` when transforming Strava activity objects into the display model. Even though `_saveWbExercises()` correctly saved exercises to the Supabase DB and to the in-memory `stravaActivities` array, the very next call to `buildAllWorkouts()` discarded them.
+   - **Problem**: After parsing exercises with AI and clicking Save, the dashboard rebuilds and exercises vanish from the UI. The overlay closes but reopens empty. Going back to workout list, the card shows no muscle group pills.
+   - **Solution**: Changed `exercises: []` to `exercises: a.exercises || []` to preserve parsed exercises through the merge pipeline. Also preserved the `_aiParsed` flag.
+   - **Pattern**: When merging multi-source data (Strava + parsed lifting), always check if the raw object already has computed fields (exercises, metadata flags) before discarding them. Use `field || []` or `field || false` as fallback.
+
+2. **No save feedback or error handling** (Same commit: `472be08`)
+   - **Root cause**: `_saveWbExercises()` had no loading state or error handling; user couldn't tell if save succeeded or failed
+   - **Problem**: After clicking Save, nothing changes visually — UI appears frozen or stuck
+   - **Solution**: 
+     - Added button state during save: `disabled = true; textContent = 'Saving...'`
+     - Wrapped DB call in try/catch
+     - On error: button shows `'Save failed'`, error message displayed in `#wb-error` element, button re-enabled for retry
+     - On success: dashboard rebuilds, overlay closes, user workflow continues
+   - **Pattern**: For any async DB operation exposed to the user, always include a loading state and error handler. Disable the button during save to prevent double-submit. Show clear error messages if persistence fails.
+
+**Key Patterns & Learnings**:
+- **Data loss through rebuild cycles**: When converting raw API objects to display models, check whether intermediate computations (parsed exercises, AI metadata) are already present. Hardcoding empty arrays is a common pattern that silently discards computed data. Use `field || fallback` to preserve.
+- **Save feedback is UX-critical**: Even if an async operation succeeds, users need visual confirmation. A loading state + success flow makes the difference between a feature feeling broken vs. polished. Likewise, errors must be shown clearly so users know when to retry.
+- **Flag propagation through pipelines**: When moving data through multiple transform functions (`buildAllWorkouts()`, `mergeWorkoutSources()`, etc.), ensure metadata flags (`_aiParsed`, `_rawExercises`, etc.) are explicitly preserved, not accidentally dropped. Document which flags need to survive each pipeline stage.
+
+**Changes Made**:
+- **Modified: `app.js`** — `buildAllWorkouts()` function (line 1129):
+  - Changed `exercises: []` → `exercises: a.exercises || []`
+  - Added `_aiParsed: a._aiParsed || false` to preserve parsed flag
+- **Modified: `app.js`** — `_saveWbExercises()` function (lines 5078-5093):
+  - Added button state management: `disabled = true; textContent = 'Saving...'`
+  - Wrapped DB sync in try/catch block
+  - Error handler: set button to `'Save failed'`, display error in `#wb-error`, re-enable button
+  - Ensure finally block always runs cleanup
+
+**Status & Verification**:
+- ✅ Exercises now persist after saving (no longer discarded on rebuild)
+- ✅ Button shows "Saving..." during DB write
+- ✅ User sees error message if save fails
+- ✅ On success, overlay reopens with full exercise detail view (radar chart, exercise table, hero stats)
+- ✅ Back navigation shows muscle group pills on workout cards
+- ✅ Changes committed to main branch
+
+**Testing Recommendations**:
+- Parse a Strava workout with AI (photo + comments)
+- Click Save and verify button shows "Saving..." during persistence
+- Verify dashboard rebuilds and exercises remain visible
+- Verify overlay reopens with full lifting detail view (not empty)
+- Navigate back to workout list and verify muscle group pills display on card
+- Test error case: try saving with network offline, verify error message and retry ability
+
+**Gotchas for Future Work**:
+- **Rebuild-discards-computed-data pattern**: Always grep for hardcoded `field: []` patterns when adding computed fields to display models. These are silent data-loss bugs.
+- **Button state timing**: Clear the "Saving..." state immediately in finally block, not just in catch/success paths. Otherwise if an error throws after button update but before finally, the button state stays stale.
+- **Error element visibility**: Ensure error messages are appended to a visible container and styles show display:block by default. Hidden error containers won't display messages even if text is set.
+
+---
+
 ### 2026-04-06 (Session 15) — Parse-Whiteboard Client-Side Resilience: Request Timeout & DOM Lookup Safety
 **Goal**: Fix "Parse with AI" button getting stuck on "Parsing..." state during second and subsequent attempts.
 
