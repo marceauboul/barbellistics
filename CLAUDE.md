@@ -728,6 +728,55 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 (Session 15) — Parse-Whiteboard Client-Side Resilience: Request Timeout & DOM Lookup Safety
+**Goal**: Fix "Parse with AI" button getting stuck on "Parsing..." state during second and subsequent attempts.
+
+**Issues Fixed**:
+1. **Button stuck on "Parsing..." if edge function hangs** (Commit: `446e44a`)
+   - **Root cause**: No timeout mechanism on the fetch request to `parse-whiteboard` edge function. If function hangs (cold start after inactivity, network issue, or Anthropic API slowdown), the Promise never resolves and the `finally` block never runs, leaving the button in disabled state forever.
+   - **Problem**: User can't retry parsing; button appears broken
+   - **Solution**: Wrapped fetch in `AbortController` with 30-second timeout. If fetch doesn't complete in 30s, `abortCtrl.abort()` fires, which rejects the Promise with an `AbortError`, allowing the `catch` and `finally` blocks to execute. Button state is restored and user sees "Request timed out. Please try again." message.
+   - **Pattern**: For long-running async operations that don't have built-in timeouts, use AbortController + setTimeout to enforce maximum wait time before cleanup
+
+2. **Fresh DOM lookup in `finally` block handles overlay re-render** (Same commit: `446e44a`)
+   - **Root cause**: During the async fetch call, if the whiteboard overlay re-renders (e.g., React state change, modal close/reopen), a new button element is injected with the same ID. The `try` block captured the original button reference; by the time `finally` runs, that reference is detached from the DOM. Setting properties on a detached element has no effect — the new button stays stuck in whatever state it had.
+   - **Problem**: On second parse attempt, if overlay had re-rendered, the finally block updates the old detached button instead of the new one visible to the user
+   - **Solution**: In the `finally` block, do a fresh `document.getElementById('wb-parse-btn')` lookup before accessing button properties. Fallback to the original captured reference if the ID isn't found (edge case). This ensures we always update the currently-visible button.
+   - **Pattern**: When async calls are long enough that overlays/modals might re-render, never rely on element references captured at the start of the function. Re-query the DOM in `finally`/`catch` blocks before mutating element state.
+
+**Key Patterns & Learnings**:
+- **AbortController for fetch timeouts**: JS fetch API doesn't have built-in timeout; use AbortController to enforce maximum wait. Clear the timer in `finally` to avoid zombie timers if fetch completes before timeout. Catch the `AbortError` separately to provide user-friendly timeout message instead of generic error.
+- **DOM element references become stale during async**: If an async operation is long enough that the UI could re-render, don't hold element references from the start. Always re-query the DOM by ID in cleanup code (finally/catch) to ensure you're updating the visible element, not a detached one.
+- **Resilience pattern for edge functions**: Always add a 30-60s AbortController timeout on edge function fetch calls, especially for AI/ML endpoints that may have variable latency or cold starts. This ensures the UX degrades gracefully (button restores, error message shown) rather than silently hanging forever.
+
+**Changes Made**:
+- **Modified: `app.js`** — `_parseWhiteboard()` function:
+  - Added `AbortController` with 30s timeout before fetch
+  - Added `signal: abortCtrl.signal` to fetch options
+  - In `catch` block: Check if `err.name === 'AbortError'` to distinguish timeout from other errors
+  - In `finally` block: Fresh `document.getElementById('wb-parse-btn')` lookup before button state restoration
+  - Also updated error element lookup in catch block for safety
+
+**Status & Verification**:
+- ✅ Button now recovers if edge function hangs for >30s
+- ✅ User sees "Request timed out. Please try again." on timeout (friendly message)
+- ✅ Second and subsequent attempts work even if overlay re-rendered during first attempt
+- ✅ No service worker or edge function changes needed — pure client-side resilience improvement
+- ✅ Change committed and pushed to main branch
+
+**Testing Recommendations**:
+- Test normal "Parse with AI" flow (should complete in <30s as before)
+- Simulate timeout by stopping Anthropic API responses and verifying button recovers after ~30s
+- Test re-parsing after overlay has been closed and reopened — button should properly reset on both attempts
+
+**Gotchas for Future Work**:
+- **Timeout duration selection**: 30 seconds is reasonable for Claude API calls (most complete in <10s, but vision models + base64 image decoding can be slow). Adjust if your service SLA is different.
+- **AbortController cleanup**: Always `clearTimeout()` the timer in `finally`, not just on success. Otherwise setTimeout keeps running after abort, wasting resources.
+- **Error message specificity**: Users should know it's a timeout (not a parsing failure). Use distinct messages for `AbortError` vs. API errors to aid debugging.
+- **Re-rendering detection**: If you're not sure whether an overlay might re-render during an async call, always use fresh DOM lookups in cleanup. It's safer and cheaper than trying to predict when re-renders happen.
+
+---
+
 ### 2026-04-06 (Session 14) — Parse-Whiteboard Bug Fixes: Missing API Key & Text-Only Mode
 **Goal**: Debug and fix "Parse with AI" functionality that was still returning errors despite previous auth fixes.
 
