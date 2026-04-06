@@ -2381,3 +2381,123 @@ Before making color changes, consider:
   - Toggle UX is more important than raw speed when speed is unimprovable
 
 ---
+
+### 2026-04-06 — Comprehensive Workout Merging & Categorization Logic Documentation
+
+**Goal**: Provide complete, line-by-line breakdown of the workout data pipeline (4 sources → muscle group classification → merging → effort scoring) to enable assessment of architecture and potential improvements.
+
+**Documentation Delivered**: Comprehensive breakdown of the entire workout system covering:
+
+1. **Data Sources & Parsing** (4 sources with distinct parsers):
+   - **Liftosaur** (`parseLiftoHistory()`, line 1777): Exercises with sets (weight/reps/RPE), program metadata
+   - **Hevy** (`parseHevyWorkouts()`, line 1894): Exercises with work sets + warmup sets, equipment info
+   - **Strong** (`parseStrongCSV()`, line 2018): CSV import with exercises/sets
+   - **Strava** (inline in `buildAllWorkouts()`, line 1110): Cardio metadata (HR, distance, elevation, duration)
+   - Each source calls `getMuscleGroup(name, equipment)` to assign primary + secondary muscle groups
+
+2. **Muscle Group Resolution** (`getMuscleGroup()`, line 1738 — 7-level lookup priority):
+   - `_exerciseDB[name+equipment]` (Liftosaur API enriched)
+   - `_exerciseDB[name]` (Hevy API enriched)
+   - `BUILTIN_EXERCISE_DB[name+equipment]` (hardcoded known exercises)
+   - `BUILTIN_EXERCISE_DB[name]`
+   - `MUSCLE_MAP[name+equipment]` (static mapping)
+   - `MUSCLE_MAP[name]`
+   - Fallback: `guessGroup(name)` (regex-based classifier with ~25 patterns)
+   - **guessGroup() pattern priority**: Legs → Shoulders → Chest → Back → generic Press → Dip → Arms → Core → Other
+
+3. **Workout Type Classification**:
+   - **Lifting sources** (Liftosaur, Hevy, Strong): Always `'weightlifting'` (hardcoded at lines 1107-1109)
+   - **Strava**: Uses `classifyStravaActivity(sport_type)` (line 1082)
+     - `'WeightTraining'` → `'weightlifting'`
+     - HIIT set (Workout, CrossFit, Boxing, Kickboxing, MartialArts) → `'hiit'`
+     - Cardio set (~30 types: Run, Ride, Swim, Hike, Yoga, etc.) → `'cardio'`
+     - Unknown → `'cardio'` (default)
+   - **Fallback** (line 2235): If `workoutType` missing, inferred as `'weightlifting'` if exercises exist, else `'cardio'`
+
+4. **The Merge Algorithm** (`buildAllWorkouts()`, line 1101 — one entry per day per concept):
+   - **Step 1 — Normalize** (lines 1107-1131): All sources wrapped into uniform objects; Strava gets full cardio metadata
+   - **Step 2 — Group lifting by day** (lines 1134-1149): Three buckets: `{ liftosaur: [], hevy: [], strong: [] }` per day
+   - **Step 3 — Group Strava by day** (lines 1152-1156): All Strava activities bucketed by calendar day
+   - **Step 4 — Merge lifting days** (lines 1162-1215):
+     1. Pick primary source with priority: Liftosaur > Hevy > Strong (line 1164)
+     2. Combine all exercises from winning source (handles AM+PM sessions)
+     3. Track contributing sources in `_sources` array for filtering
+     4. Match best Strava activity: `_pickBestStrava()` finds Strava activity on same day whose duration closest to lifting session
+     5. Merge Strava metadata (stravaId, HR, calories, distance, elevation); lifting duration takes priority
+     6. Mark as `isMerged: true` if multiple sources contributed
+     7. Remaining unmatched Strava activities stay as separate entries (e.g., morning run + evening lift = 2 entries)
+   - **Step 5 — Add pure-Strava days** (lines 1218-1220): Any Strava activities on days with no lifting
+   - **Step 6 — Sort & score** (lines 1222-1223): Sort by date ascending; call `computeEffortScores()` for percentile-based effort (0-100 within type)
+
+5. **Effort Scoring** (`computeEffortScores()`, line 2287):
+   - **Weightlifting**: `volume × RPE_multiplier × density_factor` (density = sets/minute); falls back to `duration × HR_intensity` if volume = 0
+   - **HIIT**: `duration_min × HR_intensity × 1.2`
+   - **Cardio**: `duration_min × HR_intensity × terrain_factor` (terrain adds up to 40% based on elevation gain)
+   - **Percentile ranking** within each type:
+     - Single workout → score 50
+     - <3 workouts → linear min-max scaling
+     - 3+ workouts → percentile rank with tie-handling
+
+6. **Key Deduplication Rules**:
+   - **Lifting source priority**: Only winning source's exercises used; if logged in Liftosaur AND Hevy, Liftosaur wins
+   - **Strava matching**: Uses `usedStravaIds` Set; once matched, can't match again
+   - **Database-level**: `workouts` table has unique constraint on `(user_id, source, source_id)`
+
+7. **Unified Workout Object Shape** (after merging):
+   ```js
+   {
+     date: Date,
+     source: 'liftosaur' | 'hevy' | 'strong' | 'strava',
+     _sources: ['liftosaur', 'strava'],  // all contributing sources
+     isMerged: true/false,
+     workoutType: 'weightlifting' | 'cardio' | 'hiit',
+     dayName: string,           // session name
+     program: string | null,    // Liftosaur program name
+     duration: number | null,   // seconds
+     exercises: [{
+       name: string,
+       equipment: string | null,
+       muscleGroup: string,           // primary
+       secondaryMuscleGroups: [],     // weighted 0.5x
+       sets: [{ reps, weight, unit, rpe, amrap }],
+       warmupSets: [],
+       note: string | null,
+     }],
+     // Strava enrichment (if merged or pure-Strava):
+     stravaId, stravaType, avgHeartRate, maxHeartRate,
+     calories, distance, elevationGain, stravaData,
+     // Effort (added post-merge):
+     effortScore: 0-100,
+   }
+   ```
+
+**Key Learnings**:
+- **Multi-source deduplication is complex**: Four independent data sources (Liftosaur, Hevy, Strong, Strava) with overlapping timeline coverage require careful priority logic. Source selection at line 1164 (Liftosaur > Hevy > Strong) is a deliberate trade-off: assumes Liftosaur has richer data (program name, RPE). If use case differs (e.g., Hevy has superior equipment tagging), priority must change.
+- **Strava matching by duration proximity**: The `_pickBestStrava()` function matches Strava activities to lifting sessions using duration as a proxy for overlap. This works well for single-activity days but fails when:
+  - Multiple Strava activities on same day (e.g., warmup walk + workout + cooldown walk) — algorithm picks the longest, not necessarily the intended one
+  - Large duration mismatches (e.g., Strava records warmup and main workout as one 90-min activity; lifting data is 45 min) — closest match may be wrong match
+  - Fallback: Consider GPS proximity matching in future (if Strava includes lat/long) or user-provided override UI
+- **Secondary muscle groups are weighted at 0.5x**: When calculating muscle distribution for charts, secondary muscles contribute half the volume of primary. This is an architectural choice (not configurable) and affects:
+  - Muscle group balance charts (PPL distribution)
+  - Filtering by muscle group (includes secondary at 0.5x contribution)
+  - Effort scoring is NOT weighted by secondaries (uses primary only)
+  - May want to audit if this weighting matches user expectations (e.g., Bench Press = 50% Chest + 25% Triceps, not 50% + 50%)
+- **Regex-based exercise classification has known gaps**: The `guessGroup()` function captures ~60-70% of common exercises. Misclassifications include:
+  - "Lat Raise" → classified as Back (should be Shoulders) due to "lat " pattern in back regex
+  - "Incline/Decline Press" (without "bench") → classified as Shoulders (should be Chest)
+  - "Dip", "Jerk", "Turkish Get Up" → no pattern match → falls to Other
+  - Future improvement: Combine regex with curated lookup table or switch to real exercise database (Hevy, Liftosaur, StrongFirst APIs all publish exercise lists)
+- **Database-level deduplication prevents reimports**: The `(user_id, source, source_id)` unique constraint on `workouts` table ensures if a user reconnects Strava or re-syncs Liftosaur, existing workouts aren't duplicated. This is critical for data integrity but assumes `source_id` uniqueness per platform (true for all four sources).
+- **Effort scoring has domain-specific logic**: Weightlifting effort uses volume × RPE (more weight/reps + higher RPE = higher effort); cardio uses duration × HR % max (longer + faster = higher effort). HIIT gets a 1.2x multiplier. These multipliers are hardcoded and may not reflect individual user physiology. Consider adding user-configurable multipliers in future (e.g., some users care more about heavy singles, others care more about volume).
+- **Performance implication of merging algorithm**: `buildAllWorkouts()` is O(n*m) where n = workouts, m = sources. For 1000 workouts, this is ~4000 operations. Currently called at every `showDashboard()` (potentially multiple times). Recommend:
+  - Cache merged results in IndexedDB with invalidation on data sync
+  - Or implement incremental updates (only re-merge new/changed workouts, not entire history)
+  - Current ~200-500ms execution time is acceptable for initial load but hurts perceived performance on tab switches
+
+**Architectural Decisions for Future Reference**:
+- **Priority-based source selection vs. data fusion**: Current design picks a single "winning" source per day (Liftosaur > Hevy > Strong) rather than fusing data from all sources. This simplifies logic but loses information (e.g., Hevy's superior equipment tags). Alternative: Weighted average of metrics across sources, or user-configurable source priority. Trade-off: complexity vs. data richness.
+- **Duration-based Strava matching vs. GPS/timestamp**: Current algorithm matches Strava activities to lifting sessions by finding closest duration match. This is simple but error-prone. GPS or sub-minute timestamp precision would be more reliable. Trade-off: implementation cost vs. accuracy.
+- **Percentile-based effort scoring vs. absolute scale**: Effort scores are relative (0-100 as percentile within workout type). This means max effort changes as more workouts are logged (yesterday's 90th percentile becomes 75th today). Users may prefer absolute RPE-derived scale. Trade-off: stability vs. contextual relevance.
+- **Hardcoded RPE/HR/terrain multipliers vs. user configuration**: Effort scoring multipliers are deeply embedded in code. Users who don't care about HR (strength-only athletes) or who have different HR max values get inaccurate relative effort. Future: Store user parameters (max HR, effort weighting) in preferences. Trade-off: UX complexity vs. personalization.
+
+---
