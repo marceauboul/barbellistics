@@ -728,6 +728,57 @@ Before finalizing changes, verify:
 
 ## Recent Changes (Session History)
 
+### 2026-04-06 — Workout Merging & Categorization Logic Deep Dive
+**Goal**: Document complete workout data flow including merging, categorization (weightlifting/cardio/HIIT), type assignment, and effort scoring.
+
+**Analysis & Findings**:
+- **Investigation method**: Analyzed complete workout lifecycle from raw API data through merge, type classification, and effort scoring
+- **Key code sections identified**:
+  - **Workout type assignment** (4 hardcoded points):
+    - Liftosaur, Hevy, Strong sources: All explicitly `workoutType: 'weightlifting'` (lines 1107-1109)
+    - Strava sources: Classified via `classifyStravaActivity()` function (line 1119)
+    - HIIT types set: `Workout`, `CrossFit`, `HIIT`, `HighIntensityIntervalTraining`, `Boxing`, `Kickboxing`, `MartialArts`
+    - Cardio types set: ~30+ activity types including `Run`, `VirtualRun`, `Ride`, `VirtualRide`, `Swim`, `Walk`, `Hike`, `Rowing`, etc.
+    - Fallback inference: If `workoutType` undefined, checks if `w.exercises` exists — weightlifting if yes, cardio if no
+  
+  - **Effort scoring system** (3 stages, lines 2231-2362):
+    1. `_rawEffort(w)` — computes raw effort value based on type:
+       - **Weightlifting**: `volume * rpeMult * densityFactor` (RPE mult defaults to 0.7, density = `1 + (sets/min) * 0.1`)
+       - **HIIT**: `duration_min * hrIntensity * 1.2` (1.2x multiplier bonus, HR clamped to [0.5, 1.3])
+       - **Cardio**: `duration_min * hrIntensity * terrainFactor` (terrain factor up to 1.4x based on elevation)
+       - Fallback for empty Strava workouts: duration + HR intensity
+    2. `computeEffortScores(ws)` — ranks workouts within each type (lines 2287-2332):
+       - Partitions into 3 groups: weightlifting, cardio, HIIT
+       - Single workout = score 50
+       - < 3 workouts use linear min-max scaling
+       - ≥ 3 workouts use percentile ranking with tie-handling via average rank
+    3. `_effortTooltip(w)` — human-readable breakdown of effort calculation
+  
+  - **Workout list filtering** (lines 4114-4151):
+    - Filters by type (`workoutType`), source (`w.source` or `w._sources` array), muscle groups
+    - Search queries text in `w.dayName || w.name || w.program` + all exercise names + `w.stravaType`
+    - Muscle filtering checks both primary `e.muscleGroup` and `e.secondaryMuscleGroups` array
+
+**Key Learnings**:
+- **Workout type is immutable at assignment**: Unlike source, which can be mixed (`_sources` array for merged workouts), `workoutType` is set once per workout and never changes. This means if you want to reclassify a Strava Workout activity, it requires logic upstream of the type check.
+- **HIIT is Strava-only**: HIIT type can NEVER come from lifting sources (Liftosaur/Hevy/Strong are always `'weightlifting'`) or be inferred from exercise data. This is a design choice: HIIT requires explicit activity type from Strava, not just intensity metrics.
+- **Fallback inference is weak**: When `workoutType` is missing, the fallback checks `w.exercises.length` only — no checking of HR intensity, heart rate zones, or other HIIT signals. A Strava Run logged as "Workout" with high HR will be classified as `'hiit'` only if Strava explicitly sent that activity type.
+- **RPE default of 0.7 is conservative**: Weightlifting effort assumes RPE 7/10 as default when users don't provide RPE. This means under-reporting effort for high-intensity sessions without explicit RPE data.
+- **Effort scores are relative, not absolute**: Scores are percentiles within each type, not raw effort values. Two users with vastly different volumes will both see their peak workout as score ~80-100. This is intentional (self-relative, not absolute comparison) but can surprise new users who expect 1RM-based absolute scaling.
+- **1RM formula pluggability**: App supports 4 formulas (Brzycki, Lombardi, O'Conner, Mayhew) + Epley default. Formula selection stored in `_prefs.orm_formula`. This is properly abstracted but rarely changed by users — decision already made during onboarding.
+
+**Architectural Patterns Identified**:
+- **Type-based partitioning pattern**: Both effort scoring and filtering partition data into type buckets (`{ weightlifting: [], cardio: [], hiit: [] }`). This pattern scales well but assumes 3 fixed types. Adding new types (e.g., "mobility", "recovery") would require touching 5+ functions.
+- **Source mixing strategy**: Liftosaur/Hevy/Strong are individual sources. Strava can be merged with Strava (same-day multi-activity). Lifting sources are never merged with each other (each is kept separate). This is a design choice reflected in `_sources` array.
+- **Scoring within-type isolation**: Effort scores are computed independently per type, so a low-volume cardio user won't affect a high-volume lifter's scores. This prevents cross-domain comparisons but ensures fairness within athlete persona.
+
+**Gotchas & Edge Cases**:
+1. **Empty Strava WeightTraining activities**: If Strava WeightTraining has no exercise data + no HR data, effort calculation falls back to duration-only (`duration_min * 0.5`). This under-reports effort for real sessions without data.
+2. **Percentile ties at boundary**: When multiple workouts share same effort value, `computeEffortScores` averages their ranks. User sees same score, but internal rank is fractional (e.g., ranks [1, 2, 2, 4] with two tied at position 2). Unlikely to matter but worth noting if effort math seems off by 1 point.
+3. **Terrain bonus cap asymmetry**: Elevation gain adds up to +40% (cap 1.4x), but there's no symmetry for downhill. A 2000m descent is treated same as flat run (no bonus). Design choice, but not intuitive.
+
+---
+
 ### 2026-04-05 — App Loading Delay Investigation & Optimization Roadmap
 **Goal**: Understand and document why the Barbellistics app takes 2-6+ seconds to display the dashboard after the loading screen appears.
 
