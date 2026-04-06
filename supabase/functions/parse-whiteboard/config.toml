@@ -1,0 +1,2 @@
+[functions.parse-whiteboard]
+verify_jwt = false
