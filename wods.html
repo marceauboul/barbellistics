@@ -141,8 +141,8 @@ a:hover { text-decoration: underline; }
 .timeline-segment { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; min-width: 24px; transition: flex-grow 0.4s ease; }
 .timeline-round-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-/* ── INTENSITY CURVE ── */
-.chart-wrap.intensity { height: 200px; }
+/* ── CHART DESCRIPTIONS ── */
+.chart-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
 
 /* ── COMPARISON ── */
 .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
@@ -259,7 +259,6 @@ const WODS = [
       { label: 'Round 2 (15)', segments: [{ name: 'Thruster', pct: 50, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 50, category: 'Gymnastics' }] },
       { label: 'Round 3 (9)',  segments: [{ name: 'Thruster', pct: 50, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 50, category: 'Gymnastics' }] }
     ],
-    intensityCurve: [40, 75, 85, 90, 80, 70, 85, 92, 95, 88, 90, 95, 100],
     benchmarks: {
       men:   { Beginner: '10:00+', Intermediate: '6:00-10:00', Advanced: '3:30-6:00', Elite: 'Sub 3:30' },
       women: { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:30-7:00', Elite: 'Sub 4:30' }
@@ -459,35 +458,51 @@ function stat(val, label) {
   return '<div class="wod-stat"><div class="val">' + val + '</div><div class="label">' + escapeHtml(label) + '</div></div>';
 }
 
+var CHART_DESCRIPTIONS = {
+  heatmap: 'Shows which muscles this WOD hits hardest. Brighter regions carry more training volume. Use this to spot imbalances \u2014 if your programming always lights up the same areas, you\u2019re leaving gains (and injury prevention) on the table.',
+  radar: 'A fingerprint of the WOD across six dimensions. Strength = how heavy the loads are relative to maxes. Skill = gymnastics or technical demand. Endurance = sustained effort duration. Power = explosive output required. Volume = total rep count. Complexity = how many different movement patterns you need to manage.',
+  gauge: 'Overall difficulty rated 1\u20135 based on load intensity, total volume, movement complexity, and typical completion times. Use this to plan your week \u2014 don\u2019t stack two 5/5 WODs back to back without recovery.',
+  timeline: 'Visualizes the flow of each round \u2014 what movements happen and in what proportion. Wider segments mean more time under that movement. Helps you plan pacing: identify where the bottleneck will be and where you can push the pace.',
+  muscle: 'Percentage breakdown of training volume by muscle group, weighted by load. Unlike the heatmap, this is a precise numerical split. Look for a balanced distribution or intentional bias toward your goals.',
+  modality: 'How the WOD splits across CrossFit\u2019s three modalities: Weightlifting (barbell/dumbbell), Gymnastics (bodyweight/skill), and Monostructural (running, rowing, biking). A balanced triplet tests overall fitness; a single-modality WOD rewards specialists.',
+  volume: 'Total training volume (reps \u00D7 load) for each exercise, colored by primary muscle group. The longest bar is your volume driver \u2014 that\u2019s the movement that will determine your score and fatigue.',
+  ppl: 'Splits volume into Push (pressing away), Pull (pulling toward), and Legs (squat/hinge). Chronic imbalance here leads to posture issues and injury. Aim for rough balance across your weekly programming.',
+  energy: 'Which metabolic energy system the WOD primarily taxes. Phosphagen fuels short explosive bursts (<10s). Glycolytic powers high-intensity efforts (30s\u20132min). Oxidative sustains longer aerobic work (5min+). Knowing this helps you train the right system on the right day.'
+};
+
 function buildChartsHTML(id) {
+  var D = CHART_DESCRIPTIONS;
   return '<div class="charts-grid">' +
     // Row 1: Body heatmap (full width)
     '<div class="chart-card full-width"><h3>Muscle Heatmap</h3>' +
-      '<div class="heatmap-container" id="heatmap' + id + '"></div></div>' +
+      '<div class="heatmap-container" id="heatmap' + id + '"></div>' +
+      '<p class="chart-desc">' + D.heatmap + '</p></div>' +
     // Row 2: Radar + Gauge
     '<div class="chart-card"><h3>WOD Profile</h3>' +
-      '<div class="chart-wrap radar"><canvas id="radar' + id + '"></canvas></div></div>' +
+      '<div class="chart-wrap radar"><canvas id="radar' + id + '"></canvas></div>' +
+      '<p class="chart-desc">' + D.radar + '</p></div>' +
     '<div class="chart-card"><h3>Difficulty</h3>' +
-      '<div class="gauge-container" id="gauge' + id + '"></div></div>' +
+      '<div class="gauge-container" id="gauge' + id + '"></div>' +
+      '<p class="chart-desc">' + D.gauge + '</p></div>' +
     // Row 3: Round timeline (full width)
     '<div class="chart-card full-width"><h3>Round Structure</h3>' +
-      '<div class="timeline-container" id="timeline' + id + '"></div></div>' +
-    // Row 4: Intensity curve (full width)
-    '<div class="chart-card full-width"><h3>Intensity Curve</h3>' +
-      '<div class="chart-wrap intensity"><canvas id="intensity' + id + '"></canvas></div></div>' +
-    // Row 5-7: Original charts
-    chartCard('Muscle Group Distribution', 'muscle' + id, true) +
-    chartCard('Movement Modality', 'move' + id, false) +
-    chartCard('Volume by Exercise', 'vol' + id, false) +
-    chartCard('Push / Pull / Legs', 'ppl' + id, true) +
-    chartCard('Energy Systems', 'energy' + id, true) +
+      '<div class="timeline-container" id="timeline' + id + '"></div>' +
+      '<p class="chart-desc">' + D.timeline + '</p></div>' +
+    // Original charts with descriptions
+    chartCard('Muscle Group Distribution', 'muscle' + id, true, D.muscle) +
+    chartCard('Movement Modality', 'move' + id, false, D.modality) +
+    chartCard('Volume by Exercise', 'vol' + id, false, D.volume) +
+    chartCard('Push / Pull / Legs', 'ppl' + id, true, D.ppl) +
+    chartCard('Energy Systems', 'energy' + id, true, D.energy) +
   '</div>';
 }
 
-function chartCard(title, canvasId, isDoughnut) {
+function chartCard(title, canvasId, isDoughnut, desc) {
   return '<div class="chart-card"><h3>' + escapeHtml(title) + '</h3>' +
     '<div class="chart-wrap' + (isDoughnut ? ' doughnut' : '') + '">' +
-    '<canvas id="' + canvasId + '"></canvas></div></div>';
+    '<canvas id="' + canvasId + '"></canvas></div>' +
+    (desc ? '<p class="chart-desc">' + desc + '</p>' : '') +
+  '</div>';
 }
 
 /* ═══════════════════════════════════════════
@@ -621,65 +636,6 @@ function renderTimeline(container, rounds) {
 }
 
 /* ═══════════════════════════════════════════
-   INTENSITY CURVE
-   ═══════════════════════════════════════════ */
-function renderIntensityCurve(canvasId, curve) {
-  var labels = curve.map(function(_, i) { return ''; });
-  // Build gradient
-  _charts[canvasId] = new Chart(document.getElementById(canvasId), {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [{
-        data: curve,
-        fill: true,
-        backgroundColor: function(ctx) {
-          var chart = ctx.chart;
-          var gradient = chart.ctx.createLinearGradient(0, 0, 0, chart.height);
-          gradient.addColorStop(0, 'rgba(239,68,68,0.35)');
-          gradient.addColorStop(0.5, 'rgba(245,158,11,0.2)');
-          gradient.addColorStop(1, 'rgba(33,150,243,0.05)');
-          return gradient;
-        },
-        borderColor: '#ef4444',
-        borderWidth: 2.5,
-        tension: 0.4,
-        pointRadius: 0,
-        pointHitRadius: 10
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: function(ctx) { return 'Intensity: ' + ctx.parsed.y + '%'; }
-          }
-        }
-      },
-      scales: {
-        x: {
-          display: true,
-          grid: { display: false },
-          ticks: { display: false }
-        },
-        y: {
-          min: 0, max: 100,
-          grid: { color: 'rgba(0,0,0,.06)' },
-          ticks: {
-            color: '#6b7590',
-            callback: function(v) { return v + '%'; },
-            stepSize: 25
-          }
-        }
-      }
-    }
-  });
-}
-
-/* ═══════════════════════════════════════════
    CHART RENDERING
    ═══════════════════════════════════════════ */
 function renderCharts(w, id, bw) {
@@ -691,7 +647,6 @@ function renderCharts(w, id, bw) {
   renderHeatmap(document.getElementById('heatmap' + id), a.muscleDistribution);
   renderGauge(document.getElementById('gauge' + id), w.difficulty);
   if (w.rounds) renderTimeline(document.getElementById('timeline' + id), w.rounds);
-  if (w.intensityCurve) renderIntensityCurve('intensity' + id, w.intensityCurve);
 
   // ── Radar: WOD Profile ──
   if (w.profile) {
