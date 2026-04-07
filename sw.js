@@ -1,9 +1,12 @@
-const CACHE = 'barbellistics-v19';
+const CACHE = 'barbellistics-v20';
 const STATIC = [
   '/',
   '/index.html',
   '/app.html',
-  '/wods.html',
+  '/wods/',
+  '/wods/wod-common.css',
+  '/wods/wod-common.js',
+  '/wods/fran/',
   '/app.css',
   '/app.js',
   '/icon.svg',
