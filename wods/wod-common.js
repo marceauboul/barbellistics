@@ -153,6 +153,155 @@ var WODS = {
       { name: 'Deadlift', reps: 45, weight: 225, bwMult: 0, muscles: { Legs: 35, Back: 35, Core: 20, Arms: 10 }, category: 'Weightlifting', ppl: 'Pull' },
       { name: 'Handstand Push-Up', reps: 45, weight: 0, bwMult: 1.0, muscles: { Shoulders: 45, Arms: 25, Core: 20, Chest: 10 }, category: 'Gymnastics', ppl: 'Push' }
     ]
+  },
+
+  annie: {
+    name: 'Annie',
+    slug: 'annie',
+    category: 'girl',
+    format: 'for_time',
+    rx: '50-40-30-20-10 reps of:\nDouble-Unders\nSit-Ups',
+    subtitle: 'A deceptively simple couplet of Double-Unders and Sit-Ups that torches your core and tests jump rope coordination under fatigue.',
+    about: '<p><strong>Annie is one of the most accessible Girl WODs</strong> — no barbell, no pull-up bar, just a jump rope and an AbMat. But don\'t let the simplicity fool you. The descending ladder from 50 down to 10 accumulates 150 reps of each movement, and double-unders under fatigue become a mental battle as much as a physical one.</p><p><strong>Strategy:</strong> Unbroken double-unders are the key. If you trip, reset quickly — don\'t let frustration compound. Sit-ups should be fast and rhythmic; butterfly sit-ups save time. The round of 50 sets the tone — survive it, and each subsequent round gets shorter and more manageable.</p><p><strong>Scaling:</strong> Sub single-unders (2:1 ratio) if double-unders aren\'t consistent. Target sub-12 minutes at any scale.</p>',
+    story: null,
+    difficulty: 2,
+    equipment: ['Jump Rope', 'AbMat'],
+    estDuration: '5-12 min',
+    modality: ['M', 'G'],
+    energy: { Phosphagen: 5, Glycolytic: 45, Oxidative: 50 },
+    profile: { Strength: 2, Skill: 5, Endurance: 6, Power: 3, Volume: 7, Complexity: 3 },
+    rounds: [
+      { label: 'Round 1 (50)', segments: [{ name: 'Double-Under', pct: 50, category: 'Monostructural' }, { name: 'Sit-Up', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 2 (40)', segments: [{ name: 'Double-Under', pct: 50, category: 'Monostructural' }, { name: 'Sit-Up', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 3 (30)', segments: [{ name: 'Double-Under', pct: 50, category: 'Monostructural' }, { name: 'Sit-Up', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 4 (20)', segments: [{ name: 'Double-Under', pct: 50, category: 'Monostructural' }, { name: 'Sit-Up', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 5 (10)', segments: [{ name: 'Double-Under', pct: 50, category: 'Monostructural' }, { name: 'Sit-Up', pct: 50, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:00-7:00', Elite: 'Sub 4:00' },
+      women: { Beginner: '14:00+', Intermediate: '8:00-14:00', Advanced: '5:00-8:00', Elite: 'Sub 5:00' }
+    },
+    similar: ['cindy', 'karen', 'helen'],
+    exercises: [
+      { name: 'Double-Under', reps: 150, weight: 0, bwMult: 0, muscles: { Legs: 50, Core: 30, Arms: 20 }, category: 'Monostructural', ppl: 'Legs' },
+      { name: 'Sit-Up', reps: 150, weight: 0, bwMult: 0, muscles: { Core: 85, Legs: 15 }, category: 'Gymnastics', ppl: 'Push' }
+    ]
+  },
+
+  cindy: {
+    name: 'Cindy',
+    slug: 'cindy',
+    category: 'girl',
+    format: 'amrap',
+    rx: 'AMRAP 20 minutes:\n5 Pull-Ups\n10 Push-Ups\n15 Squats',
+    subtitle: 'A bodyweight endurance test — simple movements, relentless pace, and a 20-minute clock that separates fit from truly conditioned.',
+    about: '<p><strong>Cindy is the quintessential bodyweight benchmark.</strong> No equipment needed beyond a pull-up bar. The movements are basic, but 20 minutes of continuous cycling exposes weaknesses in muscular endurance, pacing, and mental toughness. Elite athletes hit 25+ rounds; most land between 15-20.</p><p><strong>Strategy:</strong> Start at a sustainable pace — if you go out at 2 rounds/min, you\'ll crash by minute 8. Aim for a round every 45-60 seconds. Kipping pull-ups are standard. Push-ups should be unbroken for at least the first 10 rounds. Air squats are your rest — don\'t rush them.</p><p><strong>Scaling:</strong> Sub ring rows or banded pull-ups. Knee push-ups are acceptable. Reduce to 15 minutes if needed.</p>',
+    story: null,
+    difficulty: 2,
+    equipment: ['Pull-Up Bar'],
+    estDuration: '20 min',
+    modality: ['G'],
+    energy: { Phosphagen: 5, Glycolytic: 30, Oxidative: 65 },
+    profile: { Strength: 3, Skill: 3, Endurance: 9, Power: 2, Volume: 8, Complexity: 2 },
+    rounds: [
+      { label: 'Each Round', segments: [{ name: 'Pull-Up', pct: 30, category: 'Gymnastics' }, { name: 'Push-Up', pct: 35, category: 'Gymnastics' }, { name: 'Squat', pct: 35, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '< 13 rds', Intermediate: '13-18 rds', Advanced: '18-24 rds', Elite: '25+ rds' },
+      women: { Beginner: '< 10 rds', Intermediate: '10-15 rds', Advanced: '15-20 rds', Elite: '21+ rds' }
+    },
+    similar: ['annie', 'mary', 'chelsea'],
+    exercises: [
+      { name: 'Pull-Up', reps: 100, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' },
+      { name: 'Push-Up', reps: 200, weight: 0, bwMult: 0.64, muscles: { Chest: 40, Arms: 30, Shoulders: 20, Core: 10 }, category: 'Gymnastics', ppl: 'Push' },
+      { name: 'Air Squat', reps: 300, weight: 0, bwMult: 0, muscles: { Legs: 80, Core: 20 }, category: 'Gymnastics', ppl: 'Legs' }
+    ]
+  },
+
+  isabel: {
+    name: 'Isabel',
+    slug: 'isabel',
+    category: 'girl',
+    format: 'for_time',
+    rx: '30 Snatches (135/95 lb)',
+    subtitle: 'Grace\'s explosive sister — 30 Snatches for time demand hip speed, overhead stability, and fearless barbell cycling.',
+    about: '<p><strong>Isabel is the snatch counterpart to Grace.</strong> Where Grace tests clean & jerk cycling, Isabel demands explosive hip extension, overhead stability, and the confidence to receive a heavy barbell overhead 30 times. It rewards athletes with strong Olympic lifting technique and punishes those who muscle-snatch their way through.</p><p><strong>Strategy:</strong> Power snatches are standard for most athletes. Touch-and-go sets of 3-5 reps work well early; switch to quick singles when grip or positioning fails. Keep the bar close and use the hips — arm pulling leads to missed reps and wasted energy.</p><p><strong>Scaling:</strong> Reduce to 95/65 lb or 75/55 lb. The goal is to finish in under 5 minutes at scaled weight.</p>',
+    story: null,
+    difficulty: 4,
+    equipment: ['Barbell'],
+    estDuration: '1-7 min',
+    modality: ['W'],
+    energy: { Phosphagen: 25, Glycolytic: 50, Oxidative: 25 },
+    profile: { Strength: 8, Skill: 7, Endurance: 3, Power: 9, Volume: 4, Complexity: 3 },
+    rounds: [
+      { label: '30 Snatches', segments: [{ name: 'Snatch', pct: 100, category: 'Weightlifting' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '10:00+', Intermediate: '5:00-10:00', Advanced: '2:30-5:00', Elite: 'Sub 2:30' },
+      women: { Beginner: '12:00+', Intermediate: '6:00-12:00', Advanced: '3:30-6:00', Elite: 'Sub 3:30' }
+    },
+    similar: ['grace', 'amanda', 'randy'],
+    exercises: [
+      { name: 'Snatch', reps: 30, weight: 135, bwMult: 0, muscles: { Legs: 30, Shoulders: 25, Back: 20, Core: 15, Arms: 10 }, category: 'Weightlifting', ppl: 'Pull' }
+    ]
+  },
+
+  jackie: {
+    name: 'Jackie',
+    slug: 'jackie',
+    category: 'girl',
+    format: 'for_time',
+    rx: '1,000m Row\n50 Thrusters (45/35 lb)\n30 Pull-Ups',
+    subtitle: 'A three-stage sprint that tests aerobic capacity, lightweight barbell endurance, and grip stamina in rapid succession.',
+    about: '<p><strong>Jackie is a fast, three-movement chipper</strong> that flows from rower to barbell to pull-up bar. The light thruster weight (45 lb) is deceptive — after a hard 1,000m row, your legs and lungs are already taxed, making 50 thrusters feel far heavier than the bar suggests. The 30 pull-ups at the end are a grip-and-go sprint.</p><p><strong>Strategy:</strong> Row at a sustainable pace — aim for 3:30-4:00. Don\'t empty the tank; you need legs for thrusters. Thrusters should be unbroken or in two sets (30/20). Pull-ups: go unbroken if possible, or 15/15 with a quick shake-out.</p><p><strong>Scaling:</strong> Reduce row to 750m. Use an empty bar or 35 lb bar. Sub ring rows or banded pull-ups. Target sub-15 minutes.</p>',
+    story: null,
+    difficulty: 2,
+    equipment: ['Rower', 'Barbell', 'Pull-Up Bar'],
+    estDuration: '7-15 min',
+    modality: ['M', 'W', 'G'],
+    energy: { Phosphagen: 5, Glycolytic: 40, Oxidative: 55 },
+    profile: { Strength: 3, Skill: 3, Endurance: 7, Power: 4, Volume: 6, Complexity: 4 },
+    rounds: [
+      { label: 'Chipper', segments: [{ name: '1,000m Row', pct: 35, category: 'Monostructural' }, { name: 'Thruster', pct: 40, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 25, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '15:00+', Intermediate: '10:00-15:00', Advanced: '7:00-10:00', Elite: 'Sub 7:00' },
+      women: { Beginner: '18:00+', Intermediate: '12:00-18:00', Advanced: '8:30-12:00', Elite: 'Sub 8:30' }
+    },
+    similar: ['fran', 'helen', 'nancy'],
+    exercises: [
+      { name: '1,000m Row', reps: 1, weight: 0, bwMult: 0, muscles: { Legs: 40, Back: 30, Arms: 15, Core: 15 }, category: 'Monostructural', ppl: 'Pull' },
+      { name: 'Thruster', reps: 50, weight: 45, bwMult: 0, muscles: { Shoulders: 30, Legs: 35, Arms: 15, Core: 20 }, category: 'Weightlifting', ppl: 'Push' },
+      { name: 'Pull-Up', reps: 30, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' }
+    ]
+  },
+
+  karen: {
+    name: 'Karen',
+    slug: 'karen',
+    category: 'girl',
+    format: 'for_time',
+    rx: '150 Wall Balls (20/14 lb)',
+    subtitle: 'Simple but savage — 150 Wall Balls test leg endurance, pressing stamina, and the mental will to keep throwing.',
+    about: '<p><strong>Karen is the single-movement Girl WOD</strong> that proves you don\'t need complexity to create suffering. 150 wall balls to a 10-foot target with a 20 lb medicine ball is a relentless test of quad endurance, shoulder stamina, and cardiovascular capacity. The squat-to-press cycle never lets your heart rate drop.</p><p><strong>Strategy:</strong> Break early and break smart. Sets of 25 or 30 with 5-10 second rests beat going unbroken to 50 and then dying. Keep the ball close to the wall, catch it in the squat, and use the bounce rhythm. Don\'t look up at the target — trust the trajectory.</p><p><strong>Scaling:</strong> Use 14/10 lb ball. Lower target to 9 feet. Target sub-15 minutes at any scale.</p>',
+    story: null,
+    difficulty: 3,
+    equipment: ['Wall Ball'],
+    estDuration: '6-15 min',
+    modality: ['W'],
+    energy: { Phosphagen: 5, Glycolytic: 45, Oxidative: 50 },
+    profile: { Strength: 4, Skill: 2, Endurance: 8, Power: 5, Volume: 9, Complexity: 1 },
+    rounds: [
+      { label: '150 Wall Balls', segments: [{ name: 'Wall Ball', pct: 100, category: 'Weightlifting' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '15:00+', Intermediate: '10:00-15:00', Advanced: '7:00-10:00', Elite: 'Sub 7:00' },
+      women: { Beginner: '18:00+', Intermediate: '12:00-18:00', Advanced: '8:00-12:00', Elite: 'Sub 8:00' }
+    },
+    similar: ['annie', 'fran', 'nancy'],
+    exercises: [
+      { name: 'Wall Ball', reps: 150, weight: 20, bwMult: 0, muscles: { Legs: 40, Shoulders: 25, Core: 20, Arms: 15 }, category: 'Weightlifting', ppl: 'Push' }
+    ]
   }
 };
 
