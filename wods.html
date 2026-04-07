@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T2GRKSDF');</script>
+<!-- End Google Tag Manager -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrossFit WOD Analytics — Barbellistics</title>
+<meta name="description" content="Visualize CrossFit WODs with beautiful charts. Muscle group distribution, movement categories, push/pull/legs balance, and volume breakdown for Hero and Girl WODs.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.barbellistics.com/wods.html">
+<meta property="og:title" content="CrossFit WOD Analytics — Barbellistics">
+<meta property="og:description" content="Visualize CrossFit WODs with beautiful charts. Muscle group distribution, movement categories, and volume breakdown.">
+<meta property="og:image" content="https://www.barbellistics.com/public/screenshots/maindashboard.png">
+<meta name="theme-color" content="#dd6b20">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<style>
+/* ── THEME VARIABLES ── */
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface2: #eef1f8;
+  --border: #dde1f0;
+  --accent: #dd6b20;
+  --accent2: #c05621;
+  --text: #1a1d2e;
+  --muted: #6b7590;
+  --green: #16a34a;
+  --shadow: 0 2px 12px rgba(0,0,0,.08);
+  --chest: #dd6b20;
+  --back: #2196f3;
+  --legs: #4caf50;
+  --shoulders: #9c27b0;
+  --arms: #f59e0b;
+  --core: #00bcd4;
+}
+
+/* ── RESET & BASE ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; overflow-x: hidden; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── NAV ── */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; background: rgba(244,246,251,.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.nav-logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent), #f6ad55); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.5px; text-decoration: none; }
+.nav-links { display: flex; align-items: center; gap: 24px; }
+.nav-links a { font-size: 14px; font-weight: 500; color: var(--muted); transition: color .15s; }
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+.nav-cta { background: var(--accent); color: #fff !important; padding: 8px 20px; border-radius: 8px; font-weight: 600; font-size: 13px; -webkit-text-fill-color: #fff; }
+.nav-cta:hover { opacity: .9; text-decoration: none; }
+.nav-login { font-size: 14px; font-weight: 600; color: var(--text) !important; padding: 8px 16px; border-radius: 8px; transition: background .15s; }
+.nav-login:hover { background: var(--surface2); text-decoration: none; }
+
+/* ── HERO ── */
+.wod-hero { padding: 140px 24px 60px; text-align: center; background: linear-gradient(165deg, var(--bg) 0%, var(--surface) 100%); position: relative; overflow: hidden; }
+.wod-hero::before { content: ''; position: absolute; top: -120px; right: -120px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(221,107,32,.08) 0%, transparent 70%); border-radius: 50%; pointer-events: none; }
+.wod-hero h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; letter-spacing: -1.5px; line-height: 1.15; max-width: 720px; margin: 0 auto 16px; }
+.wod-hero h1 span { background: linear-gradient(135deg, var(--accent), #f6ad55); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.wod-hero-sub { font-size: clamp(15px, 2vw, 18px); color: var(--muted); max-width: 580px; margin: 0 auto; line-height: 1.7; }
+
+/* ── SELECTOR ── */
+.selector-bar { max-width: 900px; margin: 0 auto; padding: 40px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.selector-bar select { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; min-width: 200px; }
+.selector-bar label { font-size: 14px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.selector-bar input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.bw-input-wrap { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 14px; }
+.bw-input-wrap label { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.bw-input-wrap input { width: 60px; border: none; background: transparent; font-size: 15px; font-weight: 700; color: var(--text); text-align: center; outline: none; }
+.bw-input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.bw-input-wrap input { -moz-appearance: textfield; }
+.bw-unit { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* ── WOD INFO CARD ── */
+.wod-content { max-width: 900px; margin: 0 auto; padding: 0 24px 60px; }
+.wod-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; margin-bottom: 32px; }
+.wod-card h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+.wod-badges { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.wod-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.wod-badge.hero { background: rgba(221,107,32,.12); color: var(--accent); }
+.wod-badge.girl { background: rgba(156,39,176,.12); color: #9c27b0; }
+.wod-badge.format { background: var(--surface2); color: var(--muted); }
+.wod-badge.modality { background: rgba(33,150,243,.12); color: #2196f3; }
+.wod-rx { background: var(--surface2); border-radius: 10px; padding: 16px; font-size: 14px; color: var(--text); line-height: 1.8; margin-bottom: 16px; white-space: pre-line; }
+.wod-story { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+.wod-story summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.wod-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; }
+.wod-stat { text-align: center; padding: 12px 8px; background: var(--surface2); border-radius: 10px; }
+.wod-stat .val { font-size: 20px; font-weight: 800; color: var(--text); }
+.wod-stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+
+/* ── BENCHMARK TABLE ── */
+.benchmark-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+.benchmark-table caption { font-size: 14px; font-weight: 700; text-align: left; margin-bottom: 10px; color: var(--text); }
+.benchmark-table th { text-align: left; padding: 8px 12px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); border-bottom: 2px solid var(--border); }
+.benchmark-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+.benchmark-table tr:last-child td { border-bottom: none; }
+.benchmark-table .level-beginner { color: var(--muted); }
+.benchmark-table .level-intermediate { color: #2196f3; }
+.benchmark-table .level-advanced { color: var(--accent); }
+.benchmark-table .level-elite { color: #16a34a; font-weight: 700; }
+
+/* ── CHARTS ── */
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+.chart-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.2px; }
+.chart-wrap { position: relative; height: 260px; }
+.chart-wrap.doughnut { height: 240px; }
+
+/* ── COMPARISON ── */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.compare-side { min-width: 0; }
+
+/* ── CTA ── */
+.wod-cta { text-align: center; padding: 80px 24px; }
+.wod-cta h2 { font-size: clamp(24px, 3.5vw, 32px); font-weight: 800; letter-spacing: -0.8px; margin-bottom: 12px; }
+.wod-cta p { font-size: 16px; color: var(--muted); margin-bottom: 32px; max-width: 480px; margin-left: auto; margin-right: auto; }
+.btn-primary { display: inline-block; background: var(--accent); color: #fff; padding: 14px 36px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; border: none; transition: opacity .15s, transform .15s; text-decoration: none; }
+.btn-primary:hover { opacity: .9; transform: translateY(-1px); text-decoration: none; }
+
+/* ── FOOTER ── */
+.footer { text-align: center; padding: 32px 24px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+.footer a { color: var(--muted); margin: 0 12px; }
+.footer a:hover { color: var(--accent); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .nav-links a:not(.nav-cta) { display: none; }
+}
+@media (max-width: 480px) {
+  .wod-hero { padding: 120px 20px 40px; }
+  .wod-card { padding: 20px; }
+  .chart-card { padding: 16px; }
+  .wod-stats-row { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T2GRKSDF"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<!-- ═══ NAV ═══ -->
+<nav class="nav">
+  <a href="/" class="nav-logo">Barbellistics</a>
+  <div class="nav-links">
+    <a href="/#features">Features</a>
+    <a href="/#audience">Athletes</a>
+    <a href="/#compare">Compare</a>
+    <a href="/#how-it-works">How It Works</a>
+    <a href="/#pricing">Pricing</a>
+    <a href="/#auth" class="nav-login">Log in</a>
+    <a href="/#auth" class="nav-cta">Get Started</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="wod-hero">
+  <h1>CrossFit <span>WOD Analytics</span></h1>
+  <p class="wod-hero-sub">Pick a WOD, see the data. Muscle targets, movement breakdown, volume distribution, and push/pull/legs balance — visualized instantly.</p>
+</section>
+
+<!-- ═══ SELECTOR ═══ -->
+<div class="selector-bar">
+  <select id="wodSelectA"></select>
+  <label><input type="checkbox" id="compareToggle"> Compare</label>
+  <select id="wodSelectB" style="display:none"></select>
+  <div class="bw-input-wrap">
+    <label for="bwInput">Bodyweight</label>
+    <input type="number" id="bwInput" inputmode="decimal" value="185" min="50" max="400" step="1">
+    <span class="bw-unit">lb</span>
+  </div>
+</div>
+
+<!-- ═══ CONTENT ═══ -->
+<div class="wod-content" id="wodContent"></div>
+
+<!-- ═══ CTA ═══ -->
+<section class="wod-cta">
+  <h2>Track your actual WOD performance</h2>
+  <p>Connect your lifting app to Barbellistics and get real analytics on every workout — not just the prescription.</p>
+  <a href="/" class="btn-primary">Get Started Free</a>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="footer">
+  <div style="margin-bottom: 12px;">
+    <a href="/">Home</a>
+    <a href="about.html">About</a>
+    <a href="security.html">Privacy</a>
+    <a href="terms-conditions.html">Terms</a>
+    <a href="mailto:support@barbellistics.com">Contact</a>
+  </div>
+  <span>&copy; 2026 Barbellistics. All rights reserved.</span>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   WOD DATA
+   ═══════════════════════════════════════════ */
+// bwMult: fraction of bodyweight used as load (1.0 = full BW, 0.64 = push-up, 0 = barbell-only)
+// modality: W=Weightlifting, G=Gymnastics, M=Monostructural
+// energy: Phosphagen (<10s bursts), Glycolytic (30s-2min), Oxidative (5min+)
+const WODS = [
+  {
+    name: 'Fran',
+    category: 'girl',
+    format: 'for_time',
+    rx: '21-15-9 reps of:\nThrusters (95/65 lb)\nPull-Ups',
+    story: null,
+    difficulty: 3,
+    equipment: ['Barbell', 'Pull-Up Bar'],
+    estDuration: '2-8 min',
+    modality: ['W', 'G'],
+    energy: { Phosphagen: 15, Glycolytic: 60, Oxidative: 25 },
+    benchmarks: {
+      men:   { Beginner: '10:00+', Intermediate: '6:00-10:00', Advanced: '3:30-6:00', Elite: 'Sub 3:30' },
+      women: { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:30-7:00', Elite: 'Sub 4:30' }
+    },
+    exercises: [
+      { name: 'Thruster', reps: 45, weight: 95, bwMult: 0, muscles: { Shoulders: 35, Legs: 35, Arms: 15, Core: 15 }, category: 'Weightlifting', ppl: 'Push' },
+      { name: 'Pull-Up', reps: 45, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════
+   CHART COLORS
+   ═══════════════════════════════════════════ */
+const MUSCLE_COLORS = {
+  Chest: '#dd6b20', Back: '#2196f3', Legs: '#4caf50',
+  Shoulders: '#9c27b0', Arms: '#f59e0b', Core: '#00bcd4'
+};
+const MOVE_COLORS = { Weightlifting: '#dd6b20', Gymnastics: '#9c27b0', Monostructural: '#2196f3' };
+const PPL_COLORS = { Push: '#dd6b20', Pull: '#2196f3', Legs: '#4caf50' };
+const ENERGY_COLORS = { Phosphagen: '#f59e0b', Glycolytic: '#ef4444', Oxidative: '#2196f3' };
+const MODALITY_LABELS = { W: 'Weightlifting', G: 'Gymnastics', M: 'Monostructural' };
+
+/* ═══════════════════════════════════════════
+   COMPUTE ANALYTICS FROM BW
+   ═══════════════════════════════════════════ */
+function computeAnalytics(w, bw) {
+  var totalReps = 0, totalVolume = 0;
+  var muscleTotals = {}, moveTotals = {}, pplTotals = { Push: 0, Pull: 0, Legs: 0 };
+
+  w.exercises.forEach(function(ex) {
+    totalReps += ex.reps;
+    var load = ex.weight + (ex.bwMult * bw);
+    var vol = ex.reps * load;
+    totalVolume += vol;
+
+    // Weighted muscle distribution
+    Object.keys(ex.muscles).forEach(function(m) {
+      muscleTotals[m] = (muscleTotals[m] || 0) + vol * (ex.muscles[m] / 100);
+    });
+
+    // Movement category by volume
+    moveTotals[ex.category] = (moveTotals[ex.category] || 0) + vol;
+
+    // PPL by volume
+    pplTotals[ex.ppl] = (pplTotals[ex.ppl] || 0) + vol;
+  });
+
+  // Convert to percentages
+  var muscleSum = Object.values(muscleTotals).reduce(function(a, b) { return a + b; }, 0) || 1;
+  var muscleDistribution = {};
+  Object.keys(muscleTotals).forEach(function(k) { muscleDistribution[k] = Math.round(muscleTotals[k] / muscleSum * 100); });
+
+  var moveSum = Object.values(moveTotals).reduce(function(a, b) { return a + b; }, 0) || 1;
+  var movementCategory = {};
+  Object.keys(moveTotals).forEach(function(k) { movementCategory[k] = Math.round(moveTotals[k] / moveSum * 100); });
+
+  var pplSum = Object.values(pplTotals).reduce(function(a, b) { return a + b; }, 0) || 1;
+  var pplBalance = {};
+  Object.keys(pplTotals).forEach(function(k) { pplBalance[k] = Math.round(pplTotals[k] / pplSum * 100); });
+
+  return {
+    totalReps: totalReps,
+    totalVolume: Math.round(totalVolume),
+    estDuration: w.estDuration,
+    muscleDistribution: muscleDistribution,
+    movementCategory: movementCategory,
+    pplBalance: pplBalance
+  };
+}
+
+function getExerciseVolume(ex, bw) {
+  return ex.reps * (ex.weight + ex.bwMult * bw);
+}
+
+/* ═══════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════ */
+const _charts = {};
+let _comparing = false;
+
+/* ═══════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════ */
+function init() {
+  const selA = document.getElementById('wodSelectA');
+  const selB = document.getElementById('wodSelectB');
+  const toggle = document.getElementById('compareToggle');
+
+  WODS.forEach(function(w, i) {
+    const oA = document.createElement('option');
+    oA.value = i; oA.textContent = w.name + ' (' + w.category + ')';
+    selA.appendChild(oA);
+    const oB = oA.cloneNode(true);
+    selB.appendChild(oB);
+  });
+  if (WODS.length > 1) selB.value = 1;
+
+  var bwInput = document.getElementById('bwInput');
+
+  selA.addEventListener('change', render);
+  selB.addEventListener('change', render);
+  bwInput.addEventListener('input', render);
+  toggle.addEventListener('change', function() {
+    _comparing = toggle.checked;
+    selB.style.display = _comparing ? '' : 'none';
+    render();
+  });
+
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+   ═══════════════════════════════════════════ */
+function render() {
+  const container = document.getElementById('wodContent');
+  // Destroy old charts
+  Object.keys(_charts).forEach(function(k) { _charts[k].destroy(); delete _charts[k]; });
+
+  var bw = parseFloat(document.getElementById('bwInput').value) || 185;
+  var wA = WODS[document.getElementById('wodSelectA').value];
+  var wB = _comparing ? WODS[document.getElementById('wodSelectB').value] : null;
+
+  if (!_comparing) {
+    container.innerHTML = buildWodCard(wA, 'A', bw) + buildChartsHTML('A');
+    renderCharts(wA, 'A', bw);
+  } else {
+    container.innerHTML =
+      '<div class="compare-grid">' +
+        '<div class="compare-side">' + buildWodCard(wA, 'A', bw) + buildChartsHTML('A') + '</div>' +
+        '<div class="compare-side">' + buildWodCard(wB, 'B', bw) + buildChartsHTML('B') + '</div>' +
+      '</div>';
+    renderCharts(wA, 'A', bw);
+    renderCharts(wB, 'B', bw);
+  }
+}
+
+function modalityType(n) {
+  if (n === 1) return 'Single';
+  if (n === 2) return 'Couplet';
+  if (n === 3) return 'Triplet';
+  return n + '-modal';
+}
+
+function escapeHtml(s) {
+  var d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+function buildWodCard(w, id, bw) {
+  var a = computeAnalytics(w, bw);
+  var catClass = w.category === 'hero' ? 'hero' : 'girl';
+  var html = '<div class="wod-card">' +
+    '<h2>' + escapeHtml(w.name) + '</h2>' +
+    '<div class="wod-badges">' +
+      '<span class="wod-badge ' + catClass + '">' + escapeHtml(w.category) + '</span>' +
+      '<span class="wod-badge format">' + escapeHtml(w.format.replace(/_/g, ' ')) + '</span>' +
+      '<span class="wod-badge modality">' + escapeHtml(w.modality.join('+') + ' ' + modalityType(w.modality.length)) + '</span>' +
+    '</div>' +
+    '<div class="wod-rx">' + escapeHtml(w.rx) + '</div>';
+
+  if (w.story) {
+    html += '<details class="wod-story"><summary>Hero Story</summary><p style="margin-top:8px">' + escapeHtml(w.story) + '</p></details>';
+  }
+
+  html += '<div class="wod-stats-row">' +
+    stat(a.totalReps, 'Total Reps') +
+    stat(a.totalVolume ? a.totalVolume.toLocaleString() + ' lb' : '—', 'Volume') +
+    stat(w.exercises.length, 'Movements') +
+    stat(w.equipment.length, 'Equipment') +
+    stat(a.estDuration, 'Duration') +
+    stat(w.difficulty + '/5', 'Difficulty') +
+  '</div>';
+
+  if (w.benchmarks) {
+    var levels = ['Beginner', 'Intermediate', 'Advanced', 'Elite'];
+    var levelClass = { Beginner: 'beginner', Intermediate: 'intermediate', Advanced: 'advanced', Elite: 'elite' };
+    html += '<table class="benchmark-table"><caption>Benchmark Scores (Rx)</caption>' +
+      '<thead><tr><th>Level</th><th>Men</th><th>Women</th></tr></thead><tbody>';
+    levels.forEach(function(lv) {
+      html += '<tr>' +
+        '<td class="level-' + levelClass[lv] + '">' + lv + '</td>' +
+        '<td>' + escapeHtml(w.benchmarks.men[lv] || '—') + '</td>' +
+        '<td>' + escapeHtml(w.benchmarks.women[lv] || '—') + '</td>' +
+      '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function stat(val, label) {
+  return '<div class="wod-stat"><div class="val">' + val + '</div><div class="label">' + escapeHtml(label) + '</div></div>';
+}
+
+function buildChartsHTML(id) {
+  return '<div class="charts-grid">' +
+    chartCard('Muscle Group Distribution', 'muscle' + id, true) +
+    chartCard('Movement Modality', 'move' + id, false) +
+    chartCard('Volume by Exercise', 'vol' + id, false) +
+    chartCard('Push / Pull / Legs', 'ppl' + id, true) +
+    chartCard('Energy Systems', 'energy' + id, true) +
+  '</div>';
+}
+
+function chartCard(title, canvasId, isDoughnut) {
+  return '<div class="chart-card"><h3>' + escapeHtml(title) + '</h3>' +
+    '<div class="chart-wrap' + (isDoughnut ? ' doughnut' : '') + '">' +
+    '<canvas id="' + canvasId + '"></canvas></div></div>';
+}
+
+/* ═══════════════════════════════════════════
+   CHART RENDERING
+   ═══════════════════════════════════════════ */
+function renderCharts(w, id, bw) {
+  var a = computeAnalytics(w, bw);
+  var gridColor = 'rgba(0,0,0,.06)';
+  var textColor = '#6b7590';
+
+  // Muscle distribution doughnut
+  var mLabels = Object.keys(a.muscleDistribution);
+  var mData = mLabels.map(function(k) { return a.muscleDistribution[k]; });
+  var mColors = mLabels.map(function(k) { return MUSCLE_COLORS[k] || '#999'; });
+  _charts['muscle' + id] = new Chart(document.getElementById('muscle' + id), {
+    type: 'doughnut',
+    data: { labels: mLabels, datasets: [{ data: mData, backgroundColor: mColors, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+    }
+  });
+
+  // Movement category horizontal bar
+  var mvLabels = Object.keys(a.movementCategory).filter(function(k) { return a.movementCategory[k] > 0; });
+  var mvData = mvLabels.map(function(k) { return a.movementCategory[k]; });
+  var mvColors = mvLabels.map(function(k) { return MOVE_COLORS[k] || '#999'; });
+  _charts['move' + id] = new Chart(document.getElementById('move' + id), {
+    type: 'bar',
+    data: { labels: mvLabels, datasets: [{ data: mvData, backgroundColor: mvColors, borderRadius: 6, barThickness: 28 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor, callback: function(v) { return v + '%'; } } },
+        y: { grid: { display: false }, ticks: { color: textColor, font: { weight: 600 } } }
+      }
+    }
+  });
+
+  // Volume by exercise horizontal bar
+  var exLabels = w.exercises.map(function(e) { return e.name; });
+  var exData = w.exercises.map(function(e) { return Math.round(getExerciseVolume(e, bw)); });
+  var exColors = w.exercises.map(function(e) {
+    var top = Object.keys(e.muscles).sort(function(a, b) { return e.muscles[b] - e.muscles[a]; })[0];
+    return MUSCLE_COLORS[top] || '#999';
+  });
+  _charts['vol' + id] = new Chart(document.getElementById('vol' + id), {
+    type: 'bar',
+    data: { labels: exLabels, datasets: [{ data: exData, backgroundColor: exColors, borderRadius: 6, barThickness: 28 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor } },
+        y: { grid: { display: false }, ticks: { color: textColor, font: { weight: 600 } } }
+      }
+    }
+  });
+
+  // Push/Pull/Legs doughnut
+  var pLabels = Object.keys(a.pplBalance);
+  var pData = pLabels.map(function(k) { return a.pplBalance[k]; });
+  var pColors = pLabels.map(function(k) { return PPL_COLORS[k] || '#999'; });
+  _charts['ppl' + id] = new Chart(document.getElementById('ppl' + id), {
+    type: 'doughnut',
+    data: { labels: pLabels, datasets: [{ data: pData, backgroundColor: pColors, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+    }
+  });
+
+  // Energy systems doughnut
+  var eLabels = Object.keys(w.energy).filter(function(k) { return w.energy[k] > 0; });
+  var eData = eLabels.map(function(k) { return w.energy[k]; });
+  var eColors = eLabels.map(function(k) { return ENERGY_COLORS[k] || '#999'; });
+  _charts['energy' + id] = new Chart(document.getElementById('energy' + id), {
+    type: 'doughnut',
+    data: { labels: eLabels, datasets: [{ data: eData, backgroundColor: eColors, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
