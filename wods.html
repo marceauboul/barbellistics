@@ -96,6 +96,17 @@ a:hover { text-decoration: underline; }
 .wod-stat .val { font-size: 20px; font-weight: 800; color: var(--text); }
 .wod-stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
 
+/* ── BENCHMARK TABLE ── */
+.benchmark-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+.benchmark-table caption { font-size: 14px; font-weight: 700; text-align: left; margin-bottom: 10px; color: var(--text); }
+.benchmark-table th { text-align: left; padding: 8px 12px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); border-bottom: 2px solid var(--border); }
+.benchmark-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+.benchmark-table tr:last-child td { border-bottom: none; }
+.benchmark-table .level-beginner { color: var(--muted); }
+.benchmark-table .level-intermediate { color: #2196f3; }
+.benchmark-table .level-advanced { color: var(--accent); }
+.benchmark-table .level-elite { color: #16a34a; font-weight: 700; }
+
 /* ── CHARTS ── */
 .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
 .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
@@ -212,6 +223,10 @@ const WODS = [
     estDuration: '2-8 min',
     modality: ['W', 'G'],
     energy: { Phosphagen: 15, Glycolytic: 60, Oxidative: 25 },
+    benchmarks: {
+      men:   { Beginner: '10:00+', Intermediate: '6:00-10:00', Advanced: '3:30-6:00', Elite: 'Sub 3:30' },
+      women: { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:30-7:00', Elite: 'Sub 4:30' }
+    },
     exercises: [
       { name: 'Thruster', reps: 45, weight: 95, bwMult: 0, muscles: { Shoulders: 35, Legs: 35, Arms: 15, Core: 15 }, category: 'Weightlifting', ppl: 'Push' },
       { name: 'Pull-Up', reps: 45, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' }
@@ -382,7 +397,24 @@ function buildWodCard(w, id, bw) {
     stat(w.equipment.length, 'Equipment') +
     stat(a.estDuration, 'Duration') +
     stat(w.difficulty + '/5', 'Difficulty') +
-  '</div></div>';
+  '</div>';
+
+  if (w.benchmarks) {
+    var levels = ['Beginner', 'Intermediate', 'Advanced', 'Elite'];
+    var levelClass = { Beginner: 'beginner', Intermediate: 'intermediate', Advanced: 'advanced', Elite: 'elite' };
+    html += '<table class="benchmark-table"><caption>Benchmark Scores (Rx)</caption>' +
+      '<thead><tr><th>Level</th><th>Men</th><th>Women</th></tr></thead><tbody>';
+    levels.forEach(function(lv) {
+      html += '<tr>' +
+        '<td class="level-' + levelClass[lv] + '">' + lv + '</td>' +
+        '<td>' + escapeHtml(w.benchmarks.men[lv] || '—') + '</td>' +
+        '<td>' + escapeHtml(w.benchmarks.women[lv] || '—') + '</td>' +
+      '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  html += '</div>';
   return html;
 }
 
