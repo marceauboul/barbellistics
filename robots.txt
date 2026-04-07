@@ -1,7 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://www.barbellistics.com/sitemap.xml
 
-Disallow: /app.html
-Disallow: /app.js
-Disallow: /app.css
+Sitemap: https://www.barbellistics.com/sitemap.xml
