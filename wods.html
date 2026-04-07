@@ -40,15 +40,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   --arms: #f59e0b;
   --core: #00bcd4;
 }
-[data-theme="dark"] {
-  --bg: #0f1117;
-  --surface: #1a1d2e;
-  --surface2: #232738;
-  --border: #2d3148;
-  --text: #e2e5f0;
-  --muted: #8a90a8;
-  --shadow: 0 2px 12px rgba(0,0,0,.3);
-}
 
 /* ── RESET & BASE ── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -59,7 +50,6 @@ a:hover { text-decoration: underline; }
 
 /* ── NAV ── */
 .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; background: rgba(244,246,251,.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-[data-theme="dark"] .nav { background: rgba(15,17,23,.85); }
 .nav-logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent), #f6ad55); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.5px; text-decoration: none; }
 .nav-links { display: flex; align-items: center; gap: 24px; }
 .nav-links a { font-size: 14px; font-weight: 500; color: var(--muted); transition: color .15s; }
@@ -254,11 +244,6 @@ function init() {
     render();
   });
 
-  // Dark mode: respect system preference
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
-
   render();
 }
 
@@ -343,9 +328,8 @@ function chartCard(title, canvasId, isDoughnut) {
    ═══════════════════════════════════════════ */
 function renderCharts(w, id) {
   var a = w.analytics;
-  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  var gridColor = isDark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)';
-  var textColor = isDark ? '#8a90a8' : '#6b7590';
+  var gridColor = 'rgba(0,0,0,.06)';
+  var textColor = '#6b7590';
 
   // Muscle distribution doughnut
   var mLabels = Object.keys(a.muscleDistribution);
