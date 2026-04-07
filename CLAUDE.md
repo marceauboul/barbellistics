@@ -38,6 +38,12 @@ Every UI decision should be judged through this lens:
 - For any auth/payment flow: test with an expired session, a network error, and a malformed response
 - For UI changes: check at 480px, 768px, and desktop; check light and dark mode
 
+### Code Quality
+- Prefer correct, complete implementations over minimal ones.
+- Use appropriate data structures and algorithms — don't brute-force what has a known better solution.
+- When fixing a bug, fix the root cause, not the symptom.
+- If something I asked for requires error handling or validation to work reliably, include it without asking.
+
 ## Project Overview
 
 **Barbellistics** — single-file PWA fitness analytics dashboard. Everything in `app.html` (~8,000 lines): HTML, CSS, vanilla JS, no build step. Backend: Supabase (auth, Postgres, edge functions). Deployed via Cloudflare Workers.
