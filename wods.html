@@ -87,6 +87,7 @@ a:hover { text-decoration: underline; }
 .wod-badge.hero { background: rgba(221,107,32,.12); color: var(--accent); }
 .wod-badge.girl { background: rgba(156,39,176,.12); color: #9c27b0; }
 .wod-badge.format { background: var(--surface2); color: var(--muted); }
+.wod-badge.modality { background: rgba(33,150,243,.12); color: #2196f3; }
 .wod-rx { background: var(--surface2); border-radius: 10px; padding: 16px; font-size: 14px; color: var(--text); line-height: 1.8; margin-bottom: 16px; white-space: pre-line; }
 .wod-story { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
 .wod-story summary { cursor: pointer; font-weight: 600; color: var(--text); }
@@ -197,6 +198,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
    WOD DATA
    ═══════════════════════════════════════════ */
 // bwMult: fraction of bodyweight used as load (1.0 = full BW, 0.64 = push-up, 0 = barbell-only)
+// modality: W=Weightlifting, G=Gymnastics, M=Monostructural
+// energy: Phosphagen (<10s bursts), Glycolytic (30s-2min), Oxidative (5min+)
 const WODS = [
   {
     name: 'Fran',
@@ -207,8 +210,10 @@ const WODS = [
     difficulty: 3,
     equipment: ['Barbell', 'Pull-Up Bar'],
     estDuration: '2-8 min',
+    modality: ['W', 'G'],
+    energy: { Phosphagen: 15, Glycolytic: 60, Oxidative: 25 },
     exercises: [
-      { name: 'Thruster', reps: 45, weight: 95, bwMult: 0, muscles: { Shoulders: 35, Legs: 35, Arms: 15, Core: 15 }, category: 'Strength', ppl: 'Push' },
+      { name: 'Thruster', reps: 45, weight: 95, bwMult: 0, muscles: { Shoulders: 35, Legs: 35, Arms: 15, Core: 15 }, category: 'Weightlifting', ppl: 'Push' },
       { name: 'Pull-Up', reps: 45, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' }
     ]
   }
@@ -221,8 +226,10 @@ const MUSCLE_COLORS = {
   Chest: '#dd6b20', Back: '#2196f3', Legs: '#4caf50',
   Shoulders: '#9c27b0', Arms: '#f59e0b', Core: '#00bcd4'
 };
-const MOVE_COLORS = { Olympic: '#dd6b20', Gymnastics: '#9c27b0', Monostructural: '#2196f3', Strength: '#4caf50' };
+const MOVE_COLORS = { Weightlifting: '#dd6b20', Gymnastics: '#9c27b0', Monostructural: '#2196f3' };
 const PPL_COLORS = { Push: '#dd6b20', Pull: '#2196f3', Legs: '#4caf50' };
+const ENERGY_COLORS = { Phosphagen: '#f59e0b', Glycolytic: '#ef4444', Oxidative: '#2196f3' };
+const MODALITY_LABELS = { W: 'Weightlifting', G: 'Gymnastics', M: 'Monostructural' };
 
 /* ═══════════════════════════════════════════
    COMPUTE ANALYTICS FROM BW
@@ -339,6 +346,13 @@ function render() {
   }
 }
 
+function modalityType(n) {
+  if (n === 1) return 'Single';
+  if (n === 2) return 'Couplet';
+  if (n === 3) return 'Triplet';
+  return n + '-modal';
+}
+
 function escapeHtml(s) {
   var d = document.createElement('div');
   d.appendChild(document.createTextNode(s));
@@ -353,6 +367,7 @@ function buildWodCard(w, id, bw) {
     '<div class="wod-badges">' +
       '<span class="wod-badge ' + catClass + '">' + escapeHtml(w.category) + '</span>' +
       '<span class="wod-badge format">' + escapeHtml(w.format.replace(/_/g, ' ')) + '</span>' +
+      '<span class="wod-badge modality">' + escapeHtml(w.modality.join('+') + ' ' + modalityType(w.modality.length)) + '</span>' +
     '</div>' +
     '<div class="wod-rx">' + escapeHtml(w.rx) + '</div>';
 
@@ -378,9 +393,10 @@ function stat(val, label) {
 function buildChartsHTML(id) {
   return '<div class="charts-grid">' +
     chartCard('Muscle Group Distribution', 'muscle' + id, true) +
-    chartCard('Movement Categories', 'move' + id, false) +
+    chartCard('Movement Modality', 'move' + id, false) +
     chartCard('Volume by Exercise', 'vol' + id, false) +
     chartCard('Push / Pull / Legs', 'ppl' + id, true) +
+    chartCard('Energy Systems', 'energy' + id, true) +
   '</div>';
 }
 
@@ -455,6 +471,19 @@ function renderCharts(w, id, bw) {
   _charts['ppl' + id] = new Chart(document.getElementById('ppl' + id), {
     type: 'doughnut',
     data: { labels: pLabels, datasets: [{ data: pData, backgroundColor: pColors, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+    }
+  });
+
+  // Energy systems doughnut
+  var eLabels = Object.keys(w.energy).filter(function(k) { return w.energy[k] > 0; });
+  var eData = eLabels.map(function(k) { return w.energy[k]; });
+  var eColors = eLabels.map(function(k) { return ENERGY_COLORS[k] || '#999'; });
+  _charts['energy' + id] = new Chart(document.getElementById('energy' + id), {
+    type: 'doughnut',
+    data: { labels: eLabels, datasets: [{ data: eData, backgroundColor: eColors, borderWidth: 0 }] },
     options: {
       responsive: true, maintainAspectRatio: true,
       plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
