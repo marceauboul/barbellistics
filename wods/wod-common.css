@@ -137,7 +137,7 @@ a:hover { text-decoration: underline; }
 .footer a:hover { color: var(--accent); }
 
 /* ── HUB PAGE ── */
-.hub-intro { max-width: 900px; margin: 0 auto; padding: 0 24px 40px; font-size: 16px; color: var(--muted); line-height: 1.8; }
+.hub-intro { max-width: 900px; margin: 0 auto; padding: 40px 24px 40px; font-size: 16px; color: var(--muted); line-height: 1.8; }
 .hub-intro p { margin-bottom: 16px; }
 .hub-section { max-width: 900px; margin: 0 auto; padding: 0 24px 48px; }
 .hub-section h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 20px; }
