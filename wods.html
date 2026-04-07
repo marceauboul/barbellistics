@@ -113,7 +113,7 @@ a:hover { text-decoration: underline; }
 .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
 .chart-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.2px; }
 .chart-wrap { position: relative; height: 260px; }
-.chart-wrap.doughnut { height: 240px; }
+.chart-wrap.doughnut { height: 320px; }
 .chart-wrap.radar { height: 300px; }
 
 /* ── DIFFICULTY GAUGE ── */
@@ -598,8 +598,8 @@ function renderCharts(w, id, bw) {
     type: 'doughnut',
     data: { labels: mLabels, datasets: [{ data: mData, backgroundColor: mColors, borderWidth: 0 }] },
     options: {
-      responsive: true, maintainAspectRatio: true,
-      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor, padding: 16 } } }
     }
   });
 
@@ -648,8 +648,8 @@ function renderCharts(w, id, bw) {
     type: 'doughnut',
     data: { labels: pLabels, datasets: [{ data: pData, backgroundColor: pColors, borderWidth: 0 }] },
     options: {
-      responsive: true, maintainAspectRatio: true,
-      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor, padding: 16 } } }
     }
   });
 
@@ -661,8 +661,8 @@ function renderCharts(w, id, bw) {
     type: 'doughnut',
     data: { labels: eLabels, datasets: [{ data: eData, backgroundColor: eColors, borderWidth: 0 }] },
     options: {
-      responsive: true, maintainAspectRatio: true,
-      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor } } }
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, color: textColor, padding: 16 } } }
     }
   });
 }
