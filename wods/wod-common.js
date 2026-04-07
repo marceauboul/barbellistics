@@ -31,6 +31,128 @@ var WODS = {
       { name: 'Thruster', reps: 45, weight: 95, bwMult: 0, muscles: { Shoulders: 30, Legs: 35, Arms: 15, Core: 20 }, category: 'Weightlifting', ppl: 'Push' },
       { name: 'Pull-Up', reps: 45, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' }
     ]
+  },
+
+  grace: {
+    name: 'Grace',
+    slug: 'grace',
+    category: 'girl',
+    format: 'for_time',
+    rx: '30 Clean & Jerks (135/95 lb)',
+    subtitle: 'A pure barbell sprint — 30 Clean & Jerks for time that rewards power, cycling speed, and mental grit.',
+    about: '<p><strong>Grace is one of the original CrossFit Girl WODs</strong> and the ultimate test of barbell cycling under fatigue. Thirty reps sounds manageable until the lactic acid floods your shoulders and legs by rep 15. The workout rewards athletes who can maintain technique as fatigue mounts.</p><p><strong>Strategy:</strong> Elite athletes go unbroken or take one short break around rep 18-20. For most, breaking into sets of 5 or 6 is optimal — short rest, consistent pace. Touch-and-go reps save time but demand grip endurance. Singles with a fast reset work well for heavier athletes.</p><p><strong>Scaling:</strong> Reduce to 95/65 lb or 75/55 lb. Power clean + push jerk is acceptable. The goal is to finish in under 5 minutes at scaled weight.</p>',
+    story: null,
+    difficulty: 3,
+    equipment: ['Barbell'],
+    estDuration: '1-6 min',
+    modality: ['W'],
+    energy: { Phosphagen: 20, Glycolytic: 55, Oxidative: 25 },
+    profile: { Strength: 8, Skill: 5, Endurance: 3, Power: 8, Volume: 4, Complexity: 2 },
+    rounds: [
+      { label: '30 Clean & Jerks', segments: [{ name: 'Clean & Jerk', pct: 100, category: 'Weightlifting' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '8:00+', Intermediate: '4:00-8:00', Advanced: '2:00-4:00', Elite: 'Sub 2:00' },
+      women: { Beginner: '10:00+', Intermediate: '5:00-10:00', Advanced: '3:00-5:00', Elite: 'Sub 3:00' }
+    },
+    similar: ['fran', 'elizabeth', 'diane'],
+    exercises: [
+      { name: 'Clean & Jerk', reps: 30, weight: 135, bwMult: 0, muscles: { Legs: 30, Shoulders: 25, Back: 20, Arms: 10, Core: 15 }, category: 'Weightlifting', ppl: 'Push' }
+    ]
+  },
+
+  helen: {
+    name: 'Helen',
+    slug: 'helen',
+    category: 'girl',
+    format: 'for_time',
+    rx: '3 Rounds:\n400m Run\n21 Kettlebell Swings (53/35 lb)\n12 Pull-Ups',
+    subtitle: 'A classic triplet that blends running, hip hinge power, and gymnastics grip endurance across three grueling rounds.',
+    about: '<p><strong>Helen is one of the most well-rounded Girl WODs.</strong> It tests all three CrossFit modalities — monostructural (run), weightlifting (KB swings), and gymnastics (pull-ups) — making it an excellent overall fitness benchmark. The 400m run keeps your heart rate elevated, while swings and pull-ups tax your posterior chain and grip.</p><p><strong>Strategy:</strong> The run sets the pace. Push the 400m but don\'t redline — you need to transition smoothly into swings. Unbroken KB swings are essential; if you break, do 12/9. Pull-ups should be unbroken or in two quick sets. The transition time between movements is where most people lose.</p><p><strong>Scaling:</strong> Reduce KB to 35/26 lb. Sub ring rows or banded pull-ups. Shorten run to 200m if needed. Target sub-15 minutes at any scale.</p>',
+    story: null,
+    difficulty: 3,
+    equipment: ['Kettlebell', 'Pull-Up Bar'],
+    estDuration: '8-15 min',
+    modality: ['W', 'G', 'M'],
+    energy: { Phosphagen: 5, Glycolytic: 40, Oxidative: 55 },
+    profile: { Strength: 4, Skill: 4, Endurance: 7, Power: 5, Volume: 6, Complexity: 4 },
+    rounds: [
+      { label: 'Round 1', segments: [{ name: '400m Run', pct: 40, category: 'Monostructural' }, { name: 'KB Swing', pct: 35, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 25, category: 'Gymnastics' }] },
+      { label: 'Round 2', segments: [{ name: '400m Run', pct: 40, category: 'Monostructural' }, { name: 'KB Swing', pct: 35, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 25, category: 'Gymnastics' }] },
+      { label: 'Round 3', segments: [{ name: '400m Run', pct: 40, category: 'Monostructural' }, { name: 'KB Swing', pct: 35, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 25, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '15:00+', Intermediate: '10:00-15:00', Advanced: '7:30-10:00', Elite: 'Sub 7:30' },
+      women: { Beginner: '18:00+', Intermediate: '12:00-18:00', Advanced: '9:00-12:00', Elite: 'Sub 9:00' }
+    },
+    similar: ['fran', 'grace', 'elizabeth'],
+    exercises: [
+      { name: '400m Run', reps: 3, weight: 0, bwMult: 0, muscles: { Legs: 70, Core: 20, Back: 10 }, category: 'Monostructural', ppl: 'Legs' },
+      { name: 'KB Swing', reps: 63, weight: 53, bwMult: 0, muscles: { Legs: 35, Back: 30, Shoulders: 15, Core: 20 }, category: 'Weightlifting', ppl: 'Pull' },
+      { name: 'Pull-Up', reps: 36, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' }
+    ]
+  },
+
+  elizabeth: {
+    name: 'Elizabeth',
+    slug: 'elizabeth',
+    category: 'girl',
+    format: 'for_time',
+    rx: '21-15-9 reps of:\nCleans (135/95 lb)\nRing Dips',
+    subtitle: 'A heavy couplet of Cleans and Ring Dips that punishes pressing strength and demands fast barbell cycling.',
+    about: '<p><strong>Elizabeth is one of the heavier Girl WODs</strong> and a brutal test of upper body pressing endurance combined with hip power. The 135 lb clean is a significant load to cycle for 45 reps, and ring dips under fatigue demand strong shoulders, triceps, and stable rings technique.</p><p><strong>Strategy:</strong> The cleans are the bottleneck. Touch-and-go sets of 3-5 in the round of 21 keep the pace without burning out. Ring dips should be unbroken in each round if possible — once you break on dips, the rest intervals compound quickly. Stay tight on the rings; sloppy dips waste energy.</p><p><strong>Scaling:</strong> Reduce clean weight to 95/65 lb. Sub box dips or banded ring dips. Bar dips are acceptable. Target sub-12 minutes at any scale.</p>',
+    story: null,
+    difficulty: 4,
+    equipment: ['Barbell', 'Rings'],
+    estDuration: '3-10 min',
+    modality: ['W', 'G'],
+    energy: { Phosphagen: 15, Glycolytic: 60, Oxidative: 25 },
+    profile: { Strength: 8, Skill: 6, Endurance: 4, Power: 7, Volume: 5, Complexity: 4 },
+    rounds: [
+      { label: 'Round 1 (21)', segments: [{ name: 'Clean', pct: 55, category: 'Weightlifting' }, { name: 'Ring Dip', pct: 45, category: 'Gymnastics' }] },
+      { label: 'Round 2 (15)', segments: [{ name: 'Clean', pct: 55, category: 'Weightlifting' }, { name: 'Ring Dip', pct: 45, category: 'Gymnastics' }] },
+      { label: 'Round 3 (9)',  segments: [{ name: 'Clean', pct: 55, category: 'Weightlifting' }, { name: 'Ring Dip', pct: 45, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:00-7:00', Elite: 'Sub 4:00' },
+      women: { Beginner: '14:00+', Intermediate: '9:00-14:00', Advanced: '5:30-9:00', Elite: 'Sub 5:30' }
+    },
+    similar: ['fran', 'grace', 'diane'],
+    exercises: [
+      { name: 'Clean', reps: 45, weight: 135, bwMult: 0, muscles: { Legs: 35, Back: 25, Shoulders: 15, Arms: 10, Core: 15 }, category: 'Weightlifting', ppl: 'Pull' },
+      { name: 'Ring Dip', reps: 45, weight: 0, bwMult: 1.0, muscles: { Chest: 35, Shoulders: 25, Arms: 30, Core: 10 }, category: 'Gymnastics', ppl: 'Push' }
+    ]
+  },
+
+  diane: {
+    name: 'Diane',
+    slug: 'diane',
+    category: 'girl',
+    format: 'for_time',
+    rx: '21-15-9 reps of:\nDeadlifts (225/155 lb)\nHandstand Push-Ups',
+    subtitle: 'A heavy hinge-to-press couplet that demands raw pulling strength off the floor and inverted pressing endurance.',
+    about: '<p><strong>Diane pairs two of CrossFit\'s most demanding movements</strong> — heavy deadlifts and handstand push-ups — in the classic 21-15-9 descending ladder. The 225 lb deadlift is among the heaviest loads in any benchmark WOD, and handstand push-ups under fatigue test shoulder stamina and blood pressure tolerance in an inverted position.</p><p><strong>Strategy:</strong> Deadlifts at 225 lb should be touch-and-go if possible in the 21s (sets of 7 or 11/10). The key limiter is usually HSPU — kipping HSPU saves energy but demands good wall positioning. Break HSPU into manageable sets (7/7/7 or 11/10) and keep rest under 10 seconds between sets.</p><p><strong>Scaling:</strong> Reduce deadlift to 185/125 lb or 155/105 lb. Sub pike push-ups on a box or DB push press. Target sub-10 minutes at scaled weight.</p>',
+    story: null,
+    difficulty: 4,
+    equipment: ['Barbell', 'Wall Space'],
+    estDuration: '3-12 min',
+    modality: ['W', 'G'],
+    energy: { Phosphagen: 20, Glycolytic: 55, Oxidative: 25 },
+    profile: { Strength: 9, Skill: 7, Endurance: 3, Power: 6, Volume: 5, Complexity: 4 },
+    rounds: [
+      { label: 'Round 1 (21)', segments: [{ name: 'Deadlift', pct: 50, category: 'Weightlifting' }, { name: 'HSPU', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 2 (15)', segments: [{ name: 'Deadlift', pct: 50, category: 'Weightlifting' }, { name: 'HSPU', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 3 (9)',  segments: [{ name: 'Deadlift', pct: 50, category: 'Weightlifting' }, { name: 'HSPU', pct: 50, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:00-7:00', Elite: 'Sub 4:00' },
+      women: { Beginner: '15:00+', Intermediate: '9:00-15:00', Advanced: '5:30-9:00', Elite: 'Sub 5:30' }
+    },
+    similar: ['fran', 'grace', 'elizabeth'],
+    exercises: [
+      { name: 'Deadlift', reps: 45, weight: 225, bwMult: 0, muscles: { Legs: 35, Back: 35, Core: 20, Arms: 10 }, category: 'Weightlifting', ppl: 'Pull' },
+      { name: 'Handstand Push-Up', reps: 45, weight: 0, bwMult: 1.0, muscles: { Shoulders: 45, Arms: 25, Core: 20, Chest: 10 }, category: 'Gymnastics', ppl: 'Push' }
+    ]
   }
 };
 
