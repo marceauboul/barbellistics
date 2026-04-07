@@ -111,8 +111,38 @@ a:hover { text-decoration: underline; }
 .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
 .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
 .chart-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.2px; }
+.chart-card.full-width { grid-column: 1 / -1; }
 .chart-wrap { position: relative; height: 260px; }
 .chart-wrap.doughnut { height: 240px; }
+.chart-wrap.radar { height: 300px; }
+
+/* ── BODY HEATMAP ── */
+.heatmap-container { display: flex; align-items: center; justify-content: center; gap: 32px; min-height: 340px; }
+.heatmap-svg { width: 160px; height: 320px; }
+.heatmap-svg .body-outline { fill: none; stroke: var(--border); stroke-width: 1.5; }
+.heatmap-legend { display: flex; flex-direction: column; gap: 8px; }
+.heatmap-legend-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.heatmap-legend-swatch { width: 32px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.heatmap-legend-label { font-weight: 600; color: var(--text); min-width: 70px; }
+.heatmap-legend-pct { color: var(--muted); font-weight: 500; }
+
+/* ── DIFFICULTY GAUGE ── */
+.gauge-container { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; }
+.gauge-svg { width: 200px; height: 120px; overflow: visible; }
+.gauge-track { fill: none; stroke: var(--surface2); stroke-width: 18; stroke-linecap: round; }
+.gauge-fill { fill: none; stroke-width: 18; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease-out, stroke 0.4s; }
+.gauge-label { font-size: 28px; font-weight: 800; fill: var(--text); text-anchor: middle; }
+.gauge-sub { font-size: 12px; font-weight: 600; fill: var(--muted); text-anchor: middle; text-transform: uppercase; letter-spacing: 1px; }
+
+/* ── ROUND TIMELINE ── */
+.timeline-container { padding: 8px 0; }
+.timeline-round { display: flex; align-items: stretch; gap: 2px; margin-bottom: 8px; border-radius: 8px; overflow: hidden; height: 36px; }
+.timeline-round:last-child { margin-bottom: 0; }
+.timeline-segment { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; min-width: 24px; transition: flex-grow 0.4s ease; }
+.timeline-round-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── INTENSITY CURVE ── */
+.chart-wrap.intensity { height: 200px; }
 
 /* ── COMPARISON ── */
 .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
@@ -223,6 +253,13 @@ const WODS = [
     estDuration: '2-8 min',
     modality: ['W', 'G'],
     energy: { Phosphagen: 15, Glycolytic: 60, Oxidative: 25 },
+    profile: { Strength: 7, Skill: 5, Endurance: 4, Power: 6, Volume: 5, Complexity: 3 },
+    rounds: [
+      { label: 'Round 1 (21)', segments: [{ name: 'Thruster', pct: 50, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 2 (15)', segments: [{ name: 'Thruster', pct: 50, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 50, category: 'Gymnastics' }] },
+      { label: 'Round 3 (9)',  segments: [{ name: 'Thruster', pct: 50, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 50, category: 'Gymnastics' }] }
+    ],
+    intensityCurve: [40, 75, 85, 90, 80, 70, 85, 92, 95, 88, 90, 95, 100],
     benchmarks: {
       men:   { Beginner: '10:00+', Intermediate: '6:00-10:00', Advanced: '3:30-6:00', Elite: 'Sub 3:30' },
       women: { Beginner: '12:00+', Intermediate: '7:00-12:00', Advanced: '4:30-7:00', Elite: 'Sub 4:30' }
@@ -424,6 +461,21 @@ function stat(val, label) {
 
 function buildChartsHTML(id) {
   return '<div class="charts-grid">' +
+    // Row 1: Body heatmap (full width)
+    '<div class="chart-card full-width"><h3>Muscle Heatmap</h3>' +
+      '<div class="heatmap-container" id="heatmap' + id + '"></div></div>' +
+    // Row 2: Radar + Gauge
+    '<div class="chart-card"><h3>WOD Profile</h3>' +
+      '<div class="chart-wrap radar"><canvas id="radar' + id + '"></canvas></div></div>' +
+    '<div class="chart-card"><h3>Difficulty</h3>' +
+      '<div class="gauge-container" id="gauge' + id + '"></div></div>' +
+    // Row 3: Round timeline (full width)
+    '<div class="chart-card full-width"><h3>Round Structure</h3>' +
+      '<div class="timeline-container" id="timeline' + id + '"></div></div>' +
+    // Row 4: Intensity curve (full width)
+    '<div class="chart-card full-width"><h3>Intensity Curve</h3>' +
+      '<div class="chart-wrap intensity"><canvas id="intensity' + id + '"></canvas></div></div>' +
+    // Row 5-7: Original charts
     chartCard('Muscle Group Distribution', 'muscle' + id, true) +
     chartCard('Movement Modality', 'move' + id, false) +
     chartCard('Volume by Exercise', 'vol' + id, false) +
@@ -439,12 +491,241 @@ function chartCard(title, canvasId, isDoughnut) {
 }
 
 /* ═══════════════════════════════════════════
+   BODY HEATMAP (SVG)
+   ═══════════════════════════════════════════ */
+function renderHeatmap(container, muscleDistribution) {
+  // Simplified anatomical body SVG with muscle region paths
+  var maxPct = Math.max.apply(null, Object.values(muscleDistribution).concat([1]));
+
+  function opacity(group) {
+    var pct = muscleDistribution[group] || 0;
+    return Math.max(0.08, pct / maxPct);
+  }
+
+  function color(group) {
+    var c = MUSCLE_COLORS[group] || '#999';
+    return c;
+  }
+
+  var svg = '<svg class="heatmap-svg" viewBox="0 0 160 340" xmlns="http://www.w3.org/2000/svg">' +
+    // Head
+    '<ellipse cx="80" cy="28" rx="18" ry="22" fill="var(--surface2)" stroke="var(--border)" stroke-width="1.5"/>' +
+    // Neck
+    '<rect x="72" y="48" width="16" height="12" rx="4" fill="var(--surface2)" stroke="var(--border)" stroke-width="1"/>' +
+    // Shoulders (left + right)
+    '<path d="M52,65 Q42,62 34,72 L38,82 Q48,74 56,72 Z" fill="' + color('Shoulders') + '" opacity="' + opacity('Shoulders') + '" stroke="' + color('Shoulders') + '" stroke-width="0.5"/>' +
+    '<path d="M108,65 Q118,62 126,72 L122,82 Q112,74 104,72 Z" fill="' + color('Shoulders') + '" opacity="' + opacity('Shoulders') + '" stroke="' + color('Shoulders') + '" stroke-width="0.5"/>' +
+    // Chest
+    '<path d="M56,68 L104,68 L108,72 Q100,90 80,92 Q60,90 52,72 Z" fill="' + color('Chest') + '" opacity="' + opacity('Chest') + '" stroke="' + color('Chest') + '" stroke-width="0.5"/>' +
+    // Back (shown behind as upper back trapezius area)
+    '<path d="M58,60 L102,60 L104,68 L56,68 Z" fill="' + color('Back') + '" opacity="' + opacity('Back') + '" stroke="' + color('Back') + '" stroke-width="0.5"/>' +
+    // Core / Abs
+    '<path d="M60,92 Q60,90 80,92 Q100,90 100,92 L98,140 Q90,145 80,146 Q70,145 62,140 Z" fill="' + color('Core') + '" opacity="' + opacity('Core') + '" stroke="' + color('Core') + '" stroke-width="0.5"/>' +
+    // Arms (upper left)
+    '<path d="M34,72 L26,108 L36,112 L38,82 Z" fill="' + color('Arms') + '" opacity="' + opacity('Arms') + '" stroke="' + color('Arms') + '" stroke-width="0.5"/>' +
+    // Arms (forearm left)
+    '<path d="M26,108 L18,152 L28,154 L36,112 Z" fill="' + color('Arms') + '" opacity="' + opacity('Arms') + '" stroke="' + color('Arms') + '" stroke-width="0.5"/>' +
+    // Arms (upper right)
+    '<path d="M126,72 L134,108 L124,112 L122,82 Z" fill="' + color('Arms') + '" opacity="' + opacity('Arms') + '" stroke="' + color('Arms') + '" stroke-width="0.5"/>' +
+    // Arms (forearm right)
+    '<path d="M134,108 L142,152 L132,154 L124,112 Z" fill="' + color('Arms') + '" opacity="' + opacity('Arms') + '" stroke="' + color('Arms') + '" stroke-width="0.5"/>' +
+    // Hands
+    '<ellipse cx="16" cy="158" rx="6" ry="8" fill="var(--surface2)" stroke="var(--border)" stroke-width="1"/>' +
+    '<ellipse cx="144" cy="158" rx="6" ry="8" fill="var(--surface2)" stroke="var(--border)" stroke-width="1"/>' +
+    // Legs (upper left - quad)
+    '<path d="M62,146 L56,220 L76,222 L78,146 Z" fill="' + color('Legs') + '" opacity="' + opacity('Legs') + '" stroke="' + color('Legs') + '" stroke-width="0.5"/>' +
+    // Legs (upper right - quad)
+    '<path d="M82,146 L84,222 L104,220 L98,146 Z" fill="' + color('Legs') + '" opacity="' + opacity('Legs') + '" stroke="' + color('Legs') + '" stroke-width="0.5"/>' +
+    // Legs (lower left - calf)
+    '<path d="M56,226 L54,296 L72,296 L76,226 Z" fill="' + color('Legs') + '" opacity="' + opacity('Legs') + '" stroke="' + color('Legs') + '" stroke-width="0.5"/>' +
+    // Legs (lower right - calf)
+    '<path d="M84,226 L88,296 L106,296 L104,226 Z" fill="' + color('Legs') + '" opacity="' + opacity('Legs') + '" stroke="' + color('Legs') + '" stroke-width="0.5"/>' +
+    // Feet
+    '<path d="M50,296 L46,316 L74,316 L72,296 Z" fill="var(--surface2)" stroke="var(--border)" stroke-width="1" rx="4"/>' +
+    '<path d="M88,296 L86,316 L114,316 L110,296 Z" fill="var(--surface2)" stroke="var(--border)" stroke-width="1" rx="4"/>' +
+  '</svg>';
+
+  // Legend
+  var legend = '<div class="heatmap-legend">';
+  var groups = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs'];
+  groups.forEach(function(g) {
+    var pct = muscleDistribution[g] || 0;
+    if (pct > 0) {
+      legend += '<div class="heatmap-legend-item">' +
+        '<div class="heatmap-legend-swatch" style="background:' + (MUSCLE_COLORS[g] || '#999') + ';opacity:' + opacity(g) + '"></div>' +
+        '<span class="heatmap-legend-label">' + g + '</span>' +
+        '<span class="heatmap-legend-pct">' + pct + '%</span>' +
+      '</div>';
+    }
+  });
+  legend += '</div>';
+
+  container.innerHTML = svg + legend;
+}
+
+/* ═══════════════════════════════════════════
+   DIFFICULTY GAUGE (SVG)
+   ═══════════════════════════════════════════ */
+function renderGauge(container, difficulty) {
+  // Semi-circle gauge, 1-5 scale
+  var pct = (difficulty / 5);
+  var r = 70;
+  var circ = Math.PI * r; // half circle
+  var offset = circ * (1 - pct);
+
+  // Color from green (1) to yellow (3) to red (5)
+  var gaugeColor;
+  if (difficulty <= 2) gaugeColor = '#16a34a';
+  else if (difficulty <= 3) gaugeColor = '#f59e0b';
+  else if (difficulty <= 4) gaugeColor = '#dd6b20';
+  else gaugeColor = '#ef4444';
+
+  var labels = ['', 'Easy', 'Moderate', 'Hard', 'Very Hard', 'Brutal'];
+
+  container.innerHTML =
+    '<svg class="gauge-svg" viewBox="0 0 200 130">' +
+      '<path d="M 20,110 A 70,70 0 0,1 180,110" class="gauge-track"/>' +
+      '<path d="M 20,110 A 70,70 0 0,1 180,110" class="gauge-fill" ' +
+        'stroke="' + gaugeColor + '" ' +
+        'stroke-dasharray="' + circ + '" ' +
+        'stroke-dashoffset="' + offset + '"/>' +
+      '<text x="100" y="100" class="gauge-label">' + difficulty + '/5</text>' +
+      '<text x="100" y="120" class="gauge-sub">' + labels[difficulty] + '</text>' +
+    '</svg>';
+}
+
+/* ═══════════════════════════════════════════
+   ROUND TIMELINE
+   ═══════════════════════════════════════════ */
+function renderTimeline(container, rounds) {
+  var html = '';
+  var catColors = {
+    Weightlifting: '#dd6b20',
+    Gymnastics: '#9c27b0',
+    Monostructural: '#2196f3'
+  };
+
+  rounds.forEach(function(round) {
+    html += '<div class="timeline-round-label">' + escapeHtml(round.label) + '</div>';
+    html += '<div class="timeline-round">';
+    round.segments.forEach(function(seg) {
+      var bg = catColors[seg.category] || '#6b7590';
+      html += '<div class="timeline-segment" style="flex-grow:' + seg.pct + ';background:' + bg + '" title="' + escapeHtml(seg.name) + ' (' + seg.pct + '%)">' +
+        escapeHtml(seg.name) +
+      '</div>';
+    });
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════
+   INTENSITY CURVE
+   ═══════════════════════════════════════════ */
+function renderIntensityCurve(canvasId, curve) {
+  var labels = curve.map(function(_, i) { return ''; });
+  // Build gradient
+  _charts[canvasId] = new Chart(document.getElementById(canvasId), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: curve,
+        fill: true,
+        backgroundColor: function(ctx) {
+          var chart = ctx.chart;
+          var gradient = chart.ctx.createLinearGradient(0, 0, 0, chart.height);
+          gradient.addColorStop(0, 'rgba(239,68,68,0.35)');
+          gradient.addColorStop(0.5, 'rgba(245,158,11,0.2)');
+          gradient.addColorStop(1, 'rgba(33,150,243,0.05)');
+          return gradient;
+        },
+        borderColor: '#ef4444',
+        borderWidth: 2.5,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHitRadius: 10
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) { return 'Intensity: ' + ctx.parsed.y + '%'; }
+          }
+        }
+      },
+      scales: {
+        x: {
+          display: true,
+          grid: { display: false },
+          ticks: { display: false }
+        },
+        y: {
+          min: 0, max: 100,
+          grid: { color: 'rgba(0,0,0,.06)' },
+          ticks: {
+            color: '#6b7590',
+            callback: function(v) { return v + '%'; },
+            stepSize: 25
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
    CHART RENDERING
    ═══════════════════════════════════════════ */
 function renderCharts(w, id, bw) {
   var a = computeAnalytics(w, bw);
   var gridColor = 'rgba(0,0,0,.06)';
   var textColor = '#6b7590';
+
+  // ── New visualizations ──
+  renderHeatmap(document.getElementById('heatmap' + id), a.muscleDistribution);
+  renderGauge(document.getElementById('gauge' + id), w.difficulty);
+  if (w.rounds) renderTimeline(document.getElementById('timeline' + id), w.rounds);
+  if (w.intensityCurve) renderIntensityCurve('intensity' + id, w.intensityCurve);
+
+  // ── Radar: WOD Profile ──
+  if (w.profile) {
+    var radarLabels = Object.keys(w.profile);
+    var radarData = radarLabels.map(function(k) { return w.profile[k]; });
+    _charts['radar' + id] = new Chart(document.getElementById('radar' + id), {
+      type: 'radar',
+      data: {
+        labels: radarLabels,
+        datasets: [{
+          data: radarData,
+          backgroundColor: 'rgba(221,107,32,0.15)',
+          borderColor: '#dd6b20',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#dd6b20',
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          r: {
+            min: 0, max: 10,
+            ticks: { stepSize: 2, color: textColor, backdropColor: 'transparent', font: { size: 10 } },
+            grid: { color: 'rgba(0,0,0,.06)' },
+            angleLines: { color: 'rgba(0,0,0,.06)' },
+            pointLabels: { color: textColor, font: { size: 12, weight: 600 } }
+          }
+        }
+      }
+    });
+  }
 
   // Muscle distribution doughnut
   var mLabels = Object.keys(a.muscleDistribution);
