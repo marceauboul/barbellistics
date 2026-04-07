@@ -1492,7 +1492,7 @@ const MUSCLE_TO_GROUP = {
   'Deltoid Anterior':'Shoulders','Deltoid Lateral':'Shoulders','Deltoid Posterior':'Shoulders','Levator Scapulae':'Shoulders',
   'Biceps Brachii':'Arms','Brachialis':'Arms','Brachioradialis':'Arms','Triceps Brachii':'Arms',
   'Wrist Flexors':'Arms','Wrist Extensors':'Arms',
-  'Rectus Abdominis':'Core','Obliques':'Core','Sternocleidomastoid':'Core','Splenius':'Core',
+  'Rectus Abdominis':'Core','Obliques':'Core','Sternocleidomastoid':'Shoulders','Splenius':'Back',
 };
 
 // Comprehensive built-in DB covering all Liftosaur exercises.
