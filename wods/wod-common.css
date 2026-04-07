@@ -46,7 +46,8 @@ a:hover { text-decoration: underline; }
 /* ── BW INPUT ── */
 .bw-input-wrap { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 14px; margin: 24px 0; }
 .bw-input-wrap label { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.bw-input-wrap input { width: 60px; border: none; background: transparent; font-size: 15px; font-weight: 700; color: var(--text); text-align: center; outline: none; -moz-appearance: textfield; }
+.bw-input-wrap input { width: 60px; border: 1px solid var(--border); background: var(--surface2); border-radius: 6px; font-size: 15px; font-weight: 700; color: var(--text); text-align: center; outline: none; padding: 4px 0; -moz-appearance: textfield; }
+.bw-input-wrap input:focus { border-color: var(--accent); background: var(--surface); }
 .bw-input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .bw-unit { font-size: 13px; font-weight: 600; color: var(--muted); }
 
@@ -54,13 +55,13 @@ a:hover { text-decoration: underline; }
 .wod-content { max-width: 900px; margin: 0 auto; padding: 0 24px 60px; }
 .wod-section { margin-bottom: 40px; }
 .wod-section h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 16px; }
-.wod-badges { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.wod-badges { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
 .wod-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 .wod-badge.hero { background: rgba(221,107,32,.12); color: var(--accent); }
 .wod-badge.girl { background: rgba(156,39,176,.12); color: #9c27b0; }
 .wod-badge.format { background: var(--surface2); color: var(--muted); }
 .wod-badge.modality { background: rgba(33,150,243,.12); color: #2196f3; }
-.wod-rx { background: var(--surface2); border-radius: 10px; padding: 16px; font-size: 14px; color: var(--text); line-height: 1.8; margin-bottom: 16px; white-space: pre-line; }
+.wod-rx { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 20px 24px; font-size: 16px; font-weight: 600; color: var(--text); line-height: 2; margin-bottom: 16px; white-space: pre-line; font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; letter-spacing: 0.3px; }
 .wod-story { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
 .wod-story summary { cursor: pointer; font-weight: 600; color: var(--text); }
 .wod-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; }
@@ -136,7 +137,7 @@ a:hover { text-decoration: underline; }
 .footer a:hover { color: var(--accent); }
 
 /* ── HUB PAGE ── */
-.hub-intro { max-width: 900px; margin: 0 auto; padding: 0 24px 40px; font-size: 16px; color: var(--muted); line-height: 1.8; }
+.hub-intro { max-width: 900px; margin: 0 auto; padding: 40px 24px 40px; font-size: 16px; color: var(--muted); line-height: 1.8; }
 .hub-intro p { margin-bottom: 16px; }
 .hub-section { max-width: 900px; margin: 0 auto; padding: 0 24px 48px; }
 .hub-section h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 20px; }
