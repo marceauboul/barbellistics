@@ -1126,7 +1126,8 @@ function buildAllWorkouts() {
     avgSpeed: a.average_speed || null,
     elevationGain: a.total_elevation_gain || null,
     note: a.description || null,
-    exercises: [],
+    exercises: a.exercises || [],
+    _aiParsed: a._aiParsed || false,
     stravaData: a,
   }));
 
@@ -1491,7 +1492,7 @@ const MUSCLE_TO_GROUP = {
   'Deltoid Anterior':'Shoulders','Deltoid Lateral':'Shoulders','Deltoid Posterior':'Shoulders','Levator Scapulae':'Shoulders',
   'Biceps Brachii':'Arms','Brachialis':'Arms','Brachioradialis':'Arms','Triceps Brachii':'Arms',
   'Wrist Flexors':'Arms','Wrist Extensors':'Arms',
-  'Rectus Abdominis':'Core','Obliques':'Core','Sternocleidomastoid':'Core','Splenius':'Core',
+  'Rectus Abdominis':'Core','Obliques':'Core','Sternocleidomastoid':'Shoulders','Splenius':'Back',
 };
 
 // Comprehensive built-in DB covering all Liftosaur exercises.
@@ -4804,7 +4805,19 @@ function _buildWDLifting(w, idx) {
     ? `<div class="wd-section" style="padding:10px 16px;text-align:center"><a href="#" class="strava-push-link" id="strava-push-${idx}" onclick="event.preventDefault();pushWorkoutToStrava(${idx})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Push lifting stats to Strava activity notes</a><span class="sp-status" id="strava-push-status-${idx}"></span></div>`
     : '';
 
-  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml;
+  // Re-parse with AI section for HIIT workouts that already have AI-parsed exercises
+  let reparseHtml = '';
+  if (w._aiParsed && w.workoutType === 'hiit') {
+    reparseHtml = `<div class="wd-section" id="wb-reparse-section" style="padding:14px 16px;text-align:center">
+      <button class="btn-outline" id="wb-reparse-btn" onclick="_showReparseUI(${idx})" style="font-size:13px;padding:8px 20px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Re-parse with AI
+      </button>
+      <div id="wb-reparse-container" style="display:none"></div>
+    </div>`;
+  }
+
+  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml + reparseHtml;
 }
 
 function _buildWDStrava(w, idx) {
@@ -4937,6 +4950,9 @@ async function _parseWhiteboard(idx) {
   errEl.style.display = 'none';
   resultsEl.style.display = 'none';
 
+  const abortCtrl = new AbortController();
+  const abortTimer = setTimeout(() => abortCtrl.abort(), 30000);
+
   try {
     const body = { comments, unit: _prefs.unit || 'lb' };
     if (_wbImageBase64) body.image = _wbImageBase64;
@@ -4953,6 +4969,7 @@ async function _parseWhiteboard(idx) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
+      signal: abortCtrl.signal,
     });
 
     if (!resp.ok) {
@@ -4986,11 +5003,15 @@ async function _parseWhiteboard(idx) {
 
     _renderWbResults(data, idx);
   } catch (err) {
-    errEl.textContent = err.message;
-    errEl.style.display = 'block';
+    const errDisplay = document.getElementById('wb-error') || errEl;
+    errDisplay.textContent = err.name === 'AbortError' ? 'Request timed out. Please try again.' : err.message;
+    errDisplay.style.display = 'block';
   } finally {
-    btn.textContent = origText;
-    btn.disabled = false;
+    clearTimeout(abortTimer);
+    // Use fresh lookup in case overlay re-rendered during the await
+    const liveBtn = document.getElementById('wb-parse-btn') || btn;
+    liveBtn.textContent = origText;
+    liveBtn.disabled = false;
   }
 }
 
@@ -5069,14 +5090,24 @@ async function _saveWbExercises(idx) {
   const w = _wlFiltered[idx];
   if (!w || !w.stravaId) return;
 
-  // Find the raw Strava activity and enrich it with exercises
-  const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
-  if (sa) {
-    sa.exercises = exercises;
-    sa._aiParsed = true;
-    sa._aiComments = document.getElementById('wb-comments')?.value?.trim() || '';
-    // Persist just this one activity to DB
-    await syncWorkoutsToCloud('strava', [sa]);
+  const saveBtn = document.querySelector('.wb-save-actions .btn-accent');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+
+  try {
+    // Find the raw Strava activity and enrich it with exercises
+    const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
+    if (sa) {
+      sa.exercises = exercises;
+      sa._aiParsed = true;
+      sa._aiComments = document.getElementById('wb-comments')?.value?.trim() || '';
+      // Persist just this one activity to DB
+      await syncWorkoutsToCloud('strava', [sa]);
+    }
+  } catch (err) {
+    if (saveBtn) { saveBtn.textContent = 'Save failed'; saveBtn.disabled = false; }
+    const errEl = document.getElementById('wb-error');
+    if (errEl) { errEl.textContent = err.message; errEl.style.display = 'block'; }
+    return;
   }
 
   // Rebuild merged workouts and refresh UI
@@ -5140,6 +5171,17 @@ async function _pushWbToHevy(idx) {
     if (btn) { btn.textContent = 'Push failed'; btn.style.color = 'var(--red)'; btn.disabled = false; }
     console.error('Hevy push error:', err);
   }
+}
+
+function _showReparseUI(idx) {
+  const container = document.getElementById('wb-reparse-container');
+  const btn = document.getElementById('wb-reparse-btn');
+  if (!container) return;
+  btn.style.display = 'none';
+  _wbImageBase64 = null; // reset photo state for fresh parse
+  const w = _wlFiltered[idx];
+  container.innerHTML = _buildWhiteboardSection(w, idx);
+  container.style.display = 'block';
 }
 
 // Enable parse button when comments are typed (even without photo)
