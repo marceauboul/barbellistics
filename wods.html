@@ -108,7 +108,8 @@ a:hover { text-decoration: underline; }
 .benchmark-table .level-elite { color: #16a34a; font-weight: 700; }
 
 /* ── CHARTS ── */
-.charts-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: 40px; }
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
+.charts-grid > .chart-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
 .chart-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.2px; }
 .chart-wrap { position: relative; height: 260px; }
