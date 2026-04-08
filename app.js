@@ -196,6 +196,7 @@ async function handleLogout() {
   await _sbClient.auth.signOut();
   _sbSession = null;
   workouts = []; hevyWorkouts = []; stravaActivities = []; allWorkouts = [];
+  if ('caches' in window) caches.delete('barbellistics-v20');
   window.location.href = '/';
 }
 
@@ -3276,7 +3277,7 @@ function populateProgressSelect() {
     qc.innerHTML = top.map(e => {
       const active = e.key === _selectedExercise ? ' active' : '';
       const short = e.key.length > 20 ? e.key.slice(0, 18) + '…' : e.key;
-      return `<button class="quick-ex-btn${active}" onclick="selectExercise('${e.key.replace(/'/g, "\\'")}')" title="${escapeHtml(e.key)} (${e.count}×)">${escapeHtml(short)}</button>`;
+      return `<button class="quick-ex-btn${active}" data-key="${escapeHtml(e.key)}" onclick="selectExercise(this.dataset.key)" title="${escapeHtml(e.key)} (${e.count}×)">${escapeHtml(short)}</button>`;
     }).join('');
   }
 
@@ -3623,7 +3624,7 @@ function renderPRRows(prs) {
       : '—';
     const spark = sparklineSVG(hist);
     const rmVal = isTrueMode ? p.weight : p.e1rm.toFixed(1);
-    return `<tr class="pr-row" onclick="gotoStrengthProgress('${p.key.replace(/'/g,"\\'")}')">
+    return `<tr class="pr-row" data-key="${escapeHtml(p.key)}" onclick="gotoStrengthProgress(this.dataset.key)">
       <td><strong>${escapeHtml(p.key)}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${escapeHtml(p.muscleGroup)}</span></td>
       <td>${p.weight}${p.unit} ×${p.reps}</td>
       <td><strong>${rmVal} ${p.unit}</strong></td>
@@ -4190,7 +4191,7 @@ function showSearchSuggestions() {
   }
   if (matchedEx.length) {
     html += `<div class="search-sugg-section">Exercises</div>`;
-    html += matchedEx.map(n => `<div class="search-sugg-item" onmousedown="document.getElementById('workout-search').value='${n.replace(/'/g,"\\'")}'; filterWorkoutsList(); hideSearchSuggestions()">${n}</div>`).join('');
+    html += matchedEx.map(n => `<div class="search-sugg-item" data-exercise="${escapeHtml(n)}" onmousedown="document.getElementById('workout-search').value=this.dataset.exercise; filterWorkoutsList(); hideSearchSuggestions()">${escapeHtml(n)}</div>`).join('');
   }
 
   container.innerHTML = html;
@@ -5803,10 +5804,11 @@ async function executeAccountDeletion() {
     const { data, error } = await _sbClient.functions.invoke('delete-account');
     if (error) throw error;
 
-    // Clear local state and sign out
+    // Clear local state, cache, and sign out
     _sbSession = null;
     workouts = []; hevyWorkouts = []; stravaActivities = []; allWorkouts = [];
     _creds = { liftosaur: null, hevy: null, strava: null };
+    if ('caches' in window) caches.delete('barbellistics-v20');
     hideDeleteAccountModal();
     await _sbClient.auth.signOut();
     showAuthSection();
@@ -5934,7 +5936,8 @@ async function handleStravaCallback() {
     return true;
   } catch (e) {
     history.replaceState({}, '', window.location.pathname);
-    showStravaError(`Auth error: ${e.message}`);
+    console.error('Strava auth error:', e);
+    showStravaError('Authentication failed. Please try again.');
     return false;
   }
 }
@@ -6296,7 +6299,8 @@ async function pushWorkoutToStrava(idx) {
     } else {
       btn.style.color = 'var(--red)';
       btn.textContent = 'Push failed';
-      if (statusEl) statusEl.textContent = ' ' + (err.message || 'Unknown error');
+      console.error('Strava push error:', err);
+      if (statusEl) statusEl.textContent = ' Push failed — please try again';
     }
   }
 }
@@ -8251,7 +8255,7 @@ async function readStrongFile(file) {
     showDashboard();
   } catch (err) {
     console.error('Strong CSV import error:', err);
-    if (errEl) errEl.textContent = 'Import error: ' + err.message;
+    if (errEl) errEl.textContent = 'Import failed — check that the file is a valid Strong CSV export';
   }
 }
 

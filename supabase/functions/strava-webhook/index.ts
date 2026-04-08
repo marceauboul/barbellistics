@@ -28,7 +28,6 @@ Deno.serve(async (req) => {
 
   try {
     const event = await req.json();
-    console.log("strava-webhook event:", JSON.stringify(event));
 
     // Strava deauthorization: object_type=athlete, aspect_type=update, updates.authorized=false
     // OR: event_type=deauthorize (older format)
@@ -49,7 +48,7 @@ Deno.serve(async (req) => {
       return new Response("OK", { status: 200 });
     }
 
-    console.log(`strava-webhook: processing deauthorization for athlete ${athleteId}`);
+    console.log(`strava-webhook: processing deauthorization for athlete ${String(athleteId).slice(-6)}`);
 
     // Service-role client to access all tables
     const serviceClient = createClient(
@@ -77,12 +76,39 @@ Deno.serve(async (req) => {
     );
 
     if (!matched) {
-      console.log(`strava-webhook: no user found for athlete ${athleteId}, skipping`);
+      console.log(`strava-webhook: no user found for athlete ${String(athleteId).slice(-6)}, skipping`);
       return new Response("OK", { status: 200 });
     }
 
     const userId = matched.user_id;
-    console.log(`strava-webhook: deleting Strava data for user ${userId}`);
+
+    // Verify deauth is genuine by checking if the token is actually revoked.
+    // Strava webhooks have no HMAC signature, so anyone who knows an athlete ID
+    // could forge a deauth event and delete user data.
+    if (ENC_KEY) {
+      try {
+        const { data: secretsRaw } = await serviceClient.rpc("get_decrypted_secret", {
+          p_user_id: userId, p_service: "strava", p_key: ENC_KEY
+        });
+        if (secretsRaw) {
+          const secrets = JSON.parse(secretsRaw);
+          if (secrets.access_token) {
+            const check = await fetch("https://www.strava.com/api/v3/athlete", {
+              headers: { Authorization: `Bearer ${secrets.access_token}` }
+            });
+            if (check.ok) {
+              console.warn(`strava-webhook: deauth for athlete ${athleteId} but token still valid — ignoring`);
+              return new Response("OK", { status: 200 });
+            }
+          }
+        }
+      } catch (verifyErr) {
+        // If verification fails (network, parse), proceed with deletion as a safety measure
+        console.warn("strava-webhook: deauth verification failed, proceeding with cleanup:", verifyErr);
+      }
+    }
+
+    console.log(`strava-webhook: confirmed deauth, cleaning up for user ${userId.slice(-8)}`);
 
     // 1. Delete encrypted secrets
     if (ENC_KEY) {
@@ -110,7 +136,7 @@ Deno.serve(async (req) => {
       console.error("strava-webhook: error deleting workouts:", deleteWorkoutsError);
     }
 
-    console.log(`strava-webhook: successfully cleaned up Strava data for user ${userId}`);
+    console.log(`strava-webhook: successfully cleaned up Strava data for user ...${userId.slice(-8)}`);
     return new Response("OK", { status: 200 });
   } catch (err) {
     console.error("strava-webhook error:", err);
