@@ -6600,10 +6600,19 @@ async function syncStravaActivities(forceFullResync = false) {
     const existing = forceFullResync ? [] : (stravaActivities || []);
     const cachedIds = new Set(existing.map(a => a.id));
 
-    // ── Step 2: paginate full summary list (newest-first, period-filtered) ──
-    const periodDays = getStravaPeriodDays();
-    const afterUnix  = periodDays ? Math.floor((Date.now() - periodDays * 86400_000) / 1000) : null;
-    const afterParam = afterUnix ? `&after=${afterUnix}` : '';
+    // ── Step 2: paginate summary list (newest-first, period-filtered) ──
+    // Incremental: use newest cached activity as anchor (1-day overlap buffer)
+    let afterParam = '';
+    if (!forceFullResync && existing.length) {
+      const newest = existing.reduce((a, b) =>
+        new Date(a.start_date) > new Date(b.start_date) ? a : b);
+      const afterUnix = Math.floor(new Date(newest.start_date).getTime() / 1000) - 86400;
+      afterParam = `&after=${afterUnix}`;
+    } else {
+      const periodDays = getStravaPeriodDays();
+      const afterUnix = periodDays ? Math.floor((Date.now() - periodDays * 86400_000) / 1000) : null;
+      afterParam = afterUnix ? `&after=${afterUnix}` : '';
+    }
 
     const summaries = [];
     const MAX_PAGES = 100;
@@ -6645,6 +6654,7 @@ async function syncStravaActivities(forceFullResync = false) {
       statusEl.textContent = `All ${summaries.length} activities already synced.`;
       stravaActivities = existing;
       await updateStravaConnectUI();
+      setLastSync('strava');
       updateActivityBar('strava-sync', `Strava — ${summaries.length} activities up to date`, 100);
       setTimeout(() => { progress.style.display = 'none'; }, 2000);
       hideActivityBar('strava-sync', 2000);
@@ -7973,9 +7983,11 @@ async function initApp() {
     console.warn('Network workout fetch failed, using cache:', err);
     return [workouts, hevyWorkouts, strongWorkouts, stravaActivities];
   });
+  const fp = arr => (!arr || !arr.length) ? '' :
+    arr.map(w => (w._sourceId || w.id || '') + '|' + (w.date || w.start_date || '')).sort().join('\n');
   const changed = !hasCached ||
-    nw.length !== workouts.length || nh.length !== hevyWorkouts.length ||
-    ns.length !== strongWorkouts.length || nsa.length !== stravaActivities.length;
+    fp(nw) !== fp(workouts) || fp(nh) !== fp(hevyWorkouts) ||
+    fp(ns) !== fp(strongWorkouts) || fp(nsa) !== fp(stravaActivities);
   workouts = nw; hevyWorkouts = nh; strongWorkouts = ns; stravaActivities = nsa;
 
   if (!hasCached) {
