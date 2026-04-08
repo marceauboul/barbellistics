@@ -2,7 +2,7 @@
   "name": "Barbellistics",
   "short_name": "Barbellistics",
   "description": "Your fitness data, beautifully analyzed",
-  "start_url": "/",
+  "start_url": "/app.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f4f6fb",
