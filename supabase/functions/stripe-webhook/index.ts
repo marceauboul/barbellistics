@@ -56,9 +56,8 @@ Deno.serve(async (req) => {
 
   try {
     const WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET");
-    console.log("stripe-webhook: WEBHOOK_SECRET exists:", !!WEBHOOK_SECRET);
     if (!WEBHOOK_SECRET) {
-      console.error("stripe-webhook: STRIPE_WEBHOOK_SECRET not set!");
+      console.error("stripe-webhook: STRIPE_WEBHOOK_SECRET not set");
       return new Response("Server misconfigured", { status: 500 });
     }
 
@@ -69,10 +68,8 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.text();
-    console.log("stripe-webhook: body length:", body.length);
 
     const valid = await verifyStripeSignature(body, signature, WEBHOOK_SECRET);
-    console.log("stripe-webhook: signature valid:", valid);
     if (!valid) {
       console.error("stripe-webhook: signature verification failed");
       return new Response("Invalid signature", { status: 400 });
@@ -80,27 +77,20 @@ Deno.serve(async (req) => {
 
     // ── Process event ──
     const event = JSON.parse(body);
-    console.log("stripe-webhook: event.type:", event.type);
-    console.log("stripe-webhook: event.id:", event.id);
+    console.log("stripe-webhook: processing", event.type, event.id);
 
     const serviceClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
-    console.log("stripe-webhook: SERVICE_ROLE_KEY exists:", !!Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
 
     const obj = event.data?.object;
     if (!obj) {
-      console.log("stripe-webhook: no data.object in event, skipping");
       return new Response(JSON.stringify({ received: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     }
-
-    console.log("stripe-webhook: obj.id:", obj.id);
-    console.log("stripe-webhook: obj.customer:", obj.customer);
-    console.log("stripe-webhook: obj.status:", obj.status);
 
     switch (event.type) {
       case "customer.subscription.created":
@@ -111,14 +101,8 @@ Deno.serve(async (req) => {
         const periodEnd = new Date(obj.current_period_end * 1000).toISOString();
         const cancelAtEnd = obj.cancel_at_period_end;
 
-        console.log("stripe-webhook: processing subscription event", {
-          customerId, status, priceId, periodEnd, cancelAtEnd,
-          subscriptionId: obj.id,
-        });
-
         // Determine plan type from price ID
         const PRICE_MONTHLY = Deno.env.get("STRIPE_PRICE_MONTHLY");
-        console.log("stripe-webhook: STRIPE_PRICE_MONTHLY:", PRICE_MONTHLY);
         const planType = priceId === PRICE_MONTHLY ? "monthly" : "yearly";
 
         const updateData = {
@@ -130,7 +114,6 @@ Deno.serve(async (req) => {
           cancel_at_period_end: cancelAtEnd,
           updated_at: new Date().toISOString(),
         };
-        console.log("stripe-webhook: update data:", JSON.stringify(updateData));
 
         // First try update
         const { data: updateResult, error: updateError } = await serviceClient
@@ -139,27 +122,19 @@ Deno.serve(async (req) => {
           .eq("stripe_customer_id", customerId)
           .select();
 
-        console.log("stripe-webhook: update result:", JSON.stringify(updateResult));
-        console.log("stripe-webhook: update error:", JSON.stringify(updateError));
+        if (updateError) {
+          console.error("stripe-webhook: update error:", updateError.message);
+        }
 
-        // If no rows were updated, log for debugging
+        // If no rows were updated, log for debugging (customer not yet in subscriptions table)
         if (!updateResult || updateResult.length === 0) {
-          console.log("stripe-webhook: update matched 0 rows for customer:", customerId);
-
-          const { data: existing, error: selectError } = await serviceClient
-            .from("subscriptions")
-            .select("*")
-            .eq("stripe_customer_id", customerId);
-
-          console.log("stripe-webhook: existing rows for customer:", JSON.stringify(existing));
-          console.log("stripe-webhook: select error:", JSON.stringify(selectError));
+          console.warn("stripe-webhook: update matched 0 rows — customer may not exist yet");
         }
 
         break;
       }
 
       case "customer.subscription.deleted": {
-        console.log("stripe-webhook: processing subscription.deleted for customer:", obj.customer);
         const { error } = await serviceClient
           .from("subscriptions")
           .update({
@@ -170,13 +145,12 @@ Deno.serve(async (req) => {
           .eq("stripe_customer_id", obj.customer);
 
         if (error) {
-          console.error("stripe-webhook: failed to mark subscription canceled:", error);
+          console.error("stripe-webhook: failed to mark subscription canceled:", error.message);
         }
         break;
       }
 
       case "invoice.payment_failed": {
-        console.log("stripe-webhook: processing invoice.payment_failed for customer:", obj.customer);
         const { error } = await serviceClient
           .from("subscriptions")
           .update({
@@ -186,7 +160,7 @@ Deno.serve(async (req) => {
           .eq("stripe_customer_id", obj.customer);
 
         if (error) {
-          console.error("stripe-webhook: failed to mark subscription past_due:", error);
+          console.error("stripe-webhook: failed to mark subscription past_due:", error.message);
         }
         break;
       }
@@ -202,8 +176,7 @@ Deno.serve(async (req) => {
     });
 
   } catch (err) {
-    console.error("stripe-webhook CAUGHT ERROR:", err?.message || err);
-    console.error("stripe-webhook error stack:", err?.stack);
+    console.error("stripe-webhook error:", err?.message || err);
     // Return 500 so Stripe retries — transient DB errors or bugs should not be silently swallowed.
     // Stripe retries with exponential backoff for up to 3 days, giving time to fix issues.
     return new Response(JSON.stringify({ error: "Internal processing error" }), {
