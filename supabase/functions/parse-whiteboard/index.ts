@@ -3,7 +3,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = [
   "https://barbellistics.com",
   "https://www.barbellistics.com",
-  "http://localhost:8787",
 ];
 
 function getCorsHeaders(req: Request) {
@@ -72,7 +71,7 @@ Deno.serve(async (req) => {
     );
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
-      console.error("Auth failed:", authError?.message, "token prefix:", authHeader?.substring(0, 20));
+      console.error("Auth failed:", authError?.message);
       return new Response(JSON.stringify({ error: "Unauthorized", detail: authError?.message || "No user" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -81,6 +80,14 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const { image, comments, unit } = body;
+
+    // Reject oversized images to prevent DoS / excessive API costs (~5MB base64 limit)
+    if (image && image.length > 7_000_000) {
+      return new Response(JSON.stringify({ error: "Image too large (max 5MB)" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (!image && !comments?.trim()) {
       return new Response(JSON.stringify({ error: "Missing image or comments" }), {
@@ -165,7 +172,8 @@ Deno.serve(async (req) => {
       if (jsonMatch) {
         parsed = JSON.parse(jsonMatch[1].trim());
       } else {
-        return new Response(JSON.stringify({ error: "Could not parse AI response", raw: textBlock.text }), {
+        console.error("parse-whiteboard: unparseable Claude response");
+        return new Response(JSON.stringify({ error: "Could not parse AI response" }), {
           status: 502,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
