@@ -92,10 +92,16 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Status ranking: higher = "better" subscription state
+    const STATUS_RANK: Record<string, number> = {
+      active: 4, trialing: 3, past_due: 2, unpaid: 1, canceled: 0, inactive: 0,
+    };
+
     switch (event.type) {
       case "customer.subscription.created":
       case "customer.subscription.updated": {
         const customerId = obj.customer;
+        const subId = obj.id;
         const status = obj.status;
         const priceId = obj.items?.data?.[0]?.price?.id;
         const periodEnd = new Date(obj.current_period_end * 1000).toISOString();
@@ -106,7 +112,7 @@ Deno.serve(async (req) => {
         const planType = priceId === PRICE_MONTHLY ? "monthly" : "yearly";
 
         const updateData = {
-          stripe_subscription_id: obj.id,
+          stripe_subscription_id: subId,
           status,
           price_id: priceId,
           plan_type: planType,
@@ -115,35 +121,66 @@ Deno.serve(async (req) => {
           updated_at: new Date().toISOString(),
         };
 
-        // First try update
-        const { data: updateResult, error: updateError } = await serviceClient
+        // Check what's currently stored to avoid overwriting a better subscription
+        const { data: existing } = await serviceClient
           .from("subscriptions")
-          .update(updateData)
+          .select("stripe_subscription_id, status")
           .eq("stripe_customer_id", customerId)
-          .select();
+          .maybeSingle();
 
-        if (updateError) {
-          console.error("stripe-webhook: update error:", updateError.message);
-        }
+        // Always update if: no existing row, same subscription ID, or incoming status is better
+        const shouldUpdate =
+          !existing ||
+          existing.stripe_subscription_id === subId ||
+          (STATUS_RANK[status] ?? 0) > (STATUS_RANK[existing.status] ?? 0);
 
-        // If no rows were updated, log for debugging (customer not yet in subscriptions table)
-        if (!updateResult || updateResult.length === 0) {
-          console.warn("stripe-webhook: update matched 0 rows — customer may not exist yet");
+        if (shouldUpdate) {
+          const { data: updateResult, error: updateError } = await serviceClient
+            .from("subscriptions")
+            .update(updateData)
+            .eq("stripe_customer_id", customerId)
+            .select();
+
+          if (updateError) {
+            console.error("stripe-webhook: update error:", updateError.message);
+          }
+
+          // If no rows were updated, log for debugging (customer not yet in subscriptions table)
+          if (!updateResult || updateResult.length === 0) {
+            console.warn("stripe-webhook: update matched 0 rows — customer may not exist yet");
+          }
+        } else {
+          console.log(
+            "stripe-webhook: ignoring update for sub", subId,
+            "(status:", status, ") — tracked sub", existing.stripe_subscription_id,
+            "has better status:", existing.status
+          );
         }
 
         break;
       }
 
       case "customer.subscription.deleted": {
-        const { error } = await serviceClient
+        // Only cancel if the deleted subscription matches the one we're tracking.
+        // This prevents cancelling a duplicate subscription from revoking access
+        // when the primary subscription is still active.
+        const { data: deleted, error } = await serviceClient
           .from("subscriptions")
           .update({
             status: "canceled",
             cancel_at_period_end: false,
             updated_at: new Date().toISOString(),
           })
-          .eq("stripe_customer_id", obj.customer);
+          .eq("stripe_customer_id", obj.customer)
+          .eq("stripe_subscription_id", obj.id)
+          .select();
 
+        if (!error && (!deleted || deleted.length === 0)) {
+          console.log(
+            "stripe-webhook: deleted event for non-tracked subscription",
+            obj.id, "— ignored"
+          );
+        }
         if (error) {
           console.error("stripe-webhook: failed to mark subscription canceled:", error.message);
         }
@@ -151,13 +188,21 @@ Deno.serve(async (req) => {
       }
 
       case "invoice.payment_failed": {
-        const { error } = await serviceClient
+        // Scope to the specific subscription if the invoice references one
+        const subId = obj.subscription;
+        let query = serviceClient
           .from("subscriptions")
           .update({
             status: "past_due",
             updated_at: new Date().toISOString(),
           })
           .eq("stripe_customer_id", obj.customer);
+
+        if (subId) {
+          query = query.eq("stripe_subscription_id", subId);
+        }
+
+        const { error } = await query;
 
         if (error) {
           console.error("stripe-webhook: failed to mark subscription past_due:", error.message);
