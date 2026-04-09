@@ -108,8 +108,22 @@ Deno.serve(async (req) => {
 
     // ── Action: create_checkout ──
     if (action === "create_checkout") {
-      // Prevent duplicate active subscriptions
+      // Prevent duplicate active subscriptions (local DB check)
       if (sub?.status === "active" || sub?.status === "trialing") {
+        return new Response(JSON.stringify({ error: "You already have an active subscription" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Double-check Stripe directly for active/trialing subscriptions.
+      // Catches edge cases where the DB status is stale but Stripe already has one.
+      const existingSubs = await fetch(
+        `https://api.stripe.com/v1/subscriptions?customer=${stripeCustomerId}&status=active&limit=1`,
+        { headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}` } }
+      );
+      const existingSubsData = await existingSubs.json();
+      if (existingSubsData.data?.length > 0) {
         return new Response(JSON.stringify({ error: "You already have an active subscription" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
