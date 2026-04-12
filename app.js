@@ -116,14 +116,13 @@ function updatePremiumUI() {
   const freeEl = document.getElementById('subscription-free');
   const activeEl = document.getElementById('subscription-active');
   const pastDueEl = document.getElementById('subscription-past-due');
-  const featTable = document.querySelector('.sub-features-table');
   if (!freeEl) return;
 
   freeEl.style.display = 'none';
   activeEl.style.display = 'none';
   pastDueEl.style.display = 'none';
   if (!_userSubscription || _userSubscription.status === 'inactive' || _userSubscription.status === 'canceled') {
-    freeEl.style.display = 'block';
+    freeEl.style.display = 'flex';
   } else if (_userSubscription.status === 'past_due') {
     pastDueEl.style.display = 'flex';
   } else {

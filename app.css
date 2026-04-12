@@ -119,34 +119,60 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .sub-status-info { flex:1; display:flex; flex-direction:column; gap:2px; font-size:13px; color:var(--muted); }
 .sub-status-info strong { font-size:15px; color:var(--text); }
 
-.sub-features-table { width:100%; border-collapse:collapse; font-size:13px; }
-.sub-features-table thead { background:var(--surface2); }
-.sub-features-table th { padding:12px 14px; font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); font-weight:700; border-bottom:1px solid var(--border); }
-.sub-features-table td { padding:11px 14px; border-bottom:1px solid var(--border); color:var(--text); }
-.sub-features-table td:first-child { padding-left:18px; }
-.sub-features-table tbody tr:last-child td { border-bottom:none; }
-.sub-features-table tbody tr:hover { background:var(--surface2); }
-.sub-check { text-align:center; color:var(--green); font-weight:700; font-size:15px; }
-.sub-dash { text-align:center; color:var(--muted); opacity:.45; font-size:15px; }
-.sub-pro-col { background:rgba(221,107,32,.04); }
-[data-theme="dark"] .sub-pro-col { background:rgba(221,107,32,.08); }
-.sub-pro-row td:first-child { font-weight:500; }
+#subscription-free { flex-direction:column; gap:16px; }
 
-.sub-cta-section { text-align:center; padding:24px 22px !important; border:2px solid var(--accent) !important; }
-.sub-cta-header { font-size:18px; font-weight:700; color:var(--text); margin-bottom:6px; }
-.sub-cta-btn { display:inline-flex; flex-direction:column; align-items:center; padding:14px 28px; border-radius:12px; min-width:130px; border:2px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; transition:all .15s; position:relative; }
-.sub-cta-btn:hover { border-color:var(--accent); box-shadow:0 0 0 2px rgba(221,107,32,.15); }
-.sub-cta-monthly .sub-cta-price { font-size:22px; font-weight:700; }
-.sub-cta-monthly .sub-cta-period { font-size:12px; color:var(--muted); }
-.sub-cta-yearly { border-color:var(--accent); background:var(--accent); color:#fff; }
-.sub-cta-yearly .sub-cta-period { font-size:12px; opacity:.85; }
-.sub-cta-yearly .sub-cta-price { font-size:22px; font-weight:700; }
-.sub-cta-save { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; background:rgba(255,255,255,.2); padding:2px 8px; border-radius:20px; margin-bottom:4px; }
-.sub-cta-yearly:hover { background:var(--accent); filter:brightness(1.1); }
+/* ── Hero ── */
+.sub-hero { text-align:center; padding:32px 24px 28px; border-radius:16px; background:linear-gradient(135deg, rgba(221,107,32,.08) 0%, rgba(221,107,32,.02) 100%); border:1px solid rgba(221,107,32,.12); }
+[data-theme="dark"] .sub-hero { background:linear-gradient(135deg, rgba(246,173,85,.1) 0%, rgba(246,173,85,.03) 100%); border-color:rgba(246,173,85,.12); }
+.sub-hero-badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:1.5px; color:var(--accent); background:rgba(221,107,32,.1); padding:4px 14px; border-radius:20px; margin-bottom:14px; }
+[data-theme="dark"] .sub-hero-badge { background:rgba(246,173,85,.15); }
+.sub-hero-title { font-size:22px; font-weight:800; color:var(--text); line-height:1.35; margin-bottom:10px; }
+.sub-hero-subtitle { font-size:13px; color:var(--muted); line-height:1.6; max-width:440px; margin:0 auto; }
+
+/* ── Pro feature cards ── */
+.sub-pro-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.sub-feature-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 16px; display:flex; flex-direction:column; gap:6px; box-shadow:var(--shadow); transition:border-color .15s, box-shadow .15s; }
+.sub-feature-card:hover { border-color:var(--accent); box-shadow:0 2px 12px rgba(221,107,32,.1); }
+[data-theme="dark"] .sub-feature-card:hover { box-shadow:0 2px 12px rgba(246,173,85,.08); }
+.sub-feature-icon { width:38px; height:38px; border-radius:10px; background:rgba(221,107,32,.08); color:var(--accent); display:flex; align-items:center; justify-content:center; margin-bottom:4px; flex-shrink:0; }
+[data-theme="dark"] .sub-feature-icon { background:rgba(246,173,85,.12); }
+.sub-feature-card strong { font-size:13px; color:var(--text); }
+.sub-feature-card > span { font-size:12px; color:var(--muted); line-height:1.5; }
+
+/* ── Pricing ── */
+.sub-pricing { text-align:center; padding:28px 20px 24px; border-radius:16px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); }
+.sub-pricing-title { font-size:18px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.sub-pricing-subtitle { font-size:13px; color:var(--muted); margin-bottom:22px; }
+.sub-pricing-cards { display:flex; gap:12px; justify-content:center; margin-bottom:20px; }
+.sub-plan-card { flex:1; max-width:200px; padding:24px 20px; border-radius:14px; border:2px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; transition:all .15s; display:flex; flex-direction:column; align-items:center; gap:4px; position:relative; font-family:inherit; }
+.sub-plan-card:hover { border-color:var(--accent); box-shadow:0 0 0 2px rgba(221,107,32,.15); transform:translateY(-2px); }
+.sub-plan-featured { border-color:var(--accent); background:var(--accent); color:#fff; }
+.sub-plan-featured:hover { filter:brightness(1.08); box-shadow:0 4px 20px rgba(221,107,32,.3); border-color:var(--accent); }
+.sub-plan-ribbon { position:absolute; top:-11px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; background:var(--green); color:#fff; padding:3px 10px; border-radius:20px; }
+.sub-plan-name { font-size:11px; font-weight:600; opacity:.65; text-transform:uppercase; letter-spacing:.5px; }
+.sub-plan-price-row { display:flex; align-items:baseline; gap:2px; }
+.sub-plan-price { font-size:28px; font-weight:800; }
+.sub-plan-interval { font-size:13px; opacity:.7; }
+.sub-plan-detail { font-size:11px; opacity:.55; margin-top:2px; }
+
+/* ── Trust signals ── */
+.sub-trust { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+.sub-trust span { display:inline-flex; align-items:center; gap:4px; }
+.sub-trust svg { color:var(--green); flex-shrink:0; }
+
+/* ── Included free ── */
+.sub-included-free { text-align:center; padding:8px 0 0; }
+.sub-included-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:10px; }
+.sub-included-list { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+.sub-included-list span { font-size:11px; color:var(--muted); background:var(--surface2); padding:4px 10px; border-radius:20px; }
 
 @media (max-width:480px) {
   .sub-status-banner { flex-direction:column; text-align:center; gap:10px; }
-  .sub-cta-btn { min-width:110px; padding:12px 20px; }
+  .sub-pro-grid { grid-template-columns:1fr; }
+  .sub-pricing-cards { flex-direction:column; align-items:center; }
+  .sub-plan-card { max-width:100%; width:100%; }
+  .sub-hero-title { font-size:20px; }
+  .sub-trust { gap:10px; }
 }
 .settings-sidebar-item .sidebar-icon { font-size: 14px; flex-shrink: 0; }
 .settings-content { flex: 1; min-width: 0; overflow-x: hidden; }

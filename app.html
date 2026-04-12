@@ -1061,50 +1061,79 @@
             <button class="btn btn-primary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Update Payment</button>
           </div>
 
-          <!-- Feature comparison -->
-          <div class="settings-section" style="padding:0;overflow:hidden">
-            <table class="sub-features-table">
-              <thead>
-                <tr>
-                  <th style="text-align:left;padding-left:18px">Feature</th>
-                  <th>Free</th>
-                  <th class="sub-pro-col">Pro</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Overview Dashboard</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>Workout Log &amp; Search</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>CrossFit / HIIT Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>Calendar Heatmap</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>Connect Liftosaur, Hevy, Strava</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>Effort Scoring</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>Volume &amp; Frequency Analysis</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr><td>PRs &amp; Records Tracking</td><td class="sub-check">&#10003;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>Strength Progress &amp; 1RM Charts</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>Hybrid Training (Cardio + Lifting)</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>Push Lifting Data to Strava</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-                <tr class="sub-pro-row"><td>Priority Support</td><td class="sub-dash">&mdash;</td><td class="sub-check sub-pro-col">&#10003;</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- CTA for free users -->
+          <!-- Upgrade experience (free users) -->
           <div id="subscription-free" style="display:none">
-            <div class="settings-section sub-cta-section">
-              <div class="sub-cta-header">Unlock all Pro features</div>
-              <p style="font-size:13px;color:var(--muted);margin:0 0 18px;line-height:1.5;text-align:center">Start with a 7-day free trial. Cancel anytime.</p>
-              <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-                <button class="btn sub-cta-btn sub-cta-monthly" onclick="startCheckout('monthly')">
-                  <span class="sub-cta-price">$2.99</span>
-                  <span class="sub-cta-period">/ month</span>
-                </button>
-                <button class="btn sub-cta-btn sub-cta-yearly" onclick="startCheckout('yearly')">
-                  <span class="sub-cta-save">Save 30%</span>
-                  <span class="sub-cta-price">$24.99</span>
-                  <span class="sub-cta-period">/ year</span>
-                </button>
+
+            <!-- Hero -->
+            <div class="sub-hero">
+              <div class="sub-hero-badge">PRO</div>
+              <h2 class="sub-hero-title">See the full picture<br>of your training</h2>
+              <p class="sub-hero-subtitle">Track strength trends, compare training blocks, and sync across platforms &mdash; built for athletes who train with intention.</p>
+            </div>
+
+            <!-- Pro feature cards -->
+            <div class="sub-pro-grid">
+              <div class="sub-feature-card">
+                <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+                <strong>Strength Progress &amp; 1RM</strong>
+                <span>Chart estimated and true 1RM over time. See exactly where every lift is heading.</span>
+              </div>
+              <div class="sub-feature-card">
+                <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
+                <strong>Hybrid Training View</strong>
+                <span>Cardio + lifting side by side. Built for CrossFitters and hybrid athletes.</span>
+              </div>
+              <div class="sub-feature-card">
+                <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></div>
+                <strong>Push Lifting to Strava</strong>
+                <span>Sync lifting sessions to Strava automatically. All your training in one feed.</span>
+              </div>
+              <div class="sub-feature-card">
+                <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                <strong>Priority Support</strong>
+                <span>Faster responses and direct access to the team behind Barbellistics.</span>
               </div>
             </div>
+
+            <!-- Pricing -->
+            <div class="sub-pricing">
+              <p class="sub-pricing-title">Start your 7-day free trial</p>
+              <p class="sub-pricing-subtitle">Try everything free for a week, then pick a plan.</p>
+              <div class="sub-pricing-cards">
+                <button class="sub-plan-card" onclick="startCheckout('monthly')">
+                  <span class="sub-plan-name">Monthly</span>
+                  <div class="sub-plan-price-row"><span class="sub-plan-price">$2.99</span><span class="sub-plan-interval">/ mo</span></div>
+                  <span class="sub-plan-detail">Billed monthly</span>
+                </button>
+                <button class="sub-plan-card sub-plan-featured" onclick="startCheckout('yearly')">
+                  <span class="sub-plan-ribbon">Save 30%</span>
+                  <span class="sub-plan-name">Yearly</span>
+                  <div class="sub-plan-price-row"><span class="sub-plan-price">$24.99</span><span class="sub-plan-interval">/ yr</span></div>
+                  <span class="sub-plan-detail">Just $2.08/mo</span>
+                </button>
+              </div>
+              <div class="sub-trust">
+                <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 7-day free trial</span>
+                <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Cancel anytime</span>
+                <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Secure via Stripe</span>
+              </div>
+            </div>
+
+            <!-- Included free -->
+            <div class="sub-included-free">
+              <p class="sub-included-label">Included in every plan</p>
+              <div class="sub-included-list">
+                <span>Overview Dashboard</span>
+                <span>Workout Log &amp; Search</span>
+                <span>CrossFit / HIIT Tracking</span>
+                <span>Calendar Heatmap</span>
+                <span>Connect Liftosaur, Hevy, Strava</span>
+                <span>Effort Scoring</span>
+                <span>Volume &amp; Frequency</span>
+                <span>PRs &amp; Records</span>
+              </div>
+            </div>
+
           </div>
 
         </div>
