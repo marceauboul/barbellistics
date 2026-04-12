@@ -217,6 +217,28 @@ Deno.serve(async (req) => {
     }
 
     // Always return 200 to Stripe to acknowledge receipt
+    // Sync contact to Resend (fire-and-forget — don't block Stripe response)
+    const userId = await (async () => {
+      try {
+        const { data } = await serviceClient
+          .from("subscriptions")
+          .select("user_id")
+          .eq("stripe_customer_id", obj.customer)
+          .maybeSingle();
+        return data?.user_id;
+      } catch { return null; }
+    })();
+    if (userId) {
+      fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/sync-resend`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ user_id: userId }),
+      }).catch((e) => console.error("sync-resend call failed:", e));
+    }
+
     return new Response(JSON.stringify({ received: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
