@@ -75,18 +75,19 @@ Every UI decision should be judged through this lens:
 ## Architecture Notes
 
 ### Data Flow
-1. User connects Liftosaur/Hevy API key or Strava OAuth
+1. User connects Liftosaur/Hevy/Strong API key or Strava OAuth
 2. Data fetched via Supabase edge function proxy (`proxy-api`) — never direct from client
 3. Parsed into unified workout objects, merged by calendar day (`buildAllWorkouts()`)
 4. Stored in Supabase `workouts` table (JSONB `data` column)
 5. Rendered client-side with infinite scroll (IntersectionObserver, 30/page)
 
 ### Supabase Tables
-- `user_preferences` — theme, units, bodyweight, sex, age, orm_formula, bw_volume_enabled, strength_standard (16 cols)
-- `connected_services` — API keys & OAuth tokens per service
+- `user_preferences` — theme, units, bodyweight, sex, age, orm_formula, bw_volume_enabled, mev, mrv, workout_goal_monthly/weekly (20 cols)
+- `connected_services` — non-sensitive connection metadata per service (liftosaur, hevy, strava, strong)
+- `service_secrets` — encrypted credentials (BYTEA via pgcrypto); RLS enabled, no policies (service_role only); auto-deleted via trigger on connected_services DELETE
 - `workouts` — source, source_id, workout_date, data (JSONB); unique on (user, source, source_id)
-- `subscriptions` — Stripe subscription status, period dates
-- `strength_standards` — 288 rows (18 exercises × 2 sexes × 8 weight classes), P25/P50/P75/P100
+- `subscriptions` — Stripe subscription status, period dates (current_period_start/end)
+- `strength_standards` — 304 rows (19 exercises × 2 sexes × 8 weight classes), P25/P50/P75/P100
 - `age_multipliers` — 12 rows (2 sexes × 6 age bands)
 
 ### Edge Functions
@@ -195,8 +196,12 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 | 005 | `add_subscriptions.sql` | Subscriptions table + RLS |
 | 006 | `add_show_hybrid_tab.sql` | Hybrid tab visibility preference |
 | 007 | `add_sex_age_band.sql` | Sex (TEXT) + age (INTEGER) on user_preferences |
-| 008 | `strength_standards.sql` | 288 strength standards + 12 age multipliers |
+| 008 | `strength_standards.sql` | 304 strength standards + 12 age multipliers |
 | 009 | `encrypt_credentials.sql` | service_secrets + pgcrypto + helper functions |
+| 010 | `add_mev_mrv.sql` | MEV/MRV columns on user_preferences |
+| 011 | `add_workout_goals.sql` | workout_goal_monthly/weekly on user_preferences |
+| 012 | `adjust_strength_standards.sql` | Corrected benchmarks for 6 exercises |
+| 013 | `schema_alignment.sql` | Add 'strong' to CHECK constraints, RLS perf `(select auth.uid())`, function search_path fix, missing index+columns |
 
 ---
 
