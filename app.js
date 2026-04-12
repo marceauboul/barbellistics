@@ -7293,6 +7293,26 @@ function _stdBarHTML(std, curVal, prevVal) {
     markers += `<div class="std-card-marker std-card-marker-current" style="bottom:${curBot}%;transform:translateY(50%)"></div>`;
   }
 
+  // Tick labels showing actual weight at each zone boundary
+  const ticks = [
+    { val: std.p25, pct: (std.p25 / maxVal * 100).toFixed(1) },
+    { val: std.p50, pct: (std.p50 / maxVal * 100).toFixed(1) },
+    { val: std.p75, pct: (std.p75 / maxVal * 100).toFixed(1) },
+  ];
+  if (std.p100 != null) ticks.push({ val: std.p100, pct: (std.p100 / maxVal * 100).toFixed(1) });
+
+  // Deduplicate ticks that would overlap (less than 10% apart)
+  const filteredTicks = [ticks[0]];
+  for (let i = 1; i < ticks.length; i++) {
+    if (parseFloat(ticks[i].pct) - parseFloat(filteredTicks[filteredTicks.length - 1].pct) >= 10) {
+      filteredTicks.push(ticks[i]);
+    }
+  }
+
+  const ticksHTML = filteredTicks.map(t =>
+    `<span class="std-bar-tick" style="bottom:${t.pct}%">${t.val}</span>`
+  ).join('');
+
   return `<div class="std-card-bar-wrap">
     <div class="std-card-bar-inner">
       <div class="std-card-zone std-card-zone-below" style="bottom:0;height:${z1H}%"></div>
@@ -7302,6 +7322,7 @@ function _stdBarHTML(std, curVal, prevVal) {
       ${parseFloat(beyondH) > 0 ? `<div class="std-card-zone std-card-zone-beyond" style="bottom:${(parseFloat(z123)+parseFloat(z4H)).toFixed(1)}%;height:${beyondH}%"></div>` : ''}
     </div>
     ${markers}
+    <div class="std-bar-ticks">${ticksHTML}</div>
   </div>`;
 }
 
