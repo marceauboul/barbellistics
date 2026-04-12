@@ -5463,6 +5463,7 @@ function switchTab(name, pushState = true) {
     if (_proTeaserTimer) { clearTimeout(_proTeaserTimer); _proTeaserTimer = null; }
     const overlay = document.getElementById('pro-teaser-overlay');
     if (overlay) overlay.classList.remove('active');
+    document.body.style.overflow = '';
   }
   // Track previous non-premium tab for "Go back"
   if (!isPro || isPremium()) {
@@ -5509,13 +5510,17 @@ function showProTeaser(tabName) {
   if (scroll) scroll.scrollTop = 0;
   overlay.classList.remove('active');
   void overlay.offsetWidth;
-  _proTeaserTimer = setTimeout(() => overlay.classList.add('active'), 1200);
+  _proTeaserTimer = setTimeout(() => {
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }, 1200);
 }
 
 function dismissProTeaser() {
   if (_proTeaserTimer) { clearTimeout(_proTeaserTimer); _proTeaserTimer = null; }
   const overlay = document.getElementById('pro-teaser-overlay');
   if (overlay) overlay.classList.remove('active');
+  document.body.style.overflow = '';
   switchTab(_prevTab || 'overview');
 }
 

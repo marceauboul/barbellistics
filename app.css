@@ -113,7 +113,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 [data-theme="dark"] .pro-badge { background: rgba(255,255,255,0.35); color: var(--bg); }
 
 /* ── Pro teaser overlay ── */
-.pro-teaser-overlay { position: fixed; inset: 0; z-index: 90; opacity: 0; pointer-events: none; transition: opacity 1.8s ease, backdrop-filter 1.8s ease; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); background: rgba(244,246,251,.55); }
+.pro-teaser-overlay { position: fixed; inset: 0; z-index: 950; opacity: 0; pointer-events: none; transition: opacity 1.8s ease, backdrop-filter 1.8s ease; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); background: rgba(244,246,251,.55); }
 [data-theme="dark"] .pro-teaser-overlay { background: rgba(15,17,23,.55); }
 .pro-teaser-overlay.active { opacity: 1; pointer-events: auto; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .pro-teaser-scroll { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; justify-content: center; padding: 80px 20px 40px; }
@@ -121,8 +121,8 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .pro-teaser-overlay.active .pro-teaser-panel { transform: translateY(0); opacity: 1; transition-delay: .8s; }
 .pro-teaser-back-link { background: none; border: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; align-self: flex-start; transition: color .15s; font-family: inherit; }
 .pro-teaser-back-link:hover { color: var(--accent); }
-@media (max-width:480px) {
-  .pro-teaser-scroll { padding: 60px 14px 32px; }
+@media (max-width:768px) {
+  .pro-teaser-scroll { padding: 24px 16px 100px; }
 }
 
 /* ── Subscription tab styles ── */
