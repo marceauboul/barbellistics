@@ -5445,13 +5445,29 @@ function gotoMonth(monthStr) {
 
 const _validTabs = new Set(['overview','progress','prs','volume','cardio','comparison','workouts','settings']);
 
+let _prevTab = 'overview';
+let _proTeaserTimer = null;
+
+const _proTeaserCopy = {
+  progress:   { title: 'Track your strength over time',       desc: 'See estimated and true 1RM trends, compare lifts, and spot plateaus before they stall your progress.' },
+  cardio:     { title: 'Cardio + lifting in one view',        desc: 'Hybrid training analytics built for CrossFitters and athletes who do more than just lift.' },
+  comparison: { title: 'Compare your training blocks',        desc: 'Put any two periods side by side — volume, frequency, PRs — and see what actually moved the needle.' },
+};
+
 function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
-  // Gate premium tabs
-  if (['progress','cardio','comparison'].includes(name) && !isPremium()) {
-    showUpgradePrompt();
-    return;
+  const isPro = ['progress','cardio','comparison'].includes(name);
+  // Dismiss teaser overlay when navigating away
+  if (!isPro || isPremium()) {
+    if (_proTeaserTimer) { clearTimeout(_proTeaserTimer); _proTeaserTimer = null; }
+    const overlay = document.getElementById('pro-teaser-overlay');
+    if (overlay) overlay.classList.remove('active');
+  }
+  // Track previous non-premium tab for "Go back"
+  if (!isPro || isPremium()) {
+    const cur = _getActiveTab();
+    if (cur && !['progress','cardio','comparison'].includes(cur)) _prevTab = cur;
   }
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -5473,6 +5489,30 @@ function switchTab(name, pushState = true) {
     else { url.searchParams.set('tab', name); }
     history.pushState({ tab: name }, '', url.toString());
   }
+  // Show teaser overlay for premium tabs (free users)
+  if (isPro && !isPremium()) {
+    showProTeaser(name);
+  }
+}
+
+function showProTeaser(tabName) {
+  if (_proTeaserTimer) clearTimeout(_proTeaserTimer);
+  const overlay = document.getElementById('pro-teaser-overlay');
+  if (!overlay) return;
+  const copy = _proTeaserCopy[tabName] || _proTeaserCopy.progress;
+  document.getElementById('pro-teaser-title').textContent = copy.title;
+  document.getElementById('pro-teaser-desc').textContent = copy.desc;
+  overlay.classList.remove('active');
+  // Force reflow so transition restarts cleanly
+  void overlay.offsetWidth;
+  _proTeaserTimer = setTimeout(() => overlay.classList.add('active'), 1200);
+}
+
+function dismissProTeaser() {
+  if (_proTeaserTimer) { clearTimeout(_proTeaserTimer); _proTeaserTimer = null; }
+  const overlay = document.getElementById('pro-teaser-overlay');
+  if (overlay) overlay.classList.remove('active');
+  switchTab(_prevTab || 'overview');
 }
 
 // ── Mobile bottom bar ──────────────────────────────

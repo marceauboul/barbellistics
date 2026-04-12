@@ -1153,6 +1153,17 @@
     </div>
   </div>
 
+  <!-- Pro teaser overlay (fades in over premium tab content for free users) -->
+  <div id="pro-teaser-overlay" class="pro-teaser-overlay">
+    <div class="pro-teaser-card">
+      <div class="sub-hero-badge">PRO</div>
+      <h2 class="pro-teaser-title" id="pro-teaser-title">Unlock this feature</h2>
+      <p class="pro-teaser-desc" id="pro-teaser-desc">Start your free trial to access this and all other Pro features.</p>
+      <button class="btn btn-primary pro-teaser-cta" onclick="startCheckout('yearly')">Start 7-day free trial &mdash; $24.99/yr</button>
+      <button class="btn btn-secondary pro-teaser-back" onclick="dismissProTeaser()">Go back</button>
+    </div>
+  </div>
+
   <div class="dashboard-footer" id="period-info"></div>
   <div class="app-footer-links">
     <a href="#" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>Send feedback</a>
