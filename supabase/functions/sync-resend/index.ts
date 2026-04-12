@@ -29,6 +29,31 @@ function jsonResponse(
   });
 }
 
+// Contact properties that must be registered in Resend before use.
+// ensureContactProperties() is idempotent — duplicates return 409 which we ignore.
+const CONTACT_PROPS = [
+  { key: "tier", type: "string", fallback_value: "free" },
+  { key: "signup_date", type: "string", fallback_value: "" },
+  { key: "sources", type: "string", fallback_value: "none" },
+  { key: "workout_count", type: "string", fallback_value: "0" },
+  { key: "last_synced", type: "string", fallback_value: "" },
+];
+
+async function ensureContactProperties(resendKey: string) {
+  await Promise.allSettled(
+    CONTACT_PROPS.map((p) =>
+      fetch(`${RESEND_API}/contact-properties`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(p),
+      })
+    )
+  );
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
 
@@ -90,7 +115,7 @@ Deno.serve(async (req) => {
     // ── DELETE ──
     if (action === "delete") {
       const res = await fetch(
-        `${RESEND_API}/audiences/${audienceId}/contacts/${encodeURIComponent(userEmail)}`,
+        `${RESEND_API}/contacts/${encodeURIComponent(userEmail)}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${resendKey}` },
@@ -101,6 +126,9 @@ Deno.serve(async (req) => {
     }
 
     // ── UPSERT ──
+    // Ensure custom contact properties are registered (idempotent, ignores 409)
+    await ensureContactProperties(resendKey);
+
     const serviceClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -148,7 +176,7 @@ Deno.serve(async (req) => {
 
     // Try update first (contact may already exist)
     const patchRes = await fetch(
-      `${RESEND_API}/audiences/${audienceId}/contacts/${encodeURIComponent(userEmail)}`,
+      `${RESEND_API}/contacts/${encodeURIComponent(userEmail)}`,
       {
         method: "PATCH",
         headers: {
