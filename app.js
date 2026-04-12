@@ -150,6 +150,16 @@ function updatePremiumUI() {
   // Show demo notice on subscription page when using sample data
   const demoNotice = document.getElementById('sub-demo-notice');
   if (demoNotice) demoNotice.style.display = _usingSampleData ? 'flex' : 'none';
+
+  // Dismiss teaser overlay if user is actually premium (handles race with async subscription load)
+  if (isPremium()) {
+    if (_proTeaserTimer) { clearTimeout(_proTeaserTimer); _proTeaserTimer = null; }
+    const overlay = document.getElementById('pro-teaser-overlay');
+    if (overlay && overlay.classList.contains('active')) {
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  }
 }
 
 function showUpgradePrompt() {
