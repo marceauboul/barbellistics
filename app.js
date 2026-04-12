@@ -147,6 +147,9 @@ function updatePremiumUI() {
     }
   });
 
+  // Show demo notice on subscription page when using sample data
+  const demoNotice = document.getElementById('sub-demo-notice');
+  if (demoNotice) demoNotice.style.display = _usingSampleData ? 'flex' : 'none';
 }
 
 function showUpgradePrompt() {
@@ -5579,6 +5582,12 @@ function updateDataSection() {
   if (countStrava) countStrava.textContent = `${stravaActivities.length} activit${stravaActivities.length !== 1 ? 'ies' : 'y'}`;
   if (countHevy)  countHevy.textContent  = `${hevyWorkouts.length} workout${hevyWorkouts.length !== 1 ? 's' : ''}`;
   if (countStrong) countStrong.textContent = `${strongWorkouts.length} workout${strongWorkouts.length !== 1 ? 's' : ''}`;
+
+  // Toggle demo-specific vs regular clear button
+  const clearAllBtn = document.getElementById('clear-all-data-btn');
+  const clearDemoBtn = document.getElementById('clear-demo-data-btn');
+  if (clearAllBtn) clearAllBtn.style.display = _usingSampleData ? 'none' : '';
+  if (clearDemoBtn) clearDemoBtn.style.display = _usingSampleData ? '' : 'none';
 }
 
 async function clearAllSampleData() {
@@ -5595,6 +5604,16 @@ async function clearAllSampleData() {
   localStorage.removeItem('barbellistics_sample_data');
   const banner = document.getElementById('sample-data-banner');
   if (banner) banner.style.display = 'none';
+  const demoNotice = document.getElementById('sub-demo-notice');
+  if (demoNotice) demoNotice.style.display = 'none';
+}
+
+async function clearDemoAndConnect() {
+  await clearAllSampleData();
+  resetApp();
+  updateDataSection();
+  switchTab('settings');
+  switchSettingsTab('sources');
 }
 
 async function clearLiftosaurData() {
