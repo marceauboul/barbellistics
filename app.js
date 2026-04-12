@@ -7293,21 +7293,18 @@ function _stdBarHTML(std, curVal, prevVal) {
     markers += `<div class="std-card-marker std-card-marker-current" style="bottom:${curBot}%;transform:translateY(50%)"></div>`;
   }
 
-  // Tick labels showing actual weight at each zone boundary
+  // Tick labels: show P25, P75, and P100 (skip P50 to keep it clean)
   const ticks = [
     { val: std.p25, pct: (std.p25 / maxVal * 100).toFixed(1) },
-    { val: std.p50, pct: (std.p50 / maxVal * 100).toFixed(1) },
     { val: std.p75, pct: (std.p75 / maxVal * 100).toFixed(1) },
   ];
-  if (std.p100 != null) ticks.push({ val: std.p100, pct: (std.p100 / maxVal * 100).toFixed(1) });
-
-  // Deduplicate ticks that would overlap (less than 10% apart)
-  const filteredTicks = [ticks[0]];
-  for (let i = 1; i < ticks.length; i++) {
-    if (parseFloat(ticks[i].pct) - parseFloat(filteredTicks[filteredTicks.length - 1].pct) >= 10) {
-      filteredTicks.push(ticks[i]);
+  if (std.p100 != null) {
+    const p100Pct = (std.p100 / maxVal * 100).toFixed(1);
+    if (parseFloat(p100Pct) - parseFloat(ticks[ticks.length - 1].pct) >= 8) {
+      ticks.push({ val: std.p100, pct: p100Pct });
     }
   }
+  const filteredTicks = ticks;
 
   const ticksHTML = filteredTicks.map(t =>
     `<span class="std-bar-tick" style="bottom:${t.pct}%">${t.val}</span>`
