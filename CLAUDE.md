@@ -100,6 +100,7 @@ Every UI decision should be judged through this lens:
 | `stripe-webhook` | HMAC-SHA256 | Processes Stripe subscription events |
 | `delete-account` | JWT | Account deletion |
 | `parse-whiteboard` | JWT | Proxies whiteboard photos to Claude Vision API |
+| `sync-resend` | JWT | Syncs user contact to Resend (tier, sources, workout count) |
 
 CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistics.com`, `http://localhost:8787`
 

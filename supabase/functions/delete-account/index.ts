@@ -52,6 +52,21 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
+
+    // Remove contact from Resend before deleting the user (need email still available)
+    try {
+      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/sync-resend`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ user_id: user.id, action: "delete" }),
+      });
+    } catch (e) {
+      console.error("sync-resend (delete) failed:", e);
+    }
+
     const { error: deleteError } = await serviceClient.auth.admin.deleteUser(user.id);
     if (deleteError) {
       console.error("delete-account error:", deleteError);
