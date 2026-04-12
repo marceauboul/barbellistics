@@ -858,7 +858,7 @@ input, select, textarea { font-size: 16px; }
 .std-card.std-card-total { border-color: var(--accent); border-width: 2px; background: linear-gradient(180deg, var(--surface) 0%, rgba(221,107,32,0.05) 100%); grid-column: span 1; }
 .std-card-name { font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.2; min-height: 26px; display: flex; align-items: center; justify-content: center; }
 .std-card-note { font-size: 8px; color: var(--muted); font-weight: 400; }
-.std-card-bar-wrap { position: relative; width: 24px; height: 140px; border-radius: 12px; overflow: visible; background: var(--surface2); }
+.std-card-bar-wrap { position: relative; width: 24px; height: 140px; border-radius: 12px; overflow: visible; background: var(--surface2); margin-right: 28px; }
 .std-card-bar-inner { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; }
 .std-card-zone { position: absolute; left: 0; width: 100%; }
 .std-card-zone-below { background: #e2e8f0; }
@@ -867,6 +867,9 @@ input, select, textarea { font-size: 16px; }
 .std-card-zone-p50 { background: #60a5fa; }
 .std-card-zone-p75 { background: #3b82f6; }
 .std-card-zone-beyond { background: #1d4ed8; }
+/* Tick labels showing weight at each zone boundary */
+.std-bar-ticks { position: absolute; top: 0; bottom: 0; left: 100%; width: 0; }
+.std-bar-tick { position: absolute; left: 6px; font-size: 8px; font-weight: 600; color: var(--muted); white-space: nowrap; transform: translateY(50%); line-height: 1; pointer-events: none; }
 /* Current period marker — pulsing */
 .std-card-marker { position: absolute; left: -4px; width: 32px; height: 3px; border-radius: 2px; z-index: 6; }
 .std-card-marker-current { background: var(--accent); animation: std-pulse 1.8s ease-in-out infinite; box-shadow: 0 0 6px var(--accent); }
@@ -903,9 +906,10 @@ input, select, textarea { font-size: 16px; }
   .cmp-summary-value { font-size: 16px; }
   .std-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .std-card { padding: 8px 6px; }
-  .std-card-bar-wrap { height: 100px; }
+  .std-card-bar-wrap { height: 100px; margin-right: 24px; }
   .std-card-name { font-size: 10px; min-height: 22px; }
   .std-card-value { font-size: 12px; }
+  .std-bar-tick { font-size: 7px; left: 5px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
