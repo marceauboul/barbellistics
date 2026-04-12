@@ -8048,6 +8048,15 @@ async function initApp() {
   if (stravaJustConnected) syncStravaActivities();
   else if (arPrefs.strava === true && stravaActivities.length && !isSyncCooldownActive('strava')) syncStravaActivities();
 
+  // Sync user contact to Resend for email segmentation (fire-and-forget, once per load)
+  if (_sbSession?.access_token) {
+    fetch(SUPABASE_URL + '/functions/v1/sync-resend', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
+      body: '{}'
+    }).catch(() => {});
+  }
+
   // Clear plan selection from sessionStorage (prevents stale state on future visits)
   sessionStorage.removeItem('selectedPlan');
 
