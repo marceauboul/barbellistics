@@ -1153,78 +1153,78 @@
     </div>
   </div>
 
-  <!-- Pro teaser overlay (fades in over premium tab content for free users) -->
-  <div id="pro-teaser-overlay" class="pro-teaser-overlay">
-    <div class="pro-teaser-scroll">
-      <div class="pro-teaser-panel">
-
-        <!-- Back link -->
-        <button class="pro-teaser-back-link" onclick="dismissProTeaser()">&larr; Go back</button>
-
-        <!-- Hero (contextual title per tab) -->
-        <div class="sub-hero">
-          <div class="sub-hero-badge">PRO</div>
-          <h2 class="sub-hero-title" id="pro-teaser-title">See the full picture<br>of your training</h2>
-          <p class="sub-hero-subtitle" id="pro-teaser-desc">Track strength trends, compare training blocks, and sync across platforms &mdash; built for athletes who train with intention.</p>
-        </div>
-
-        <!-- Pro feature cards -->
-        <div class="sub-pro-grid">
-          <div class="sub-feature-card">
-            <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
-            <strong>Strength Progress &amp; 1RM</strong>
-            <span>Chart estimated and true 1RM over time. See exactly where every lift is heading.</span>
-          </div>
-          <div class="sub-feature-card">
-            <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
-            <strong>Hybrid Training View</strong>
-            <span>Cardio + lifting side by side. Built for CrossFitters and hybrid athletes.</span>
-          </div>
-          <div class="sub-feature-card">
-            <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></div>
-            <strong>Push Lifting to Strava</strong>
-            <span>Sync lifting sessions to Strava automatically. All your training in one feed.</span>
-          </div>
-          <div class="sub-feature-card">
-            <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-            <strong>Priority Support</strong>
-            <span>Faster responses and direct access to the team behind Barbellistics.</span>
-          </div>
-        </div>
-
-        <!-- Pricing -->
-        <div class="sub-pricing">
-          <p class="sub-pricing-title">Start your 7-day free trial</p>
-          <p class="sub-pricing-subtitle">Try everything free for a week, then pick a plan.</p>
-          <div class="sub-pricing-cards">
-            <button class="sub-plan-card" onclick="startCheckout('monthly')">
-              <span class="sub-plan-name">Monthly</span>
-              <div class="sub-plan-price-row"><span class="sub-plan-price">$2.99</span><span class="sub-plan-interval">/ mo</span></div>
-              <span class="sub-plan-detail">Billed monthly</span>
-            </button>
-            <button class="sub-plan-card sub-plan-featured" onclick="startCheckout('yearly')">
-              <span class="sub-plan-ribbon">Save 30%</span>
-              <span class="sub-plan-name">Yearly</span>
-              <div class="sub-plan-price-row"><span class="sub-plan-price">$24.99</span><span class="sub-plan-interval">/ yr</span></div>
-              <span class="sub-plan-detail">Just $2.08/mo</span>
-            </button>
-          </div>
-          <div class="sub-trust">
-            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 7-day free trial</span>
-            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Cancel anytime</span>
-            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Secure via Stripe</span>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
   <div class="dashboard-footer" id="period-info"></div>
   <div class="app-footer-links">
     <a href="#" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>Send feedback</a>
   </div>
 
+</div>
+
+<!-- Pro teaser overlay (fades in over premium tab content for free users) -->
+<div id="pro-teaser-overlay" class="pro-teaser-overlay">
+  <div class="pro-teaser-scroll">
+    <div class="pro-teaser-panel">
+
+      <!-- Back link -->
+      <button class="pro-teaser-back-link" onclick="dismissProTeaser()">&larr; Go back</button>
+
+      <!-- Hero (contextual title per tab) -->
+      <div class="sub-hero">
+        <div class="sub-hero-badge">PRO</div>
+        <h2 class="sub-hero-title" id="pro-teaser-title">See the full picture<br>of your training</h2>
+        <p class="sub-hero-subtitle" id="pro-teaser-desc">Track strength trends, compare training blocks, and sync across platforms &mdash; built for athletes who train with intention.</p>
+      </div>
+
+      <!-- Pro feature cards -->
+      <div class="sub-pro-grid">
+        <div class="sub-feature-card">
+          <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+          <strong>Strength Progress &amp; 1RM</strong>
+          <span>Chart estimated and true 1RM over time. See exactly where every lift is heading.</span>
+        </div>
+        <div class="sub-feature-card">
+          <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
+          <strong>Hybrid Training View</strong>
+          <span>Cardio + lifting side by side. Built for CrossFitters and hybrid athletes.</span>
+        </div>
+        <div class="sub-feature-card">
+          <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></div>
+          <strong>Push Lifting to Strava</strong>
+          <span>Sync lifting sessions to Strava automatically. All your training in one feed.</span>
+        </div>
+        <div class="sub-feature-card">
+          <div class="sub-feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <strong>Priority Support</strong>
+          <span>Faster responses and direct access to the team behind Barbellistics.</span>
+        </div>
+      </div>
+
+      <!-- Pricing -->
+      <div class="sub-pricing">
+        <p class="sub-pricing-title">Start your 7-day free trial</p>
+        <p class="sub-pricing-subtitle">Try everything free for a week, then pick a plan.</p>
+        <div class="sub-pricing-cards">
+          <button class="sub-plan-card" onclick="startCheckout('monthly')">
+            <span class="sub-plan-name">Monthly</span>
+            <div class="sub-plan-price-row"><span class="sub-plan-price">$2.99</span><span class="sub-plan-interval">/ mo</span></div>
+            <span class="sub-plan-detail">Billed monthly</span>
+          </button>
+          <button class="sub-plan-card sub-plan-featured" onclick="startCheckout('yearly')">
+            <span class="sub-plan-ribbon">Save 30%</span>
+            <span class="sub-plan-name">Yearly</span>
+            <div class="sub-plan-price-row"><span class="sub-plan-price">$24.99</span><span class="sub-plan-interval">/ yr</span></div>
+            <span class="sub-plan-detail">Just $2.08/mo</span>
+          </button>
+        </div>
+        <div class="sub-trust">
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> 7-day free trial</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Cancel anytime</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Secure via Stripe</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
 </div>
 
 <script src="app.js"></script>
