@@ -196,9 +196,9 @@
 <div id="dashboard">
 
   <div id="sample-data-banner" class="sample-data-banner" style="display:none">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     <span>You're viewing sample data.</span>
-    <a href="#" onclick="event.preventDefault();switchTab('settings')">Connect your own data</a>
-    <button onclick="this.parentElement.style.display='none'" class="sample-banner-close" aria-label="Dismiss">&times;</button>
+    <a href="#" onclick="event.preventDefault();switchTab('settings');switchSettingsTab('sources')">Connect your own data &rarr;</a>
   </div>
 
   <div class="tabs">
@@ -1011,7 +1011,8 @@
               <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
             </div>
 
-            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
+            <button id="clear-all-data-btn" class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
+            <button id="clear-demo-data-btn" class="btn btn-primary" style="display:none" onclick="clearDemoAndConnect()">Clear demo data &amp; connect yours &rarr;</button>
           </div>
 
           <!-- Export / GDPR data download -->
@@ -1059,6 +1060,16 @@
               <span>Your last payment failed. Update your payment method to keep Pro features.</span>
             </div>
             <button class="btn btn-primary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Update Payment</button>
+          </div>
+
+          <!-- Demo data notice (shown only when using sample data) -->
+          <div id="sub-demo-notice" class="sub-demo-notice" style="display:none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>
+              <strong>You're viewing sample data.</strong>
+              <span>Connect your own training data to get the most out of Pro features.</span>
+            </div>
+            <a href="#" class="btn btn-secondary" style="font-size:12px;padding:5px 12px;white-space:nowrap" onclick="event.preventDefault();switchSettingsTab('sources')">Connect data &rarr;</a>
           </div>
 
           <!-- Upgrade experience (free users) -->
