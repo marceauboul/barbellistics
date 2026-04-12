@@ -104,6 +104,7 @@ Deno.serve(async (req) => {
         const subId = obj.id;
         const status = obj.status;
         const priceId = obj.items?.data?.[0]?.price?.id;
+        const periodStart = obj.current_period_start ? new Date(obj.current_period_start * 1000).toISOString() : null;
         const periodEnd = new Date(obj.current_period_end * 1000).toISOString();
         const cancelAtEnd = obj.cancel_at_period_end;
 
@@ -116,6 +117,7 @@ Deno.serve(async (req) => {
           status,
           price_id: priceId,
           plan_type: planType,
+          current_period_start: periodStart,
           current_period_end: periodEnd,
           cancel_at_period_end: cancelAtEnd,
           updated_at: new Date().toISOString(),
