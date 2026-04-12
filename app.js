@@ -5449,9 +5449,9 @@ let _prevTab = 'overview';
 let _proTeaserTimer = null;
 
 const _proTeaserCopy = {
-  progress:   { title: 'Track your strength over time',       desc: 'See estimated and true 1RM trends, compare lifts, and spot plateaus before they stall your progress.' },
-  cardio:     { title: 'Cardio + lifting in one view',        desc: 'Hybrid training analytics built for CrossFitters and athletes who do more than just lift.' },
-  comparison: { title: 'Compare your training blocks',        desc: 'Put any two periods side by side — volume, frequency, PRs — and see what actually moved the needle.' },
+  progress:   { title: 'Track your strength<br>over time',       desc: 'See estimated and true 1RM trends, compare lifts, and spot plateaus before they stall your progress.' },
+  cardio:     { title: 'Cardio + lifting<br>in one view',        desc: 'Hybrid training analytics built for CrossFitters and athletes who do more than just lift.' },
+  comparison: { title: 'Compare your<br>training blocks',        desc: 'Put any two periods side by side \u2014 volume, frequency, PRs \u2014 and see what actually moved the needle.' },
 };
 
 function switchTab(name, pushState = true) {
@@ -5500,10 +5500,14 @@ function showProTeaser(tabName) {
   const overlay = document.getElementById('pro-teaser-overlay');
   if (!overlay) return;
   const copy = _proTeaserCopy[tabName] || _proTeaserCopy.progress;
-  document.getElementById('pro-teaser-title').textContent = copy.title;
-  document.getElementById('pro-teaser-desc').textContent = copy.desc;
+  const titleEl = document.getElementById('pro-teaser-title');
+  const descEl = document.getElementById('pro-teaser-desc');
+  if (titleEl) titleEl.innerHTML = copy.title;
+  if (descEl) descEl.textContent = copy.desc;
+  // Scroll to top and reset animation
+  const scroll = overlay.querySelector('.pro-teaser-scroll');
+  if (scroll) scroll.scrollTop = 0;
   overlay.classList.remove('active');
-  // Force reflow so transition restarts cleanly
   void overlay.offsetWidth;
   _proTeaserTimer = setTimeout(() => overlay.classList.add('active'), 1200);
 }
