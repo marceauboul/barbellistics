@@ -3637,7 +3637,7 @@ function renderPRRows(prs) {
     const spark = sparklineSVG(hist);
     const rmVal = isTrueMode ? p.weight : p.e1rm.toFixed(1);
     return `<tr class="pr-row" data-key="${escapeHtml(p.key)}" onclick="gotoStrengthProgress(this.dataset.key)">
-      <td><strong>${escapeHtml(p.key)}</strong> <span style="color:${color};font-size:11px;margin-left:4px">${escapeHtml(p.muscleGroup)}</span></td>
+      <td><strong>${escapeHtml(p.key)}</strong> <span class="pr-muscle-label" style="color:${color}">${escapeHtml(p.muscleGroup)}</span></td>
       <td>${p.weight}${p.unit} ×${p.reps}</td>
       <td><strong>${rmVal} ${p.unit}</strong></td>
       <td>${fmtDate(p.date)}</td>
@@ -4427,7 +4427,7 @@ function _buildWorkoutBody(w) {
       `<span class="set-chip" style="opacity:.55">${toDisplayWeight(s.weight, s.unit)}${u} × ${s.reps}</span>`
     ).join('');
     return `<tr>
-      <td><strong>${exKey}</strong> <span style="color:${color};font-size:10px;margin-left:4px">${mg}</span></td>
+      <td><strong>${exKey}</strong> <span class="ex-muscle-label" style="color:${color}">${mg}</span></td>
       <td>${ex.sets.length}</td>
       <td>${chips}${warmupChips ? `<span class="warmup-label">Warmup:</span>${warmupChips}` : ''}</td>
       <td style="text-align:right;font-size:12px;color:var(--muted)">${exVol > 0 ? fmtNum(exVol) + ' ' + u : '—'}</td>
