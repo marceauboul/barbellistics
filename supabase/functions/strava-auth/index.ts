@@ -52,6 +52,17 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Shared Strava app credentials from environment
+    const STRAVA_CID = Deno.env.get("STRAVA_CLIENT_ID");
+    const STRAVA_CSECRET = Deno.env.get("STRAVA_CLIENT_SECRET");
+    if (!STRAVA_CID || !STRAVA_CSECRET) {
+      console.error("strava-auth: STRAVA_CLIENT_ID or STRAVA_CLIENT_SECRET not set");
+      return new Response(JSON.stringify({ error: "Server misconfigured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const {
       data: { user },
       error: userError,
@@ -73,7 +84,7 @@ Deno.serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    const { code, grant_type, refresh_token, client_id, client_secret, redirect_uri } = reqBody;
+    const { code, grant_type, redirect_uri } = reqBody;
     console.log("strava-auth called with grant_type:", grant_type);
 
     // ── Delete credentials ──
@@ -90,152 +101,171 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── Store credentials (initial setup) ──
-    if (grant_type === "store_credentials") {
-      if (!client_id || !client_secret) {
-        return new Response(
-          JSON.stringify({ error: "Missing client_id or client_secret" }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
-      }
-
-      // Store encrypted secrets via service_role
-      const { error: secretError } = await serviceClient.rpc("store_encrypted_secret", {
-        p_user_id: user.id,
-        p_service: "strava",
-        p_secrets: JSON.stringify({ client_id, client_secret }),
-        p_key: ENC_KEY,
-      });
-      if (secretError) {
-        console.error("strava-auth store_encrypted_secret error:", secretError);
-        return new Response(JSON.stringify({ error: "Failed to store credentials" }), {
-          status: 500,
+    // ── Authorization code exchange (initial connect) ──
+    if (grant_type === "authorization_code") {
+      if (!code) {
+        return new Response(JSON.stringify({ error: "Missing authorization code" }), {
+          status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
+      const tokenBody: Record<string, string> = {
+        client_id: STRAVA_CID,
+        client_secret: STRAVA_CSECRET,
+        code: code as string,
+        grant_type: "authorization_code",
+      };
+      if (redirect_uri) tokenBody.redirect_uri = redirect_uri as string;
+
+      const tokenRes = await fetch("https://www.strava.com/oauth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(tokenBody),
+      });
+
+      const tokenData = await tokenRes.json();
+
+      if (!tokenRes.ok) {
+        return new Response(JSON.stringify({ error: tokenData }), {
+          status: tokenRes.status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Store only tokens (no client credentials) encrypted per-user
+      await serviceClient.rpc("store_encrypted_secret", {
+        p_user_id: user.id,
+        p_service: "strava",
+        p_secrets: JSON.stringify({
+          access_token: tokenData.access_token,
+          refresh_token: tokenData.refresh_token,
+        }),
+        p_key: ENC_KEY,
+      });
+
       // Store non-sensitive metadata in connected_services (user-readable)
-      const { error: upsertError } = await supabase
+      await supabase
         .from("connected_services")
         .upsert(
           {
             user_id: user.id,
             service: "strava",
-            credentials: { client_id },
+            credentials: {
+              expires_at: tokenData.expires_at,
+              athlete: tokenData.athlete,
+            },
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id,service" }
         );
-      if (upsertError) {
-        console.error("strava-auth metadata upsert error:", upsertError);
-        return new Response(JSON.stringify({ error: "Failed to store credentials" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
 
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // ── Fetch encrypted Strava secrets ──
-    const { data: decryptedRow, error: decryptError } = await serviceClient.rpc(
-      "get_decrypted_secret",
-      { p_user_id: user.id, p_service: "strava", p_key: ENC_KEY }
-    );
-
-    if (decryptError || !decryptedRow) {
-      console.error("strava-auth decrypt error:", decryptError);
       return new Response(
-        JSON.stringify({ error: "Strava not connected. Store credentials first." }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        JSON.stringify({
+          access_token: tokenData.access_token,
+          expires_at: tokenData.expires_at,
+          athlete: tokenData.athlete,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const creds = JSON.parse(decryptedRow);
-
-    // Build token exchange request
-    const tokenBody: Record<string, string> = {
-      client_id: creds.client_id,
-      client_secret: creds.client_secret,
-    };
-
-    if (grant_type === "authorization_code") {
-      tokenBody.code = code;
-      tokenBody.grant_type = "authorization_code";
-      if (redirect_uri) tokenBody.redirect_uri = redirect_uri;
-    } else if (grant_type === "refresh_token") {
-      tokenBody.refresh_token = refresh_token || creds.refresh_token;
-      tokenBody.grant_type = "refresh_token";
-    } else {
-      return new Response(JSON.stringify({ error: "Invalid grant_type" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const tokenRes = await fetch("https://www.strava.com/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(tokenBody),
-    });
-
-    const tokenData = await tokenRes.json();
-
-    if (!tokenRes.ok) {
-      return new Response(JSON.stringify({ error: tokenData }), {
-        status: tokenRes.status,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Save updated tokens: encrypted secrets + non-sensitive metadata
-    const updatedSecrets = {
-      ...creds,
-      access_token: tokenData.access_token,
-      refresh_token: tokenData.refresh_token,
-    };
-    await serviceClient.rpc("store_encrypted_secret", {
-      p_user_id: user.id,
-      p_service: "strava",
-      p_secrets: JSON.stringify(updatedSecrets),
-      p_key: ENC_KEY,
-    });
-
-    await supabase
-      .from("connected_services")
-      .upsert(
-        {
-          user_id: user.id,
-          service: "strava",
-          credentials: {
-            client_id: creds.client_id,
-            expires_at: tokenData.expires_at,
-            athlete: tokenData.athlete || creds.athlete,
-          },
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,service" }
+    // ── Refresh token ──
+    if (grant_type === "refresh_token") {
+      // Fetch stored refresh_token from encrypted secrets
+      const { data: decryptedRow, error: decryptError } = await serviceClient.rpc(
+        "get_decrypted_secret",
+        { p_user_id: user.id, p_service: "strava", p_key: ENC_KEY }
       );
 
-    // Return only safe data to frontend (no client_secret, no refresh_token)
-    return new Response(
-      JSON.stringify({
-        access_token: tokenData.access_token,
-        expires_at: tokenData.expires_at,
-        athlete: tokenData.athlete || creds.athlete,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      if (decryptError || !decryptedRow) {
+        console.error("strava-auth decrypt error:", decryptError);
+        return new Response(
+          JSON.stringify({ error: "Strava not connected", reauth: true }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
-    );
+
+      const creds = JSON.parse(decryptedRow);
+
+      if (!creds.refresh_token) {
+        return new Response(
+          JSON.stringify({ error: "No refresh token found", reauth: true }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const tokenRes = await fetch("https://www.strava.com/oauth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_id: STRAVA_CID,
+          client_secret: STRAVA_CSECRET,
+          refresh_token: creds.refresh_token,
+          grant_type: "refresh_token",
+        }),
+      });
+
+      const tokenData = await tokenRes.json();
+
+      if (!tokenRes.ok) {
+        console.error("strava-auth refresh failed:", tokenData);
+        return new Response(
+          JSON.stringify({ error: "Token refresh failed", reauth: true }),
+          { status: tokenRes.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Update stored tokens
+      await serviceClient.rpc("store_encrypted_secret", {
+        p_user_id: user.id,
+        p_service: "strava",
+        p_secrets: JSON.stringify({
+          access_token: tokenData.access_token,
+          refresh_token: tokenData.refresh_token,
+        }),
+        p_key: ENC_KEY,
+      });
+
+      // Fetch existing athlete info to preserve it
+      const { data: existing } = await supabase
+        .from("connected_services")
+        .select("credentials")
+        .eq("user_id", user.id)
+        .eq("service", "strava")
+        .maybeSingle();
+
+      const existingAthlete = existing?.credentials?.athlete;
+
+      await supabase
+        .from("connected_services")
+        .upsert(
+          {
+            user_id: user.id,
+            service: "strava",
+            credentials: {
+              expires_at: tokenData.expires_at,
+              athlete: tokenData.athlete || existingAthlete,
+            },
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,service" }
+        );
+
+      return new Response(
+        JSON.stringify({
+          access_token: tokenData.access_token,
+          expires_at: tokenData.expires_at,
+          athlete: tokenData.athlete || existingAthlete,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: "Invalid grant_type" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (err) {
     console.error("strava-auth error:", err);
     return new Response(JSON.stringify({ error: "Internal server error" }), {
