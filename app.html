@@ -65,7 +65,7 @@
           <button class="period-more-item" onclick="setPeriodFromMore('custom')">Custom range…</button>
           <div class="period-custom-inline" id="period-custom-inline" style="display:none">
             <input type="date" id="custom-start" onchange="applyCustomRange()">
-            <span style="color:var(--muted);font-size:12px">–</span>
+            <span style="color:var(--muted);font-size:var(--fs-base)">–</span>
             <input type="date" id="custom-end" onchange="applyCustomRange()">
           </div>
         </div>
@@ -102,25 +102,25 @@
 <!-- ═══════════════════════════════ DELETE ACCOUNT MODAL ═══════════════════════════════ -->
 <div id="delete-account-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);align-items:center;justify-content:center">
   <div style="background:var(--surface);border-radius:12px;padding:24px;max-width:420px;width:90%;margin:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">
-    <h3 style="color:var(--red);margin-bottom:12px;font-size:18px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Delete Account Permanently</h3>
-    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px">
+    <h3 style="color:var(--red);margin-bottom:12px;font-size:var(--fs-2xl)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Delete Account Permanently</h3>
+    <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal);margin-bottom:12px">
       This will <strong style="color:var(--red)">permanently delete</strong> the following:
     </p>
-    <ul style="font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 16px 18px;padding:0">
+    <ul style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-relaxed);margin:0 0 16px 18px;padding:0">
       <li>Your <strong>Barbellistics account</strong></li>
       <li>All <strong>workout data</strong> (Strava, Hevy, Liftosaur)</li>
       <li>All <strong>preferences</strong> and <strong>connected services</strong></li>
     </ul>
-    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:4px">
+    <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal);margin-bottom:4px">
       This action <strong style="color:var(--red)">cannot be undone</strong>. Type <strong>DELETE</strong> below to confirm:
     </p>
     <input type="text" id="delete-confirm-input" oninput="toggleDeleteConfirmBtn()" placeholder="Type DELETE to confirm"
-      style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px;outline:none;margin-bottom:16px;letter-spacing:1px"
+      style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-md);outline:none;margin-bottom:16px;letter-spacing:var(--ls-wider)"
       onfocus="this.style.borderColor='var(--red)'" onblur="this.style.borderColor='var(--border)'" autocomplete="off" />
     <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button class="btn btn-secondary" onclick="hideDeleteAccountModal()" style="font-size:13px">Cancel</button>
+      <button class="btn btn-secondary" onclick="hideDeleteAccountModal()" style="font-size:var(--fs-base)">Cancel</button>
       <button class="btn btn-secondary" id="delete-confirm-btn" disabled
-        style="color:#fff;background:var(--red);border-color:var(--red);font-size:13px;font-weight:600;opacity:0.5;cursor:not-allowed"
+        style="color:#fff;background:var(--red);border-color:var(--red);font-size:var(--fs-base);font-weight:var(--fw-semibold);opacity:0.5;cursor:not-allowed"
         onclick="executeAccountDeletion()">Delete Forever</button>
     </div>
   </div>
@@ -136,28 +136,28 @@
     </div>
     <div class="info-section">
       <h3>What is the Effort Score?</h3>
-      <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px">A <strong style="color:var(--text)">0&ndash;100</strong> score comparing each workout's intensity to your personal history. A score of 75 means that session was harder than 75% of your workouts of the same type.</p>
-      <p style="font-size:13px;color:var(--muted);line-height:1.6">Scores are computed <em>per type</em> (lifting, cardio, HIIT) so a moderate run and a moderate lifting session both score similarly &mdash; making them comparable across disciplines.</p>
+      <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal);margin-bottom:10px">A <strong style="color:var(--text)">0&ndash;100</strong> score comparing each workout's intensity to your personal history. A score of 75 means that session was harder than 75% of your workouts of the same type.</p>
+      <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal)">Scores are computed <em>per type</em> (lifting, cardio, HIIT) so a moderate run and a moderate lifting session both score similarly &mdash; making them comparable across disciplines.</p>
     </div>
     <div class="info-section">
       <h3>&#127947;&#65039; Weightlifting</h3>
-      <p style="font-size:13px;color:var(--muted);line-height:1.6">Based on <strong style="color:var(--text)">total volume</strong> (sets &times; reps &times; weight), <strong style="color:var(--text)">RPE</strong> (rate of perceived exertion, if tracked), and <strong style="color:var(--text)">training density</strong> (sets per minute). Higher volume, harder RPE, and denser sessions score higher.</p>
+      <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal)">Based on <strong style="color:var(--text)">total volume</strong> (sets &times; reps &times; weight), <strong style="color:var(--text)">RPE</strong> (rate of perceived exertion, if tracked), and <strong style="color:var(--text)">training density</strong> (sets per minute). Higher volume, harder RPE, and denser sessions score higher.</p>
     </div>
     <div class="info-section">
       <h3>&#127939; Cardio</h3>
-      <p style="font-size:13px;color:var(--muted);line-height:1.6">Based on <strong style="color:var(--text)">duration</strong>, <strong style="color:var(--text)">heart rate intensity</strong> (average HR relative to 180 bpm), and <strong style="color:var(--text)">elevation gain</strong>. Longer, harder, and hillier sessions score higher. Falls back to calories or duration if no HR data.</p>
+      <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal)">Based on <strong style="color:var(--text)">duration</strong>, <strong style="color:var(--text)">heart rate intensity</strong> (average HR relative to 180 bpm), and <strong style="color:var(--text)">elevation gain</strong>. Longer, harder, and hillier sessions score higher. Falls back to calories or duration if no HR data.</p>
     </div>
     <div class="info-section">
       <h3>&#9889; HIIT / CrossFit</h3>
-      <p style="font-size:13px;color:var(--muted);line-height:1.6">Based on <strong style="color:var(--text)">duration</strong> and <strong style="color:var(--text)">heart rate intensity</strong>, with a 1.2&times; multiplier reflecting higher per-minute effort than steady-state cardio. Falls back to calories if no HR data.</p>
+      <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal)">Based on <strong style="color:var(--text)">duration</strong> and <strong style="color:var(--text)">heart rate intensity</strong>, with a 1.2&times; multiplier reflecting higher per-minute effort than steady-state cardio. Falls back to calories if no HR data.</p>
     </div>
     <div class="info-section">
       <h3>Score Tiers</h3>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:800;color:var(--muted)">0</span><span style="font-size:13px;color:var(--muted)">Light &mdash; easier than 75% of your sessions</span></div>
-        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:800;color:#2196f3">25</span><span style="font-size:13px;color:var(--muted)">Moderate &mdash; typical effort</span></div>
-        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:800;color:var(--accent)">50</span><span style="font-size:13px;color:var(--muted)">Hard &mdash; above average intensity</span></div>
-        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:800;color:var(--red)">75</span><span style="font-size:13px;color:var(--muted)">Intense &mdash; top-quartile session</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:var(--fw-extrabold);color:var(--muted)">0</span><span style="font-size:var(--fs-base);color:var(--muted)">Light &mdash; easier than 75% of your sessions</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:var(--fw-extrabold);color:#2196f3">25</span><span style="font-size:var(--fs-base);color:var(--muted)">Moderate &mdash; typical effort</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:var(--fw-extrabold);color:var(--accent)">50</span><span style="font-size:var(--fs-base);color:var(--muted)">Hard &mdash; above average intensity</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:32px;text-align:center;font-weight:var(--fw-extrabold);color:var(--red)">75</span><span style="font-size:var(--fs-base);color:var(--muted)">Intense &mdash; top-quartile session</span></div>
       </div>
     </div>
   </div>
@@ -437,7 +437,7 @@
       <div class="std-config-row">
         <span class="std-info" style="margin-bottom:0">
           <strong id="std-sex-display">--</strong> · <strong id="std-age-display">--</strong> · <strong id="std-bw-display">--</strong>
-          <a href="#" onclick="event.preventDefault();switchTab('settings')" style="margin-left:8px;color:var(--accent);font-size:11px;text-decoration:none">Edit in Settings</a>
+          <a href="#" onclick="event.preventDefault();switchTab('settings')" style="margin-left:8px;color:var(--accent);font-size:var(--fs-sm);text-decoration:none">Edit in Settings</a>
         </span>
         <div class="metric-toggle" style="margin-left:auto">
           <button class="mtog active" onclick="setStdMetric('e1rm',this)">Est. 1RM</button>
@@ -488,7 +488,7 @@
     <div class="stats-grid" id="volume-stats" style="margin-bottom:16px"></div>
 
     <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
-      <span style="font-size:12px;font-weight:600;color:var(--muted)">Muscles</span>
+      <span style="font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--muted)">Muscles</span>
       <div class="metric-toggle" id="secondary-toggle">
         <button class="mtog" onclick="setSecondaryMuscles(false,this)">Only Primary</button>
         <button class="mtog active" onclick="setSecondaryMuscles(true,this)">+ Secondary (50%)</button>
@@ -504,12 +504,12 @@
       <div class="chart-card">
         <div class="chart-hdr">
           <h3>Avg Weekly Sets per Muscle Group <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-mevMrv">MEV (Minimum Effective Volume) is the least work that produces gains; MRV (Maximum Recoverable Volume) is the most you can recover from. Adjust both in Settings → Preferences.</span></span></h3>
-          <span id="mev-mrv-subtitle" style="font-size:11px;color:var(--muted)"></span>
+          <span id="mev-mrv-subtitle" style="font-size:var(--fs-sm);color:var(--muted)"></span>
         </div>
         <div class="chart-wrap"><canvas id="mevMrvChart"></canvas></div>
       </div>
       <div class="chart-card">
-        <h3>Training Frequency per Muscle <span style="font-size:10px;font-weight:400;color:var(--muted)">(sessions/week)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-freqMuscle">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</span></span></h3>
+        <h3>Training Frequency per Muscle <span style="font-size:var(--fs-xs);font-weight:var(--fw-normal);color:var(--muted)">(sessions/week)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-freqMuscle">Spreading volume across 2+ sessions per muscle per week produces more hypertrophy than single weekly sessions at equal total volume.</span></span></h3>
         <div class="chart-wrap"><canvas id="freqMuscleChart"></canvas></div>
       </div>
     </div>
@@ -535,7 +535,7 @@
         <div class="chart-wrap"><canvas id="durationChart"></canvas></div>
       </div>
       <div class="chart-card">
-        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:10px;font-weight:400;color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
+        <h3>Workout Density Over Time <span id="density-unit-label" style="font-size:var(--fs-xs);font-weight:var(--fw-normal);color:var(--muted)">(lbs/min)</span> <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-density">Density (weight per minute) reflects workout efficiency. Higher density can indicate better conditioning or shorter rest periods between sets.</span></span></h3>
         <div class="chart-wrap"><canvas id="densityChart"></canvas></div>
       </div>
     </div>
@@ -547,7 +547,7 @@
   <div class="tab-content" id="tab-cardio">
     <!-- Overall section -->
     <div id="hybrid-section" style="display:none;margin-bottom:24px">
-      <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Overall</h3>
+      <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Overall</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Training Split <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-hybridSplit">Breakdown of your training time across weightlifting, HIIT, and cardio modalities.</span></span></h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
@@ -556,7 +556,7 @@
     </div>
     <!-- CrossFit / HIIT section -->
     <div id="crossfit-section" style="display:none;margin-bottom:24px">
-      <h3 id="crossfit-section-title" style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Crossfit</h3>
+      <h3 id="crossfit-section-title" style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Crossfit</h3>
       <div id="crossfit-content" style="display:none">
         <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
         <div class="charts-row">
@@ -571,15 +571,15 @@
         </div>
       </div>
       <div id="crossfit-empty" style="display:none;text-align:center;padding:40px 20px">
-        <p style="color:var(--muted);font-size:14px">No CrossFit/HIIT activities found. Import Strava data with CrossFit, HIIT, Boxing, Kickboxing, or MartialArts activity types.</p>
+        <p style="color:var(--muted);font-size:var(--fs-md)">No CrossFit/HIIT activities found. Import Strava data with CrossFit, HIIT, Boxing, Kickboxing, or MartialArts activity types.</p>
       </div>
     </div>
     <!-- Endurance / Strava section -->
     <div id="cardio-empty" style="display:none;text-align:center;padding:40px 20px">
-      <p style="color:var(--muted);font-size:14px">Connect Strava on the import page to see your cardio activities here.</p>
+      <p style="color:var(--muted);font-size:var(--fs-md)">Connect Strava on the import page to see your cardio activities here.</p>
     </div>
     <div id="cardio-content" style="display:none">
-      <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--text)">Endurance Activities</h3>
+      <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Endurance Activities</h3>
       <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Activity Types <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-stravaType">Distribution of your Strava activities by sport type (running, cycling, swimming, etc.).</span></span></h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
@@ -627,7 +627,7 @@
           <!-- Liftosaur API -->
           <div class="settings-section" id="liftosaur-box">
             <h3 style="color:var(--accent)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>Liftosaur API</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
             <div id="liftosaur-auth-form">
               <div class="api-key-row">
                 <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
@@ -636,19 +636,19 @@
               <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
             </div>
             <div id="liftosaur-connected-state" style="display:none">
-              <div style="font-weight:700;color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
-              <div id="liftosaur-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
+              <div style="font-weight:var(--fw-bold);color:var(--accent);margin-bottom:2px" id="liftosaur-connected-info">Connected</div>
+              <div id="liftosaur-last-sync" style="font-size:var(--fs-sm);color:var(--muted);margin-bottom:6px"></div>
               <div id="liftosaur-change-key" style="display:none;margin-bottom:8px">
                 <div class="api-key-row">
                   <input type="password" id="liftosaur-new-key-input" placeholder="New API key (lftsk_…)" autocomplete="off" />
-                  <button class="btn btn-primary" style="font-size:12px;padding:5px 10px" onclick="connectAPI()">Save</button>
+                  <button class="btn btn-primary" style="font-size:var(--fs-base);padding:5px 10px" onclick="connectAPI()">Save</button>
                 </div>
               </div>
               <div class="conn-actions">
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="toggleChangeKey('liftosaur')">Change key</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="toggleChangeKey('liftosaur')">Change key</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="syncLiftosaur()">↻ Sync new</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="disconnectLiftosaur()">Disconnect</button>
               </div>
               <div class="auto-reload-row">
                 <span class="auto-reload-label">Auto-reload on open:</span>
@@ -667,7 +667,7 @@
               <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
                 <div class="icon">📁</div>
                 <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
-                <p style="margin-top:3px;font-size:11px;">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
+                <p style="margin-top:3px;font-size:var(--fs-sm);">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
               </div>
               <input type="file" id="file-input" accept=".txt,.liftosaur,.json" style="display:none">
               <div class="divider">or paste</div>
@@ -682,7 +682,7 @@
           <!-- Strava -->
           <div class="settings-section" id="strava-box">
             <h3 style="color:var(--strava)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Strava</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
             <div id="strava-auth-form">
               <button class="btn-connect-strava" onclick="connectStrava()" aria-label="Connect with Strava">
                 <svg width="193" height="48" viewBox="0 0 193 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -693,12 +693,12 @@
               </button>
             </div>
             <div id="strava-connected-state" style="display:none">
-              <div style="font-weight:700;color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>
-              <div id="strava-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
+              <div style="font-weight:var(--fw-bold);color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>
+              <div id="strava-last-sync" style="font-size:var(--fs-sm);color:var(--muted);margin-bottom:6px"></div>
               <div class="conn-actions">
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="syncStravaActivities()">↻ Sync new</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="disconnectStrava()">Disconnect</button>
               </div>
               <div class="auto-reload-row">
                 <span class="auto-reload-label">Auto-reload on open:</span>
@@ -706,14 +706,14 @@
                 <button class="auto-reload-btn" id="strava-auto-no" onclick="setAutoReload('strava', false)">No</button>
               </div>
               <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-                <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--fg)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Push lifting data to Strava notes</div>
-                <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Push <strong>exercise details</strong> (sets, reps, weights) from Hevy or Liftosaur into the <strong>description</strong> of each linked Strava activity. You can also push individual workouts from the workout card.</div>
+                <div style="font-size:var(--fs-base);font-weight:var(--fw-semibold);margin-bottom:6px;color:var(--fg)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Push lifting data to Strava notes</div>
+                <div style="font-size:var(--fs-sm);color:var(--muted);margin-bottom:8px;line-height:var(--lh-snug)">Push <strong>exercise details</strong> (sets, reps, weights) from Hevy or Liftosaur into the <strong>description</strong> of each linked Strava activity. You can also push individual workouts from the workout card.</div>
                 <div class="auto-reload-row">
                   <span class="auto-reload-label">Auto-push new:</span>
                   <button class="auto-reload-btn" id="strava-autopush-yes" onclick="setStravaAutoPush(true)">Yes</button>
                   <button class="auto-reload-btn" id="strava-autopush-no"  onclick="setStravaAutoPush(false)">No</button>
                 </div>
-                <div style="font-size:10px;color:var(--muted);margin-top:2px;margin-bottom:8px">When enabled, <strong>recent workouts</strong> (last 7 days) are automatically pushed to Strava on load.</div>
+                <div style="font-size:var(--fs-xs);color:var(--muted);margin-top:2px;margin-bottom:8px">When enabled, <strong>recent workouts</strong> (last 7 days) are automatically pushed to Strava on load.</div>
               </div>
             </div>
             <div class="fetch-progress" id="strava-progress">
@@ -730,7 +730,7 @@
           <!-- Hevy -->
           <div class="settings-section" id="hevy-box">
             <h3 style="color:var(--hevy)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Hevy</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
             <div id="hevy-auth-form">
               <div class="api-key-row">
                 <input type="password" id="hevy-key-input" placeholder="Hevy API key" autocomplete="off" />
@@ -739,19 +739,19 @@
               <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
             </div>
             <div id="hevy-connected-state" style="display:none">
-              <div style="font-weight:700;color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
-              <div id="hevy-last-sync" style="font-size:11px;color:var(--muted);margin-bottom:6px"></div>
+              <div style="font-weight:var(--fw-bold);color:var(--hevy);margin-bottom:2px" id="hevy-connected-info">Connected</div>
+              <div id="hevy-last-sync" style="font-size:var(--fs-sm);color:var(--muted);margin-bottom:6px"></div>
               <div id="hevy-change-key" style="display:none;margin-bottom:8px">
                 <div class="api-key-row">
                   <input type="password" id="hevy-new-key-input" placeholder="New Hevy API key" autocomplete="off" />
-                  <button class="btn btn-primary" style="font-size:12px;padding:5px 10px;background:var(--hevy)" onclick="connectHevy()">Save</button>
+                  <button class="btn btn-primary" style="font-size:var(--fs-base);padding:5px 10px;background:var(--hevy)" onclick="connectHevy()">Save</button>
                 </div>
               </div>
               <div class="conn-actions">
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="toggleChangeKey('hevy')">Change key</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="toggleChangeKey('hevy')">Change key</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="syncHevy()">↻ Sync new</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="syncHevy(true)">⟳ Full re-sync</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="disconnectHevy()">Disconnect</button>
               </div>
               <div class="auto-reload-row">
                 <span class="auto-reload-label">Auto-reload on open:</span>
@@ -769,10 +769,10 @@
           <!-- Strong -->
           <div class="settings-section" id="strong-box">
             <h3 style="color:var(--strong)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Strong</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Import your <strong>Strong</strong> workout history from a <strong>CSV export</strong>. Strong → Settings → Export Workout Data.</p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Import your <strong>Strong</strong> workout history from a <strong>CSV export</strong>. Strong → Settings → Export Workout Data.</p>
             <div id="strong-import-form">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-                <span style="font-size:13px;color:var(--text);font-weight:500">CSV weight unit:</span>
+                <span style="font-size:var(--fs-base);color:var(--text);font-weight:var(--fw-medium)">CSV weight unit:</span>
                 <div class="unit-toggle" id="strong-unit-toggle">
                   <button class="unit-btn active" data-unit="lb" onclick="setStrongUnit('lb')">lbs</button>
                   <button class="unit-btn" data-unit="kg" onclick="setStrongUnit('kg')">kg</button>
@@ -781,15 +781,15 @@
               <div class="drop-zone" id="strong-drop-zone" onclick="document.getElementById('strong-file-input').click()">
                 <div class="icon">📁</div>
                 <p><strong>Click to upload</strong> or drag &amp; drop your Strong CSV export</p>
-                <p style="margin-top:3px;font-size:11px;">Supports <code>.csv</code> files</p>
+                <p style="margin-top:3px;font-size:var(--fs-sm);">Supports <code>.csv</code> files</p>
               </div>
               <input type="file" id="strong-file-input" accept=".csv" style="display:none">
             </div>
             <div id="strong-connected-state" style="display:none">
-              <div style="font-weight:700;color:var(--strong);margin-bottom:2px" id="strong-connected-info">Imported</div>
+              <div style="font-weight:var(--fw-bold);color:var(--strong);margin-bottom:2px" id="strong-connected-info">Imported</div>
               <div class="conn-actions">
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="document.getElementById('strong-file-input').click()">📁 Re-import CSV</button>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px" onclick="disconnectStrong()">Clear data</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="document.getElementById('strong-file-input').click()">📁 Re-import CSV</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px" onclick="disconnectStrong()">Clear data</button>
               </div>
             </div>
             <div class="api-error" id="strong-error"></div>
@@ -803,10 +803,10 @@
           <!-- Account -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
               You are logged in as <strong id="settings-user-email"></strong>
             </p>
-            <button class="btn btn-secondary" style="font-weight:600" onclick="handleLogout()">Log Out</button>
+            <button class="btn btn-secondary" style="font-weight:var(--fw-semibold)" onclick="handleLogout()">Log Out</button>
           </div>
 
           <!-- Body & Units (consolidated section) -->
@@ -816,7 +816,7 @@
             <!-- Weight Unit -->
             <div class="settings-field">
               <div class="settings-field-label">Weight Unit</div>
-              <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
+              <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:10px;line-height:var(--lh-normal)">Choose your preferred <strong>weight unit</strong>. All weights throughout the app are displayed in this unit. <strong>Hevy data</strong> (stored in kg) is <strong>converted automatically</strong>.</p>
               <div class="unit-toggle" id="unit-toggle">
                 <button class="unit-btn active" data-unit="lb" onclick="saveUnitPref('lb')">lbs</button>
                 <button class="unit-btn" data-unit="kg" onclick="saveUnitPref('kg')">kg</button>
@@ -826,21 +826,21 @@
             <!-- Profile (Sex & Age) -->
             <div class="settings-field">
               <div class="settings-field-label">Profile</div>
-              <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">
+              <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:10px;line-height:var(--lh-normal)">
                 Used for <strong>Strength Standards</strong> comparisons on the Comparison tab. Percentile data is adjusted based on your sex and age.
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-                <label style="font-size:12px;color:var(--muted);font-weight:500">Sex
+                <label style="font-size:var(--fs-base);color:var(--muted);font-weight:var(--fw-medium)">Sex
                   <select id="settings-sex"
-                    style="display:block;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:120px;cursor:pointer">
+                    style="display:block;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:120px;cursor:pointer">
                     <option value="">Select...</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                   </select>
                 </label>
-                <label style="font-size:12px;color:var(--muted);font-weight:500">Age
+                <label style="font-size:var(--fs-base);color:var(--muted);font-weight:var(--fw-medium)">Age
                   <input id="settings-age" type="number" inputmode="numeric" min="10" max="120" placeholder="e.g. 28"
-                    style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
               </div>
@@ -849,19 +849,19 @@
             <!-- Bodyweight -->
             <div class="settings-field">
               <div class="settings-field-label">Bodyweight</div>
-              <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+              <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:4px;line-height:var(--lh-normal)">
                 Set your <strong>bodyweight</strong> so bodyweight exercises (pull-ups, dips, push-ups) contribute to <strong>training volume</strong> calculations.
               </p>
-              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+              <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:10px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
               </p>
               <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
                 <input id="settings-bodyweight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 180"
-                  style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                  style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
                   onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
-                <span id="bw-unit-label" style="font-size:13px;color:var(--muted)">lb</span>
+                <span id="bw-unit-label" style="font-size:var(--fs-base);color:var(--muted)">lb</span>
               </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer">
+              <label style="display:flex;align-items:center;gap:8px;font-size:var(--fs-base);color:var(--text);cursor:pointer">
                 <input id="settings-bw-toggle" type="checkbox" checked
                   style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer" />
                 Include bodyweight in volume calculations
@@ -871,18 +871,18 @@
             <!-- Volume Guidelines (MEV / MRV) -->
             <div class="settings-field">
               <div class="settings-field-label">Volume Guidelines</div>
-              <p style="font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5">
+              <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:8px;line-height:var(--lh-normal)">
                 Set your <strong>MEV</strong> (Minimum Effective Volume) and <strong>MRV</strong> (Maximum Recoverable Volume) in sets per muscle group per week. Used as reference lines on the volume chart.
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">MEV (sets/week)
+                <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">MEV (sets/week)
                   <input id="settings-mev" type="number" inputmode="numeric" min="1" max="50" placeholder="10"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
-                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">MRV (sets/week)
+                <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">MRV (sets/week)
                   <input id="settings-mrv" type="number" inputmode="numeric" min="1" max="50" placeholder="20"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
               </div>
@@ -891,18 +891,18 @@
             <!-- Workout Frequency Goals -->
             <div class="settings-field">
               <div class="settings-field-label">Workout Frequency Goals</div>
-              <p style="font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5">
+              <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:8px;line-height:var(--lh-normal)">
                 Set your target <strong>workout count</strong> per month and per week. The frequency chart highlights bars that meet your goal.
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">Monthly goal
+                <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">Monthly goal
                   <input id="settings-goal-monthly" type="number" inputmode="numeric" min="1" max="60" placeholder="20"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
-                <label style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px">Weekly goal
+                <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">Weekly goal
                   <input id="settings-goal-weekly" type="number" inputmode="numeric" min="1" max="14" placeholder="4"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
               </div>
@@ -912,28 +912,28 @@
           <!-- HIIT label -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>High-Intensity Label</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:4px;line-height:var(--lh-normal)">
               Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
             </p>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
             </p>
             <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
-              style="max-width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none"
+              style="max-width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
               onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
           </div>
 
           <!-- 1RM Formula -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M2 20h20"/><path d="M2 20L9 4l5 8 4-4 4 12"/></svg>1RM Estimation Formula</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:4px;line-height:1.5">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:4px;line-height:var(--lh-normal)">
               Choose the formula used to estimate your <strong>one-rep max (1RM)</strong> from multi-rep sets. This applies everywhere in the app — charts, PRs, and stats.
             </p>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
             </p>
             <select id="settings-1rm-formula"
-              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:220px;cursor:pointer">
               <option value="epley">Epley — weight × (1 + reps / 30)</option>
               <option value="brzycki">Brzycki — weight × 36 / (37 − reps)</option>
               <option value="lombardi">Lombardi — weight × reps ^ 0.10</option>
@@ -945,11 +945,11 @@
           <!-- Hybrid Training Tab -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Hybrid Training Tab</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
               Show or hide the <strong>Hybrid Training</strong> tab. When set to <em>Auto</em>, it appears only if Strava is connected.
             </p>
             <select id="settings-hybrid-tab"
-              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:220px;cursor:pointer">
               <option value="auto">Auto (show when Strava connected)</option>
               <option value="true">Always show</option>
               <option value="false">Always hide</option>
@@ -969,7 +969,7 @@
 
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Cloud Data</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
 
             <div id="data-source-list" style="margin-bottom:14px">
               <div class="data-source-row" id="data-row-liftosaur" style="display:none">
@@ -977,30 +977,30 @@
                   <div class="data-source-label">Liftosaur workouts</div>
                   <div class="data-source-count" id="data-count-liftosaur"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearLiftosaurData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearLiftosaurData()">Clear</button>
               </div>
               <div class="data-source-row" id="data-row-strava" style="display:none">
                 <div>
                   <div class="data-source-label">Strava activities</div>
                   <div class="data-source-count" id="data-count-strava"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStravaData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStravaData()">Clear</button>
               </div>
               <div class="data-source-row" id="data-row-hevy" style="display:none">
                 <div>
                   <div class="data-source-label">Hevy workouts</div>
                   <div class="data-source-count" id="data-count-hevy"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
               </div>
               <div class="data-source-row" id="data-row-strong" style="display:none">
                 <div>
                   <div class="data-source-label">Strong workouts</div>
                   <div class="data-source-count" id="data-count-strong"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:12px;padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStrongData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStrongData()">Clear</button>
               </div>
-              <p id="data-empty-msg" style="font-size:12px;color:var(--muted);display:none">No data loaded yet.</p>
+              <p id="data-empty-msg" style="font-size:var(--fs-base);color:var(--muted);display:none">No data loaded yet.</p>
             </div>
 
             <button id="clear-all-data-btn" class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="clearAllCloudData()">Clear all workout data</button>
@@ -1010,22 +1010,22 @@
           <!-- Export / GDPR data download -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export My Data</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
               Download a copy of <strong>all your data</strong> stored in Barbellistics — preferences, connected services, workouts, and subscription status. The file is a structured <strong>JSON</strong> file you can open in any text editor.
             </p>
             <button class="btn btn-secondary" id="export-data-btn" onclick="downloadAllUserData()">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Download All My Data (JSON)
             </button>
-            <div id="export-status" style="font-size:12px;color:var(--muted);margin-top:8px;display:none"></div>
+            <div id="export-status" style="font-size:var(--fs-base);color:var(--muted);margin-top:8px;display:none"></div>
           </div>
 
           <div class="settings-section" style="border-top:2px solid var(--red)">
             <h3 style="color:var(--red)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Danger Zone</h3>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
               <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
             </p>
-            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:600" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
+            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:var(--fw-semibold)" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
           </div>
 
         </div>
@@ -1041,7 +1041,7 @@
               <span id="sub-plan-type"></span>
               <span id="sub-period-info"></span>
             </div>
-            <button class="btn btn-secondary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Manage Billing</button>
+            <button class="btn btn-secondary" onclick="openBillingPortal()" style="font-size:var(--fs-base);padding:6px 14px;white-space:nowrap">Manage Billing</button>
           </div>
 
           <!-- Status banner (past due) -->
@@ -1051,7 +1051,7 @@
               <strong style="color:var(--red)">Payment Issue</strong>
               <span>Your last payment failed. Update your payment method to keep Pro features.</span>
             </div>
-            <button class="btn btn-primary" onclick="openBillingPortal()" style="font-size:12px;padding:6px 14px;white-space:nowrap">Update Payment</button>
+            <button class="btn btn-primary" onclick="openBillingPortal()" style="font-size:var(--fs-base);padding:6px 14px;white-space:nowrap">Update Payment</button>
           </div>
 
           <!-- Demo data notice (shown only when using sample data) -->
@@ -1061,7 +1061,7 @@
               <strong>You're viewing sample data.</strong>
               <span>Connect your own training data to get the most out of Pro features.</span>
             </div>
-            <a href="#" class="btn btn-secondary" style="font-size:12px;padding:5px 12px;white-space:nowrap" onclick="event.preventDefault();switchSettingsTab('sources')">Connect data &rarr;</a>
+            <a href="#" class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 12px;white-space:nowrap" onclick="event.preventDefault();switchSettingsTab('sources')">Connect data &rarr;</a>
           </div>
 
           <!-- Upgrade experience (free users) -->

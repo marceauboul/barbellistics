@@ -2629,11 +2629,11 @@ function renderStats(fw, lfw) {
     <div class="stat-card"><div class="label">Avg Effort <span class="effort-info-btn" onclick="event.stopPropagation();openEffortInfo()" title="How is this calculated?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></div><div class="value" style="color:${effortColor}">${avgEffort != null ? avgEffort : '—'}</div><div class="sub">${scoredWs.length} scored activities</div></div>
     <div class="stat-card">
       <div class="label">Training Split</div>
-      <div class="value" style="font-size:17px;display:flex;gap:5px;align-items:baseline;margin-top:2px">
+      <div class="value" style="font-size:var(--fs-xl);display:flex;gap:5px;align-items:baseline;margin-top:2px">
         <span style="color:${BRAND.accent}">${liftPct}%</span>
-        <span style="color:var(--muted);font-size:12px;font-weight:400">/</span>
+        <span style="color:var(--muted);font-size:var(--fs-base);font-weight:400">/</span>
         <span style="color:#7c3aed">${hiitPct}%</span>
-        <span style="color:var(--muted);font-size:12px;font-weight:400">/</span>
+        <span style="color:var(--muted);font-size:var(--fs-base);font-weight:400">/</span>
         <span style="color:var(--strava)">${cardioPct}%</span>
       </div>
       <div style="display:flex;gap:1px;border-radius:4px;overflow:hidden;height:5px;margin-top:8px">
@@ -3594,7 +3594,7 @@ function filterPRs(group, btn) {
 
 // Build a minimal SVG sparkline for an array of [date, value] pairs
 function sparklineSVG(history, W = 120, H = 38) {
-  if (history.length < 2) return '<span style="color:var(--muted);font-size:11px">not enough data</span>';
+  if (history.length < 2) return '<span style="color:var(--muted);font-size:var(--fs-sm)">not enough data</span>';
   const vals = history.map(h => _prMode === 'true' ? h.maxWeight : h.maxE1RM);
   const min = Math.min(...vals), max = Math.max(...vals);
   const range = max - min || 1;
@@ -3632,7 +3632,7 @@ function renderPRRows(prs) {
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const pctColor = pct !== null ? (+pct > 0 ? 'var(--green)' : +pct < 0 ? 'var(--red)' : 'var(--muted)') : '';
     const badge = pct !== null
-      ? `<span style="font-weight:700;color:${pctColor}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
+      ? `<span style="font-weight:var(--fw-bold);color:${pctColor}">${+pct >= 0 ? '+' : ''}${pct}%</span>`
       : '—';
     const spark = sparklineSVG(hist);
     const rmVal = isTrueMode ? p.weight : p.e1rm.toFixed(1);
@@ -4079,7 +4079,7 @@ function renderWorkoutsStats(fw) {
     <div class="stat-card blue"><div class="label">Total Sets</div><div class="value">${fmtNum(totalSets)}</div><div class="sub">${lfw.length ? (totalSets / lfw.length).toFixed(1) + ' avg per session' : '—'}</div></div>
     <div class="stat-card purple"><div class="label">Avg Duration</div><div class="value">${fmtDuration(avgDur)}</div><div class="sub">per session</div></div>
     <div class="stat-card"><div class="label">Longest Streak</div><div class="value">${maxStreak}</div><div class="sub">consecutive day${maxStreak !== 1 ? 's' : ''}</div></div>
-    <div class="stat-card"><div class="label">Top Exercise</div><div class="value" style="font-size:16px">${topEx ? escapeHtml(topEx[0]) : '—'}</div><div class="sub">${topEx ? fmtNum(Math.round(topEx[1])) + ' ' + dispUnit() + ' volume' : ''}</div></div>
+    <div class="stat-card"><div class="label">Top Exercise</div><div class="value" style="font-size:var(--fs-xl)">${topEx ? escapeHtml(topEx[0]) : '—'}</div><div class="sub">${topEx ? fmtNum(Math.round(topEx[1])) + ' ' + dispUnit() + ' volume' : ''}</div></div>
   `;
 }
 
@@ -4430,13 +4430,13 @@ function _buildWorkoutBody(w) {
       <td><strong>${exKey}</strong> <span class="ex-muscle-label" style="color:${color}">${mg}</span></td>
       <td>${ex.sets.length}</td>
       <td>${chips}${warmupChips ? `<span class="warmup-label">Warmup:</span>${warmupChips}` : ''}</td>
-      <td style="text-align:right;font-size:12px;color:var(--muted)">${exVol > 0 ? fmtNum(exVol) + ' ' + u : '—'}</td>
+      <td style="text-align:right;font-size:var(--fs-base);color:var(--muted)">${exVol > 0 ? fmtNum(exVol) + ' ' + u : '—'}</td>
     </tr>`;
   }).join('');
 
   // Strava HR section for merged workouts
   const stravaHtml = w.isMerged && w.stravaData ? `
-    <div style="padding:12px 18px;border-top:1px solid var(--border);background:var(--surface2);font-size:12px;color:var(--muted)">
+    <div style="padding:12px 18px;border-top:1px solid var(--border);background:var(--surface2);font-size:var(--fs-base);color:var(--muted)">
       📡 Strava data merged: <strong>${escapeHtml(w.stravaType || 'Activity')}</strong>
       ${w.avgHeartRate ? ` · avg HR <strong>${Math.round(w.avgHeartRate)} bpm</strong>` : ''}
       ${w.maxHeartRate ? ` · max <strong>${Math.round(w.maxHeartRate)} bpm</strong>` : ''}
@@ -4465,7 +4465,7 @@ function _buildStravaBody(w) {
 
   const splitsHTML = splits.length ? `
     <div style="padding:0 16px 16px">
-      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Splits</h4>
+      <h4 style="font-size:var(--fs-base);font-weight:var(--fw-bold);color:var(--muted);text-transform:uppercase;letter-spacing:var(--ls-wide);margin-bottom:10px">Splits</h4>
       <div class="ex-table-wrap"><table class="ex-table">
         <thead><tr><th>#</th><th>Distance</th><th>Time</th><th>Pace</th><th>Elev Diff</th><th>Avg HR</th></tr></thead>
         <tbody>${splits.map((sp, si) => `<tr>
@@ -4481,7 +4481,7 @@ function _buildStravaBody(w) {
 
   const bestsHTML = bests.length ? `
     <div style="padding:0 16px 16px">
-      <h4 style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Best Efforts</h4>
+      <h4 style="font-size:var(--fs-base);font-weight:var(--fw-bold);color:var(--muted);text-transform:uppercase;letter-spacing:var(--ls-wide);margin-bottom:10px">Best Efforts</h4>
       <div class="ex-table-wrap"><table class="ex-table">
         <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
         <tbody>${bests.map(be => `<tr>
@@ -4778,10 +4778,10 @@ function _buildWDLifting(w, idx) {
         const ps = prevSets[si];
         const pdw = toDisplayWeight(ps.weight, ps.unit);
         const diff = dw - pdw;
-        if (diff > 0) delta = `<span style="color:var(--green);font-size:9px;margin-left:2px">+${diff}</span>`;
-        else if (diff < 0) delta = `<span style="color:var(--red);font-size:9px;margin-left:2px">${diff}</span>`;
+        if (diff > 0) delta = `<span style="color:var(--green);font-size:var(--fs-2xs);margin-left:2px">+${diff}</span>`;
+        else if (diff < 0) delta = `<span style="color:var(--red);font-size:var(--fs-2xs);margin-left:2px">${diff}</span>`;
       } else if (prevSets && si >= prevSets.length) {
-        delta = `<span style="color:var(--green);font-size:9px;margin-left:2px">new</span>`;
+        delta = `<span style="color:var(--green);font-size:var(--fs-2xs);margin-left:2px">new</span>`;
       }
 
       return `<span class="set-chip" style="border-color:${color};opacity:${opacity}">${label}${delta}</span>`;
@@ -4804,7 +4804,7 @@ function _buildWDLifting(w, idx) {
     muscleSummary = '<div class="wd-section" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px">';
     for (const m of Object.keys(mgSets).sort((a, b) => mgSets[b] - mgSets[a])) {
       const c = MUSCLE_COLORS[m] || '#8892b0';
-      muscleSummary += `<span class="workout-pill" style="background:${c}18;border:1px solid ${c}55;color:${c};padding:4px 10px;font-size:12px;font-weight:600">${escapeHtml(m)} <span style="opacity:.7">${mgSets[m]}s</span></span>`;
+      muscleSummary += `<span class="workout-pill" style="background:${c}18;border:1px solid ${c}55;color:${c};padding:4px 10px;font-size:var(--fs-base);font-weight:var(--fw-semibold)">${escapeHtml(m)} <span style="opacity:.7">${mgSets[m]}s</span></span>`;
     }
     muscleSummary += '</div>';
   }
@@ -4822,7 +4822,7 @@ function _buildWDLifting(w, idx) {
   let reparseHtml = '';
   if (w._aiParsed && w.workoutType === 'hiit') {
     reparseHtml = `<div class="wd-section" id="wb-reparse-section" style="padding:14px 16px;text-align:center">
-      <button class="btn-outline" id="wb-reparse-btn" onclick="_showReparseUI(${idx})" style="font-size:13px;padding:8px 20px">
+      <button class="btn-outline" id="wb-reparse-btn" onclick="_showReparseUI(${idx})" style="font-size:var(--fs-base);padding:8px 20px">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
         Re-parse with AI
       </button>
@@ -4850,7 +4850,7 @@ function _buildWDStrava(w, idx) {
 
   // Activity type badge
   const typeBadge = `<div class="wd-section" style="padding:14px 16px;display:flex;align-items:center;gap:8px">
-    <span class="activity-badge ab-cardio" style="font-size:13px;padding:4px 12px">${activityIcon(type)} ${escapeHtml(type)}</span>
+    <span class="activity-badge ab-cardio" style="font-size:var(--fs-base);padding:4px 12px">${activityIcon(type)} ${escapeHtml(type)}</span>
   </div>`;
 
   // Reuse Strava body for splits & best efforts
@@ -4875,7 +4875,7 @@ function _buildWhiteboardSection(w, idx) {
   return `
     <div class="wd-section wb-capture" id="wb-capture">
       <h3 style="margin:0 0 12px">Add Exercises</h3>
-      <p style="margin:0 0 12px;color:var(--muted);font-size:13px">
+      <p style="margin:0 0 12px;color:var(--muted);font-size:var(--fs-base)">
         Take a photo of the whiteboard or describe the workout. AI will parse it into structured exercises.
       </p>
       <div class="wb-photo-row">
@@ -6337,7 +6337,7 @@ async function pushWorkoutToStrava(idx) {
     if (err && err.reauth) {
       btn.style.color = 'var(--red)';
       btn.textContent = 'Re-auth needed';
-      if (statusEl) statusEl.innerHTML = ` <a href="#" onclick="reauthorizeStrava();return false" style="color:var(--strava);font-size:12px">Re-authorize Strava ↗</a>`;
+      if (statusEl) statusEl.innerHTML = ` <a href="#" onclick="reauthorizeStrava();return false" style="color:var(--strava);font-size:var(--fs-base)">Re-authorize Strava ↗</a>`;
     } else {
       btn.style.color = 'var(--red)';
       btn.textContent = 'Push failed';
@@ -7253,7 +7253,7 @@ function _showProfileSaveStatus(success) {
     if (!flexParent) return;
     el = document.createElement('span');
     el.id = containerId;
-    el.style.cssText = 'font-size:12px;font-weight:500;margin-left:8px;padding:4px 10px;border-radius:6px;transition:opacity .4s;align-self:end;';
+    el.style.cssText = 'font-size:var(--fs-base);font-weight:var(--fw-medium);margin-left:8px;padding:4px 10px;border-radius:6px;transition:opacity .4s;align-self:end;';
     flexParent.appendChild(el);
   }
   el.textContent = success ? '\u2713 Saved' : '\u2717 Save failed';
@@ -7484,7 +7484,7 @@ function renderStrengthStandards(fw) {
           }
         }
         html += `<div class="std-card std-card-total${big3Current == null ? ' std-card-empty' : ''}">
-          <div class="std-card-name" style="font-size:12px;font-weight:700">Big 3 Total</div>
+          <div class="std-card-name" style="font-size:var(--fs-base);font-weight:var(--fw-bold)">Big 3 Total</div>
           ${totalBarHTML}
           ${big3Current != null ? `<div class="std-card-value">${big3Current} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">Need S/B/D data</div>'}
           ${totalDelta}
@@ -9093,7 +9093,7 @@ function loadSampleData() {
 
 // Demo button
 document.querySelector('.how-to').insertAdjacentHTML('afterend',
-  '<p style="text-align:center;margin-top:14px"><button class="btn btn-secondary" onclick="loadSampleData()" style="font-size:12px">Try with demo data</button></p>'
+  '<p style="text-align:center;margin-top:14px"><button class="btn btn-secondary" onclick="loadSampleData()" style="font-size:var(--fs-base)">Try with demo data</button></p>'
 );
 
 // ─────────────────────────────────────────────────────────────
