@@ -302,6 +302,169 @@ var WODS = {
     exercises: [
       { name: 'Wall Ball', reps: 150, weight: 20, bwMult: 0, muscles: { Legs: 40, Shoulders: 25, Core: 20, Arms: 15 }, category: 'Weightlifting', ppl: 'Push' }
     ]
+  },
+
+  /* ── HERO WODs ── */
+
+  murph: {
+    name: 'Murph',
+    slug: 'murph',
+    category: 'hero',
+    format: 'for_time',
+    rx: 'For Time (with a 20/14 lb vest):\n1 mile Run\n100 Pull-Ups\n200 Push-Ups\n300 Air Squats\n1 mile Run',
+    subtitle: 'The ultimate hero WOD — a grueling full-body test of endurance, grit, and mental fortitude honoring Lt. Michael Murphy.',
+    about: '<p><strong>Murph is the most famous hero WOD in CrossFit</strong> and is performed worldwide every Memorial Day. Named after Navy Lieutenant Michael Murphy, who was killed in Afghanistan on June 28, 2005, and posthumously awarded the Medal of Honor. The workout demands raw endurance across every modality — running, pulling, pushing, and squatting — all while wearing a weight vest.</p><p><strong>Strategy:</strong> Most athletes partition the middle work into 20 rounds of 5 pull-ups, 10 push-ups, and 15 squats ("Cindy rounds"). This prevents grip burnout and keeps movement quality high. Pace the first mile conservatively — you need legs for 300 squats and a second mile. The vest makes everything harder; don\'t underestimate its cumulative toll on your shoulders during push-ups.</p><p><strong>Scaling:</strong> Remove the vest. Partition the reps however you like. Sub ring rows or banded pull-ups. Knee push-ups are fine. Shorten runs to 800m. The goal is to finish, period.</p>',
+    story: 'Named after Navy Lt. Michael P. Murphy, 29, of Patchogue, NY, who was killed in Afghanistan June 28, 2005. He received the Medal of Honor for his actions during Operation Red Wings.',
+    difficulty: 5,
+    equipment: ['Weight Vest', 'Pull-Up Bar'],
+    estDuration: '30-60+ min',
+    modality: ['M', 'G'],
+    energy: { Phosphagen: 5, Glycolytic: 20, Oxidative: 75 },
+    profile: { Strength: 4, Skill: 3, Endurance: 10, Power: 2, Volume: 10, Complexity: 3 },
+    rounds: [
+      { label: '1 mile Run', segments: [{ name: '1 mile Run', pct: 100, category: 'Monostructural' }] },
+      { label: 'Bodyweight Work', segments: [{ name: 'Pull-Up', pct: 25, category: 'Gymnastics' }, { name: 'Push-Up', pct: 35, category: 'Gymnastics' }, { name: 'Air Squat', pct: 40, category: 'Gymnastics' }] },
+      { label: '1 mile Run', segments: [{ name: '1 mile Run', pct: 100, category: 'Monostructural' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '60:00+', Intermediate: '45:00-60:00', Advanced: '35:00-45:00', Elite: 'Sub 35:00' },
+      women: { Beginner: '70:00+', Intermediate: '50:00-70:00', Advanced: '40:00-50:00', Elite: 'Sub 40:00' }
+    },
+    similar: ['michael', 'badger', 'nate'],
+    exercises: [
+      { name: '1 mile Run', reps: 2, weight: 0, bwMult: 0, muscles: { Legs: 70, Core: 20, Back: 10 }, category: 'Monostructural', ppl: 'Legs' },
+      { name: 'Pull-Up', reps: 100, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' },
+      { name: 'Push-Up', reps: 200, weight: 0, bwMult: 0.64, muscles: { Chest: 40, Arms: 30, Shoulders: 20, Core: 10 }, category: 'Gymnastics', ppl: 'Push' },
+      { name: 'Air Squat', reps: 300, weight: 0, bwMult: 0, muscles: { Legs: 80, Core: 20 }, category: 'Gymnastics', ppl: 'Legs' }
+    ]
+  },
+
+  dt: {
+    name: 'DT',
+    slug: 'dt',
+    category: 'hero',
+    format: 'for_time',
+    rx: '5 Rounds For Time:\n12 Deadlifts (155/105 lb)\n9 Hang Power Cleans (155/105 lb)\n6 Push Jerks (155/105 lb)',
+    subtitle: 'A barbell-only hero WOD — five rounds of deadlifts, hang cleans, and push jerks at a punishing weight that tests grip and power endurance.',
+    about: '<p><strong>DT is the quintessential barbell hero WOD.</strong> Named after USAF Staff Sergeant Timothy P. Davis, who was killed on February 20, 2009, by an IED while on a combat logistics patrol in Afghanistan. The workout uses a single barbell at a single weight for three movements that flow together — deadlift into hang power clean into push jerk — creating a brutal cycling challenge.</p><p><strong>Strategy:</strong> The key is managing grip fatigue. Touch-and-go deadlifts save time but tax the forearms. Many athletes break the 12 deadlifts into 6/6 and hang cleans into 5/4. Push jerks should stay unbroken if possible — they\'re the lightest relative movement. Transition between movements without putting the bar down if you can manage it.</p><p><strong>Scaling:</strong> Reduce to 115/75 lb or 95/65 lb. Power cleans from the floor are acceptable. Target sub-15 minutes at scaled weight.</p>',
+    story: 'Named after USAF Staff Sgt. Timothy P. Davis, 28, of Aberdeen, WA, who was killed on February 20, 2009, supporting operations in OEF.',
+    difficulty: 4,
+    equipment: ['Barbell'],
+    estDuration: '7-18 min',
+    modality: ['W'],
+    energy: { Phosphagen: 15, Glycolytic: 55, Oxidative: 30 },
+    profile: { Strength: 8, Skill: 5, Endurance: 6, Power: 7, Volume: 7, Complexity: 4 },
+    rounds: [
+      { label: 'Round 1', segments: [{ name: 'Deadlift', pct: 40, category: 'Weightlifting' }, { name: 'Hang Power Clean', pct: 35, category: 'Weightlifting' }, { name: 'Push Jerk', pct: 25, category: 'Weightlifting' }] },
+      { label: 'Round 2', segments: [{ name: 'Deadlift', pct: 40, category: 'Weightlifting' }, { name: 'Hang Power Clean', pct: 35, category: 'Weightlifting' }, { name: 'Push Jerk', pct: 25, category: 'Weightlifting' }] },
+      { label: 'Round 3', segments: [{ name: 'Deadlift', pct: 40, category: 'Weightlifting' }, { name: 'Hang Power Clean', pct: 35, category: 'Weightlifting' }, { name: 'Push Jerk', pct: 25, category: 'Weightlifting' }] },
+      { label: 'Round 4', segments: [{ name: 'Deadlift', pct: 40, category: 'Weightlifting' }, { name: 'Hang Power Clean', pct: 35, category: 'Weightlifting' }, { name: 'Push Jerk', pct: 25, category: 'Weightlifting' }] },
+      { label: 'Round 5', segments: [{ name: 'Deadlift', pct: 40, category: 'Weightlifting' }, { name: 'Hang Power Clean', pct: 35, category: 'Weightlifting' }, { name: 'Push Jerk', pct: 25, category: 'Weightlifting' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '18:00+', Intermediate: '12:00-18:00', Advanced: '7:30-12:00', Elite: 'Sub 7:30' },
+      women: { Beginner: '20:00+', Intermediate: '14:00-20:00', Advanced: '9:00-14:00', Elite: 'Sub 9:00' }
+    },
+    similar: ['grace', 'murph', 'badger'],
+    exercises: [
+      { name: 'Deadlift', reps: 60, weight: 155, bwMult: 0, muscles: { Legs: 35, Back: 35, Core: 20, Arms: 10 }, category: 'Weightlifting', ppl: 'Pull' },
+      { name: 'Hang Power Clean', reps: 45, weight: 155, bwMult: 0, muscles: { Legs: 30, Back: 25, Shoulders: 15, Arms: 15, Core: 15 }, category: 'Weightlifting', ppl: 'Pull' },
+      { name: 'Push Jerk', reps: 30, weight: 155, bwMult: 0, muscles: { Shoulders: 35, Legs: 25, Arms: 20, Core: 20 }, category: 'Weightlifting', ppl: 'Push' }
+    ]
+  },
+
+  nate: {
+    name: 'Nate',
+    slug: 'nate',
+    category: 'hero',
+    format: 'amrap',
+    rx: 'AMRAP 20 minutes:\n2 Muscle-Ups\n4 Handstand Push-Ups\n8 Kettlebell Swings (70/53 lb)',
+    subtitle: 'A skill-heavy hero WOD — muscle-ups, handstand push-ups, and heavy KB swings in a relentless 20-minute grind.',
+    about: '<p><strong>Nate is one of the most technically demanding hero WODs.</strong> Named after Chief Petty Officer Nate Hardy, who was killed in Iraq on February 4, 2008, during a combat operation. The workout combines two high-skill gymnastics movements with heavy kettlebell swings, creating a 20-minute test that rewards efficient movement and smart pacing over raw fitness.</p><p><strong>Strategy:</strong> Muscle-ups are the limiter for most athletes. Keep sets unbroken (only 2 per round) and focus on a smooth kip. HSPU should be quick — kipping is standard. KB swings are your "rest" — use Russian-style hip drive and don\'t overgrip. Aim for a round every 90 seconds to hit 13+ rounds.</p><p><strong>Scaling:</strong> Sub 4 chest-to-bar pull-ups + 4 ring dips for the muscle-ups. Pike push-ups on a box for HSPU. Reduce KB to 53/35 lb. Target 10+ rounds at any scale.</p>',
+    story: 'Named after Chief Petty Officer Nate Hardy, 29, of Durham, NH, who was killed in Iraq on February 4, 2008.',
+    difficulty: 4,
+    equipment: ['Rings', 'Wall Space', 'Kettlebell'],
+    estDuration: '20 min',
+    modality: ['G', 'W'],
+    energy: { Phosphagen: 10, Glycolytic: 40, Oxidative: 50 },
+    profile: { Strength: 6, Skill: 9, Endurance: 7, Power: 5, Volume: 6, Complexity: 5 },
+    rounds: [
+      { label: 'Each Round', segments: [{ name: 'Muscle-Up', pct: 30, category: 'Gymnastics' }, { name: 'HSPU', pct: 35, category: 'Gymnastics' }, { name: 'KB Swing', pct: 35, category: 'Weightlifting' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '< 8 rds', Intermediate: '8-12 rds', Advanced: '12-16 rds', Elite: '17+ rds' },
+      women: { Beginner: '< 6 rds', Intermediate: '6-10 rds', Advanced: '10-14 rds', Elite: '15+ rds' }
+    },
+    similar: ['murph', 'dt', 'michael'],
+    exercises: [
+      { name: 'Muscle-Up', reps: 26, weight: 0, bwMult: 1.0, muscles: { Back: 30, Chest: 20, Arms: 25, Shoulders: 15, Core: 10 }, category: 'Gymnastics', ppl: 'Pull' },
+      { name: 'Handstand Push-Up', reps: 52, weight: 0, bwMult: 1.0, muscles: { Shoulders: 45, Arms: 25, Core: 20, Chest: 10 }, category: 'Gymnastics', ppl: 'Push' },
+      { name: 'KB Swing', reps: 104, weight: 70, bwMult: 0, muscles: { Legs: 35, Back: 30, Shoulders: 15, Core: 20 }, category: 'Weightlifting', ppl: 'Pull' }
+    ]
+  },
+
+  michael: {
+    name: 'Michael',
+    slug: 'michael',
+    category: 'hero',
+    format: 'for_time',
+    rx: '3 Rounds For Time:\n800m Run\n50 Back Extensions\n50 Sit-Ups',
+    subtitle: 'A high-volume endurance grind — three rounds of running and 300 reps of posterior chain and core work.',
+    about: '<p><strong>Michael is a deceptively brutal hero WOD.</strong> Named after Navy Lieutenant Michael McGreevy, who was killed in Afghanistan on June 28, 2005, during Operation Red Wings (the same operation that claimed Lt. Murphy). The movements are simple, but the volume is enormous — 150 back extensions and 150 sit-ups sandwiched between 2.4 km of running create a sustained assault on your core and posterior chain.</p><p><strong>Strategy:</strong> Pace the runs — these aren\'t sprints. Aim for 3:30-4:00 per 800m. Back extensions should be broken into sets of 15-25 to avoid lower back pump. Sit-ups are relatively easy but become grinding by round 3. The key is consistent transitions and not resting between movements.</p><p><strong>Scaling:</strong> Reduce to 2 rounds. Shorten runs to 400m. Sub good mornings or Superman holds for back extensions. Target sub-30 minutes at any scale.</p>',
+    story: 'Named after Navy Lt. Michael McGreevy Jr., 30, of Portville, NY, who was killed in Afghanistan on June 28, 2005, during Operation Red Wings.',
+    difficulty: 3,
+    equipment: ['GHD Machine'],
+    estDuration: '20-40 min',
+    modality: ['M', 'G'],
+    energy: { Phosphagen: 5, Glycolytic: 25, Oxidative: 70 },
+    profile: { Strength: 3, Skill: 2, Endurance: 9, Power: 2, Volume: 9, Complexity: 2 },
+    rounds: [
+      { label: 'Round 1', segments: [{ name: '800m Run', pct: 35, category: 'Monostructural' }, { name: 'Back Extension', pct: 35, category: 'Gymnastics' }, { name: 'Sit-Up', pct: 30, category: 'Gymnastics' }] },
+      { label: 'Round 2', segments: [{ name: '800m Run', pct: 35, category: 'Monostructural' }, { name: 'Back Extension', pct: 35, category: 'Gymnastics' }, { name: 'Sit-Up', pct: 30, category: 'Gymnastics' }] },
+      { label: 'Round 3', segments: [{ name: '800m Run', pct: 35, category: 'Monostructural' }, { name: 'Back Extension', pct: 35, category: 'Gymnastics' }, { name: 'Sit-Up', pct: 30, category: 'Gymnastics' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '40:00+', Intermediate: '30:00-40:00', Advanced: '23:00-30:00', Elite: 'Sub 23:00' },
+      women: { Beginner: '45:00+', Intermediate: '35:00-45:00', Advanced: '27:00-35:00', Elite: 'Sub 27:00' }
+    },
+    similar: ['murph', 'badger', 'nate'],
+    exercises: [
+      { name: '800m Run', reps: 3, weight: 0, bwMult: 0, muscles: { Legs: 70, Core: 20, Back: 10 }, category: 'Monostructural', ppl: 'Legs' },
+      { name: 'Back Extension', reps: 150, weight: 0, bwMult: 0, muscles: { Back: 50, Legs: 30, Core: 20 }, category: 'Gymnastics', ppl: 'Pull' },
+      { name: 'Sit-Up', reps: 150, weight: 0, bwMult: 0, muscles: { Core: 85, Legs: 15 }, category: 'Gymnastics', ppl: 'Push' }
+    ]
+  },
+
+  badger: {
+    name: 'Badger',
+    slug: 'badger',
+    category: 'hero',
+    format: 'for_time',
+    rx: '3 Rounds For Time:\n30 Squat Cleans (95/65 lb)\n30 Pull-Ups\n800m Run',
+    subtitle: 'A devastating triplet — squat cleans, pull-ups, and running across three rounds that test every energy system.',
+    about: '<p><strong>Badger is one of the most demanding hero WODs.</strong> Named after Navy Chief Petty Officer Mark Carter, who was killed in Iraq on December 11, 2007. The combination of 90 squat cleans, 90 pull-ups, and 2.4 km of running creates a workout that attacks your legs, grip, lungs, and mental resolve from every angle. The squat clean weight is moderate, but cycling 30 reps per round under fatigue makes it feel much heavier.</p><p><strong>Strategy:</strong> Break the squat cleans early — sets of 5-6 from the start. Going out too hot on round 1 will destroy rounds 2 and 3. Pull-ups should be managed in sets of 10-15 (kipping). The 800m run is your recovery — don\'t sprint it. Consistent pacing across all three rounds beats a fast first round and a crawling third.</p><p><strong>Scaling:</strong> Reduce clean weight to 75/55 lb or 65/45 lb. Power cleans are acceptable. Sub ring rows or banded pull-ups. Shorten runs to 400m. Target sub-40 minutes.</p>',
+    story: 'Named after Navy Chief Petty Officer Mark Carter, 27, of Fallbrook, CA, who was killed in Iraq on December 11, 2007.',
+    difficulty: 5,
+    equipment: ['Barbell', 'Pull-Up Bar'],
+    estDuration: '25-50 min',
+    modality: ['W', 'G', 'M'],
+    energy: { Phosphagen: 10, Glycolytic: 35, Oxidative: 55 },
+    profile: { Strength: 6, Skill: 4, Endurance: 9, Power: 6, Volume: 9, Complexity: 4 },
+    rounds: [
+      { label: 'Round 1', segments: [{ name: 'Squat Clean', pct: 40, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 30, category: 'Gymnastics' }, { name: '800m Run', pct: 30, category: 'Monostructural' }] },
+      { label: 'Round 2', segments: [{ name: 'Squat Clean', pct: 40, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 30, category: 'Gymnastics' }, { name: '800m Run', pct: 30, category: 'Monostructural' }] },
+      { label: 'Round 3', segments: [{ name: 'Squat Clean', pct: 40, category: 'Weightlifting' }, { name: 'Pull-Up', pct: 30, category: 'Gymnastics' }, { name: '800m Run', pct: 30, category: 'Monostructural' }] }
+    ],
+    benchmarks: {
+      men:   { Beginner: '50:00+', Intermediate: '35:00-50:00', Advanced: '25:00-35:00', Elite: 'Sub 25:00' },
+      women: { Beginner: '55:00+', Intermediate: '40:00-55:00', Advanced: '30:00-40:00', Elite: 'Sub 30:00' }
+    },
+    similar: ['murph', 'dt', 'michael'],
+    exercises: [
+      { name: 'Squat Clean', reps: 90, weight: 95, bwMult: 0, muscles: { Legs: 35, Back: 25, Shoulders: 15, Arms: 10, Core: 15 }, category: 'Weightlifting', ppl: 'Pull' },
+      { name: 'Pull-Up', reps: 90, weight: 0, bwMult: 1.0, muscles: { Back: 50, Arms: 35, Core: 15 }, category: 'Gymnastics', ppl: 'Pull' },
+      { name: '800m Run', reps: 3, weight: 0, bwMult: 0, muscles: { Legs: 70, Core: 20, Back: 10 }, category: 'Monostructural', ppl: 'Legs' }
+    ]
   }
 };
 
