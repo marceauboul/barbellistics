@@ -684,21 +684,13 @@
             <h3 style="color:var(--strava)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Strava</h3>
             <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
             <div id="strava-auth-form">
-              <p class="api-hint" style="margin-bottom:10px">
-                Create a free app at <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener noreferrer"><strong>strava.com/settings/api</strong></a>. Set the redirect URI to:<br>
-                <code id="strava-redirect-uri" style="font-family:monospace;font-size:11px;color:var(--text);word-break:break-all"></code>
-              </p>
-              <div class="api-key-row" style="flex-wrap:wrap;gap:8px">
-                <input type="text"     id="strava-client-id"     placeholder="Client ID"     autocomplete="off" style="max-width:130px" />
-                <input type="password" id="strava-client-secret" placeholder="Client Secret" autocomplete="off" />
-                <button class="btn-connect-strava" onclick="connectStrava()" aria-label="Connect with Strava">
-                  <svg width="193" height="48" viewBox="0 0 193 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="193" height="48" rx="4" fill="#FC5200"/>
-                    <path d="M25.5 31.2l-2.7-5.3h-4L25.5 38l6.7-12.1h-4l-2.7 5.3zm-9.1-7.3l3.7 7.3h5.4L16.4 12l-9.1 11.9h5.4l3.7-7.3z" fill="#fff"/>
-                    <text x="42" y="29" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="15" font-weight="600">Connect with Strava</text>
-                  </svg>
-                </button>
-              </div>
+              <button class="btn-connect-strava" onclick="connectStrava()" aria-label="Connect with Strava">
+                <svg width="193" height="48" viewBox="0 0 193 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="193" height="48" rx="4" fill="#FC5200"/>
+                  <path d="M25.5 31.2l-2.7-5.3h-4L25.5 38l6.7-12.1h-4l-2.7 5.3zm-9.1-7.3l3.7 7.3h5.4L16.4 12l-9.1 11.9h5.4l3.7-7.3z" fill="#fff"/>
+                  <text x="42" y="29" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="15" font-weight="600">Connect with Strava</text>
+                </svg>
+              </button>
             </div>
             <div id="strava-connected-state" style="display:none">
               <div style="font-weight:700;color:var(--strava);margin-bottom:2px" id="strava-connected-info">Connected</div>

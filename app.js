@@ -197,7 +197,7 @@ let _prefs = {
 let _creds = {
   liftosaur: null,  // { api_key }
   hevy: null,       // { api_key }
-  strava: null,     // { client_id, access_token, expires_at, athlete }
+  strava: null,     // { access_token, expires_at, athlete }
 };
 
 // ── Strava rate-limit (persisted to localStorage) ───────────
@@ -5909,6 +5909,7 @@ const API_BASE = 'https://www.liftosaur.com/api/v1';
 const STRAVA_AUTH  = 'https://www.strava.com/oauth/authorize';
 const STRAVA_TOKEN = 'https://www.strava.com/oauth/token';
 const STRAVA_SCOPE = 'read,activity:read_all,activity:write';
+const STRAVA_CLIENT_ID = '94827';
 
 // ── Hevy constants ─────────────────────────────────────────────
 const HEVY_API_BASE   = 'https://api.hevyapp.com';
@@ -5932,12 +5933,6 @@ async function getValidStravaToken() {
 
 // ── OAuth ──────────────────────────────────────────────────────
 async function connectStrava() {
-  const clientId = document.getElementById('strava-client-id').value.trim();
-  const clientSecret = document.getElementById('strava-client-secret').value.trim();
-  if (!clientId || !clientSecret) {
-    showStravaError('Enter your Strava client ID and client secret first.');
-    return;
-  }
   if (window.location.protocol === 'file:') {
     showStravaError('Strava OAuth requires an HTTP server — open this app via localhost or a hosted URL.');
     return;
@@ -5946,37 +5941,10 @@ async function connectStrava() {
     showStravaError('You must be signed in to connect Strava.');
     return;
   }
-  // Visual feedback while storing credentials
-  const btn = document.querySelector('#strava-auth-form button[onclick="connectStrava()"]');
-  const origText = btn ? btn.textContent : '';
-  if (btn) { btn.textContent = 'Connecting…'; btn.disabled = true; }
-  // Store credentials securely server-side via Edge Function
-  try {
-    const { data, error } = await _sbClient.functions.invoke('strava-auth', {
-      body: { grant_type: 'store_credentials', client_id: clientId, client_secret: clientSecret }
-    });
-    if (error) {
-      let msg = error.message || 'Unknown error';
-      // Try to extract response body for more detail
-      if (error.context && typeof error.context.json === 'function') {
-        try { const body = await error.context.json(); msg = body.error || msg; } catch {}
-      }
-      console.error('Strava connect error:', error);
-      if (btn) { btn.textContent = origText; btn.disabled = false; }
-      showStravaError('Could not save your Strava credentials. Please try again.');
-      return;
-    }
-  } catch (e) {
-    console.error('Strava connect exception:', e);
-    if (btn) { btn.textContent = origText; btn.disabled = false; }
-    showStravaError('Could not save your Strava credentials. Check your connection and try again.');
-    return;
-  }
-  _creds.strava = { ...(_creds.strava || {}), client_id: clientId };
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   const oauthState = crypto.randomUUID();
   sessionStorage.setItem('strava_oauth_state', oauthState);
-  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
+  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(STRAVA_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
 }
 
 async function handleStravaCallback() {
@@ -6046,9 +6014,6 @@ async function updateStravaConnectUI() {
   } else {
     authForm.style.display = '';
     connState.style.display = 'none';
-  }
-  if (creds && creds.client_id) {
-    document.getElementById('strava-client-id').value = creds.client_id || '';
   }
   refreshAllAutoReloadBtns();
 }
@@ -6383,15 +6348,14 @@ async function pushWorkoutToStrava(idx) {
 }
 
 async function reauthorizeStrava() {
-  const creds = _creds.strava;
-  if (!creds || !creds.client_id) {
-    alert('Strava client credentials not found. Please reconnect Strava in settings.');
+  if (!_sbSession) {
+    alert('You must be signed in to reconnect Strava.');
     return;
   }
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   const oauthState = crypto.randomUUID();
   sessionStorage.setItem('strava_oauth_state', oauthState);
-  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(creds.client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
+  window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(STRAVA_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
 }
 
 // ── Global Strava push bar ────────────────────────────────────
@@ -8104,8 +8068,6 @@ async function initApp() {
   const stravaJustConnected = await handleStravaCallback();
   await updateStravaConnectUI();
   if (stravaJustConnected) updateHybridTabVisibility();
-  const uriEl = document.getElementById('strava-redirect-uri');
-  if (uriEl) uriEl.textContent = window.location.href.split('?')[0].split('#')[0];
   await updateHevyUI();
   updateStrongUI();
   refreshAllAutoReloadBtns();
@@ -9154,10 +9116,7 @@ function updateStravaUIState() {
     }
   } else {
     if (statusDiv) statusDiv.style.display = 'none';
-    if (setupDiv && creds && creds.client_id) {
-      const cidEl = document.getElementById('strava-client-id');
-      if (cidEl) cidEl.value = creds.client_id || '';
-    }
+    // No client_id input to pre-fill — shared Strava app handles credentials server-side
   }
   updateStravaPanel();
 }
