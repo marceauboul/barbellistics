@@ -750,6 +750,9 @@ const BW_MULTIPLIER = {
   'Single Leg Glute Bridge On Bench':0.5,'Single Leg Glute Bridge Straight Leg':0.5,
   'Single Leg Glute Bridge Bent Knee':0.5,'Single Leg Hip Thrust':0.5,
   'Pull Ups':1,'Chin Ups':1,'Tricep Dips':1,
+  'Nordic Curl':0.8,'Nordic Hamstring Curl':0.8,
+  'Sissy Squat':0.7,
+  'Back Extension':0.5,'Hyperextension':0.5,'Reverse Hyperextension':0.5,
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -1550,6 +1553,7 @@ const BUILTIN_EXERCISE_DB = {
   'Single Leg Bridge':'Legs',
   'Single Leg Glute Bridge On Bench':'Legs','Single Leg Glute Bridge Straight Leg':'Legs',
   'Single Leg Glute Bridge Bent Knee':'Legs','Single Leg Hip Thrust':'Legs',
+  'Nordic Curl':'Legs','Nordic Hamstring Curl':'Legs',
   'Sissy Squat':'Legs','Standing Calf Raise':'Legs','Step up':'Legs',
   // --- Chest isolation ---
   'Around The World':'Chest','Cable Crossover':'Chest',
