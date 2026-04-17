@@ -318,46 +318,7 @@ async function syncWorkoutsToCloud(source, workoutList) {
   }
 }
 
-// ── IndexedDB workout cache (stale-while-revalidate) ──
-const IDB_NAME = 'barbellistics';
-const IDB_VERSION = 1;
-const IDB_STORE = 'workouts';
-
-function openIDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE);
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function getCachedWorkouts(source) {
-  try {
-    const db = await openIDB();
-    return new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get(source);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
-    });
-  } catch { return null; }
-}
-
-async function setCachedWorkouts(source, data) {
-  try {
-    const db = await openIDB();
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    tx.objectStore(IDB_STORE).put(data, source);
-  } catch (e) { console.warn('IDB cache write failed:', e); }
-}
-
-async function loadWorkoutsFromCloud(source) {
+async function loadWorkoutsFromCloud(source, { since = null, until = null } = {}) {
   if (!_sbSession) return [];
   // Supabase default limit is 1000 rows — paginate to get all
   const all = [];
@@ -365,17 +326,24 @@ async function loadWorkoutsFromCloud(source) {
   const MAX_PAGES = 100;
   let from = 0, pageNum = 0;
   while (pageNum < MAX_PAGES) {
-    const { data } = await _sbClient.from('workouts')
+    let q = _sbClient.from('workouts')
       .select('data').eq('user_id', _sbSession.user.id).eq('source', source)
       .order('workout_date', { ascending: true })
       .range(from, from + PAGE - 1);
+    if (since) q = q.gte('workout_date', since);
+    if (until) q = q.lt('workout_date', until);
+    const { data, error } = await q;
+    if (error) {
+      console.error(`loadWorkoutsFromCloud(${source}) error:`, error);
+      throw error;
+    }
     if (!data || !data.length) break;
     all.push(...data);
     if (data.length < PAGE) break;
     from += PAGE;
     pageNum++;
   }
-  const result = all.map(r => {
+  return all.map(r => {
     const w = r.data;
     if (w.date && !(w.date instanceof Date)) w.date = new Date(w.date);
     // Enrich exercises with current muscle group classifications (handles reclassifications + secondaries)
@@ -386,16 +354,85 @@ async function loadWorkoutsFromCloud(source) {
     }
     return w;
   });
-  setCachedWorkouts(source, result); // fire-and-forget cache update
-  return result;
 }
 
 async function deleteWorkoutsFromCloud(source) {
   if (!_sbSession) return;
   await _sbClient.from('workouts')
     .delete().eq('user_id', _sbSession.user.id).eq('source', source);
-  setCachedWorkouts(source, null); // clear local cache
 }
+
+// Dedup a workout list by stable per-source key; later entries win, preserving input order.
+function dedupWorkoutsBySourceId(list) {
+  const seen = new Map();
+  for (const w of list) {
+    const key = w._sourceId || w.id?.toString() ||
+      (w.date instanceof Date ? w.date.toISOString() : (w.date || ''));
+    if (!key) { seen.set(Symbol(), w); continue; }
+    seen.set(key, w);
+  }
+  return [...seen.values()];
+}
+
+function showHistoryLoadingPill() {
+  const pill = document.getElementById('history-loading-pill');
+  if (pill) pill.style.display = '';
+}
+
+function hideHistoryLoadingPill() {
+  const pill = document.getElementById('history-loading-pill');
+  if (pill) pill.style.display = 'none';
+}
+
+// Re-fetch the recent (last 12 months) slice from Supabase when the tab regains
+// focus, so changes made on another device show up without a full reload.
+// Debounced to avoid hammering Supabase on rapid tab switching.
+let _lastRecentRefresh = 0;
+const RECENT_REFRESH_DEBOUNCE_MS = 2 * 60 * 1000;
+let _recentRefreshInFlight = false;
+
+async function refreshRecentFromCloud() {
+  if (!_sbSession) return;
+  if (_recentRefreshInFlight) return;
+  if (Date.now() - _lastRecentRefresh < RECENT_REFRESH_DEBOUNCE_MS) return;
+  _recentRefreshInFlight = true;
+  _lastRecentRefresh = Date.now();
+  try {
+    const sinceISO = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const sinceMs = Date.parse(sinceISO);
+    const [rLift, rHevy, rStrong, rStrava] = await Promise.all([
+      loadWorkoutsFromCloud('liftosaur', { since: sinceISO }),
+      loadWorkoutsFromCloud('hevy',      { since: sinceISO }),
+      loadWorkoutsFromCloud('strong',    { since: sinceISO }),
+      loadWorkoutsFromCloud('strava',    { since: sinceISO })
+    ]);
+
+    const olderThan = arr => arr.filter(w => {
+      const raw = w.date || w.start_date;
+      const d = raw instanceof Date ? raw.getTime() : Date.parse(raw);
+      return Number.isFinite(d) && d < sinceMs;
+    });
+    const fp = a => a.map(w => (w._sourceId || w.id || '') + '|' +
+      (w.date instanceof Date ? w.date.toISOString() : (w.date || w.start_date || ''))).sort().join('\n');
+
+    const before = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
+    workouts         = [...olderThan(workouts),         ...rLift];
+    hevyWorkouts     = [...olderThan(hevyWorkouts),     ...rHevy];
+    strongWorkouts   = [...olderThan(strongWorkouts),   ...rStrong];
+    stravaActivities = [...olderThan(stravaActivities), ...rStrava];
+    const after  = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
+
+    if (before.some((f, i) => f !== after[i])) showDashboard();
+  } catch (err) {
+    console.warn('refreshRecentFromCloud failed:', err);
+  } finally {
+    _recentRefreshInFlight = false;
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshRecentFromCloud();
+});
 
 // ─────────────────────────────────────────────────────────────
 // STATE
@@ -6180,17 +6217,20 @@ async function connectHevy(fullResync = false) {
     updateActivityBar('hevy', `Hevy — loaded ${allRaw.length} workouts`, 100);
 
     const parsedWkts = parseHevyWorkouts(allRaw);
+    let toUpload;
     if (fullResync || !hevyWorkouts.length) {
       hevyWorkouts = parsedWkts;
+      toUpload = parsedWkts;
     } else {
       // Merge: add new workouts, avoid duplicates by date+title
       const existingKeys = new Set(hevyWorkouts.map(w => `${w.date.toISOString()}|${w.dayName}`));
       const newOnes = parsedWkts.filter(w => !existingKeys.has(`${w.date.toISOString()}|${w.dayName}`));
       hevyWorkouts = [...hevyWorkouts, ...newOnes].sort((a, b) => a.date - b.date);
+      toUpload = newOnes;
     }
 
     _creds.hevy = { connected: true };
-    await syncWorkoutsToCloud('hevy', hevyWorkouts);
+    if (toUpload.length) await syncWorkoutsToCloud('hevy', toUpload);
     setLastSync('hevy');
 
     buildAllWorkouts();
@@ -6713,14 +6753,15 @@ async function syncStravaActivities(forceFullResync = false) {
     const msg = `${summaries.length} total · saving ${toFetch.length} new…`;
     statusEl.textContent = msg;
     updateActivityBar('strava-sync', `Strava — ${msg}`, 50);
-    for (const s of toFetch) allActivities.push(stripGPS(s));
+    const newStripped = toFetch.map(stripGPS);
+    allActivities.push(...newStripped);
     bar.style.width = '95%';
 
     bar.style.width = '100%';
     statusEl.textContent = `Done — ${allActivities.length} activities total.`;
     stravaActivities = allActivities;
     await updateStravaConnectUI();
-    await syncWorkoutsToCloud('strava', stravaActivities);
+    if (newStripped.length) await syncWorkoutsToCloud('strava', newStripped);
     setLastSync('strava');
     updateActivityBar('strava-sync', `Strava — ${allActivities.length} activities synced`, 100);
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
@@ -7986,22 +8027,18 @@ async function initApp() {
   if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
   _exerciseDB = BUILTIN_EXERCISE_DB;
 
-  // ── Phase 1: Fire ALL async work in parallel ──
+  // ── Phase 1: Fire metadata + recent-workouts fetch in parallel ──
+  // Recent window = last 12 months so default activePeriod (365d) is fully accurate on first paint.
+  const sinceISO = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
   const prefsP  = loadPreferencesFromCloud();
   const credsP  = loadCredentialsFromCloud();
   const subP    = loadSubscriptionStatus();
   const stdP    = loadStrengthStandards();
-  const networkP = Promise.all([
-    loadWorkoutsFromCloud('liftosaur'),
-    loadWorkoutsFromCloud('hevy'),
-    loadWorkoutsFromCloud('strong'),
-    loadWorkoutsFromCloud('strava')
-  ]);
-  const cacheP = Promise.all([
-    getCachedWorkouts('liftosaur'),
-    getCachedWorkouts('hevy'),
-    getCachedWorkouts('strong'),
-    getCachedWorkouts('strava')
+  const recentP = Promise.all([
+    loadWorkoutsFromCloud('liftosaur', { since: sinceISO }),
+    loadWorkoutsFromCloud('hevy',      { since: sinceISO }),
+    loadWorkoutsFromCloud('strong',    { since: sinceISO }),
+    loadWorkoutsFromCloud('strava',    { since: sinceISO })
   ]);
 
   // ── Phase 2: Apply theme as soon as prefs arrive ──
@@ -8011,62 +8048,50 @@ async function initApp() {
   apply1RMFormulaSetting();
   syncMoreBtnHighlight();
 
-  // ── Phase 3: Try cached workouts for instant render ──
-  const [cachedLift, cachedHevy, cachedStrong, cachedStrava] = await cacheP;
-  const hasCached = cachedLift || cachedHevy || cachedStrong || cachedStrava;
+  // ── Phase 3: Render recent-window dashboard as soon as it arrives ──
+  const [recentLift, recentHevy, recentStrong, recentStrava] = await recentP.catch(err => {
+    console.error('Recent workout fetch failed:', err);
+    return [[], [], [], []];
+  });
+  workouts = recentLift;
+  hevyWorkouts = recentHevy;
+  strongWorkouts = recentStrong;
+  stravaActivities = recentStrava;
+  _lastRecentRefresh = Date.now();
 
-  if (hasCached) {
-    workouts = cachedLift || [];
-    hevyWorkouts = cachedHevy || [];
-    strongWorkouts = cachedStrong || [];
-    stravaActivities = cachedStrava || [];
-    // Re-enrich muscle groups in case classifications changed since cache
-    for (const arr of [workouts, hevyWorkouts, strongWorkouts]) {
-      for (const w of arr) {
-        for (const ex of (w.exercises || [])) {
-          const mg = getMuscleGroup(ex.name, ex.equipment);
-          ex.muscleGroup = mg.primary;
-          ex.secondaryMuscleGroups = mg.secondaryGroups;
-        }
-      }
-    }
-    updateHybridTabVisibility();
+  updateHybridTabVisibility();
+  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) {
     showDashboard();
     updateLiftosaurSettingsUI();
-    hideAppLoading();
+  } else {
+    document.getElementById('import-section').style.display = '';
   }
+  hideAppLoading();
 
   // ── Phase 4: Wait for remaining metadata ──
   await Promise.all([credsP, subP, stdP]);
   refreshExerciseDBFromAPI();
   refreshHevyExerciseDB();
 
-  // ── Phase 5: Wait for network workouts ──
-  const [nw, nh, ns, nsa] = await networkP.catch(err => {
-    console.warn('Network workout fetch failed, using cache:', err);
-    return [workouts, hevyWorkouts, strongWorkouts, stravaActivities];
-  });
-  const fp = arr => (!arr || !arr.length) ? '' :
-    arr.map(w => (w._sourceId || w.id || '') + '|' + (w.date || w.start_date || '')).sort().join('\n');
-  const changed = !hasCached ||
-    fp(nw) !== fp(workouts) || fp(nh) !== fp(hevyWorkouts) ||
-    fp(ns) !== fp(strongWorkouts) || fp(nsa) !== fp(stravaActivities);
-  workouts = nw; hevyWorkouts = nh; strongWorkouts = ns; stravaActivities = nsa;
-
-  if (!hasCached) {
-    // First load or empty cache: render now
-    updateHybridTabVisibility();
-    if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) {
-      showDashboard();
-      updateLiftosaurSettingsUI();
-    } else {
-      document.getElementById('import-section').style.display = '';
-    }
-    hideAppLoading();
-  } else if (changed) {
-    // Cached render was stale — refresh with fresh data
+  // ── Phase 5: Background-fetch older history, merge, and re-render ──
+  showHistoryLoadingPill();
+  Promise.all([
+    loadWorkoutsFromCloud('liftosaur', { until: sinceISO }),
+    loadWorkoutsFromCloud('hevy',      { until: sinceISO }),
+    loadWorkoutsFromCloud('strong',    { until: sinceISO }),
+    loadWorkoutsFromCloud('strava',    { until: sinceISO })
+  ]).then(([oldLift, oldHevy, oldStrong, oldStrava]) => {
+    if (!oldLift.length && !oldHevy.length && !oldStrong.length && !oldStrava.length) return;
+    // Prepend older (oldest-first) to recent, then dedup by source_id in case a
+    // concurrent sync inserted a backdated workout that now appears in both sets.
+    workouts         = dedupWorkoutsBySourceId([...oldLift,   ...workouts]);
+    hevyWorkouts     = dedupWorkoutsBySourceId([...oldHevy,   ...hevyWorkouts]);
+    strongWorkouts   = dedupWorkoutsBySourceId([...oldStrong, ...strongWorkouts]);
+    stravaActivities = dedupWorkoutsBySourceId([...oldStrava, ...stravaActivities]);
     showDashboard();
-  }
+  }).catch(err => {
+    console.error('Background history load failed:', err);
+  }).finally(() => hideHistoryLoadingPill());
 
   // ── Phase 6: Deferred UI updates (settings panel, not visible on dashboard) ──
   const stravaJustConnected = await handleStravaCallback();
@@ -8084,9 +8109,9 @@ async function initApp() {
   const arPrefs = getAutoReloadPrefs();
   const savedKey = _creds.liftosaur?.connected;
   if (savedKey && arPrefs.liftosaur !== false && !isSyncCooldownActive('liftosaur')) connectAPI();
-  if (arPrefs.hevy === true && hevyWorkouts.length && !isSyncCooldownActive('hevy')) syncHevy();
+  if (arPrefs.hevy === true && _creds.hevy?.connected && !isSyncCooldownActive('hevy')) syncHevy();
   if (stravaJustConnected) syncStravaActivities();
-  else if (arPrefs.strava === true && stravaActivities.length && !isSyncCooldownActive('strava')) syncStravaActivities();
+  else if (arPrefs.strava === true && _creds.strava?.connected && !isSyncCooldownActive('strava')) syncStravaActivities();
 
   // Sync user contact to Resend for email segmentation (fire-and-forget, once per load)
   if (_sbSession?.access_token) {
@@ -8222,7 +8247,15 @@ function showApiError(msg) {
 
 
 // ─── Sync cooldown & last-synced tracking ─────────────────────
-const SYNC_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
+// Strava has strict shared-quota rate limits (100 req / 15 min) so it stays at
+// 1h. Liftosaur and Hevy have looser limits — 15min feels closer to "realtime"
+// without risking abuse. Manual syncs bypass cooldown entirely.
+const SYNC_COOLDOWN_MS = {
+  liftosaur: 15 * 60 * 1000,
+  hevy:      15 * 60 * 1000,
+  strava:    60 * 60 * 1000,
+  strong:    15 * 60 * 1000
+};
 
 function getLastSync(source) {
   const ts = localStorage.getItem('barbellistics_last_sync_' + source);
@@ -8233,7 +8266,8 @@ function setLastSync(source) {
   updateLastSyncUI(source);
 }
 function isSyncCooldownActive(source) {
-  return (Date.now() - getLastSync(source)) < SYNC_COOLDOWN_MS;
+  const cd = SYNC_COOLDOWN_MS[source] ?? 15 * 60 * 1000;
+  return (Date.now() - getLastSync(source)) < cd;
 }
 function updateLastSyncUI(source) {
   const el = document.getElementById(source + '-last-sync');
@@ -8256,8 +8290,11 @@ function updateLastSyncUI(source) {
 }
 
 // ─── Auto-reload preferences ──────────────────────────────────
+// Liftosaur + Hevy default on: looser API limits, users expect their latest
+// logged workout to appear. Strava defaults off because its shared-quota rate
+// limit (100 req / 15 min) makes opt-out the safer default.
 function getAutoReloadPrefs() {
-  return _prefs.auto_reload || { liftosaur: true, hevy: false, strava: false };
+  return _prefs.auto_reload || { liftosaur: true, hevy: true, strava: false };
 }
 
 function setAutoReload(source, value) {

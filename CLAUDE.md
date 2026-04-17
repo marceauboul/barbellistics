@@ -186,7 +186,7 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 - **Service worker**: Bump cache version on every deploy. Current: `barbellistics-v4` in `sw.js`
 - **`guessGroup()` regex order**: Legs pattern runs before Arms — `nordic` must be in Legs to avoid Arms `\bcurl\b` match. Prefix patterns like `lat ` are too broad (catches "Lat Raise" as Back).
 - **Frequency chart dedup**: Dedup per-session (not per-week) — `hitInSession` resets inside workout loop, not week loop.
-- **IndexedDB cache**: `openIDB()` / `getCachedWorkouts()` / `setCachedWorkouts()` — stale-while-revalidate on init. Clear on disconnect/delete.
+- **Workout loading**: `loadWorkoutsFromCloud(source, { since, until })` — paginated Supabase query with optional date range. Init loads last 12 months first for fast first paint, then background-fetches older history and re-renders. No local cache (removed to avoid multi-device staleness). `dedupWorkoutsBySourceId()` guards the background merge.
 
 ---
 
