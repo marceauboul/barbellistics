@@ -270,9 +270,8 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 @media (max-width: 768px) {
   .settings-body { flex-direction: column; gap: 12px; }
   .settings-body > .settings-content { overflow-x: hidden; }
-  .settings-sidebar { flex-direction: row; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; min-width: unset; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; justify-content: center; gap: 6px; scrollbar-width: none; }
-  .settings-sidebar::-webkit-scrollbar { display: none; }
-  .settings-sidebar-item { white-space: nowrap; padding: 10px 14px; font-size: 0; flex-shrink: 0; border-left: none !important; padding-left: 14px !important; border-radius: 50%; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .settings-sidebar { flex-direction: row; flex-wrap: nowrap; min-width: unset; width: 100%; position: static; border-bottom: 1px solid var(--border); padding-bottom: 8px; gap: 6px; }
+  .settings-sidebar-item { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 10px 4px; font-size: 0; border-left: none !important; padding-left: 4px !important; border-radius: 10px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
   .settings-sidebar-feedback { display: none; }
   .settings-sidebar-item .sidebar-icon { font-size: var(--fs-md); }
   .settings-sidebar-item .sidebar-icon svg { width: 18px; height: 18px; }
