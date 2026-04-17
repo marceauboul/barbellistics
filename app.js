@@ -422,7 +422,7 @@ async function refreshRecentFromCloud() {
     stravaActivities = [...olderThan(stravaActivities), ...rStrava];
     const after  = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
 
-    if (before.some((f, i) => f !== after[i])) showDashboard();
+    if (before.some((f, i) => f !== after[i])) { showDashboard(); updateDataSection(); }
   } catch (err) {
     console.warn('refreshRecentFromCloud failed:', err);
   } finally {
@@ -8089,6 +8089,7 @@ async function initApp() {
     strongWorkouts   = dedupWorkoutsBySourceId([...oldStrong, ...strongWorkouts]);
     stravaActivities = dedupWorkoutsBySourceId([...oldStrava, ...stravaActivities]);
     showDashboard();
+    updateDataSection();
   }).catch(err => {
     console.error('Background history load failed:', err);
   }).finally(() => hideHistoryLoadingPill());
