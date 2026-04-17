@@ -384,6 +384,56 @@ function hideHistoryLoadingPill() {
   if (pill) pill.style.display = 'none';
 }
 
+// Re-fetch the recent (last 12 months) slice from Supabase when the tab regains
+// focus, so changes made on another device show up without a full reload.
+// Debounced to avoid hammering Supabase on rapid tab switching.
+let _lastRecentRefresh = 0;
+const RECENT_REFRESH_DEBOUNCE_MS = 2 * 60 * 1000;
+let _recentRefreshInFlight = false;
+
+async function refreshRecentFromCloud() {
+  if (!_sbSession) return;
+  if (_recentRefreshInFlight) return;
+  if (Date.now() - _lastRecentRefresh < RECENT_REFRESH_DEBOUNCE_MS) return;
+  _recentRefreshInFlight = true;
+  _lastRecentRefresh = Date.now();
+  try {
+    const sinceISO = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const sinceMs = Date.parse(sinceISO);
+    const [rLift, rHevy, rStrong, rStrava] = await Promise.all([
+      loadWorkoutsFromCloud('liftosaur', { since: sinceISO }),
+      loadWorkoutsFromCloud('hevy',      { since: sinceISO }),
+      loadWorkoutsFromCloud('strong',    { since: sinceISO }),
+      loadWorkoutsFromCloud('strava',    { since: sinceISO })
+    ]);
+
+    const olderThan = arr => arr.filter(w => {
+      const raw = w.date || w.start_date;
+      const d = raw instanceof Date ? raw.getTime() : Date.parse(raw);
+      return Number.isFinite(d) && d < sinceMs;
+    });
+    const fp = a => a.map(w => (w._sourceId || w.id || '') + '|' +
+      (w.date instanceof Date ? w.date.toISOString() : (w.date || w.start_date || ''))).sort().join('\n');
+
+    const before = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
+    workouts         = [...olderThan(workouts),         ...rLift];
+    hevyWorkouts     = [...olderThan(hevyWorkouts),     ...rHevy];
+    strongWorkouts   = [...olderThan(strongWorkouts),   ...rStrong];
+    stravaActivities = [...olderThan(stravaActivities), ...rStrava];
+    const after  = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
+
+    if (before.some((f, i) => f !== after[i])) showDashboard();
+  } catch (err) {
+    console.warn('refreshRecentFromCloud failed:', err);
+  } finally {
+    _recentRefreshInFlight = false;
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshRecentFromCloud();
+});
+
 // ─────────────────────────────────────────────────────────────
 // STATE
 // ─────────────────────────────────────────────────────────────
@@ -6167,17 +6217,20 @@ async function connectHevy(fullResync = false) {
     updateActivityBar('hevy', `Hevy — loaded ${allRaw.length} workouts`, 100);
 
     const parsedWkts = parseHevyWorkouts(allRaw);
+    let toUpload;
     if (fullResync || !hevyWorkouts.length) {
       hevyWorkouts = parsedWkts;
+      toUpload = parsedWkts;
     } else {
       // Merge: add new workouts, avoid duplicates by date+title
       const existingKeys = new Set(hevyWorkouts.map(w => `${w.date.toISOString()}|${w.dayName}`));
       const newOnes = parsedWkts.filter(w => !existingKeys.has(`${w.date.toISOString()}|${w.dayName}`));
       hevyWorkouts = [...hevyWorkouts, ...newOnes].sort((a, b) => a.date - b.date);
+      toUpload = newOnes;
     }
 
     _creds.hevy = { connected: true };
-    await syncWorkoutsToCloud('hevy', hevyWorkouts);
+    if (toUpload.length) await syncWorkoutsToCloud('hevy', toUpload);
     setLastSync('hevy');
 
     buildAllWorkouts();
@@ -6700,14 +6753,15 @@ async function syncStravaActivities(forceFullResync = false) {
     const msg = `${summaries.length} total · saving ${toFetch.length} new…`;
     statusEl.textContent = msg;
     updateActivityBar('strava-sync', `Strava — ${msg}`, 50);
-    for (const s of toFetch) allActivities.push(stripGPS(s));
+    const newStripped = toFetch.map(stripGPS);
+    allActivities.push(...newStripped);
     bar.style.width = '95%';
 
     bar.style.width = '100%';
     statusEl.textContent = `Done — ${allActivities.length} activities total.`;
     stravaActivities = allActivities;
     await updateStravaConnectUI();
-    await syncWorkoutsToCloud('strava', stravaActivities);
+    if (newStripped.length) await syncWorkoutsToCloud('strava', newStripped);
     setLastSync('strava');
     updateActivityBar('strava-sync', `Strava — ${allActivities.length} activities synced`, 100);
     setTimeout(() => { progress.style.display = 'none'; }, 1500);
@@ -8003,6 +8057,7 @@ async function initApp() {
   hevyWorkouts = recentHevy;
   strongWorkouts = recentStrong;
   stravaActivities = recentStrava;
+  _lastRecentRefresh = Date.now();
 
   updateHybridTabVisibility();
   if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) {
@@ -8192,7 +8247,15 @@ function showApiError(msg) {
 
 
 // ─── Sync cooldown & last-synced tracking ─────────────────────
-const SYNC_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
+// Strava has strict shared-quota rate limits (100 req / 15 min) so it stays at
+// 1h. Liftosaur and Hevy have looser limits — 15min feels closer to "realtime"
+// without risking abuse. Manual syncs bypass cooldown entirely.
+const SYNC_COOLDOWN_MS = {
+  liftosaur: 15 * 60 * 1000,
+  hevy:      15 * 60 * 1000,
+  strava:    60 * 60 * 1000,
+  strong:    15 * 60 * 1000
+};
 
 function getLastSync(source) {
   const ts = localStorage.getItem('barbellistics_last_sync_' + source);
@@ -8203,7 +8266,8 @@ function setLastSync(source) {
   updateLastSyncUI(source);
 }
 function isSyncCooldownActive(source) {
-  return (Date.now() - getLastSync(source)) < SYNC_COOLDOWN_MS;
+  const cd = SYNC_COOLDOWN_MS[source] ?? 15 * 60 * 1000;
+  return (Date.now() - getLastSync(source)) < cd;
 }
 function updateLastSyncUI(source) {
   const el = document.getElementById(source + '-last-sync');
@@ -8226,8 +8290,11 @@ function updateLastSyncUI(source) {
 }
 
 // ─── Auto-reload preferences ──────────────────────────────────
+// Liftosaur + Hevy default on: looser API limits, users expect their latest
+// logged workout to appear. Strava defaults off because its shared-quota rate
+// limit (100 req / 15 min) makes opt-out the safer default.
 function getAutoReloadPrefs() {
-  return _prefs.auto_reload || { liftosaur: true, hevy: false, strava: false };
+  return _prefs.auto_reload || { liftosaur: true, hevy: true, strava: false };
 }
 
 function setAutoReload(source, value) {
