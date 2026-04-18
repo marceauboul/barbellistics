@@ -252,11 +252,9 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .settings-sidebar-item .sidebar-icon { font-size: var(--fs-md); flex-shrink: 0; }
 .settings-content { flex: 1; min-width: 0; overflow-x: hidden; }
 .settings-tab-content { display: none; }
-.settings-tab-content.active { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+.settings-tab-content.active { display: flex; flex-direction: column; gap: 16px; }
 .settings-tab-content .settings-section { margin-bottom: 0; align-self: start; width: 100%; }
 .settings-tab-content .settings-section.full-width { width: 100%; }
-.settings-tab-sources.active { max-width: none; }
-.settings-tab-single.active { max-width: 720px; }
 .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); max-width: 100%; }
 .settings-section:last-child { margin-bottom: 0; }
 .settings-section h3 { font-size: var(--fs-md); font-weight: var(--fw-bold); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
