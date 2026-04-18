@@ -4934,6 +4934,34 @@ function toggleWorkout(i) {
 let _wdRadarChart = null;
 let _wdCurrentIdx = null;
 
+function _fillWdNavPreview(which, w) {
+  const titleEl = document.getElementById(`wd-nav-${which}-title`);
+  const dateEl = document.getElementById(`wd-nav-${which}-date`);
+  const effortEl = document.getElementById(`wd-nav-${which}-effort`);
+  if (!titleEl || !dateEl || !effortEl) return;
+  if (!w) {
+    titleEl.textContent = '';
+    dateEl.textContent = '';
+    effortEl.textContent = '';
+    effortEl.style.display = 'none';
+    return;
+  }
+  const name = w.dayName || w.name || w.program || (w.stravaType ? w.stravaType : 'Workout');
+  titleEl.textContent = name;
+  try {
+    dateEl.textContent = w.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  } catch (e) {
+    dateEl.textContent = '';
+  }
+  if (w.effortScore != null) {
+    effortEl.textContent = w.effortScore;
+    effortEl.style.display = '';
+  } else {
+    effortEl.textContent = '';
+    effortEl.style.display = 'none';
+  }
+}
+
 function openWorkoutDetail(i) {
   const w = _wlFiltered[i];
   if (!w) return;
@@ -4958,11 +4986,13 @@ function openWorkoutDetail(i) {
     effortEl.innerHTML = '';
   }
 
-  // Prev/next button enabled state
+  // Prev/next button enabled state + preview
   const prevBtn = document.getElementById('wd-nav-prev');
   const nextBtn = document.getElementById('wd-nav-next');
   if (prevBtn) prevBtn.toggleAttribute('disabled', i <= 0);
   if (nextBtn) nextBtn.toggleAttribute('disabled', i >= total - 1);
+  _fillWdNavPreview('prev', _wlFiltered[i - 1]);
+  _fillWdNavPreview('next', _wlFiltered[i + 1]);
 
   const isStrava = w.source === 'strava' && !w.isMerged;
   const hasExercises = (w.exercises || []).length > 0;
