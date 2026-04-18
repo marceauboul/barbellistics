@@ -252,11 +252,11 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .settings-sidebar-item .sidebar-icon { font-size: var(--fs-md); flex-shrink: 0; }
 .settings-content { flex: 1; min-width: 0; overflow-x: hidden; }
 .settings-tab-content { display: none; }
-.settings-tab-content.active { display: flex; flex-direction: column; gap: 16px; max-width: 680px; }
+.settings-tab-content.active { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
 .settings-tab-content .settings-section { margin-bottom: 0; align-self: start; width: 100%; }
 .settings-tab-content .settings-section.full-width { width: 100%; }
-.settings-tab-sources.active { max-width: 680px; }
-.settings-tab-single.active { max-width: 680px; }
+.settings-tab-sources.active { max-width: none; }
+.settings-tab-single.active { max-width: 720px; }
 .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); max-width: 100%; }
 .settings-section:last-child { margin-bottom: 0; }
 .settings-section h3 { font-size: var(--fs-md); font-weight: var(--fw-bold); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
@@ -1249,6 +1249,65 @@ input, select, textarea { font-size: var(--fs-xl); }
   .wb-name { min-width: 90px; }
   .wb-thumb, .wb-thumb-add { width: 72px; height: 72px; }
   .wb-dropzone-inner { padding: 20px 12px; }
+}
+
+/* ── Log Workout (Log button + overlay + chooser + new-workout form) ── */
+.log-workout-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; font-size: var(--fs-base); font-weight: var(--fw-semibold); cursor: pointer; transition: opacity .15s; white-space: nowrap; flex-shrink: 0; }
+.log-workout-btn:hover { opacity: .9; }
+.log-workout-btn:disabled { opacity: .5; cursor: wait; background: var(--surface2); color: var(--muted); border-color: var(--border); }
+.log-workout-btn svg { flex-shrink: 0; }
+
+.log-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1100; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px 16px; overflow-y: auto; opacity: 0; pointer-events: none; transition: opacity .18s; }
+.log-overlay.open { opacity: 1; pointer-events: auto; }
+.log-sheet { background: var(--surface); border-radius: 14px; width: 100%; max-width: 640px; box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: hidden; }
+.log-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.log-sheet-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--text); }
+.log-sheet-close { background: none; border: none; font-size: 26px; color: var(--muted); cursor: pointer; line-height: 1; padding: 0 4px; }
+.log-sheet-close:hover { color: var(--text); }
+.log-sheet-body { padding: 20px; }
+
+.log-chooser { display: flex; flex-direction: column; gap: 10px; }
+.log-choice { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; color: var(--text); font: inherit; }
+.log-choice:hover:not(:disabled) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface2)); }
+.log-choice:disabled, .log-choice-dim { opacity: .5; cursor: not-allowed; }
+.log-choice-icon { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.log-choice-text { flex: 1; min-width: 0; }
+.log-choice-title { font-size: var(--fs-base); font-weight: var(--fw-bold); color: var(--text); }
+.log-choice-sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
+.log-choice-chev { color: var(--muted); flex-shrink: 0; }
+
+.log-back-row { margin-bottom: 14px; }
+.log-back-btn { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; padding: 4px 0; }
+.log-back-btn:hover { color: var(--text); }
+
+.log-form { display: flex; flex-direction: column; gap: 14px; }
+.log-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.log-field-label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
+.log-field-row { display: flex; gap: 12px; }
+.log-field-row .log-field { flex: 1; }
+.log-input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font-size: var(--fs-base); font-family: inherit; box-sizing: border-box; width: 100%; transition: border-color .15s; }
+.log-input:focus { outline: none; border-color: var(--accent); }
+.log-type-row { display: flex; gap: 8px; }
+.log-type-btn { flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--muted); font-size: var(--fs-base); font-weight: var(--fw-semibold); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.log-type-btn:hover { color: var(--text); }
+.log-type-btn.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface2)); }
+
+.log-divider { height: 1px; background: var(--border); margin: 18px 0; }
+
+.log-attach-list { display: flex; flex-direction: column; gap: 8px; }
+.log-attach-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; font: inherit; color: inherit; }
+.log-attach-row:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface2)); }
+.log-attach-main { flex: 1; min-width: 0; }
+.log-attach-name { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-attach-meta { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
+.log-empty { padding: 32px 16px; text-align: center; color: var(--muted); font-size: var(--fs-base); }
+
+@media (max-width: 480px) {
+  .log-overlay { padding: 8px; align-items: stretch; }
+  .log-sheet { max-width: 100%; min-height: 100%; border-radius: 12px; }
+  .log-workout-btn-label { display: none; }
+  .log-workout-btn { padding: 8px 10px; }
+  .log-field-row { flex-direction: column; gap: 14px; }
 }
 
 /* Prominent "View Full Details" button on workout cards */

@@ -409,11 +409,12 @@ async function refreshRecentFromCloud() {
   try {
     const sinceISO = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
     const sinceMs = Date.parse(sinceISO);
-    const [rLift, rHevy, rStrong, rStrava] = await Promise.all([
+    const [rLift, rHevy, rStrong, rStrava, rManual] = await Promise.all([
       loadWorkoutsFromCloud('liftosaur', { since: sinceISO }),
       loadWorkoutsFromCloud('hevy',      { since: sinceISO }),
       loadWorkoutsFromCloud('strong',    { since: sinceISO }),
-      loadWorkoutsFromCloud('strava',    { since: sinceISO })
+      loadWorkoutsFromCloud('strava',    { since: sinceISO }),
+      loadWorkoutsFromCloud('manual',    { since: sinceISO })
     ]);
 
     const olderThan = arr => arr.filter(w => {
@@ -424,12 +425,13 @@ async function refreshRecentFromCloud() {
     const fp = a => a.map(w => (w._sourceId || w.id || '') + '|' +
       (w.date instanceof Date ? w.date.toISOString() : (w.date || w.start_date || ''))).sort().join('\n');
 
-    const before = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
+    const before = [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts].map(fp);
     workouts         = [...olderThan(workouts),         ...rLift];
     hevyWorkouts     = [...olderThan(hevyWorkouts),     ...rHevy];
     strongWorkouts   = [...olderThan(strongWorkouts),   ...rStrong];
     stravaActivities = [...olderThan(stravaActivities), ...rStrava];
-    const after  = [workouts, hevyWorkouts, strongWorkouts, stravaActivities].map(fp);
+    manualWorkouts   = [...olderThan(manualWorkouts),   ...rManual];
+    const after  = [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts].map(fp);
 
     if (before.some((f, i) => f !== after[i])) { showDashboard(); updateDataSection(); }
   } catch (err) {
@@ -450,7 +452,9 @@ let workouts = [];          // all parsed Liftosaur workouts
 let hevyWorkouts = [];      // all parsed Hevy workouts
 let strongWorkouts = [];    // all parsed Strong CSV workouts
 let stravaActivities = [];  // all synced Strava activities
-let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava workouts
+let manualWorkouts = [];    // AI-parsed workouts logged directly by the user
+let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava + Manual workouts
+let _historyFullyLoaded = false; // true after Phase 5 (background history load) completes
 let charts   = {};
 
 // Custom Chart.js plugin: draws a dashed horizontal goal line
@@ -1485,6 +1489,18 @@ function buildAllWorkouts() {
   // 5. Add pure-Strava days (no lifting that day)
   for (const sw of stravaWs) {
     if (!usedStravaIds.has(sw.stravaId)) merged.push({ ...sw, _sources: ['strava'] });
+  }
+
+  // 6. Add manual workouts — always stand alone, never merged
+  for (const mw of manualWorkouts) {
+    const date = mw.date instanceof Date ? mw.date : new Date(mw.date);
+    merged.push({
+      ...mw,
+      date,
+      source: 'manual',
+      _sources: ['manual'],
+      _aiParsed: true,
+    });
   }
 
   allWorkouts = merged.sort((a, b) => a.date - b.date);
@@ -4284,7 +4300,8 @@ function updateSourceFilterVisibility() {
   const hasHevy = _workoutsListFW.some(w => (w._sources || [w.source]).includes('hevy'));
   const hasLift = _workoutsListFW.some(w => (w._sources || [w.source]).includes('liftosaur'));
   const hasStrong = _workoutsListFW.some(w => (w._sources || [w.source]).includes('strong'));
-  const sources = [hasLift, hasHevy, hasStrong].filter(Boolean).length;
+  const hasManual = _workoutsListFW.some(w => (w._sources || [w.source]).includes('manual'));
+  const sources = [hasLift, hasHevy, hasStrong, hasManual].filter(Boolean).length;
   const row = document.getElementById('source-filter-inline');
   if (row) row.style.display = sources >= 2 ? '' : 'none';
   const sBtn = document.getElementById('src-btn-strong');
@@ -4293,6 +4310,8 @@ function updateSourceFilterVisibility() {
   if (hBtn) hBtn.style.display = hasHevy ? '' : 'none';
   const lBtn = document.getElementById('src-btn-liftosaur');
   if (lBtn) lBtn.style.display = hasLift ? '' : 'none';
+  const mBtn = document.getElementById('src-btn-manual');
+  if (mBtn) mBtn.style.display = hasManual ? '' : 'none';
 }
 
 function renderWorkoutsStats(fw) {
@@ -5155,9 +5174,9 @@ function _buildWDLifting(w, idx) {
     ? `<div class="wd-section" style="padding:10px 16px;text-align:center"><a href="#" class="strava-push-link" id="strava-push-${idx}" onclick="event.preventDefault();pushWorkoutToStrava(${idx})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Push lifting stats to Strava activity notes</a><span class="sp-status" id="strava-push-status-${idx}"></span></div>`
     : '';
 
-  // Re-parse with AI section for HIIT workouts that already have AI-parsed exercises
+  // Re-parse with AI section for any AI-parsed workout (Strava-attached or manual)
   let reparseHtml = '';
-  if (w._aiParsed && w.workoutType === 'hiit') {
+  if (w._aiParsed) {
     reparseHtml = `<div class="wd-section" id="wb-reparse-section" style="padding:14px 16px;text-align:center">
       <button class="btn-outline" id="wb-reparse-btn" onclick="_showReparseUI(${idx})" style="font-size:var(--fs-base);padding:8px 20px">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
@@ -5195,11 +5214,278 @@ function _buildWDStrava(w, idx) {
 
   const footerHtml = `<div class="wd-section"><div class="wd-footer">${_buildWorkoutFooter(w, null)}</div></div>`;
 
-  // Whiteboard capture section for HIIT/CrossFit workouts without exercises
-  const isHIIT = w.workoutType === 'hiit';
-  const whiteboardHtml = isHIIT ? _buildWhiteboardSection(w, idx) : '';
+  // Whiteboard capture: any Strava activity without lifting data is eligible
+  // (we only render this view when hasExercises == false, so we always show it here)
+  const whiteboardHtml = _buildWhiteboardSection(w, idx);
 
   return heroHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + whiteboardHtml + footerHtml;
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOG WORKOUT: entrypoint for AI-powered workout logging
+// - "New workout"   → creates a source='manual' workout
+// - "Attach"        → adds AI-parsed lifts to an existing Strava activity
+//                     (only eligible if activity has no lifts from any source)
+// ─────────────────────────────────────────────────────────────
+
+function _updateLogBtnState() {
+  const btn = document.getElementById('log-workout-btn');
+  if (!btn) return;
+  if (_historyFullyLoaded) {
+    btn.disabled = false;
+    btn.removeAttribute('title');
+    const lbl = btn.querySelector('.log-workout-btn-label');
+    if (lbl) lbl.textContent = 'Log workout';
+  } else {
+    btn.disabled = true;
+    btn.title = 'Loading history…';
+    const lbl = btn.querySelector('.log-workout-btn-label');
+    if (lbl) lbl.textContent = 'Loading…';
+  }
+}
+
+function _getAttachCandidates() {
+  const candidates = [];
+  for (const w of allWorkouts) {
+    if (!w.stravaId) continue;
+    if (w.exercises && w.exercises.length > 0) continue;
+    if (w._aiParsed) continue;
+    if (w.source !== 'strava') continue;
+    candidates.push(w);
+  }
+  candidates.sort((a, b) => b.date - a.date);
+  return candidates;
+}
+
+function openLogWorkout() {
+  if (!_historyFullyLoaded) return;
+  if (!isPremium()) { showUpgradePrompt(); return; }
+
+  const candidates = _getAttachCandidates();
+
+  let overlay = document.getElementById('log-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'log-overlay';
+    overlay.className = 'log-overlay';
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeLogWorkout(); });
+    document.body.appendChild(overlay);
+  }
+
+  const attachCount = candidates.length;
+  const attachSubtext = attachCount
+    ? `Add lifts to an existing workout — ${attachCount} without lifts`
+    : 'No existing workouts need lifts right now';
+
+  overlay.innerHTML = `
+    <div class="log-sheet" role="dialog" aria-label="Log a workout">
+      <div class="log-sheet-head">
+        <h2>Log a workout</h2>
+        <button class="log-sheet-close" onclick="closeLogWorkout()" aria-label="Close">&times;</button>
+      </div>
+      <div class="log-sheet-body" id="log-sheet-body">
+        <div class="log-chooser">
+          <button class="log-choice" onclick="_startNewWorkoutFlow()">
+            <div class="log-choice-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            <div class="log-choice-text">
+              <div class="log-choice-title">New workout</div>
+              <div class="log-choice-sub">Create a fresh entry with date, type, and AI parsing</div>
+            </div>
+            <svg class="log-choice-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button class="log-choice ${attachCount ? '' : 'log-choice-dim'}" onclick="_startAttachFlow()" ${attachCount ? '' : 'disabled'}>
+            <div class="log-choice-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10.5V19a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h8.5"/><polyline points="17 3 21 3 21 7"/><line x1="21" y1="3" x2="13" y2="11"/></svg></div>
+            <div class="log-choice-text">
+              <div class="log-choice-title">Attach to existing</div>
+              <div class="log-choice-sub">${escapeHtml(attachSubtext)}</div>
+            </div>
+            <svg class="log-choice-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLogWorkout() {
+  const overlay = document.getElementById('log-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+  _wbImages = [];
+  setTimeout(() => { if (overlay) overlay.innerHTML = ''; }, 200);
+}
+
+// ─── New-workout flow ───
+let _newWorkoutDraft = null;
+
+function _startNewWorkoutFlow() {
+  _wbImages = [];
+  const today = new Date();
+  const localISO = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  _newWorkoutDraft = { type: 'weightlifting', date: localISO, duration: '', name: '' };
+  _renderNewWorkoutStep();
+}
+
+function _renderNewWorkoutStep() {
+  const host = document.getElementById('log-sheet-body');
+  if (!host) return;
+  const d = _newWorkoutDraft;
+  const todayISO = new Date().toISOString().slice(0, 10);
+  host.innerHTML = `
+    <div class="log-back-row">
+      <button class="log-back-btn" onclick="openLogWorkout()" aria-label="Back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </button>
+    </div>
+    <div class="log-form">
+      <div class="log-field">
+        <label class="log-field-label">Type</label>
+        <div class="log-type-row">
+          <button class="log-type-btn ${d.type === 'weightlifting' ? 'active' : ''}" onclick="_setNewWorkoutType('weightlifting')">Lifting</button>
+          <button class="log-type-btn ${d.type === 'hiit' ? 'active' : ''}" onclick="_setNewWorkoutType('hiit')">HIIT</button>
+          <button class="log-type-btn ${d.type === 'cardio' ? 'active' : ''}" onclick="_setNewWorkoutType('cardio')">Cardio</button>
+        </div>
+      </div>
+      <div class="log-field-row">
+        <div class="log-field">
+          <label class="log-field-label" for="log-date">Date</label>
+          <input type="date" id="log-date" class="log-input" value="${escapeHtml(d.date)}" max="${escapeHtml(todayISO)}" onchange="_newWorkoutDraft.date = this.value">
+        </div>
+        <div class="log-field">
+          <label class="log-field-label" for="log-duration">Duration (min)</label>
+          <input type="number" id="log-duration" class="log-input" min="0" inputmode="numeric" placeholder="optional" value="${escapeHtml(d.duration)}" oninput="_newWorkoutDraft.duration = this.value">
+        </div>
+      </div>
+      <div class="log-field">
+        <label class="log-field-label" for="log-name">Name (optional)</label>
+        <input type="text" id="log-name" class="log-input" maxlength="80" placeholder="e.g. Leg day, Fran, Morning Run" value="${escapeHtml(d.name)}" oninput="_newWorkoutDraft.name = this.value">
+      </div>
+    </div>
+    <div class="log-divider"></div>
+    <div id="log-wb-host"></div>
+  `;
+
+  const wbHost = document.getElementById('log-wb-host');
+  wbHost.innerHTML = _buildWhiteboardSection({}, -1);
+  _wbInitSectionHandlers();
+  _wbSync();
+
+  const parseBtn = document.getElementById('wb-parse-btn');
+  if (parseBtn) parseBtn.setAttribute('onclick', '_parseForNewWorkout()');
+}
+
+function _setNewWorkoutType(type) {
+  _newWorkoutDraft.type = type;
+  _renderNewWorkoutStep();
+}
+
+async function _parseForNewWorkout() {
+  await _parseWhiteboard(-1);
+  const saveBtn = document.querySelector('#wb-results .wb-save-actions .btn-accent');
+  if (saveBtn) {
+    saveBtn.setAttribute('onclick', '_saveNewWorkout()');
+    saveBtn.textContent = 'Save Workout';
+  }
+}
+
+async function _saveNewWorkout() {
+  const exercises = _collectWbExercises();
+  if (!exercises.length) { _wbShowError('Add at least one exercise before saving.'); return; }
+  const d = _newWorkoutDraft;
+  if (!d || !d.date) { _wbShowError('Pick a date first.'); return; }
+
+  const saveBtn = document.querySelector('#wb-results .wb-save-actions .btn-accent');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+
+  try {
+    const date = new Date(d.date + 'T12:00:00');
+    const durationSec = d.duration ? Math.max(0, parseInt(d.duration, 10) * 60) : null;
+    const sourceId = (crypto.randomUUID ? crypto.randomUUID() : 'manual-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+    const name = d.name?.trim() || _defaultManualName(d.type, date);
+    const comments = document.getElementById('wb-comments')?.value?.trim() || '';
+    const mw = {
+      _sourceId: sourceId,
+      source: 'manual',
+      date,
+      name,
+      dayName: name,
+      program: null,
+      week: null, dayInWeek: null,
+      workoutType: d.type,
+      duration: durationSec,
+      exercises,
+      warmupSets: [],
+      note: comments || null,
+      _aiParsed: true,
+      _aiComments: comments,
+    };
+
+    await syncWorkoutsToCloud('manual', [mw]);
+    manualWorkouts = [...manualWorkouts, mw];
+    buildAllWorkouts();
+    showDashboard();
+    closeLogWorkout();
+  } catch (err) {
+    console.error('Save new workout failed:', err);
+    _wbShowError('Could not save. ' + (err?.message || 'Please try again.'));
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save Workout'; }
+  }
+}
+
+function _defaultManualName(type, date) {
+  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+  const map = { weightlifting: 'Lifting', hiit: 'HIIT', cardio: 'Cardio' };
+  return `${weekday} ${map[type] || 'Workout'}`;
+}
+
+// ─── Attach-to-existing flow ───
+function _startAttachFlow() {
+  const host = document.getElementById('log-sheet-body');
+  if (!host) return;
+  const candidates = _getAttachCandidates();
+  if (!candidates.length) {
+    host.innerHTML = `<div class="log-empty">Nothing to attach to — all Strava activities already have lifting data.</div>`;
+    return;
+  }
+  const rowsHtml = candidates.map(w => {
+    const dayStr = w.date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const type = w.stravaType || 'Workout';
+    const dur = w.duration ? fmtDuration(w.duration) : '';
+    const name = escapeHtml(w.name || w.dayName || type);
+    return `
+      <button class="log-attach-row" onclick="_attachToWorkout(${w.stravaId})">
+        <div class="log-attach-main">
+          <div class="log-attach-name">${name}</div>
+          <div class="log-attach-meta">${escapeHtml(dayStr)} · ${escapeHtml(type)}${dur ? ' · ' + escapeHtml(dur) : ''}</div>
+        </div>
+        <svg class="log-choice-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>`;
+  }).join('');
+  host.innerHTML = `
+    <div class="log-back-row">
+      <button class="log-back-btn" onclick="openLogWorkout()" aria-label="Back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </button>
+    </div>
+    <div class="log-attach-list">${rowsHtml}</div>
+  `;
+}
+
+function _attachToWorkout(stravaId) {
+  const idx = _wlFiltered.findIndex(w => w.stravaId === stravaId);
+  closeLogWorkout();
+  if (idx >= 0) {
+    openWorkoutDetail(idx);
+    requestAnimationFrame(() => {
+      const el = document.getElementById('wb-capture');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -5234,7 +5520,7 @@ function _buildWhiteboardSection(w, idx) {
   return `
     <div class="wd-section wb-capture" id="wb-capture">
       <div class="wb-head">
-        <h3>Add Exercises with AI ${proBadge}</h3>
+        <h3>Add Lifting to this Workout ${proBadge}</h3>
         <p class="wb-sub">Snap a photo, paste text, or both — AI parses it into structured sets and reps.</p>
       </div>
 
@@ -5554,20 +5840,33 @@ async function _saveWbExercises(idx) {
   if (!exercises.length) return;
 
   const w = _wlFiltered[idx];
-  if (!w || !w.stravaId) return;
+  if (!w) return;
 
   const saveBtn = document.querySelector('.wb-save-actions .btn-accent');
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+  const comments = document.getElementById('wb-comments')?.value?.trim() || '';
 
   try {
-    // Find the raw Strava activity and enrich it with exercises
-    const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
-    if (sa) {
-      sa.exercises = exercises;
-      sa._aiParsed = true;
-      sa._aiComments = document.getElementById('wb-comments')?.value?.trim() || '';
-      // Persist just this one activity to DB
-      await syncWorkoutsToCloud('strava', [sa]);
+    if (w.source === 'manual' && w._sourceId) {
+      // Update the manual workout in place
+      const mw = manualWorkouts.find(m => m._sourceId === w._sourceId);
+      if (mw) {
+        mw.exercises = exercises;
+        mw._aiParsed = true;
+        mw._aiComments = comments;
+        await syncWorkoutsToCloud('manual', [mw]);
+      }
+    } else if (w.stravaId) {
+      // Attach exercises to the raw Strava activity
+      const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
+      if (sa) {
+        sa.exercises = exercises;
+        sa._aiParsed = true;
+        sa._aiComments = comments;
+        await syncWorkoutsToCloud('strava', [sa]);
+      }
+    } else {
+      throw new Error('Cannot save — workout is missing a target ID.');
     }
   } catch (err) {
     if (saveBtn) { saveBtn.textContent = 'Save failed'; saveBtn.disabled = false; }
@@ -5580,7 +5879,10 @@ async function _saveWbExercises(idx) {
   buildAllWorkouts();
   showDashboard();
   // Re-open the detail overlay for this workout (now with exercises)
-  const newIdx = _wlFiltered.findIndex(ww => ww.stravaId === w.stravaId);
+  const newIdx = _wlFiltered.findIndex(ww =>
+    (w.stravaId && ww.stravaId === w.stravaId) ||
+    (w._sourceId && ww._sourceId === w._sourceId)
+  );
   if (newIdx >= 0) openWorkoutDetail(newIdx);
 }
 
@@ -6009,6 +6311,8 @@ function switchTab(name, pushState = true) {
   syncMobBar(name);
   if (name === 'settings') {
     _initSettingsUI();
+    const section = new URLSearchParams(window.location.search).get('section') || 'sources';
+    switchSettingsTab(section, false);
   } else if (_tabDirty[name]) {
     const fw = getFilteredWorkouts();
     _tabDirty[name] = false;
@@ -6018,6 +6322,7 @@ function switchTab(name, pushState = true) {
     const url = new URL(window.location.href);
     if (name === 'overview') { url.searchParams.delete('tab'); }
     else { url.searchParams.set('tab', name); }
+    if (name !== 'settings') url.searchParams.delete('section');
     history.pushState({ tab: name }, '', url.toString());
   }
   // Show teaser overlay for premium tabs (free users)
@@ -6080,8 +6385,13 @@ document.addEventListener('click', function(e) {
 });
 
 window.addEventListener('popstate', e => {
-  const tab = (e.state && e.state.tab) || new URLSearchParams(window.location.search).get('tab') || 'overview';
+  const params = new URLSearchParams(window.location.search);
+  const tab = (e.state && e.state.tab) || params.get('tab') || 'overview';
   switchTab(tab, false);
+  if (tab === 'settings') {
+    const section = (e.state && e.state.section) || params.get('section') || 'sources';
+    switchSettingsTab(section, false);
+  }
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -6127,8 +6437,10 @@ function showDashboard() {
   }
   // Restore tab from URL (or default overview), replacing current history entry so
   // the initial state has tab info for popstate to fall back to.
-  const urlTab = new URLSearchParams(window.location.search).get('tab') || 'overview';
-  history.replaceState({ tab: urlTab }, '', window.location.href);
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlTab = urlParams.get('tab') || 'overview';
+  const urlSection = urlParams.get('section');
+  history.replaceState({ tab: urlTab, section: urlSection }, '', window.location.href);
   switchTab(urlTab, false);
 }
 
@@ -8599,7 +8911,8 @@ async function initApp() {
     loadWorkoutsFromCloud('liftosaur', { since: sinceISO }),
     loadWorkoutsFromCloud('hevy',      { since: sinceISO }),
     loadWorkoutsFromCloud('strong',    { since: sinceISO }),
-    loadWorkoutsFromCloud('strava',    { since: sinceISO })
+    loadWorkoutsFromCloud('strava',    { since: sinceISO }),
+    loadWorkoutsFromCloud('manual',    { since: sinceISO })
   ]);
 
   // ── Phase 2: Apply theme as soon as prefs arrive ──
@@ -8610,18 +8923,19 @@ async function initApp() {
   syncMoreBtnHighlight();
 
   // ── Phase 3: Render recent-window dashboard as soon as it arrives ──
-  const [recentLift, recentHevy, recentStrong, recentStrava] = await recentP.catch(err => {
+  const [recentLift, recentHevy, recentStrong, recentStrava, recentManual] = await recentP.catch(err => {
     console.error('Recent workout fetch failed:', err);
-    return [[], [], [], []];
+    return [[], [], [], [], []];
   });
   workouts = recentLift;
   hevyWorkouts = recentHevy;
   strongWorkouts = recentStrong;
   stravaActivities = recentStrava;
+  manualWorkouts = recentManual;
   _lastRecentRefresh = Date.now();
 
   updateHybridTabVisibility();
-  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length) {
+  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length || manualWorkouts.length) {
     showDashboard();
     updateLiftosaurSettingsUI();
   } else {
@@ -8640,20 +8954,26 @@ async function initApp() {
     loadWorkoutsFromCloud('liftosaur', { until: sinceISO }),
     loadWorkoutsFromCloud('hevy',      { until: sinceISO }),
     loadWorkoutsFromCloud('strong',    { until: sinceISO }),
-    loadWorkoutsFromCloud('strava',    { until: sinceISO })
-  ]).then(([oldLift, oldHevy, oldStrong, oldStrava]) => {
-    if (!oldLift.length && !oldHevy.length && !oldStrong.length && !oldStrava.length) return;
+    loadWorkoutsFromCloud('strava',    { until: sinceISO }),
+    loadWorkoutsFromCloud('manual',    { until: sinceISO })
+  ]).then(([oldLift, oldHevy, oldStrong, oldStrava, oldManual]) => {
+    if (!oldLift.length && !oldHevy.length && !oldStrong.length && !oldStrava.length && !oldManual.length) return;
     // Prepend older (oldest-first) to recent, then dedup by source_id in case a
     // concurrent sync inserted a backdated workout that now appears in both sets.
     workouts         = dedupWorkoutsBySourceId([...oldLift,   ...workouts]);
     hevyWorkouts     = dedupWorkoutsBySourceId([...oldHevy,   ...hevyWorkouts]);
     strongWorkouts   = dedupWorkoutsBySourceId([...oldStrong, ...strongWorkouts]);
     stravaActivities = dedupWorkoutsBySourceId([...oldStrava, ...stravaActivities]);
+    manualWorkouts   = dedupWorkoutsBySourceId([...oldManual, ...manualWorkouts]);
     showDashboard();
     updateDataSection();
   }).catch(err => {
     console.error('Background history load failed:', err);
-  }).finally(() => hideHistoryLoadingPill());
+  }).finally(() => {
+    _historyFullyLoaded = true;
+    hideHistoryLoadingPill();
+    _updateLogBtnState();
+  });
 
   // ── Phase 6: Deferred UI updates (settings panel, not visible on dashboard) ──
   const stravaJustConnected = await handleStravaCallback();
@@ -9961,13 +10281,22 @@ async function saveAllPreferences() {
   }
 }
 
-function switchSettingsTab(section) {
+const _validSettingsSections = new Set(['sources', 'preferences', 'data', 'subscription']);
+function switchSettingsTab(section, pushState = true) {
+  if (!_validSettingsSections.has(section)) section = 'sources';
   document.querySelectorAll('.settings-sidebar-item').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.settings-tab-content').forEach(t => t.classList.remove('active'));
   const btn = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
   if (btn) { btn.classList.add('active'); btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
   const content = document.getElementById(`settings-${section}`);
   if (content) content.classList.add('active');
+  if (pushState) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', 'settings');
+    if (section === 'sources') url.searchParams.delete('section');
+    else url.searchParams.set('section', section);
+    history.pushState({ tab: 'settings', section }, '', url.toString());
+  }
 }
 
 // kept for backward compat (called from DOMContentLoaded)
