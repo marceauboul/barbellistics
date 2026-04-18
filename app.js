@@ -5882,34 +5882,42 @@ async function _saveWbExercises(idx) {
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
   const comments = document.getElementById('wb-comments')?.value?.trim() || '';
 
+  console.log('[save-wb] start', { idx, source: w.source, stravaId: w.stravaId, _sourceId: w._sourceId, exCount: exercises.length });
+
   try {
     if (w.source === 'manual' && w._sourceId) {
-      // Update the manual workout in place
       const mw = manualWorkouts.find(m => m._sourceId === w._sourceId);
-      if (mw) {
-        mw.exercises = exercises;
-        mw._aiParsed = true;
-        mw._aiComments = comments;
-        await syncWorkoutsToCloud('manual', [mw]);
-      }
+      if (!mw) throw new Error('Could not find the manual workout to update.');
+      mw.exercises = exercises;
+      mw._aiParsed = true;
+      mw._aiComments = comments;
+      console.log('[save-wb] upserting manual', mw._sourceId);
+      await syncWorkoutsToCloud('manual', [mw]);
     } else if (w.stravaId) {
-      // Attach exercises to the raw Strava activity
       const sa = stravaActivities.find(a => (a.id || a.stravaId) === w.stravaId);
-      if (sa) {
-        sa.exercises = exercises;
-        sa._aiParsed = true;
-        sa._aiComments = comments;
-        await syncWorkoutsToCloud('strava', [sa]);
-      }
+      if (!sa) throw new Error(`Strava activity ${w.stravaId} not loaded — reload and try again.`);
+      sa.exercises = exercises;
+      sa._aiParsed = true;
+      sa._aiComments = comments;
+      console.log('[save-wb] upserting strava', { id: sa.id, stravaId: sa.stravaId });
+      await syncWorkoutsToCloud('strava', [sa]);
     } else {
       throw new Error('Cannot save — workout is missing a target ID.');
     }
+    console.log('[save-wb] upsert OK');
   } catch (err) {
+    console.error('[save-wb] failed', err);
     if (saveBtn) { saveBtn.textContent = 'Save failed'; saveBtn.disabled = false; }
     const errEl = document.getElementById('wb-error');
-    if (errEl) { errEl.textContent = err.message; errEl.style.display = 'block'; }
+    if (errEl) {
+      errEl.textContent = err.message || 'Save failed. Please try again.';
+      errEl.style.display = 'block';
+    }
     return;
   }
+
+  // Reset the button before re-rendering, in case the overlay re-open fails.
+  if (saveBtn) { saveBtn.textContent = 'Saved ✓'; saveBtn.disabled = true; }
 
   // Rebuild merged workouts and refresh UI
   buildAllWorkouts();
