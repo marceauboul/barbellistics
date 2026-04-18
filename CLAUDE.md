@@ -203,6 +203,7 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 | 011 | `add_workout_goals.sql` | workout_goal_monthly/weekly on user_preferences |
 | 012 | `adjust_strength_standards.sql` | Corrected benchmarks for 6 exercises |
 | 013 | `schema_alignment.sql` | Add 'strong' to CHECK constraints, RLS perf `(select auth.uid())`, function search_path fix, missing index+columns |
+| 014 | `add_last_sync_at.sql` | `connected_services.last_sync_at` — cross-device cooldown source of truth |
 
 ---
 

@@ -256,15 +256,20 @@ async function loadPreferencesFromCloud() {
   }
 }
 
+// Cross-device last-sync timestamps (ms). Populated from connected_services
+// on boot; kept in sync with DB + localStorage on every setLastSync() call.
+const _dbLastSync = {};
+
 async function loadCredentialsFromCloud() {
   if (!_sbSession) return;
   const { data } = await _sbClient.from('connected_services')
-    .select('service, credentials').eq('user_id', _sbSession.user.id);
+    .select('service, credentials, last_sync_at').eq('user_id', _sbSession.user.id);
   if (data) {
     for (const row of data) {
       // connected_services now contains only non-sensitive metadata.
       // Secrets (API keys, tokens) are encrypted in service_secrets (server-only).
       _creds[row.service] = row.credentials;
+      if (row.last_sync_at) _dbLastSync[row.service] = Date.parse(row.last_sync_at);
     }
   }
 }
@@ -296,6 +301,10 @@ async function deleteCredentialFromCloud(service) {
   // automatically cleans up the corresponding encrypted row in service_secrets.
   await _sbClient.from('connected_services')
     .delete().eq('user_id', _sbSession.user.id).eq('service', service);
+  // Drop the cross-device cooldown timestamp so reconnect lets them sync
+  // immediately without waiting on a stale cooldown.
+  delete _dbLastSync[service];
+  localStorage.removeItem('barbellistics_last_sync_' + service);
 }
 
 async function syncWorkoutsToCloud(source, workoutList) {
@@ -8258,13 +8267,29 @@ const SYNC_COOLDOWN_MS = {
   strong:    15 * 60 * 1000
 };
 
+// Cooldown timestamps: DB is the source of truth so cooldowns are shared
+// across devices (matters most for Strava's shared-quota rate limits).
+// localStorage mirrors the DB as an offline fallback.
 function getLastSync(source) {
+  const db = _dbLastSync[source];
+  if (db) return db;
   const ts = localStorage.getItem('barbellistics_last_sync_' + source);
   return ts ? parseInt(ts, 10) : 0;
 }
 function setLastSync(source) {
-  localStorage.setItem('barbellistics_last_sync_' + source, Date.now().toString());
+  const now = Date.now();
+  _dbLastSync[source] = now;
+  localStorage.setItem('barbellistics_last_sync_' + source, now.toString());
   updateLastSyncUI(source);
+  // Fire-and-forget DB write; if it fails (offline / transient), localStorage
+  // still guards against local double-sync until the next successful write.
+  if (_sbSession) {
+    _sbClient.from('connected_services').update({
+      last_sync_at: new Date(now).toISOString()
+    }).eq('user_id', _sbSession.user.id).eq('service', source).then(({ error }) => {
+      if (error) console.warn(`setLastSync(${source}) DB write failed:`, error.message);
+    });
+  }
 }
 function isSyncCooldownActive(source) {
   const cd = SYNC_COOLDOWN_MS[source] ?? 15 * 60 * 1000;
