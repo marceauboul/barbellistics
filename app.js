@@ -322,8 +322,13 @@ async function syncWorkoutsToCloud(source, workoutList) {
   });
   // Batch upsert in chunks of 500. Throw on failure so callers can surface the error;
   // fire-and-forget callers must attach their own .catch() if they want to swallow it.
+  // Race each chunk against a 20s timeout — the Supabase JS SDK has been observed to
+  // silently wedge on internal auth-lock contention, leaving the promise unresolved.
   for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await _sbClient.from('workouts').upsert(rows.slice(i, i + 500), { onConflict: 'user_id,source,source_id' });
+    const chunk = rows.slice(i, i + 500);
+    const upsertP = _sbClient.from('workouts').upsert(chunk, { onConflict: 'user_id,source,source_id' });
+    const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error(`[${source}] upsert timed out after 20s`)), 20000));
+    const { error } = await Promise.race([upsertP, timeoutP]);
     if (error) {
       console.error(`syncWorkoutsToCloud(${source}) error:`, error);
       throw new Error(`[${source}] ${error.message || error.code || 'upsert failed'}`);
@@ -4287,16 +4292,19 @@ let _stdMetric = 'e1rm'; // 'e1rm' or 'true-max'
 
 function setWorkoutTypeFilter(type, btn) {
   activeWorkoutTypeFilter = type;
-  // Only deactivate type buttons (not source buttons)
-  document.querySelectorAll('#type-filter-row .type-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('#type-segment .segmented-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const target = document.querySelector(`#type-segment .segmented-item[data-type="${type}"]`);
+    if (target) target.classList.add('active');
+  }
   filterWorkoutsList();
 }
 
 function setWorkoutSourceFilter(source, btn) {
   activeWorkoutSourceFilter = source;
-  document.querySelectorAll('#source-filter-inline .type-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('#source-filter-inline .segmented-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
   filterWorkoutsList();
 }
 
@@ -4370,14 +4378,15 @@ function renderWorkoutsList(fw) {
   _sortField = 'date';
   _sortDesc = true;
   document.getElementById('workout-search').value = '';
-  // Reset type buttons
-  document.querySelectorAll('#type-filter-row .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
-  // Reset source buttons
-  document.querySelectorAll('#source-filter-inline .type-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
-  // Reset sort buttons
-  document.querySelectorAll('#type-filter-row .sort-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  _renderSearchTags();
+  // Reset type segment
+  document.querySelectorAll('#type-segment .segmented-item').forEach((b, i) => b.classList.toggle('active', i === 0));
+  // Reset source segment
+  document.querySelectorAll('#source-filter-inline .segmented-item').forEach((b, i) => b.classList.toggle('active', i === 0));
+  // Reset sort segment
+  document.querySelectorAll('#sort-segment .segmented-item').forEach((b, i) => b.classList.toggle('active', i === 0));
   const dirBtn = document.getElementById('sort-dir-btn');
-  if (dirBtn) dirBtn.textContent = '↓';
+  if (dirBtn) dirBtn.classList.remove('asc');
   updateSourceFilterVisibility();
   _renderFilteredWorkouts(_workoutsListFW);
 }
@@ -4385,7 +4394,36 @@ function renderWorkoutsList(fw) {
 function toggleMuscleFilter(group) {
   if (_activeMuscleFilters.has(group)) _activeMuscleFilters.delete(group);
   else _activeMuscleFilters.add(group);
+  _renderSearchTags();
   filterWorkoutsList();
+}
+
+function _renderSearchTags() {
+  const wrap = document.getElementById('search-tags');
+  if (!wrap) return;
+  if (!_activeMuscleFilters.size) { wrap.innerHTML = ''; return; }
+  const closeSvg = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  const tags = [..._activeMuscleFilters].map(g => {
+    const c = (MUSCLE_COLORS && MUSCLE_COLORS[g]) || 'var(--accent)';
+    const safe = escapeHtml(g);
+    return `<span class="search-tag" style="background:color-mix(in srgb, ${c} 16%, transparent);color:${c}">${safe}<button type="button" class="search-tag-close" aria-label="Remove ${safe}" onclick="event.stopPropagation(); toggleMuscleFilter('${safe.replace(/'/g, "\\'")}')">${closeSvg}</button></span>`;
+  }).join('');
+  wrap.innerHTML = tags;
+}
+
+function handleSearchKey(e) {
+  if (e.key === 'Backspace') {
+    const inp = e.target;
+    if (!inp.value && _activeMuscleFilters.size) {
+      const last = [..._activeMuscleFilters].pop();
+      _activeMuscleFilters.delete(last);
+      _renderSearchTags();
+      filterWorkoutsList();
+    }
+  } else if (e.key === 'Escape') {
+    hideSearchSuggestions();
+    e.target.blur();
+  }
 }
 
 let _sortField = 'date';
@@ -4404,14 +4442,19 @@ function _sortValue(w, field) {
 
 function setWorkoutSort(field, btn) {
   _sortField = field;
-  document.querySelectorAll('#type-filter-row .sort-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('#sort-segment .segmented-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const target = document.querySelector(`#sort-segment .segmented-item[data-sort="${field}"]`);
+    if (target) target.classList.add('active');
+  }
   filterWorkoutsList();
 }
 
 function toggleSortDir() {
   _sortDesc = !_sortDesc;
-  document.getElementById('sort-dir-btn').textContent = _sortDesc ? '↓' : '↑';
+  const btn = document.getElementById('sort-dir-btn');
+  if (btn) btn.classList.toggle('asc', !_sortDesc);
   filterWorkoutsList();
 }
 
@@ -4474,7 +4517,7 @@ function showSearchSuggestions() {
     html += matchedGroups.map(g => {
       const active = _activeMuscleFilters.has(g);
       const color = MUSCLE_COLORS[g];
-      return `<div class="search-sugg-item" onmousedown="toggleMuscleFilter('${g}'); document.getElementById('workout-search').value=''; hideSearchSuggestions()">
+      return `<div class="search-sugg-item" onmousedown="event.preventDefault(); toggleMuscleFilter('${g}'); document.getElementById('workout-search').value=''; showSearchSuggestions()">
         <span class="search-sugg-dot" style="background:${color}"></span>${g}${active ? ' ✓' : ''}
       </div>`;
     }).join('');
@@ -4620,9 +4663,6 @@ function _renderFilteredWorkouts(list) {
   _wlFiltered = list;
   _wlPage = 0;
   if (_wlObserver) { _wlObserver.disconnect(); _wlObserver = null; }
-
-  const countEl = document.getElementById('workout-count');
-  countEl.textContent = `${list.length} activit${list.length !== 1 ? 'ies' : 'y'}`;
 
   const container = document.getElementById('workouts-list');
   if (!list.length) {
