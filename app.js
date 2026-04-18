@@ -5700,8 +5700,17 @@ async function _parseWhiteboard(idx) {
 
   try {
     console.log('[parse-whiteboard] getSession…');
-    const { data: { session: freshSession } } = await _sbClient.auth.getSession();
-    if (!freshSession) throw { code: 'unauthorized' };
+    // Race getSession against a 3s timeout — the Supabase auth lock can wedge
+    // (multi-tab coordination, iOS Safari quirks), hanging forever. On timeout,
+    // fall back to the cached _sbSession which is kept fresh via the onAuthStateChange listener.
+    const freshSession = await Promise.race([
+      _sbClient.auth.getSession().then(r => r?.data?.session || null).catch(() => null),
+      new Promise(resolve => setTimeout(() => {
+        console.warn('[parse-whiteboard] getSession timed out — using cached _sbSession');
+        resolve(_sbSession || null);
+      }, 3000)),
+    ]);
+    if (!freshSession?.access_token) throw { code: 'unauthorized' };
     console.log('[parse-whiteboard] got session, sending fetch');
 
     const body = { comments, unit: _prefs.unit || 'lb' };
