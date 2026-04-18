@@ -4691,6 +4691,12 @@ function _renderFilteredWorkouts(list) {
   }
   container.innerHTML = '';
   _appendWorkoutPage(container);
+
+  // One-shot: restore workout overlay from URL hash once the filtered list is first populated
+  if (!window._wdHashRestored && location.hash) {
+    window._wdHashRestored = true;
+    _restoreWorkoutFromHash();
+  }
 }
 
 function _buildWorkoutBody(w) {
@@ -4962,9 +4968,55 @@ function _fillWdNavPreview(which, w) {
   }
 }
 
-function openWorkoutDetail(i) {
+// Stable identifier for a workout — used for URL hash deep-linking
+function _workoutKey(w) {
+  if (!w || !w.source) return null;
+  const id = w._sourceId || (w.id != null ? String(w.id) : null);
+  if (!id) return null;
+  return `${w.source}:${id}`;
+}
+
+function _setWorkoutHash(key, replace) {
+  if (!key) return;
+  const newHash = '#w=' + encodeURIComponent(key);
+  if (location.hash === newHash) return;
+  try {
+    if (replace) history.replaceState(null, '', newHash);
+    else history.pushState(null, '', newHash);
+  } catch (e) { /* ignore in contexts without history API */ }
+}
+
+function _clearWorkoutHash() {
+  if (!location.hash) return;
+  try {
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) { /* ignore */ }
+}
+
+function _restoreWorkoutFromHash() {
+  const h = (location.hash || '').replace(/^#/, '');
+  if (!h) {
+    if (_wdCurrentIdx != null) closeWorkoutDetail({ skipHashUpdate: true });
+    return;
+  }
+  const params = new URLSearchParams(h);
+  const key = params.get('w');
+  if (!key) return;
+  const idx = _wlFiltered.findIndex(wk => _workoutKey(wk) === key);
+  if (idx < 0) return;
+  if (_wdCurrentIdx === idx && document.getElementById('wd-overlay')?.classList.contains('open')) return;
+  openWorkoutDetail(idx, { skipHashUpdate: true });
+}
+
+if (typeof window !== 'undefined' && !window._wdHashWired) {
+  window._wdHashWired = true;
+  window.addEventListener('hashchange', _restoreWorkoutFromHash);
+}
+
+function openWorkoutDetail(i, opts) {
   const w = _wlFiltered[i];
   if (!w) return;
+  const wasOpen = _wdCurrentIdx != null;
   _wdCurrentIdx = i;
 
   const overlay = document.getElementById('wd-overlay');
@@ -5015,6 +5067,12 @@ function openWorkoutDetail(i) {
     _wbInitSectionHandlers();
     _wbSync();
   }
+
+  // Sync URL hash so reloads / deep links land on the same workout
+  if (!opts || !opts.skipHashUpdate) {
+    const key = _workoutKey(w);
+    if (key) _setWorkoutHash(key, /* replace */ wasOpen);
+  }
 }
 
 function navWorkoutDetail(dir) {
@@ -5024,12 +5082,13 @@ function navWorkoutDetail(dir) {
   openWorkoutDetail(next);
 }
 
-function closeWorkoutDetail() {
+function closeWorkoutDetail(opts) {
   const overlay = document.getElementById('wd-overlay');
   overlay.classList.remove('open');
   document.body.style.overflow = '';
   _wdCurrentIdx = null;
   if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
+  if (!opts || !opts.skipHashUpdate) _clearWorkoutHash();
 }
 
 // Keyboard: Escape closes; arrow keys navigate prev/next
