@@ -1124,7 +1124,8 @@ input, select, textarea { font-size: var(--fs-xl); }
    ═══════════════════════════════════════════════════════════════ */
 .wd-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateX(100%); transition: transform .3s cubic-bezier(.4,0,.2,1); will-change: transform; }
 .wd-overlay.open { transform: translateX(0); }
-.wd-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.wd-header { position: sticky; top: 0; z-index: 10; padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.wd-header-inner { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 0 auto; }
 .wd-back { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; margin: -6px; border-radius: 8px; display: flex; align-items: center; }
 .wd-back:hover { background: var(--surface2); }
 .wd-back svg { width: 20px; height: 20px; }
@@ -1136,12 +1137,25 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-save-btn:hover { background: var(--surface2); opacity: 1; }
 .wd-save-btn svg { width: 18px; height: 18px; }
 .wd-save-btn.saving { opacity: .5; pointer-events: none; }
-.wd-nav-btn { position: fixed; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--text); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 11; box-shadow: 0 2px 8px rgba(0,0,0,.08); transition: background .15s, opacity .15s; }
-.wd-nav-btn:hover { background: var(--surface2); }
-.wd-nav-btn[disabled] { opacity: .3; cursor: not-allowed; pointer-events: none; }
-.wd-nav-btn svg { width: 20px; height: 20px; }
+.wd-nav-btn { position: fixed; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; z-index: 11; box-shadow: 0 4px 12px rgba(0,0,0,.08); transition: background .15s, opacity .15s, border-color .15s, transform .15s; max-width: 200px; text-align: left; }
+.wd-nav-btn:hover { background: var(--surface2); border-color: var(--accent); }
+.wd-nav-btn[disabled] { opacity: .25; cursor: not-allowed; pointer-events: none; }
+.wd-nav-arrow { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); }
+.wd-nav-btn:hover .wd-nav-arrow { color: var(--accent); }
+.wd-nav-preview { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.wd-nav-preview-label { font-size: 10px; font-weight: var(--fw-bold); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.wd-nav-preview-title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.wd-nav-preview-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.wd-nav-preview-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-nav-preview-effort { flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1px 6px; font-weight: var(--fw-semibold); color: var(--text); font-size: 10px; }
+.wd-nav-next { text-align: right; }
+.wd-nav-next .wd-nav-preview { align-items: flex-end; }
 .wd-nav-prev { left: max(16px, env(safe-area-inset-left, 0px)); }
 .wd-nav-next { right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (max-width: 1200px) {
+  .wd-nav-btn { padding: 10px; gap: 0; }
+  .wd-nav-preview { display: none; }
+}
 @media (max-width: 900px) { .wd-nav-btn { display: none; } }
 .wd-content { padding: 16px 20px 40px; max-width: 900px; margin: 0 auto; }
 .wd-pos { font-size: var(--fs-xs); color: var(--muted); margin-left: 6px; opacity: .8; }
