@@ -4829,7 +4829,7 @@ function _buildWorkoutFooter(w, idx) {
   const detailBtn = idx != null ? `<div class="wd-detail-row"><button class="wd-detail-btn" onclick="event.stopPropagation();openWorkoutDetail(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg> View Full Details</button></div>` : '';
   return (w.note ? `<div class="workout-note"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
        + detailBtn
-       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}</div>`;
+       + `<div class="workout-source"><span class="ws-label">Data source:</span> ${sourceLinks}${pushBtn}${poweredBy}</div>`;
 }
 
 function toggleWorkout(i) {
