@@ -5242,8 +5242,8 @@ function _buildWDLifting(w, idx) {
   let reparseHtml = '';
   if (w._aiParsed) {
     reparseHtml = `<div class="wd-section" id="wb-reparse-section" style="padding:14px 16px;text-align:center">
-      <button class="btn-outline" id="wb-reparse-btn" onclick="_showReparseUI(${idx})" style="font-size:var(--fs-base);padding:8px 20px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      <button class="btn-outline" id="wb-reparse-btn" onclick="_showReparseUI(${idx})" style="padding:8px 20px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 14l.9 2.3L22 17l-2.1.7L19 20l-.9-2.3L16 17l2.1-.7z"/></svg>
         Re-parse with AI
       </button>
       <div id="wb-reparse-container" style="display:none"></div>
