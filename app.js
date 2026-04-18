@@ -755,8 +755,8 @@ async function saveWorkoutDetailImage() {
     const borderCol = isDark ? '#3a3a3a' : '#e5e7eb';
 
     const W = 1080;
-    const H = 1500;
-    const pad = 56;
+    const H = 1080;
+    const pad = 48;
     const tmp = document.createElement('canvas');
     tmp.width = W; tmp.height = H;
     const ctx = tmp.getContext('2d');
@@ -766,9 +766,9 @@ async function saveWorkoutDetailImage() {
 
     // Title + date
     ctx.fillStyle = textColor;
-    ctx.font = 'bold 56px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = 'bold 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textBaseline = 'top';
-    const titleMaxW = W - pad * 2 - 140;
+    const titleMaxW = W - pad * 2 - 120;
     let titleText = title;
     if (ctx.measureText(titleText).width > titleMaxW) {
       while (titleText.length > 4 && ctx.measureText(titleText + '…').width > titleMaxW) titleText = titleText.slice(0, -1);
@@ -776,22 +776,22 @@ async function saveWorkoutDetailImage() {
     }
     ctx.fillText(titleText, pad, pad);
     ctx.fillStyle = muted;
-    ctx.font = '28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(date, pad, pad + 72);
+    ctx.font = '24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(date, pad, pad + 58);
 
     // Effort badge (top-right circle)
     if (score != null) {
-      const r = 56;
+      const r = 46;
       const cx = W - pad - r;
       const cy = pad + r;
       const color = score > 75 ? '#ef4444' : score > 50 ? '#f59e0b' : score > 25 ? '#10b981' : '#6b7280';
       ctx.strokeStyle = color;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = color;
-      ctx.font = 'bold 44px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(score), cx, cy + 2);
@@ -800,50 +800,52 @@ async function saveWorkoutDetailImage() {
     }
 
     // Stat tiles row
-    const tileY = pad + 150;
-    const tileH = 150;
+    const tileY = pad + 116;
+    const tileH = 104;
     const cols = Math.min(stats.length, 4);
-    const gap = 18;
+    const gap = 14;
     const tileW = (W - pad * 2 - gap * (cols - 1)) / cols;
     for (let i = 0; i < cols; i++) {
       const x = pad + i * (tileW + gap);
       ctx.fillStyle = surface;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, tileY, tileW, tileH, 16); else ctx.rect(x, tileY, tileW, tileH);
+      if (ctx.roundRect) ctx.roundRect(x, tileY, tileW, tileH, 14); else ctx.rect(x, tileY, tileW, tileH);
       ctx.fill();
       ctx.fillStyle = textColor;
-      ctx.font = 'bold 48px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = 'bold 38px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(stats[i].val, x + tileW / 2, tileY + tileH / 2 - 14);
+      ctx.fillText(stats[i].val, x + tileW / 2, tileY + tileH / 2 - 11);
       ctx.fillStyle = muted;
-      ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(stats[i].lbl, x + tileW / 2, tileY + tileH / 2 + 40);
+      ctx.font = '18px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(stats[i].lbl, x + tileW / 2, tileY + tileH / 2 + 28);
     }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
     // Muscle Activation radar (single graph). Fallback: top exercises volume list.
-    const sectY = tileY + tileH + 40;
-    const sectH = H - sectY - pad - 120; // reserve for brand bar
+    const brandH = 72;
+    const brandY = H - brandH - pad;
+    const sectY = tileY + tileH + 28;
+    const sectH = brandY - sectY - 20;
     ctx.fillStyle = surface;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(pad, sectY, W - pad * 2, sectH, 18); else ctx.rect(pad, sectY, W - pad * 2, sectH);
+    if (ctx.roundRect) ctx.roundRect(pad, sectY, W - pad * 2, sectH, 16); else ctx.rect(pad, sectY, W - pad * 2, sectH);
     ctx.fill();
     ctx.strokeStyle = borderCol;
     ctx.lineWidth = 1;
     ctx.stroke();
 
     ctx.fillStyle = muted;
-    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('MUSCLE ACTIVATION', pad + 28, sectY + 28);
+    ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('MUSCLE ACTIVATION', pad + 24, sectY + 22);
 
     const radarCanvas = document.getElementById('wd-radar-canvas');
     if (_wdRadarChart && radarCanvas) {
-      const maxImg = Math.min(W - pad * 2 - 48, sectH - 100);
-      const imgSize = Math.min(maxImg, 720);
+      const maxImg = Math.min(W - pad * 2 - 40, sectH - 80);
+      const imgSize = Math.max(200, Math.min(maxImg, 560));
       const imgX = pad + ((W - pad * 2) - imgSize) / 2;
-      const imgY = sectY + 72;
+      const imgY = sectY + 60 + Math.max(0, (sectH - 60 - imgSize) / 2);
       ctx.drawImage(radarCanvas, imgX, imgY, imgSize, imgSize);
     } else {
       // Fallback — top exercises by volume
@@ -853,52 +855,50 @@ async function saveWorkoutDetailImage() {
         color: MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0',
       })).filter(e => e.vol > 0).sort((a, b) => b.vol - a.vol).slice(0, 6);
       const maxVol = Math.max(...exVols.map(e => e.vol), 1);
-      const listY = sectY + 72;
-      const rowH = 54;
-      const labelW = 340;
+      const listY = sectY + 60;
+      const rowH = 44;
+      const labelW = 300;
       for (let i = 0; i < exVols.length; i++) {
         const e = exVols[i];
         const y = listY + i * rowH;
         ctx.fillStyle = textColor;
-        ctx.font = '24px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textBaseline = 'middle';
         let n = e.name;
         while (ctx.measureText(n).width > labelW - 16 && n.length > 4) n = n.slice(0, -1);
         if (n !== e.name) n += '…';
-        ctx.fillText(n, pad + 28, y + rowH / 2);
-        const barX = pad + 28 + labelW;
-        const barW = W - pad * 2 - labelW - 180;
+        ctx.fillText(n, pad + 24, y + rowH / 2);
+        const barX = pad + 24 + labelW;
+        const barW = W - pad * 2 - labelW - 160;
         const fillW = (e.vol / maxVol) * barW;
         ctx.fillStyle = borderCol;
-        ctx.fillRect(barX, y + rowH / 2 - 10, barW, 20);
+        ctx.fillRect(barX, y + rowH / 2 - 8, barW, 16);
         ctx.fillStyle = e.color;
-        ctx.fillRect(barX, y + rowH / 2 - 10, fillW, 20);
+        ctx.fillRect(barX, y + rowH / 2 - 8, fillW, 16);
         ctx.fillStyle = muted;
-        ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = '20px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText(`${fmtNum(e.vol)} ${u}`, W - pad - 28, y + rowH / 2);
+        ctx.fillText(`${fmtNum(e.vol)} ${u}`, W - pad - 24, y + rowH / 2);
         ctx.textAlign = 'left';
       }
       ctx.textBaseline = 'top';
     }
 
     // Brand bar
-    const brandH = 88;
-    const brandY = H - brandH - pad;
     ctx.fillStyle = BRAND.accent;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(pad, brandY, W - pad * 2, brandH, 14); else ctx.rect(pad, brandY, W - pad * 2, brandH);
+    if (ctx.roundRect) ctx.roundRect(pad, brandY, W - pad * 2, brandH, 12); else ctx.rect(pad, brandY, W - pad * 2, brandH);
     ctx.fill();
-    const logoSize = 48;
-    if (_shareLogoImg) ctx.drawImage(_shareLogoImg, pad + 20, brandY + (brandH - logoSize) / 2, logoSize, logoSize);
+    const logoSize = 40;
+    if (_shareLogoImg) ctx.drawImage(_shareLogoImg, pad + 18, brandY + (brandH - logoSize) / 2, logoSize, logoSize);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Barbellistics', pad + 20 + logoSize + 14, brandY + brandH / 2 + 1);
-    ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('Barbellistics', pad + 18 + logoSize + 12, brandY + brandH / 2 + 1);
+    ctx.font = '20px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.textAlign = 'right';
-    ctx.fillText('barbellistics.com', W - pad - 20, brandY + brandH / 2 + 1);
+    ctx.fillText('barbellistics.com', W - pad - 18, brandY + brandH / 2 + 1);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
@@ -4829,7 +4829,7 @@ function _buildWorkoutFooter(w, idx) {
   const detailBtn = idx != null ? `<div class="wd-detail-row"><button class="wd-detail-btn" onclick="event.stopPropagation();openWorkoutDetail(${idx})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg> View Full Details</button></div>` : '';
   return (w.note ? `<div class="workout-note"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${w.note.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '')
        + detailBtn
-       + `<div class="workout-source">Data source: ${sourceLinks}${pushBtn}${poweredBy}</div>`;
+       + `<div class="workout-source"><span class="ws-label">Data source:</span> ${sourceLinks}${pushBtn}${poweredBy}</div>`;
 }
 
 function toggleWorkout(i) {
