@@ -451,7 +451,13 @@
 
   <!-- WORKOUTS TAB -->
   <div class="tab-content" id="tab-workouts">
-    <div class="stats-grid" id="workouts-stats" style="margin-bottom:12px"></div>
+    <div class="wk-header-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+      <div class="stats-grid" id="workouts-stats" style="flex:1;min-width:0;margin:0"></div>
+      <button class="log-workout-btn" id="log-workout-btn" onclick="openLogWorkout()" disabled title="Loading history…">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span class="log-workout-btn-label">Log workout</span>
+      </button>
+    </div>
     <div class="wk-filter-row" id="type-filter-row">
       <div class="search-wrap">
         <input type="text" class="workout-search" id="workout-search" placeholder="Search…" oninput="filterWorkoutsList(); showSearchSuggestions()" onfocus="showSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" />
@@ -467,6 +473,7 @@
         <button class="type-btn src-liftosaur" id="src-btn-liftosaur" onclick="setWorkoutSourceFilter('liftosaur',this)">Liftosaur</button>
         <button class="type-btn src-hevy" id="src-btn-hevy" onclick="setWorkoutSourceFilter('hevy',this)">Hevy</button>
         <button class="type-btn src-strong" id="src-btn-strong" onclick="setWorkoutSourceFilter('strong',this)">Strong</button>
+        <button class="type-btn src-manual" id="src-btn-manual" onclick="setWorkoutSourceFilter('manual',this)" style="display:none">Logged</button>
       </span>
       <span class="type-filter-sep"></span>
       <span class="type-filter-label">Sort</span>
@@ -600,11 +607,11 @@
   <div class="tab-content" id="tab-settings">
     <div class="settings-body">
       <nav class="settings-sidebar">
-        <button class="settings-sidebar-item" onclick="switchSettingsTab('preferences')">
-          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Preferences
-        </button>
         <button class="settings-sidebar-item active" onclick="switchSettingsTab('sources')">
           <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> Data Sources
+        </button>
+        <button class="settings-sidebar-item" onclick="switchSettingsTab('preferences')">
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Preferences
         </button>
         <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
           <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Data Management
