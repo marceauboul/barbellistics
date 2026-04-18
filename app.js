@@ -320,10 +320,14 @@ async function syncWorkoutsToCloud(source, workoutList) {
       data: { ...w, date: isoDate }
     };
   });
-  // Batch upsert in chunks of 500
+  // Batch upsert in chunks of 500. Throw on failure so callers can surface the error;
+  // fire-and-forget callers must attach their own .catch() if they want to swallow it.
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await _sbClient.from('workouts').upsert(rows.slice(i, i + 500), { onConflict: 'user_id,source,source_id' });
-    if (error) console.error(`syncWorkoutsToCloud(${source}) error:`, error);
+    if (error) {
+      console.error(`syncWorkoutsToCloud(${source}) error:`, error);
+      throw new Error(`[${source}] ${error.message || error.code || 'upsert failed'}`);
+    }
   }
 }
 
@@ -9907,8 +9911,8 @@ function loadSampleData() {
     ])),
   ];
 
-  // Persist Hevy to cloud
-  syncWorkoutsToCloud('hevy', hevyWorkouts);
+  // Persist Hevy to cloud (demo data — swallow errors)
+  syncWorkoutsToCloud('hevy', hevyWorkouts).catch(err => console.error('demo hevy sync failed:', err));
 
   // ── STRAVA: runs, CrossFit, rides (Sep 2025 – Mar 2026) ────
   // Days marked "merged" share a date with a lifting session → will be merged
@@ -9990,8 +9994,8 @@ function loadSampleData() {
     sAct(168,'CrossFit Thursday','CrossFit','2026-03-19T06:00:00Z',3600,0,172,0,425),
   ];
 
-  // Persist Strava to cloud
-  syncWorkoutsToCloud('strava', stravaActivities);
+  // Persist Strava to cloud (demo data — swallow errors)
+  syncWorkoutsToCloud('strava', stravaActivities).catch(err => console.error('demo strava sync failed:', err));
 
   // ── LIFTOSAUR: Custom Sprint 2026 (Dec 15, 2025 – Mar 20, 2026) ──
   // Dec 15-19: same dates as last 3 Hevy sessions → Liftosaur wins (priority merge demo)
