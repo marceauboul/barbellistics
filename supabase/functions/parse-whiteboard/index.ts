@@ -15,37 +15,109 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-const SYSTEM_PROMPT = `You are a fitness workout parser. You will receive a photo of a gym whiteboard (CrossFit WOD, HIIT session, or similar) and optionally user comments with personal details (weights used, modifications, scaling).
+function jsonError(
+  corsHeaders: Record<string, string>,
+  status: number,
+  code: string,
+  message: string,
+  detail?: string,
+) {
+  return new Response(
+    JSON.stringify(detail ? { error: code, message, detail } : { error: code, message }),
+    { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+  );
+}
 
-Your job is to extract the exercises into a structured JSON format.
+const SYSTEM_PROMPT = `You extract structured lifting/conditioning data from messy user input.
 
-Rules:
-1. Identify each distinct exercise from the whiteboard
-2. Use the user's comments to fill in specific weights, reps, or modifications they mention
-3. If the user says they "scaled" an exercise (e.g., "scaled pull-ups to ring rows"), use the scaled version as the exercise name
-4. For AMRAP/EMOM/For Time formats, convert to sets × reps structure:
-   - "21-15-9" = 3 sets (21 reps, 15 reps, 9 reps)
-   - "5 rounds of 10 thrusters" = 5 sets × 10 reps
-   - "EMOM 10: 5 cleans" = 10 sets × 5 reps
-5. If weight is not specified by the user or on the board, use 0
-6. Use standard exercise names (e.g., "Back Squat" not "squats", "Pull Up" not "pull-ups")
-7. For bodyweight exercises, set weight to 0
-8. Equipment should be one of: Barbell, Dumbbell, Kettlebell, Machine, Cable, Bodyweight, Band, or null
-9. RPE is rarely on whiteboards — set to null unless explicitly stated
+Input sources (any combination):
+- Photos (whiteboards, gym boards, handwritten notes, phone screenshots of workout apps)
+- Raw freeform text (scribbled notes, voice-transcription-style dumps, copy-paste from chat)
 
-Respond with ONLY valid JSON in this exact format (no markdown, no explanation):
-{
-  "exercises": [
-    {
-      "name": "Back Squat",
-      "equipment": "Barbell",
-      "sets": [
-        { "reps": 10, "weight": 135, "unit": "lb", "rpe": null }
-      ]
-    }
-  ],
-  "rawText": "Brief description of what you read from the whiteboard"
-}`;
+You must handle all formats: AMRAP, EMOM, For Time, 21-15-9, rounds, straight sets, drop sets, supersets, rep schemes with comma-separated weights, etc.
+
+HARD RULES:
+1. Return ONE tool call to \`record_workout\` with the extracted data. Do not return plain text.
+2. Extract EVERY distinct exercise. Never skip.
+3. Convert all formats to a concrete sets array:
+   - "21-15-9 thrusters" → 3 sets (21, 15, 9 reps)
+   - "5 rounds of 10 cleans" → 5 sets × 10 reps each
+   - "EMOM 10: 5 pull-ups" → 10 sets × 5 reps
+   - "3×10 @ 135" → 3 sets of 10 reps at 135
+   - "5/5/5/3/3 @ 225,245,265,275,285" → 5 sets with the matching rep/weight pairs
+   - AMRAP/for-time: estimate total reps done per exercise if user said so; else use rounds × reps prescribed
+4. Weights: if user gives a weight for an exercise in comments, use it for all sets of that exercise (unless they specified per-set). If unknown, weight = 0.
+5. Units: assume the provided default unit unless the user explicitly writes kg/lb/lbs/kilos.
+6. Exercise names: use canonical form — "Back Squat", "Front Squat", "Clean", "Power Clean", "Clean and Jerk", "Snatch", "Deadlift", "Bench Press", "Overhead Press", "Push Press", "Push Jerk", "Pull Up", "Chin Up", "Push Up", "Thruster", "Wall Ball", "Box Jump", "Burpee", "Kettlebell Swing", "Toes to Bar", "Ring Row", "Muscle Up", "Double Under", "Row" (Concept2), "Run", "Bike", "Ski Erg", etc.
+7. Equipment: one of "Barbell" | "Dumbbell" | "Kettlebell" | "Machine" | "Cable" | "Bodyweight" | "Band" | null
+8. Scaling: if user says "scaled X to Y", use Y as the exercise name.
+9. RPE: null unless explicitly stated.
+10. If input is truly unparseable (blank photo, nonsense text), return an empty exercises array and explain in \`rawText\`.
+
+QUALITY:
+- Prefer fewer, correctly-grouped exercises over many fragmented ones.
+- "3 rounds of A, B, C" → three exercises A, B, C each with 3 sets — NOT a single mashed-up entry.
+- For cardio-only items in a WOD (e.g., "400m run"), include as exercise with reps = 0 and name reflecting distance when helpful (e.g., "Run 400m").`;
+
+const TOOL_DEFINITION = {
+  name: "record_workout",
+  description: "Record the structured workout extracted from the user's input.",
+  input_schema: {
+    type: "object",
+    properties: {
+      exercises: {
+        type: "array",
+        description: "All distinct exercises found. Empty array if input is unparseable.",
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "Canonical exercise name, e.g. 'Back Squat'" },
+            equipment: {
+              type: "string",
+              enum: ["Barbell", "Dumbbell", "Kettlebell", "Machine", "Cable", "Bodyweight", "Band"],
+              description: "Primary equipment. Omit if not applicable.",
+            },
+            sets: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  reps: { type: "integer", minimum: 0 },
+                  weight: { type: "number", minimum: 0 },
+                  unit: { type: "string", enum: ["lb", "kg"] },
+                  rpe: { type: "number", minimum: 1, maximum: 10, description: "Only include if user explicitly stated RPE." },
+                },
+                required: ["reps", "weight", "unit"],
+              },
+            },
+          },
+          required: ["name", "sets"],
+        },
+      },
+      rawText: {
+        type: "string",
+        description: "One-sentence plain-English summary of what you extracted, or why nothing could be parsed.",
+      },
+      confidence: {
+        type: "string",
+        enum: ["high", "medium", "low"],
+        description: "Your confidence in the extraction. 'low' if input was ambiguous/illegible.",
+      },
+    },
+    required: ["exercises", "rawText", "confidence"],
+  },
+};
+
+type ImagePayload = { data: string; media_type?: string };
+
+function detectMediaType(data: string, fallback: string): string {
+  // Magic-byte sniff from a base64 prefix (first few chars are enough)
+  if (data.startsWith("/9j/")) return "image/jpeg";
+  if (data.startsWith("iVBORw0KG")) return "image/png";
+  if (data.startsWith("R0lGOD")) return "image/gif";
+  if (data.startsWith("UklGR")) return "image/webp";
+  return fallback;
+}
 
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
@@ -57,139 +129,182 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Missing authorization" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonError(corsHeaders, 401, "unauthorized", "Missing authorization header");
     }
 
-    // Verify the user's JWT
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
+      { global: { headers: { Authorization: authHeader } } },
     );
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       console.error("Auth failed:", authError?.message);
-      return new Response(JSON.stringify({ error: "Unauthorized", detail: authError?.message || "No user" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonError(corsHeaders, 401, "unauthorized", "Your session has expired. Please sign in again.", authError?.message);
     }
 
-    const body = await req.json();
-    const { image, comments, unit } = body;
-
-    // Reject oversized images to prevent DoS / excessive API costs (~5MB base64 limit)
-    if (image && image.length > 7_000_000) {
-      return new Response(JSON.stringify({ error: "Image too large (max 5MB)" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return jsonError(corsHeaders, 400, "bad_request", "Malformed request body");
     }
 
-    if (!image && !comments?.trim()) {
-      return new Response(JSON.stringify({ error: "Missing image or comments" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const comments = typeof body.comments === "string" ? body.comments.trim() : "";
+    const unit = body.unit === "kg" ? "kg" : "lb";
+
+    // Accept legacy `image` (string) or new `images` (array)
+    const rawImages: ImagePayload[] = Array.isArray(body.images)
+      ? (body.images as unknown[])
+          .filter((x): x is ImagePayload => !!x && typeof x === "object" && typeof (x as ImagePayload).data === "string")
+      : typeof body.image === "string"
+      ? [{ data: body.image }]
+      : [];
+
+    if (!rawImages.length && !comments) {
+      return jsonError(corsHeaders, 400, "no_input", "Add a photo or describe the workout to parse.");
+    }
+
+    if (rawImages.length > 4) {
+      return jsonError(corsHeaders, 400, "too_many_images", "Maximum 4 images per request.");
+    }
+
+    const MAX_IMAGE_BYTES = 7_000_000; // ~5MB raw → ~7MB base64
+    for (const img of rawImages) {
+      if (img.data.length > MAX_IMAGE_BYTES) {
+        return jsonError(corsHeaders, 400, "image_too_large", "Image is too large — max 5MB per photo.");
+      }
     }
 
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: "AI service not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonError(corsHeaders, 500, "not_configured", "AI service is not configured. Please contact support.");
     }
 
-    // Build user message with optional image + text
     const userParts: Array<Record<string, unknown>> = [];
-    if (image) {
+    for (const img of rawImages) {
       userParts.push({
         type: "image",
         source: {
           type: "base64",
-          media_type: "image/jpeg",
-          data: image,
+          media_type: detectMediaType(img.data, img.media_type || "image/jpeg"),
+          data: img.data,
         },
       });
     }
 
-    let textPrompt = `Parse this whiteboard photo into structured exercise data. Use ${unit || "lb"} as the weight unit.`;
-    if (comments && comments.trim()) {
-      textPrompt += `\n\nUser's notes about their workout:\n${comments.trim()}`;
+    const hasImage = rawImages.length > 0;
+    const hasText = comments.length > 0;
+    let intro: string;
+    if (hasImage && hasText) {
+      intro = `Parse this workout. The image(s) show the prescribed workout; the user's notes fill in what they actually did (weights, scaling, rounds completed).`;
+    } else if (hasImage) {
+      intro = `Parse this workout from the photo(s).`;
+    } else {
+      intro = `Parse this workout from the user's raw description.`;
     }
+
+    let textPrompt = `${intro}\nDefault weight unit: ${unit}.`;
+    if (hasText) textPrompt += `\n\nUser notes:\n"""\n${comments}\n"""`;
     userParts.push({ type: "text", text: textPrompt });
 
-    // Call Claude API
-    const claudeResp = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 2048,
-        system: SYSTEM_PROMPT,
-        messages: [
-          {
-            role: "user",
-            content: userParts,
-          },
-        ],
-      }),
-    });
+    // Hard 25s upstream timeout — leaves headroom for the client's 30s abort.
+    const upstreamCtrl = new AbortController();
+    const upstreamTimer = setTimeout(() => upstreamCtrl.abort(), 25_000);
+
+    let claudeResp: Response;
+    try {
+      claudeResp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 4096,
+          system: SYSTEM_PROMPT,
+          tools: [TOOL_DEFINITION],
+          tool_choice: { type: "tool", name: "record_workout" },
+          messages: [{ role: "user", content: userParts }],
+        }),
+        signal: upstreamCtrl.signal,
+      });
+    } catch (err) {
+      clearTimeout(upstreamTimer);
+      const aborted = (err as Error).name === "AbortError";
+      console.error("Claude fetch failed:", err);
+      return jsonError(
+        corsHeaders,
+        aborted ? 504 : 502,
+        aborted ? "ai_timeout" : "ai_unreachable",
+        aborted ? "AI took too long to respond. Try again with less input." : "Could not reach AI service. Try again.",
+      );
+    }
+    clearTimeout(upstreamTimer);
 
     if (!claudeResp.ok) {
-      const errText = await claudeResp.text();
+      const errText = await claudeResp.text().catch(() => "");
       console.error("Claude API error:", claudeResp.status, errText);
-      return new Response(JSON.stringify({ error: "AI parsing failed", details: claudeResp.status }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      if (claudeResp.status === 429) {
+        return jsonError(corsHeaders, 429, "rate_limited", "AI is busy right now. Please try again in a moment.");
+      }
+      if (claudeResp.status === 400) {
+        return jsonError(corsHeaders, 400, "bad_image", "The image couldn't be read by the AI. Try a clearer photo.", errText.slice(0, 200));
+      }
+      return jsonError(corsHeaders, 502, "ai_error", "AI parsing failed. Please try again.", `status=${claudeResp.status}`);
     }
 
     const claudeData = await claudeResp.json();
-    const textBlock = claudeData.content?.find((b: { type: string }) => b.type === "text");
-    if (!textBlock?.text) {
-      return new Response(JSON.stringify({ error: "Empty AI response" }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const toolUse = (claudeData.content || []).find(
+      (b: { type: string; name?: string }) => b.type === "tool_use" && b.name === "record_workout",
+    );
+
+    if (!toolUse || typeof toolUse.input !== "object") {
+      console.error("parse-whiteboard: no tool_use block in response", JSON.stringify(claudeData).slice(0, 500));
+      return jsonError(corsHeaders, 502, "ai_bad_response", "AI returned an unexpected response. Please try again.");
     }
 
-    // Parse the JSON response from Claude
-    let parsed;
-    try {
-      parsed = JSON.parse(textBlock.text);
-    } catch {
-      // Try extracting JSON from markdown code block
-      const jsonMatch = textBlock.text.match(/```(?:json)?\s*([\s\S]*?)```/);
-      if (jsonMatch) {
-        parsed = JSON.parse(jsonMatch[1].trim());
-      } else {
-        console.error("parse-whiteboard: unparseable Claude response");
-        return new Response(JSON.stringify({ error: "Could not parse AI response" }), {
-          status: 502,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    }
+    const parsed = toolUse.input as {
+      exercises?: unknown;
+      rawText?: unknown;
+      confidence?: unknown;
+    };
 
-    return new Response(JSON.stringify(parsed), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    // Minimal shape normalization — the tool schema already enforces most of this.
+    const exercises = Array.isArray(parsed.exercises)
+      ? parsed.exercises.map((ex) => {
+          const e = ex as Record<string, unknown>;
+          const sets = Array.isArray(e.sets) ? e.sets.map((s) => {
+            const ss = s as Record<string, unknown>;
+            return {
+              reps: Number(ss.reps) || 0,
+              weight: Number(ss.weight) || 0,
+              unit: ss.unit === "kg" ? "kg" : "lb",
+              rpe: ss.rpe == null ? null : Number(ss.rpe),
+            };
+          }) : [];
+          return {
+            name: typeof e.name === "string" ? e.name.trim() : "",
+            equipment: typeof e.equipment === "string" ? e.equipment : null,
+            sets,
+          };
+        }).filter((e) => e.name)
+      : [];
 
+    return new Response(
+      JSON.stringify({
+        exercises,
+        rawText: typeof parsed.rawText === "string" ? parsed.rawText : "",
+        confidence: ["high", "medium", "low"].includes(parsed.confidence as string)
+          ? (parsed.confidence as string)
+          : "medium",
+      }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   } catch (err) {
     console.error("parse-whiteboard error:", err);
-    return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonError(corsHeaders, 500, "internal_error", "Something went wrong. Please try again.");
   }
 });

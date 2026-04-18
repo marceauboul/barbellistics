@@ -4895,6 +4895,13 @@ function openWorkoutDetail(i) {
   if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
     requestAnimationFrame(() => _renderWDRadar(w));
   }
+
+  // Wire up whiteboard capture handlers if the section is present
+  if (document.getElementById('wb-capture')) {
+    _wbImages = [];
+    _wbInitSectionHandlers();
+    _wbSync();
+  }
 }
 
 function navWorkoutDetail(dir) {
@@ -5197,66 +5204,157 @@ function _buildWDStrava(w, idx) {
 
 // ─────────────────────────────────────────────────────────────
 // WHITEBOARD CAPTURE: AI-powered exercise extraction for HIIT/CrossFit
+// Supports raw text, multiple images, clipboard paste, drag/drop.
 // ─────────────────────────────────────────────────────────────
 
-let _wbImageBase64 = null; // current whiteboard photo (base64, no prefix)
+const WB_MAX_IMAGES = 4;
+const WB_MAX_FILE_BYTES = 10 * 1024 * 1024; // client-side guard pre-resize
+let _wbImages = []; // array of base64 strings (no data URL prefix)
+let _wbPasteHandlerBound = false;
+
+// Map backend error codes to user-friendly messages
+const WB_ERROR_MESSAGES = {
+  unauthorized: 'Your session expired. Please refresh the page and try again.',
+  no_input: 'Add a photo or describe your workout to parse.',
+  too_many_images: `You can upload up to ${WB_MAX_IMAGES} photos at once.`,
+  image_too_large: 'One of your photos is too large. Try a smaller image (max 5MB).',
+  bad_image: "The AI couldn't read that image. Try a clearer, better-lit photo.",
+  bad_request: 'Something in your request was invalid. Please try again.',
+  not_configured: 'AI parsing is temporarily unavailable. Please contact support.',
+  rate_limited: 'The AI is busy right now. Please try again in a few seconds.',
+  ai_timeout: 'The AI took too long. Try a shorter description or fewer photos.',
+  ai_unreachable: "Couldn't reach the AI service. Check your connection and try again.",
+  ai_error: 'AI parsing failed. Please try again.',
+  ai_bad_response: 'The AI returned an unexpected response. Please try again.',
+  internal_error: 'Something went wrong. Please try again.',
+};
 
 function _buildWhiteboardSection(w, idx) {
+  const proBadge = !isPremium() ? '<span class="wb-pro-badge">PRO</span>' : '';
   return `
     <div class="wd-section wb-capture" id="wb-capture">
-      <h3 style="margin:0 0 12px">Add Exercises</h3>
-      <p style="margin:0 0 12px;color:var(--muted);font-size:var(--fs-base)">
-        Take a photo of the whiteboard or describe the workout. AI will parse it into structured exercises.
-      </p>
-      <div class="wb-photo-row">
-        <label class="wb-photo-btn" id="wb-photo-label">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span>Photo</span>
-          <input type="file" accept="image/*" capture="environment" id="wb-file-input" style="display:none"
-            onchange="_handleWbPhoto(this.files[0])">
-        </label>
-        <div class="wb-preview-wrap" id="wb-preview-wrap" style="display:none">
-          <img id="wb-preview-img" class="wb-preview-img" alt="Whiteboard preview">
-          <button class="wb-remove-photo" onclick="_removeWbPhoto()" title="Remove photo">&times;</button>
-        </div>
+      <div class="wb-head">
+        <h3>Add Exercises with AI ${proBadge}</h3>
+        <p class="wb-sub">Snap a photo, paste text, or both — AI parses it into structured sets and reps.</p>
       </div>
+
+      <div class="wb-dropzone" id="wb-dropzone" tabindex="0" aria-label="Drop or paste workout photo">
+        <div class="wb-dropzone-inner" id="wb-dropzone-empty">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="wb-dropzone-title">Drop, paste, or tap to add photo</div>
+          <div class="wb-dropzone-hint">Up to ${WB_MAX_IMAGES} photos · JPG, PNG, WebP</div>
+          <input type="file" accept="image/*" capture="environment" id="wb-file-input" class="wb-file-input" multiple
+            onchange="_handleWbFiles(this.files); this.value='';">
+        </div>
+        <div class="wb-thumbs" id="wb-thumbs"></div>
+      </div>
+
+      <label class="wb-label" for="wb-comments">Notes (optional if photo is clear)</label>
       <textarea id="wb-comments" class="wb-comments" rows="3"
-        placeholder="e.g. I used 135lb on cleans, scaled pull-ups to ring rows, did 4 rounds"></textarea>
+        placeholder="Describe what you did — as raw as you like.\ne.g. '21-15-9 thrusters @ 95lb and pullups, scaled to ring rows. 4 rounds, finished in 8:42.'"></textarea>
+
       <div class="wb-actions">
         <button class="btn-accent wb-parse-btn" id="wb-parse-btn" onclick="_parseWhiteboard(${idx})" disabled>
-          Parse with AI
+          <span class="wb-btn-label">Parse with AI</span>
+          <span class="wb-spinner" aria-hidden="true"></span>
         </button>
-        ${!isPremium() ? '<span class="wb-pro-badge">PRO</span>' : ''}
+        <span class="wb-status" id="wb-status" aria-live="polite"></span>
       </div>
-      <div id="wb-results" style="display:none"></div>
-      <div id="wb-error" class="wb-error" style="display:none"></div>
+
+      <div id="wb-error" class="wb-error" role="alert" style="display:none"></div>
+      <div id="wb-results" class="wb-results" style="display:none"></div>
     </div>`;
 }
 
-async function _handleWbPhoto(file) {
-  if (!file) return;
-  // Resize to max 1024px and convert to base64
-  const resized = await _resizeImage(file, 1024);
-  _wbImageBase64 = resized.split(',')[1]; // strip data:image/jpeg;base64, prefix
-  document.getElementById('wb-preview-img').src = resized;
-  document.getElementById('wb-preview-wrap').style.display = 'block';
-  document.getElementById('wb-parse-btn').disabled = false;
+function _wbSync() {
+  const hasImages = _wbImages.length > 0;
+  const hasText = (document.getElementById('wb-comments')?.value || '').trim().length > 0;
+  const btn = document.getElementById('wb-parse-btn');
+  if (btn) btn.disabled = !hasImages && !hasText;
+
+  // Toggle empty dropzone state
+  const empty = document.getElementById('wb-dropzone-empty');
+  const dz = document.getElementById('wb-dropzone');
+  if (empty) empty.style.display = hasImages ? 'none' : 'flex';
+  if (dz) dz.classList.toggle('wb-has-thumbs', hasImages);
+
+  _renderWbThumbs();
 }
 
-function _removeWbPhoto() {
-  _wbImageBase64 = null;
-  document.getElementById('wb-preview-wrap').style.display = 'none';
-  document.getElementById('wb-file-input').value = '';
-  // Keep parse enabled if there are comments (text-only parsing)
-  const comments = document.getElementById('wb-comments')?.value?.trim();
-  document.getElementById('wb-parse-btn').disabled = !comments;
+function _renderWbThumbs() {
+  const host = document.getElementById('wb-thumbs');
+  if (!host) return;
+  if (!_wbImages.length) { host.innerHTML = ''; return; }
+  host.innerHTML = _wbImages.map((b64, i) =>
+    `<div class="wb-thumb">
+       <img src="data:image/jpeg;base64,${b64}" alt="Photo ${i + 1}">
+       <button class="wb-thumb-remove" onclick="_removeWbImage(${i})" aria-label="Remove photo ${i + 1}">&times;</button>
+     </div>`
+  ).join('') + (
+    _wbImages.length < WB_MAX_IMAGES
+      ? `<button class="wb-thumb-add" onclick="document.getElementById('wb-file-input').click()" aria-label="Add another photo">
+           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+         </button>`
+      : ''
+  );
+}
+
+async function _handleWbFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  const errEl = document.getElementById('wb-error');
+  const files = Array.from(fileList);
+  const slotsLeft = WB_MAX_IMAGES - _wbImages.length;
+  if (slotsLeft <= 0) {
+    _wbShowError(`Maximum ${WB_MAX_IMAGES} photos. Remove one to add another.`);
+    return;
+  }
+  const toProcess = files.slice(0, slotsLeft);
+  if (errEl) errEl.style.display = 'none';
+
+  for (const file of toProcess) {
+    if (!file.type || !file.type.startsWith('image/')) {
+      _wbShowError(`"${file.name || 'File'}" is not an image.`);
+      continue;
+    }
+    if (file.size > WB_MAX_FILE_BYTES) {
+      _wbShowError(`"${file.name || 'File'}" is too large (max 10MB).`);
+      continue;
+    }
+    try {
+      const resized = await _resizeImage(file, 1400);
+      _wbImages.push(resized.split(',')[1]);
+    } catch (err) {
+      console.error('Image processing failed:', err);
+      _wbShowError("Couldn't read that image. Try a different file.");
+    }
+  }
+  _wbSync();
+}
+
+function _removeWbImage(i) {
+  _wbImages.splice(i, 1);
+  _wbSync();
+}
+
+function _wbShowError(msg) {
+  const el = document.getElementById('wb-error');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function _wbClearError() {
+  const el = document.getElementById('wb-error');
+  if (el) { el.style.display = 'none'; el.textContent = ''; }
 }
 
 function _resizeImage(file, maxDim) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read failed'));
     reader.onload = (e) => {
       const img = new Image();
+      img.onerror = () => reject(new Error('decode failed'));
       img.onload = () => {
         const canvas = document.createElement('canvas');
         let w = img.width, h = img.height;
@@ -5282,27 +5380,29 @@ async function _parseWhiteboard(idx) {
   }
 
   const comments = document.getElementById('wb-comments')?.value?.trim() || '';
-  if (!_wbImageBase64 && !comments) return;
+  if (!_wbImages.length && !comments) return;
 
   const btn = document.getElementById('wb-parse-btn');
-  const errEl = document.getElementById('wb-error');
+  const statusEl = document.getElementById('wb-status');
   const resultsEl = document.getElementById('wb-results');
-  const origText = btn.textContent;
+  const labelEl = btn?.querySelector('.wb-btn-label');
+  btn.classList.add('wb-loading');
   btn.disabled = true;
-  btn.textContent = 'Parsing...';
-  errEl.style.display = 'none';
-  resultsEl.style.display = 'none';
+  if (labelEl) labelEl.textContent = _wbImages.length > 1 ? 'Analyzing photos' : _wbImages.length ? 'Analyzing photo' : 'Parsing';
+  if (statusEl) statusEl.textContent = 'This usually takes ~5–15 seconds';
+  _wbClearError();
+  if (resultsEl) resultsEl.style.display = 'none';
 
   const abortCtrl = new AbortController();
-  const abortTimer = setTimeout(() => abortCtrl.abort(), 30000);
+  const abortTimer = setTimeout(() => abortCtrl.abort(), 45000);
 
   try {
-    const body = { comments, unit: _prefs.unit || 'lb' };
-    if (_wbImageBase64) body.image = _wbImageBase64;
-
-    // Get fresh token (session may have been refreshed since page load)
     const { data: { session: freshSession } } = await _sbClient.auth.getSession();
-    if (!freshSession) throw new Error('Not logged in');
+    if (!freshSession) throw { code: 'unauthorized' };
+
+    const body = { comments, unit: _prefs.unit || 'lb' };
+    if (_wbImages.length === 1) body.image = _wbImages[0];
+    if (_wbImages.length > 1) body.images = _wbImages.map(data => ({ data }));
 
     const resp = await fetch(SUPABASE_URL + '/functions/v1/parse-whiteboard', {
       method: 'POST',
@@ -5317,15 +5417,19 @@ async function _parseWhiteboard(idx) {
 
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
-      throw new Error(err.error || `Parse failed (${resp.status})`);
+      throw { code: err.error || 'ai_error', message: err.message, status: resp.status };
     }
 
     const data = await resp.json();
     if (!data.exercises || !data.exercises.length) {
-      throw new Error('No exercises found. Try adding more detail in comments.');
+      _wbShowError(
+        (data.rawText ? `${data.rawText} ` : '') +
+        'No exercises detected. Try a clearer photo or add more detail in notes.'
+      );
+      return;
     }
 
-    // Enrich with muscle groups
+    // Enrich with muscle groups + fill schema
     for (const ex of data.exercises) {
       const mg = getMuscleGroup(ex.name, ex.equipment);
       ex.muscleGroup = mg.primary;
@@ -5334,7 +5438,6 @@ async function _parseWhiteboard(idx) {
       ex.warmupSets = [];
       ex.targetSets = [];
       ex.note = null;
-      // Ensure set schema
       for (const s of ex.sets) {
         s.weight = s.weight || 0;
         s.reps = s.reps || 0;
@@ -5346,25 +5449,44 @@ async function _parseWhiteboard(idx) {
 
     _renderWbResults(data, idx);
   } catch (err) {
-    const errDisplay = document.getElementById('wb-error') || errEl;
-    errDisplay.textContent = err.name === 'AbortError' ? 'Request timed out. Please try again.' : err.message;
-    errDisplay.style.display = 'block';
+    if (err && err.name === 'AbortError') {
+      _wbShowError('Parsing took too long. Try fewer photos or a shorter description.');
+    } else if (err && err.code) {
+      const msg = err.message || WB_ERROR_MESSAGES[err.code] || 'Parsing failed. Please try again.';
+      _wbShowError(msg);
+    } else {
+      _wbShowError((err && err.message) || 'Parsing failed. Please try again.');
+    }
   } finally {
     clearTimeout(abortTimer);
-    // Use fresh lookup in case overlay re-rendered during the await
     const liveBtn = document.getElementById('wb-parse-btn') || btn;
-    liveBtn.textContent = origText;
-    liveBtn.disabled = false;
+    if (liveBtn) {
+      liveBtn.classList.remove('wb-loading');
+      liveBtn.disabled = false;
+      const l = liveBtn.querySelector('.wb-btn-label');
+      if (l) l.textContent = 'Parse with AI';
+    }
+    const liveStatus = document.getElementById('wb-status');
+    if (liveStatus) liveStatus.textContent = '';
   }
 }
 
 function _renderWbResults(data, idx) {
   const el = document.getElementById('wb-results');
+  if (!el) return;
 
-  let rawTextHtml = '';
-  if (data.rawText) {
-    rawTextHtml = `<div class="wb-raw-text"><strong>AI read:</strong> ${escapeHtml(data.rawText)}</div>`;
-  }
+  const confBadge = data.confidence === 'low'
+    ? '<span class="wb-conf wb-conf-low" title="AI was unsure — please double-check">Low confidence</span>'
+    : data.confidence === 'medium'
+    ? '<span class="wb-conf wb-conf-med" title="Some details may need review">Review</span>'
+    : '';
+
+  const rawTextHtml = data.rawText
+    ? `<div class="wb-raw-text">
+         <div class="wb-raw-head"><strong>AI read</strong>${confBadge}</div>
+         <div>${escapeHtml(data.rawText)}</div>
+       </div>`
+    : '';
 
   let tableHtml = `<table class="wb-exercise-table">
     <thead><tr><th>Exercise</th><th>Sets</th><th>Reps</th><th>Weight</th><th></th></tr></thead><tbody>`;
@@ -5395,6 +5517,7 @@ function _renderWbResults(data, idx) {
       ${hevyBtn}
     </div>`;
   el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function _collectWbExercises() {
@@ -5521,19 +5644,86 @@ function _showReparseUI(idx) {
   const btn = document.getElementById('wb-reparse-btn');
   if (!container) return;
   btn.style.display = 'none';
-  _wbImageBase64 = null; // reset photo state for fresh parse
+  _wbImages = []; // reset photo state for fresh parse
   const w = _wlFiltered[idx];
   container.innerHTML = _buildWhiteboardSection(w, idx);
   container.style.display = 'block';
+  _wbInitSectionHandlers();
 }
 
-// Enable parse button when comments are typed (even without photo)
+// Enable parse button + auto-grow textarea as user types
 document.addEventListener('input', (e) => {
   if (e.target.id === 'wb-comments') {
-    const btn = document.getElementById('wb-parse-btn');
-    if (btn) btn.disabled = !_wbImageBase64 && !e.target.value.trim();
+    _wbClearError();
+    _wbSync();
+    // Auto-grow up to 6 rows
+    const ta = e.target;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 220) + 'px';
   }
 });
+
+// Attach drag/drop + paste handlers to the current whiteboard section.
+// Called after the section is inserted into the DOM.
+function _wbInitSectionHandlers() {
+  const dz = document.getElementById('wb-dropzone');
+  if (dz && !dz.dataset.wbHandlers) {
+    dz.dataset.wbHandlers = '1';
+    ['dragenter', 'dragover'].forEach(evt => {
+      dz.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dz.classList.add('wb-dragging');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dz.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dz.classList.remove('wb-dragging');
+      });
+    });
+    dz.addEventListener('drop', (e) => {
+      const files = e.dataTransfer?.files;
+      if (files && files.length) _handleWbFiles(files);
+    });
+    // Keyboard-accessible: Enter/Space opens file picker
+    dz.addEventListener('keydown', (e) => {
+      if (e.target === dz && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        document.getElementById('wb-file-input')?.click();
+      }
+    });
+    // Click the empty state to open picker (not when clicking thumbs)
+    const empty = document.getElementById('wb-dropzone-empty');
+    if (empty) {
+      empty.addEventListener('click', (e) => {
+        if (e.target.closest('input,button')) return;
+        document.getElementById('wb-file-input')?.click();
+      });
+    }
+  }
+
+  // Global paste handler: only active while wb-capture is in DOM
+  if (!_wbPasteHandlerBound) {
+    _wbPasteHandlerBound = true;
+    document.addEventListener('paste', (e) => {
+      const section = document.getElementById('wb-capture');
+      if (!section || !document.body.contains(section)) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const files = [];
+      for (const it of items) {
+        if (it.kind === 'file' && it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+      if (files.length) {
+        e.preventDefault();
+        _handleWbFiles(files);
+      }
+    });
+  }
+}
 
 function _renderWDRadar(w) {
   const canvas = document.getElementById('wd-radar-canvas');
@@ -6328,6 +6518,55 @@ async function disconnectStrava() {
   if (workouts.length) refreshAllCharts();
 }
 
+// ─── Data Sources UI helpers ──────────────────────────────────
+function _setSourceCardState(source, connected) {
+  const card = document.getElementById(source + '-box');
+  if (card) card.classList.toggle('connected', !!connected);
+  const pill = document.getElementById(source + '-status-pill');
+  if (pill) {
+    pill.classList.toggle('connected', !!connected);
+    pill.textContent = connected ? 'Connected' : 'Not connected';
+  }
+}
+function _setSourceStatChip(id, svgPath, html) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svgPath}</svg><span>${html}</span>`;
+}
+const _SRC_STAT_SVG = {
+  bar: '<path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  strava: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
+};
+function _updateSourceSummary() {
+  const liftConn = !!_creds.liftosaur?.connected;
+  const stravaCreds = _creds.strava;
+  const stravaConn = !!(stravaCreds && (stravaCreds.access_token || stravaCreds.expires_at || stravaCreds.athlete));
+  const hevyConn = !!_creds.hevy?.connected;
+  const strongConn = strongWorkouts.length > 0;
+  const liftN = workouts.length, stravaN = stravaActivities.length, hevyN = hevyWorkouts.length, strongN = strongWorkouts.length;
+  const setChip = (src, conn, label) => {
+    const chip = document.getElementById('chip-' + src);
+    if (chip) chip.classList.toggle('connected', conn);
+    const cnt = document.getElementById('chip-' + src + '-count');
+    if (cnt) cnt.textContent = conn ? label : 'Not connected';
+  };
+  const plur = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  setChip('liftosaur', liftConn, liftN ? plur(liftN, 'workout', 'workouts') : 'API key saved');
+  setChip('strava',    stravaConn, stravaN ? plur(stravaN, 'activity', 'activities') : 'Linked');
+  setChip('hevy',      hevyConn, hevyN ? plur(hevyN, 'workout', 'workouts') : 'API key saved');
+  setChip('strong',    strongConn, plur(strongN, 'workout', 'workouts'));
+  const connCount = [liftConn, stravaConn, hevyConn, strongConn].filter(Boolean).length;
+  const totalN = liftN + stravaN + hevyN + strongN;
+  const stat = document.getElementById('sources-summary-stat');
+  if (stat) {
+    stat.innerHTML = connCount
+      ? `<strong>${connCount}</strong> connected · <strong>${totalN.toLocaleString()}</strong> total`
+      : '<span class="source-stat-muted">None connected yet</span>';
+  }
+}
+
 async function updateStravaConnectUI() {
   const creds = _creds.strava;
   const authForm = document.getElementById('strava-auth-form');
@@ -6337,14 +6576,17 @@ async function updateStravaConnectUI() {
   if (connected) {
     const name = creds.athlete ? `${creds.athlete.firstname} ${creds.athlete.lastname}` : 'Connected';
     const count = stravaActivities.length;
-    document.getElementById('strava-connected-info').textContent =
-      `Connected as ${name}${count ? ` · ${count} activities synced` : ''}`;
+    _setSourceStatChip('strava-connected-info', _SRC_STAT_SVG.user, escapeHtml(name));
+    const countVal = document.getElementById('strava-count-val');
+    if (countVal) countVal.textContent = count.toLocaleString();
     authForm.style.display = 'none';
     connState.style.display = '';
   } else {
     authForm.style.display = '';
     connState.style.display = 'none';
   }
+  _setSourceCardState('strava', connected);
+  _updateSourceSummary();
   refreshAllAutoReloadBtns();
 }
 
@@ -6371,14 +6613,16 @@ async function updateHevyUI() {
   if (!authForm) return;
   if (connected) {
     const n = hevyWorkouts.length;
-    document.getElementById('hevy-connected-info').textContent =
-      n ? `Connected · ${n} workout${n !== 1 ? 's' : ''} synced` : 'Connected · API key saved';
+    _setSourceStatChip('hevy-connected-info', _SRC_STAT_SVG.bar,
+      n ? `<strong>${n.toLocaleString()}</strong> workout${n !== 1 ? 's' : ''}` : 'API key saved');
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
     authForm.style.display  = '';
     connState.style.display = 'none';
   }
+  _setSourceCardState('hevy', connected);
+  _updateSourceSummary();
   updateDataSection();
   refreshAllAutoReloadBtns();
 }
@@ -6396,14 +6640,16 @@ function updateLiftosaurSettingsUI() {
   if (!authForm) return;
   if (connected) {
     const n = workouts.length;
-    document.getElementById('liftosaur-connected-info').textContent =
-      n ? `Connected · ${n} workout${n !== 1 ? 's' : ''} synced` : 'Connected · API key saved';
+    _setSourceStatChip('liftosaur-connected-info', _SRC_STAT_SVG.bar,
+      n ? `<strong>${n.toLocaleString()}</strong> workout${n !== 1 ? 's' : ''}` : 'API key saved');
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
     authForm.style.display  = '';
     connState.style.display = 'none';
   }
+  _setSourceCardState('liftosaur', connected);
+  _updateSourceSummary();
   updateDataSection();
   refreshAllAutoReloadBtns();
 }
@@ -6734,6 +6980,11 @@ function _applyAutoPushBtns() {
   const no  = document.getElementById('strava-autopush-no');
   if (yes) yes.classList.toggle('active', on);
   if (no)  no.classList.toggle('active', !on);
+  const toggle = document.getElementById('strava-autopush-toggle');
+  if (toggle) {
+    toggle.classList.toggle('on', on);
+    toggle.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
 }
 
 // ── Global Activity Bar ─────────────────────────────────────
@@ -8656,6 +8907,23 @@ function _applyAutoReloadBtns(source, value) {
   const no  = document.getElementById(`${source}-auto-no`);
   if (yes) yes.classList.toggle('active', value === true);
   if (no)  no.classList.toggle('active', value === false);
+  const toggle = document.getElementById(`${source}-auto-toggle`);
+  if (toggle) {
+    toggle.classList.toggle('on', value === true);
+    toggle.setAttribute('aria-checked', value === true ? 'true' : 'false');
+  }
+}
+
+function toggleAutoReload(source) {
+  const prefs = getAutoReloadPrefs();
+  const current = source === 'liftosaur'
+    ? (prefs.liftosaur !== false)
+    : (prefs[source] === true);
+  setAutoReload(source, !current);
+}
+
+function toggleStravaAutoPush() {
+  setStravaAutoPush(!isStravaAutoPush());
 }
 
 function refreshAllAutoReloadBtns() {
@@ -8729,15 +8997,18 @@ async function readStrongFile(file) {
 function updateStrongUI() {
   const form = document.getElementById('strong-import-form');
   const state = document.getElementById('strong-connected-state');
-  const info = document.getElementById('strong-connected-info');
-  if (strongWorkouts.length) {
+  const connected = strongWorkouts.length > 0;
+  if (connected) {
     if (form) form.style.display = 'none';
     if (state) state.style.display = '';
-    if (info) info.textContent = `Imported — ${strongWorkouts.length} workouts`;
+    _setSourceStatChip('strong-connected-info', _SRC_STAT_SVG.bar,
+      `<strong>${strongWorkouts.length.toLocaleString()}</strong> workout${strongWorkouts.length !== 1 ? 's' : ''}`);
   } else {
     if (form) form.style.display = '';
     if (state) state.style.display = 'none';
   }
+  _setSourceCardState('strong', connected);
+  _updateSourceSummary();
 }
 
 async function disconnectStrong() {
