@@ -596,18 +596,46 @@ tr:hover td { background: var(--surface2); }
 /* ── CHART DESCRIPTIONS ── */
 
 /* ── WORKOUT LIST ── */
-/* Workout filter rows (compact 2-line toolbar) */
-.wk-filter-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; position: relative; }
-.search-wrap { position: relative; flex: 0 1 200px; min-width: 120px; }
-.search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 220px; max-height: 260px; overflow-y: auto; }
+.wk-header-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.wk-header-row .stats-grid { flex: 1; min-width: 0; margin: 0; }
+/* Workout filter toolbar */
+.wk-filter-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; position: relative; }
+.search-wrap { position: relative; flex: 1 1 260px; min-width: 200px; }
+.search-field { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; min-height: 36px; cursor: text; transition: border-color .15s, box-shadow .15s; }
+.search-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.search-ico { display: inline-flex; color: var(--muted); flex-shrink: 0; }
+.search-field:focus-within .search-ico { color: var(--accent); }
+.search-tags { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.search-tags:empty { display: none; }
+.search-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 14px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1; height: 22px; white-space: nowrap; }
+.search-tag-close { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: none; background: color-mix(in srgb, currentColor 18%, transparent); color: inherit; cursor: pointer; padding: 0; font-family: inherit; }
+.search-tag-close:hover { background: color-mix(in srgb, currentColor 32%, transparent); }
+.search-tag-close svg { display: block; }
+.workout-search { flex: 1; min-width: 100px; border: none; background: transparent; color: var(--text); padding: 3px 0; font-size: var(--fs-base); outline: none; font-family: inherit; }
+.workout-search::placeholder { color: var(--muted); }
+.search-suggestions { position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); min-width: 240px; max-height: 280px; overflow-y: auto; }
 .search-sugg-section { padding: 6px 14px 2px; font-size: var(--fs-xs); text-transform: uppercase; font-weight: var(--fw-bold); color: var(--muted); letter-spacing: var(--ls-wide); }
 .search-sugg-item { padding: 7px 14px; cursor: pointer; font-size: var(--fs-base); color: var(--text); display: flex; align-items: center; gap: 8px; }
 .search-sugg-item:hover { background: var(--surface2); }
 .search-sugg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.workout-search { width: 100%; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: var(--fs-base); outline: none; }
-.workout-search:focus { border-color: var(--accent); }
-.workout-search::placeholder { color: var(--muted); }
-.workout-count { font-size: var(--fs-sm); color: var(--muted); margin-left: auto; white-space: nowrap; }
+
+/* Segmented toggle (iOS-style) */
+.segmented { display: inline-flex; align-items: center; padding: 3px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; gap: 2px; flex-shrink: 0; }
+.segmented-item { padding: 6px 12px; border-radius: 7px; border: none; background: transparent; color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; font-family: inherit; white-space: nowrap; }
+.segmented-item:hover:not(.active) { color: var(--text); }
+.segmented-item.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 0.5px rgba(0,0,0,.04); }
+.segmented-item.active.wl { color: var(--accent); }
+.segmented-item.active.hiit { color: #9c27b0; }
+.segmented-item.active.cardio { color: #2196f3; }
+.segmented-item.active.src-liftosaur { color: var(--accent); }
+.segmented-item.active.src-hevy { color: var(--hevy); }
+.segmented-item.active.src-strong { color: var(--strong); }
+
+.sort-group { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+.sort-dir-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; transition: border-color .15s, color .15s, transform .2s; }
+.sort-dir-btn:hover { border-color: var(--accent); color: var(--accent); }
+.sort-dir-btn.asc svg { transform: rotate(180deg); }
+.sort-dir-btn svg { transition: transform .2s; }
 .workout-list { display: flex; flex-direction: column; gap: 8px; }
 .workout-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); transition: box-shadow .15s; }
 .workout-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,.1); }
@@ -844,12 +872,11 @@ input, select, textarea { font-size: var(--fs-xl); }
 
   /* ── Workout filter row: stacked layout ── */
   .wk-filter-row { gap: 8px; }
-  .search-wrap { flex: none; width: 100%; order: -1; }
-  .type-filter-sep { display: none; }
-  .type-filter-label { display: none; }
-  .wk-filter-row .sort-btn { font-size: var(--fs-xs); padding: 3px 8px; }
-  .wk-filter-row .type-btn { font-size: var(--fs-sm); padding: 4px 10px; }
-  .workout-count { font-size: var(--fs-xs); }
+  .search-wrap { flex: 1 1 100%; min-width: 0; order: -1; }
+  .segmented-item { padding: 6px 10px; font-size: var(--fs-xs); }
+  .sort-group { margin-left: 0; }
+  .sort-group .segmented { flex-wrap: wrap; }
+  .log-workout-btn { margin-left: auto; }
 
   /* ── Workout card: two-row mobile layout ── */
   .workout-header { padding: 12px 14px; gap: 8px; flex-wrap: wrap; }
@@ -941,8 +968,6 @@ input, select, textarea { font-size: var(--fs-xl); }
 
   /* Filter & nav */
   .mob-bar-btn { font-size: var(--fs-sm); }
-  .wk-filter-row .sort-btn { font-size: var(--fs-sm); }
-  .workout-count { font-size: var(--fs-sm); }
   .hr-zone { font-size: var(--fs-xs); }
 
   /* Header */
@@ -1250,9 +1275,10 @@ input, select, textarea { font-size: var(--fs-xl); }
 }
 
 /* ── Log Workout (Log button + overlay + chooser + new-workout form) ── */
-.log-workout-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; font-size: var(--fs-base); font-weight: var(--fw-semibold); cursor: pointer; transition: opacity .15s; white-space: nowrap; flex-shrink: 0; }
-.log-workout-btn:hover { opacity: .9; }
-.log-workout-btn:disabled { opacity: .5; cursor: wait; background: var(--surface2); color: var(--muted); border-color: var(--border); }
+.log-workout-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; height: 36px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; transition: background .15s, box-shadow .15s, transform .1s; white-space: nowrap; flex-shrink: 0; font-family: inherit; box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+.log-workout-btn:hover { background: color-mix(in srgb, var(--accent) 88%, #000); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+.log-workout-btn:active { transform: translateY(1px); }
+.log-workout-btn:disabled { opacity: .5; cursor: wait; background: var(--surface2); color: var(--muted); border-color: var(--border); box-shadow: none; }
 .log-workout-btn svg { flex-shrink: 0; }
 
 .log-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1100; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px 16px; overflow-y: auto; opacity: 0; pointer-events: none; transition: opacity .18s; }
@@ -1304,7 +1330,7 @@ input, select, textarea { font-size: var(--fs-xl); }
   .log-overlay { padding: 8px; align-items: stretch; }
   .log-sheet { max-width: 100%; min-height: 100%; border-radius: 12px; }
   .log-workout-btn-label { display: none; }
-  .log-workout-btn { padding: 8px 10px; }
+  .log-workout-btn { padding: 7px 10px; width: 36px; justify-content: center; }
   .log-field-row { flex-direction: column; gap: 14px; }
 }
 
