@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = [
   "https://barbellistics.com",
   "https://www.barbellistics.com",
+  "http://localhost:8787",
 ];
 
 function getCorsHeaders(req: Request) {
