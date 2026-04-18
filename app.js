@@ -4479,7 +4479,7 @@ function _buildWorkoutBody(w) {
     return `<tr>
       <td><strong>${exKey}</strong> <span class="ex-muscle-label" style="color:${color}">${mg}</span></td>
       <td>${ex.sets.length}</td>
-      <td>${chips}${warmupChips ? `<span class="warmup-label">Warmup:</span>${warmupChips}` : ''}</td>
+      <td>${warmupChips}${chips}</td>
       <td style="text-align:right;font-size:var(--fs-base);color:var(--muted)">${exVol > 0 ? fmtNum(exVol) + ' ' + u : '—'}</td>
     </tr>`;
   }).join('');
