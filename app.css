@@ -1202,6 +1202,11 @@ input, select, textarea { font-size: var(--fs-xl); }
 .btn-accent:hover { opacity: .85; }
 .btn-accent:disabled { opacity: .5; cursor: not-allowed; }
 
+.btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; font-size: var(--fs-base); font-weight: var(--fw-semibold); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .15s, border-color .15s, color .15s; }
+.btn-outline:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+.btn-outline:disabled { opacity: .5; cursor: not-allowed; }
+.btn-outline svg { flex-shrink: 0; }
+
 .wb-capture { padding: 16px; }
 .wb-head { margin-bottom: 14px; }
 .wb-capture h3 { font-size: var(--fs-md); font-weight: var(--fw-bold); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
