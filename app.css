@@ -648,7 +648,6 @@ tr:hover td { background: var(--surface2); }
 .ex-table tr:hover td { background: var(--surface2); }
 .set-chip { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: var(--fs-xs); margin: 1px 2px 1px 0; font-family: 'SF Mono', monospace; color: var(--text); }
 .set-chip.amrap { border-color: var(--accent); color: var(--accent); }
-.warmup-label { font-size: var(--fs-xs); color: var(--muted); margin: 0 4px 0 8px; white-space: nowrap; }
 .pr-muscle-label { font-size: var(--fs-sm); margin-left: 4px; }
 .ex-muscle-label { font-size: var(--fs-xs); margin-left: 4px; }
 .strava-type-pill { color: var(--strava); border-color: var(--strava); }
@@ -883,7 +882,6 @@ input, select, textarea { font-size: var(--fs-xl); }
   .pr-table-wrap th { font-size: var(--fs-xs); letter-spacing: .3px; }
   .pr-muscle-label { display: none; }
   .set-chip { font-size: var(--fs-base); padding: 2px 7px; margin: 1px 2px 1px 0; }
-  .warmup-label { font-size: var(--fs-sm); }
 
   /* Filter & nav */
   .mob-bar-btn { font-size: var(--fs-sm); }
