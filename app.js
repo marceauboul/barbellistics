@@ -6141,10 +6141,31 @@ async function connectHevy(fullResync = false) {
   const newKey = (document.getElementById('hevy-key-input')?.value || '').trim()
     || (document.getElementById('hevy-new-key-input')?.value || '').trim();
   if (newKey) {
-    // Store new API key encrypted via edge function
-    await _sbClient.functions.invoke('proxy-api', {
-      body: { service: 'hevy', action: 'store_credentials', body: { api_key: newKey } }
-    });
+    // Store new API key encrypted via edge function. Use a fresh session token
+    // and raw fetch so we can see real HTTP status and surface errors.
+    try {
+      const { data: { session: freshSession } } = await _sbClient.auth.getSession();
+      if (!freshSession) { showHevyError('You are signed out. Please sign in again.'); return; }
+      const saveResp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + freshSession.access_token,
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ service: 'hevy', action: 'store_credentials', body: { api_key: newKey } }),
+      });
+      if (!saveResp.ok) {
+        const errBody = await saveResp.json().catch(() => ({}));
+        console.error('connectHevy store_credentials failed:', saveResp.status, errBody);
+        showHevyError(errBody.error || `Could not save API key (${saveResp.status}). Please try again.`);
+        return;
+      }
+    } catch (e) {
+      console.error('connectHevy store_credentials exception:', e);
+      showHevyError('Could not save API key. Check your internet connection and try again.');
+      return;
+    }
     _creds.hevy = { connected: true };
     // Clear inputs and hide change-key row
     const inp1 = document.getElementById('hevy-key-input'); if (inp1) inp1.value = '';
@@ -8147,10 +8168,31 @@ async function connectAPI() {
   const newKey = (document.getElementById('api-key-input')?.value || '').trim()
     || (document.getElementById('liftosaur-new-key-input')?.value || '').trim();
   if (newKey) {
-    // Store new API key encrypted via edge function
-    await _sbClient.functions.invoke('proxy-api', {
-      body: { service: 'liftosaur', action: 'store_credentials', body: { api_key: newKey } }
-    });
+    // Store new API key encrypted via edge function. Use a fresh session token
+    // and raw fetch so we can see real HTTP status and surface errors.
+    try {
+      const { data: { session: freshSession } } = await _sbClient.auth.getSession();
+      if (!freshSession) { showApiError('You are signed out. Please sign in again.'); return; }
+      const saveResp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + freshSession.access_token,
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ service: 'liftosaur', action: 'store_credentials', body: { api_key: newKey } }),
+      });
+      if (!saveResp.ok) {
+        const errBody = await saveResp.json().catch(() => ({}));
+        console.error('connectAPI store_credentials failed:', saveResp.status, errBody);
+        showApiError(errBody.error || `Could not save API key (${saveResp.status}). Please try again.`);
+        return;
+      }
+    } catch (e) {
+      console.error('connectAPI store_credentials exception:', e);
+      showApiError('Could not save API key. Check your internet connection and try again.');
+      return;
+    }
     _creds.liftosaur = { connected: true };
     // Clear inputs and hide change-key row
     const inp1 = document.getElementById('api-key-input'); if (inp1) inp1.value = '';
