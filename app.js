@@ -720,6 +720,211 @@ async function shareChart(btn) {
   }
 }
 
+// ── Workout detail: save full-workout summary image ──
+async function saveWorkoutDetailImage() {
+  if (_wdCurrentIdx == null) return;
+  const w = _wlFiltered[_wdCurrentIdx];
+  if (!w) return;
+
+  const btn = document.getElementById('wd-save-btn');
+  if (btn) btn.classList.add('saving');
+
+  try {
+    const u = dispUnit();
+    const title = w.dayName || w.name || w.program || 'Workout';
+    const date = w.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const score = w.effortScore;
+    const exercises = w.exercises || [];
+    const vol = workoutVolume(w);
+    const totalSets = exercises.reduce((a, ex) => a + ex.sets.length, 0);
+    const rpeArr = exercises.flatMap(ex => ex.sets).filter(s => s.rpe != null).map(s => s.rpe);
+    const avgRpe = rpeArr.length ? (rpeArr.reduce((a, b) => a + b, 0) / rpeArr.length).toFixed(1) : null;
+
+    const stats = [];
+    if (vol > 0) stats.push({ val: fmtNum(vol), lbl: `VOLUME (${u})` });
+    stats.push({ val: String(totalSets), lbl: 'TOTAL SETS' });
+    if (w.duration) stats.push({ val: fmtDuration(w.duration), lbl: 'DURATION' });
+    if (avgRpe) stats.push({ val: avgRpe, lbl: 'AVG RPE' });
+    if (w.avgHeartRate) stats.push({ val: String(Math.round(w.avgHeartRate)), lbl: 'AVG HR' });
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const bg = isDark ? '#1e1e1e' : '#ffffff';
+    const surface = isDark ? '#2a2a2a' : '#f5f5f7';
+    const textColor = isDark ? '#e5e7eb' : '#1a1a1a';
+    const muted = isDark ? '#9ca3af' : '#6b7280';
+    const borderCol = isDark ? '#3a3a3a' : '#e5e7eb';
+
+    const W = 1080;
+    const H = 1500;
+    const pad = 56;
+    const tmp = document.createElement('canvas');
+    tmp.width = W; tmp.height = H;
+    const ctx = tmp.getContext('2d');
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Title + date
+    ctx.fillStyle = textColor;
+    ctx.font = 'bold 56px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textBaseline = 'top';
+    const titleMaxW = W - pad * 2 - 140;
+    let titleText = title;
+    if (ctx.measureText(titleText).width > titleMaxW) {
+      while (titleText.length > 4 && ctx.measureText(titleText + '…').width > titleMaxW) titleText = titleText.slice(0, -1);
+      titleText += '…';
+    }
+    ctx.fillText(titleText, pad, pad);
+    ctx.fillStyle = muted;
+    ctx.font = '28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(date, pad, pad + 72);
+
+    // Effort badge (top-right circle)
+    if (score != null) {
+      const r = 56;
+      const cx = W - pad - r;
+      const cy = pad + r;
+      const color = score > 75 ? '#ef4444' : score > 50 ? '#f59e0b' : score > 25 ? '#10b981' : '#6b7280';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 44px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(score), cx, cy + 2);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+    }
+
+    // Stat tiles row
+    const tileY = pad + 150;
+    const tileH = 150;
+    const cols = Math.min(stats.length, 4);
+    const gap = 18;
+    const tileW = (W - pad * 2 - gap * (cols - 1)) / cols;
+    for (let i = 0; i < cols; i++) {
+      const x = pad + i * (tileW + gap);
+      ctx.fillStyle = surface;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, tileY, tileW, tileH, 16); else ctx.rect(x, tileY, tileW, tileH);
+      ctx.fill();
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 48px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(stats[i].val, x + tileW / 2, tileY + tileH / 2 - 14);
+      ctx.fillStyle = muted;
+      ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(stats[i].lbl, x + tileW / 2, tileY + tileH / 2 + 40);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    // Muscle Activation radar (single graph). Fallback: top exercises volume list.
+    const sectY = tileY + tileH + 40;
+    const sectH = H - sectY - pad - 120; // reserve for brand bar
+    ctx.fillStyle = surface;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(pad, sectY, W - pad * 2, sectH, 18); else ctx.rect(pad, sectY, W - pad * 2, sectH);
+    ctx.fill();
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = muted;
+    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('MUSCLE ACTIVATION', pad + 28, sectY + 28);
+
+    const radarCanvas = document.getElementById('wd-radar-canvas');
+    if (_wdRadarChart && radarCanvas) {
+      const maxImg = Math.min(W - pad * 2 - 48, sectH - 100);
+      const imgSize = Math.min(maxImg, 720);
+      const imgX = pad + ((W - pad * 2) - imgSize) / 2;
+      const imgY = sectY + 72;
+      ctx.drawImage(radarCanvas, imgX, imgY, imgSize, imgSize);
+    } else {
+      // Fallback — top exercises by volume
+      const exVols = exercises.map(ex => ({
+        name: ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name,
+        vol: ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0),
+        color: MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0',
+      })).filter(e => e.vol > 0).sort((a, b) => b.vol - a.vol).slice(0, 6);
+      const maxVol = Math.max(...exVols.map(e => e.vol), 1);
+      const listY = sectY + 72;
+      const rowH = 54;
+      const labelW = 340;
+      for (let i = 0; i < exVols.length; i++) {
+        const e = exVols[i];
+        const y = listY + i * rowH;
+        ctx.fillStyle = textColor;
+        ctx.font = '24px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textBaseline = 'middle';
+        let n = e.name;
+        while (ctx.measureText(n).width > labelW - 16 && n.length > 4) n = n.slice(0, -1);
+        if (n !== e.name) n += '…';
+        ctx.fillText(n, pad + 28, y + rowH / 2);
+        const barX = pad + 28 + labelW;
+        const barW = W - pad * 2 - labelW - 180;
+        const fillW = (e.vol / maxVol) * barW;
+        ctx.fillStyle = borderCol;
+        ctx.fillRect(barX, y + rowH / 2 - 10, barW, 20);
+        ctx.fillStyle = e.color;
+        ctx.fillRect(barX, y + rowH / 2 - 10, fillW, 20);
+        ctx.fillStyle = muted;
+        ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${fmtNum(e.vol)} ${u}`, W - pad - 28, y + rowH / 2);
+        ctx.textAlign = 'left';
+      }
+      ctx.textBaseline = 'top';
+    }
+
+    // Brand bar
+    const brandH = 88;
+    const brandY = H - brandH - pad;
+    ctx.fillStyle = BRAND.accent;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(pad, brandY, W - pad * 2, brandH, 14); else ctx.rect(pad, brandY, W - pad * 2, brandH);
+    ctx.fill();
+    const logoSize = 48;
+    if (_shareLogoImg) ctx.drawImage(_shareLogoImg, pad + 20, brandY + (brandH - logoSize) / 2, logoSize, logoSize);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Barbellistics', pad + 20 + logoSize + 14, brandY + brandH / 2 + 1);
+    ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.textAlign = 'right';
+    ctx.fillText('barbellistics.com', W - pad - 20, brandY + brandH / 2 + 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    const slug = (title || 'workout').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'workout';
+    const datePart = w.date.toISOString().slice(0, 10);
+    const blob = await new Promise(r => tmp.toBlob(r, 'image/png'));
+    const file = new File([blob], `${slug}-${datePart}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      console.error('Save workout image failed:', err);
+      alert('Could not save the image. Please try again.');
+    }
+  } finally {
+    if (btn) btn.classList.remove('saving');
+  }
+}
+
 let activePeriod = 365;  // default 1 year; null = all, number = days back, or named string
 let _customStart = null, _customEnd = null;  // for 'custom' period
 
@@ -4644,17 +4849,21 @@ function toggleWorkout(i) {
 // WORKOUT DETAIL VIEW — Full-screen overlay
 // ─────────────────────────────────────────────────────────────
 let _wdRadarChart = null;
+let _wdCurrentIdx = null;
 
 function openWorkoutDetail(i) {
   const w = _wlFiltered[i];
   if (!w) return;
+  _wdCurrentIdx = i;
 
   const overlay = document.getElementById('wd-overlay');
   const title = w.dayName || w.name || w.program || 'Workout';
   const day = w.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   document.getElementById('wd-title').textContent = title;
-  document.getElementById('wd-subtitle').textContent = day;
+  const total = _wlFiltered.length;
+  const posStr = total > 1 ? ` · <span class="wd-pos">${i + 1} / ${total}</span>` : '';
+  document.getElementById('wd-subtitle').innerHTML = escapeHtml(day) + posStr;
 
   // Effort badge
   const effortEl = document.getElementById('wd-effort');
@@ -4665,6 +4874,12 @@ function openWorkoutDetail(i) {
   } else {
     effortEl.innerHTML = '';
   }
+
+  // Prev/next button enabled state
+  const prevBtn = document.getElementById('wd-nav-prev');
+  const nextBtn = document.getElementById('wd-nav-next');
+  if (prevBtn) prevBtn.toggleAttribute('disabled', i <= 0);
+  if (nextBtn) nextBtn.toggleAttribute('disabled', i >= total - 1);
 
   const isStrava = w.source === 'strava' && !w.isMerged;
   const hasExercises = (w.exercises || []).length > 0;
@@ -4682,17 +4897,55 @@ function openWorkoutDetail(i) {
   }
 }
 
+function navWorkoutDetail(dir) {
+  if (_wdCurrentIdx == null) return;
+  const next = _wdCurrentIdx + dir;
+  if (next < 0 || next >= _wlFiltered.length) return;
+  openWorkoutDetail(next);
+}
+
 function closeWorkoutDetail() {
   const overlay = document.getElementById('wd-overlay');
   overlay.classList.remove('open');
   document.body.style.overflow = '';
+  _wdCurrentIdx = null;
   if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
 }
 
-// Close on Escape key
+// Keyboard: Escape closes; arrow keys navigate prev/next
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('wd-overlay').classList.contains('open')) closeWorkoutDetail();
+  const open = document.getElementById('wd-overlay').classList.contains('open');
+  if (!open) return;
+  if (e.key === 'Escape') { closeWorkoutDetail(); return; }
+  if (e.target.matches('input, textarea, select, [contenteditable="true"]')) return;
+  if (e.key === 'ArrowLeft') { navWorkoutDetail(-1); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { navWorkoutDetail(1); e.preventDefault(); }
 });
+
+// Mobile swipe navigation (horizontal swipe ≥ 60px, not while scrolling vertically)
+(function bindWDSwipe() {
+  let sx = 0, sy = 0, st = 0, tracking = false;
+  const overlay = () => document.getElementById('wd-overlay');
+  document.addEventListener('touchstart', e => {
+    const ov = overlay();
+    if (!ov || !ov.classList.contains('open')) { tracking = false; return; }
+    if (e.target.closest('canvas, input, textarea, button, a, .set-chip')) { tracking = false; return; }
+    const t = e.touches[0];
+    sx = t.clientX; sy = t.clientY; st = Date.now(); tracking = true;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!tracking) return;
+    tracking = false;
+    const t = (e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) return;
+    const dx = t.clientX - sx;
+    const dy = t.clientY - sy;
+    const dt = Date.now() - st;
+    if (dt > 600) return;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    navWorkoutDetail(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 
 function _buildWDLifting(w, idx) {
   const u = dispUnit();
@@ -4804,12 +5057,33 @@ function _buildWDLifting(w, idx) {
     const bwOn = isBwVolumeEnabled() && bwMult != null;
     const prevSets = prevSetsMap[exKey];
 
+    // Compute volumes for comparison
+    const curExVol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+    let prevExVol = 0;
+    if (prevSets && prevSets.length) {
+      prevExVol = prevSets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+    }
+
     // Build previous summary for header
     let prevLabel = '';
     if (prevSets && prevSets.length) {
-      const pFirst = prevSets[0];
-      const pdw = toDisplayWeight(pFirst.weight, pFirst.unit);
-      prevLabel = `Last: ${prevSets.length}s × ${pdw > 0 ? pdw + u : 'BW'}`;
+      const pTop = prevSets.reduce((a, b) => (toDisplayWeight(b.weight, b.unit) > toDisplayWeight(a.weight, a.unit) ? b : a));
+      const pdw = toDisplayWeight(pTop.weight, pTop.unit);
+      const setsLabel = prevSets.length === 1 ? '1 set' : `${prevSets.length} sets`;
+      const topLabel = pdw > 0 ? `top ${pdw}${u}` : 'BW';
+      let volDelta = '';
+      if (prevExVol > 0) {
+        const diff = curExVol - prevExVol;
+        const pct = Math.round((diff / prevExVol) * 100);
+        if (Math.abs(pct) >= 1) {
+          const color = diff > 0 ? 'var(--green)' : 'var(--red)';
+          const sign = diff > 0 ? '+' : '';
+          volDelta = ` · <span style="color:${color};font-weight:var(--fw-semibold)">${sign}${pct}% vol</span>`;
+        } else {
+          volDelta = ` · <span style="opacity:.8">≈ vol</span>`;
+        }
+      }
+      prevLabel = `Last: ${setsLabel} · ${topLabel}${volDelta}`;
     }
 
     const chips = ex.sets.map((s, si) => {
@@ -4822,22 +5096,26 @@ function _buildWDLifting(w, idx) {
       if (s.amrap) label += '+';
       const opacity = s.rpe ? Math.min(0.4 + (s.rpe / 10) * 0.6, 1) : 0.85;
 
-      // Compare to matching previous set
+      // Compare to matching previous set (by index). Show weight delta with unit,
+      // or reps delta when weight is equal; mark extra sets as "new".
       let delta = '';
       if (prevSets && si < prevSets.length) {
         const ps = prevSets[si];
         const pdw = toDisplayWeight(ps.weight, ps.unit);
-        const diff = dw - pdw;
-        if (diff > 0) delta = `<span style="color:var(--green);font-size:var(--fs-2xs);margin-left:2px">+${diff}</span>`;
-        else if (diff < 0) delta = `<span style="color:var(--red);font-size:var(--fs-2xs);margin-left:2px">${diff}</span>`;
+        const wDiff = dw - pdw;
+        const rDiff = (s.reps || 0) - (ps.reps || 0);
+        if (wDiff > 0) delta = `<span class="wd-delta up">+${wDiff}${u}</span>`;
+        else if (wDiff < 0) delta = `<span class="wd-delta down">${wDiff}${u}</span>`;
+        else if (rDiff > 0) delta = `<span class="wd-delta up">+${rDiff} rep${rDiff === 1 ? '' : 's'}</span>`;
+        else if (rDiff < 0) delta = `<span class="wd-delta down">${rDiff} rep${rDiff === -1 ? '' : 's'}</span>`;
       } else if (prevSets && si >= prevSets.length) {
-        delta = `<span style="color:var(--green);font-size:var(--fs-2xs);margin-left:2px">new</span>`;
+        delta = `<span class="wd-delta up">new</span>`;
       }
 
       return `<span class="set-chip" style="border-color:${color};opacity:${opacity}">${label}${delta}</span>`;
     }).join('');
     intensityHtml += `<div class="wd-intensity-cell">
-      <div class="wd-ic-header"><span class="wd-ic-name" style="color:${color}">${escapeHtml(exKey)}</span>${prevLabel ? `<span class="wd-ic-prev">${prevLabel}</span>` : ''}</div>
+      <div class="wd-ic-header"><span class="wd-ic-name" style="color:${color}">${escapeHtml(exKey)}</span>${prevLabel ? `<span class="wd-ic-prev">${prevLabel}</span>` : '<span class="wd-ic-prev" style="opacity:.5">First time</span>'}</div>
       <div class="wd-ic-sets">${chips}</div>
     </div>`;
   }
@@ -4854,7 +5132,9 @@ function _buildWDLifting(w, idx) {
     muscleSummary = '<div class="wd-section" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px">';
     for (const m of Object.keys(mgSets).sort((a, b) => mgSets[b] - mgSets[a])) {
       const c = MUSCLE_COLORS[m] || '#8892b0';
-      muscleSummary += `<span class="workout-pill" style="background:${c}18;border:1px solid ${c}55;color:${c};padding:4px 10px;font-size:var(--fs-base);font-weight:var(--fw-semibold)">${escapeHtml(m)} <span style="opacity:.7">${mgSets[m]}s</span></span>`;
+      const n = mgSets[m];
+      const lbl = n === 1 ? '1 set' : `${n} sets`;
+      muscleSummary += `<span class="workout-pill" style="background:${c}18;border:1px solid ${c}55;color:${c};padding:4px 10px;font-size:var(--fs-base);font-weight:var(--fw-semibold)">${escapeHtml(m)} <span style="opacity:.7;font-weight:var(--fw-medium)">· ${lbl}</span></span>`;
     }
     muscleSummary += '</div>';
   }
