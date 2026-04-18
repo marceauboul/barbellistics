@@ -5681,10 +5681,28 @@ async function _parseWhiteboard(idx) {
 
   const abortCtrl = new AbortController();
   const abortTimer = setTimeout(() => abortCtrl.abort(), 45000);
+  // Hard watchdog: if the finally block never runs (e.g. getSession hangs,
+  // network stack is wedged), force-reset the button after 60s so the UI
+  // doesn't sit on "Parsing" forever.
+  const watchdog = setTimeout(() => {
+    console.error('[parse-whiteboard] watchdog fired — forcing UI reset');
+    const lb = document.getElementById('wb-parse-btn');
+    if (lb) {
+      lb.classList.remove('wb-loading');
+      lb.disabled = false;
+      const l = lb.querySelector('.wb-btn-label');
+      if (l) l.textContent = 'Parse with AI';
+    }
+    _wbShowError('Parsing took longer than expected and was aborted. Check your connection and try again.');
+    try { abortCtrl.abort(); } catch {}
+  }, 60000);
+  console.log('[parse-whiteboard] start', { textLen: comments.length, imgs: _wbImages.length });
 
   try {
+    console.log('[parse-whiteboard] getSession…');
     const { data: { session: freshSession } } = await _sbClient.auth.getSession();
     if (!freshSession) throw { code: 'unauthorized' };
+    console.log('[parse-whiteboard] got session, sending fetch');
 
     const body = { comments, unit: _prefs.unit || 'lb' };
     if (_wbImages.length === 1) body.image = _wbImages[0];
@@ -5700,6 +5718,7 @@ async function _parseWhiteboard(idx) {
       body: JSON.stringify(body),
       signal: abortCtrl.signal,
     });
+    console.log('[parse-whiteboard] response', resp.status);
 
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
@@ -5735,16 +5754,20 @@ async function _parseWhiteboard(idx) {
 
     _renderWbResults(data, idx);
   } catch (err) {
+    console.error('[parse-whiteboard] error', err);
     if (err && err.name === 'AbortError') {
       _wbShowError('Parsing took too long. Try fewer photos or a shorter description.');
     } else if (err && err.code) {
       const msg = err.message || WB_ERROR_MESSAGES[err.code] || 'Parsing failed. Please try again.';
       _wbShowError(msg);
+    } else if (err && err.message && /failed to fetch/i.test(err.message)) {
+      _wbShowError('Network error — the AI service could not be reached. Check your connection or try again.');
     } else {
       _wbShowError((err && err.message) || 'Parsing failed. Please try again.');
     }
   } finally {
     clearTimeout(abortTimer);
+    clearTimeout(watchdog);
     const liveBtn = document.getElementById('wb-parse-btn') || btn;
     if (liveBtn) {
       liveBtn.classList.remove('wb-loading');
