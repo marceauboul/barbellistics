@@ -1051,7 +1051,19 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-header-title { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-header-sub { font-size: var(--fs-base); color: var(--muted); margin-top: 2px; }
 .wd-header .effort-badge { flex-shrink: 0; }
+.wd-save-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 8px; border-radius: 8px; display: flex; align-items: center; opacity: .75; flex-shrink: 0; }
+.wd-save-btn:hover { background: var(--surface2); opacity: 1; }
+.wd-save-btn svg { width: 18px; height: 18px; }
+.wd-save-btn.saving { opacity: .5; pointer-events: none; }
+.wd-nav-btn { position: fixed; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--text); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 11; box-shadow: 0 2px 8px rgba(0,0,0,.08); transition: background .15s, opacity .15s; }
+.wd-nav-btn:hover { background: var(--surface2); }
+.wd-nav-btn[disabled] { opacity: .3; cursor: not-allowed; pointer-events: none; }
+.wd-nav-btn svg { width: 20px; height: 20px; }
+.wd-nav-prev { left: max(16px, env(safe-area-inset-left, 0px)); }
+.wd-nav-next { right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (max-width: 900px) { .wd-nav-btn { display: none; } }
 .wd-content { padding: 16px 20px 40px; max-width: 900px; margin: 0 auto; }
+.wd-pos { font-size: var(--fs-xs); color: var(--muted); margin-left: 6px; opacity: .8; }
 
 /* Hero stats row */
 .wd-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px; }
@@ -1090,6 +1102,9 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-intensity-cell .wd-ic-prev { font-size: var(--fs-xs); color: var(--muted); font-weight: var(--fw-medium); }
 .wd-intensity-cell .wd-ic-sets { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 .wd-intensity-cell .set-chip { flex: 1 1 auto; text-align: center; min-width: 60px; padding: 4px 6px; }
+.wd-delta { display: inline-block; margin-left: 4px; font-size: var(--fs-2xs); font-weight: var(--fw-semibold); padding: 0 4px; border-radius: 3px; }
+.wd-delta.up { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.wd-delta.down { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
 
 /* Exercise detail table in detail view */
 .wd-ex-table { width: 100%; border-collapse: collapse; font-size: var(--fs-base); }
