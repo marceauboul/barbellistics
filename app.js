@@ -320,18 +320,38 @@ async function syncWorkoutsToCloud(source, workoutList) {
       data: { ...w, date: isoDate }
     };
   });
-  // Batch upsert in chunks of 500. Throw on failure so callers can surface the error;
-  // fire-and-forget callers must attach their own .catch() if they want to swallow it.
-  // Race each chunk against a 20s timeout — the Supabase JS SDK has been observed to
-  // silently wedge on internal auth-lock contention, leaving the promise unresolved.
+  // Use raw fetch against PostgREST — the Supabase JS SDK has been observed to silently
+  // wedge on its internal auth lock, leaving .upsert() hanging forever. Raw fetch gives
+  // us real HTTP semantics and a working AbortController timeout.
+  // Chunk to stay under PostgREST's payload size tolerance.
   for (let i = 0; i < rows.length; i += 500) {
     const chunk = rows.slice(i, i + 500);
-    const upsertP = _sbClient.from('workouts').upsert(chunk, { onConflict: 'user_id,source,source_id' });
-    const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error(`[${source}] upsert timed out after 20s`)), 20000));
-    const { error } = await Promise.race([upsertP, timeoutP]);
-    if (error) {
-      console.error(`syncWorkoutsToCloud(${source}) error:`, error);
-      throw new Error(`[${source}] ${error.message || error.code || 'upsert failed'}`);
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 20000);
+    let resp;
+    try {
+      resp = await fetch(`${SUPABASE_URL}/rest/v1/workouts?on_conflict=user_id,source,source_id`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${_sbSession.access_token}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify(chunk),
+        signal: ctrl.signal,
+      });
+    } catch (err) {
+      clearTimeout(t);
+      const aborted = err?.name === 'AbortError';
+      console.error(`syncWorkoutsToCloud(${source}) fetch failed:`, err);
+      throw new Error(aborted ? `[${source}] upsert timed out after 20s` : `[${source}] ${err?.message || 'network error'}`);
+    }
+    clearTimeout(t);
+    if (!resp.ok) {
+      const body = await resp.text().catch(() => '');
+      console.error(`syncWorkoutsToCloud(${source}) ${resp.status}:`, body);
+      throw new Error(`[${source}] ${resp.status} ${body.slice(0, 200) || resp.statusText}`);
     }
   }
 }
