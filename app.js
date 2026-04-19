@@ -5050,16 +5050,6 @@ function openWorkoutDetail(i, opts) {
   const posStr = total > 1 ? ` · <span class="wd-pos">${i + 1} / ${total}</span>` : '';
   document.getElementById('wd-subtitle').innerHTML = escapeHtml(day) + posStr;
 
-  // Effort badge
-  const effortEl = document.getElementById('wd-effort');
-  const score = w.effortScore;
-  if (score != null) {
-    const ebCls = score > 75 ? 'eb-hi' : score > 50 ? 'eb-mid' : score > 25 ? 'eb-low' : 'eb-min';
-    effortEl.innerHTML = `<div class="effort-badge ${ebCls}">${score}</div>`;
-  } else {
-    effortEl.innerHTML = '';
-  }
-
   // Prev/next button enabled state + preview
   const prevBtn = document.getElementById('wd-nav-prev');
   const nextBtn = document.getElementById('wd-nav-next');

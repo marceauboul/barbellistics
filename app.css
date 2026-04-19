@@ -1133,7 +1133,6 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-header-info { flex: 1; min-width: 0; }
 .wd-header-title { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-header-sub { font-size: var(--fs-base); color: var(--muted); margin-top: 2px; }
-.wd-header .effort-badge { flex-shrink: 0; }
 .wd-save-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 8px; border-radius: 8px; display: flex; align-items: center; opacity: .75; flex-shrink: 0; }
 .wd-save-btn:hover { background: var(--surface2); opacity: 1; }
 .wd-save-btn svg { width: 18px; height: 18px; }
