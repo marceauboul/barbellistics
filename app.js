@@ -1822,7 +1822,7 @@ const BUILTIN_EXERCISE_DB = {
   'Side Bend':'Core','Side Crunch':'Core','Side Plank':'Core',
   'Sit Up':'Core','Toes To Bar':'Core','V Up':'Core',
   // --- Arms isolation ---
-  'Battle Ropes':'Arms','Bench Dip':'Arms','Bicep Curl':'Arms',
+  'Bench Dip':'Arms','Bicep Curl':'Arms',
   'Cable Kickback':'Arms','Concentration Curl':'Arms','Hammer Curl':'Arms',
   'Incline Curl':'Arms','Lying Bicep Curl':'Arms','Preacher Curl':'Arms',
   'Reverse Curl':'Arms','Reverse Wrist Curl':'Arms',
@@ -1830,6 +1830,7 @@ const BUILTIN_EXERCISE_DB = {
   'Triceps Extension':'Arms','Triceps Pushdown':'Arms',
   'Wrist Curl':'Arms','Wrist Roller':'Arms',
   // --- Shoulders isolation ---
+  'Battle Ropes':{p:'Shoulders',s:['Core','Arms']},
   'Behind The Neck Press':'Shoulders','Face Pull':'Shoulders',
   'Front Raise':'Shoulders','Lateral Raise':'Shoulders',
   'Reverse Fly':'Shoulders','Seated Front Raise':'Shoulders',
@@ -1856,7 +1857,7 @@ const BUILTIN_EXERCISE_DB = {
   'Chest Fly':'Chest','Incline Chest Fly':'Chest','Pec Deck':'Chest',
   // --- Back isolation ---
   'Back Extension':'Back','Kneeling Pulldown':'Back',
-  'Reverse Hyperextension':'Back','Shrug':'Back','Superman':'Back',
+  'Reverse Hyperextension':{p:'Legs',s:['Back']},'Shrug':'Back','Superman':'Back',
 
   // ═══ COMPOUND MOVEMENTS (primary + secondary) ═══
 
@@ -4139,14 +4140,22 @@ function armsPPLCategory(exName) {
   return 'Pull'; // default Arms to Pull (most arm exercises)
 }
 
+// Classifies Shoulders exercises as Push (presses, front/lateral delt) or Pull (rear delt, face pulls, upright rows) for PPL chart
+function shouldersPPLCategory(exName) {
+  const n = (exName || '').toLowerCase();
+  if (/face.?pull|reverse fly|rear.?delt|rear.?fly|band pull.?apart|pull.?apart|cuban|scarecrow|y raise|upright row/i.test(n)) return 'Pull';
+  return 'Push';
+}
+
 // Push / Pull / Legs balance (by sets, with secondary muscle contribution)
 function renderPPLChart(fw) {
-  // Arms handled separately via armsPPLCategory — not in Push or Pull arrays
-  const PPL = { Push: ['Chest', 'Shoulders'], Pull: ['Back'], Legs: ['Legs'], Core: ['Core'], Other: ['Other'] };
+  // Arms + Shoulders handled separately via *PPLCategory — not in Push or Pull arrays
+  const PPL = { Push: ['Chest'], Pull: ['Back'], Legs: ['Legs'], Core: ['Core'], Other: ['Other'] };
   const setCounts = { Push: 0, Pull: 0, Legs: 0, Core: 0, Other: 0 };
 
   function pplCatForGroup(group, exName) {
     if (group === 'Arms') return armsPPLCategory(exName);
+    if (group === 'Shoulders') return shouldersPPLCategory(exName);
     for (const [cat, groups] of Object.entries(PPL)) {
       if (groups.includes(group)) return cat;
     }
