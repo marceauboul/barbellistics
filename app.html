@@ -1330,8 +1330,8 @@
 <div class="wd-overlay" id="wd-overlay">
   <div class="wd-header">
     <div class="wd-header-inner">
-      <button class="wd-back" onclick="closeWorkoutDetail()" title="Back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <button class="wd-back" onclick="closeWorkoutDetail()" title="Close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       <div class="wd-header-info">
         <div class="wd-header-title" id="wd-title"></div>
@@ -1340,7 +1340,6 @@
       <button class="wd-save-btn" id="wd-save-btn" onclick="saveWorkoutDetailImage()" title="Save image">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
       </button>
-      <div id="wd-effort"></div>
     </div>
   </div>
   <button class="wd-nav-btn wd-nav-prev" id="wd-nav-prev" onclick="navWorkoutDetail(-1)" title="Previous (newer)">
