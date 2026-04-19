@@ -9308,7 +9308,7 @@ async function connectAPI() {
       }
 
       const hasMore = parsed?.data?.hasMore || parsed?.hasMore || false;
-      cursor = hasMore ? (parsed?.data?.cursor || parsed?.cursor || null) : null;
+      cursor = hasMore ? (parsed?.data?.nextCursor ?? parsed?.nextCursor ?? parsed?.data?.cursor ?? parsed?.cursor ?? null) : null;
       page++;
 
       const pct = total ? Math.min(95, 5 + (allText.length / total) * 90) : Math.min(95, 5 + page * 15);
