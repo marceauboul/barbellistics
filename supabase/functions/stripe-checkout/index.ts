@@ -15,13 +15,15 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-async function stripePost(secretKey: string, endpoint: string, params: Record<string, string>) {
+async function stripePost(secretKey: string, endpoint: string, params: Record<string, string>, idempotencyKey?: string) {
+  const headers: Record<string, string> = {
+    "Authorization": `Bearer ${secretKey}`,
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   const resp = await fetch(`https://api.stripe.com/v1/${endpoint}`, {
     method: "POST",
-    headers: {
-      "Authorization": `Bearer ${secretKey}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
+    headers,
     body: new URLSearchParams(params).toString(),
   });
   const data = await resp.json();
@@ -116,14 +118,17 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Double-check Stripe directly for active/trialing subscriptions.
-      // Catches edge cases where the DB status is stale but Stripe already has one.
+      // Double-check Stripe directly for non-terminal subscriptions (active, trialing, past_due, unpaid).
+      // Catches edge cases where the DB status is stale but Stripe already has one —
+      // including the trialing case (webhook query at status=active used to miss these).
       const existingSubs = await fetch(
-        `https://api.stripe.com/v1/subscriptions?customer=${stripeCustomerId}&status=active&limit=1`,
+        `https://api.stripe.com/v1/subscriptions?customer=${stripeCustomerId}&status=all&limit=20`,
         { headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}` } }
       );
       const existingSubsData = await existingSubs.json();
-      if (existingSubsData.data?.length > 0) {
+      const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "unpaid"]);
+      const liveSubs = (existingSubsData.data || []).filter((s: { status: string }) => LIVE_STATUSES.has(s.status));
+      if (liveSubs.length > 0) {
         return new Response(JSON.stringify({ error: "You already have an active subscription" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -146,6 +151,11 @@ Deno.serve(async (req) => {
         ? req.headers.get("Origin")!
         : ALLOWED_ORIGINS[0];
 
+      // Idempotency key bucketed per hour: same user + same price within the hour
+      // returns the same checkout session instead of creating a duplicate subscription.
+      const hourBucket = Math.floor(Date.now() / (1000 * 60 * 60));
+      const idempotencyKey = `checkout:${user.id}:${price_id}:${hourBucket}`;
+
       const session = await stripePost(STRIPE_SECRET_KEY, "checkout/sessions", {
         customer: stripeCustomerId,
         "line_items[0][price]": price_id as string,
@@ -155,7 +165,7 @@ Deno.serve(async (req) => {
         cancel_url: `${origin}/app.html?subscription=canceled`,
         allow_promotion_codes: "true",
         "subscription_data[trial_period_days]": "7",
-      });
+      }, idempotencyKey);
 
       return new Response(JSON.stringify({ url: session.url }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
