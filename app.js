@@ -4961,6 +4961,7 @@ function toggleWorkout(i) {
 // ─────────────────────────────────────────────────────────────
 let _wdRadarChart = null;
 let _wdCurrentIdx = null;
+let _wdNavAnim = null;
 
 function _fillWdNavPreview(which, w) {
   const titleEl = document.getElementById(`wd-nav-${which}-title`);
@@ -5036,6 +5037,7 @@ if (typeof window !== 'undefined' && !window._wdHashWired) {
 }
 
 function openWorkoutDetail(i, opts) {
+  opts = opts || {};
   const w = _wlFiltered[i];
   if (!w) return;
   const wasOpen = _wdCurrentIdx != null;
@@ -5062,26 +5064,61 @@ function openWorkoutDetail(i, opts) {
   const hasExercises = (w.exercises || []).length > 0;
   // Pure Strava without exercises → Strava view (+ whiteboard capture for HIIT)
   // Strava with AI-parsed exercises → lifting view (full exercise detail)
-  document.getElementById('wd-content').innerHTML = (isStrava && !hasExercises) ? _buildWDStrava(w, i) : _buildWDLifting(w, i);
+  const newContent = (isStrava && !hasExercises) ? _buildWDStrava(w, i) : _buildWDLifting(w, i);
+  const contentEl = document.getElementById('wd-content');
 
   overlay.classList.add('open');
   document.body.style.overflow = 'hidden';
-  overlay.scrollTop = 0;
 
-  // Render radar chart after DOM is ready
-  if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
-    requestAnimationFrame(() => _renderWDRadar(w));
-  }
+  const applyContent = () => {
+    if (_wdRadarChart) { try { _wdRadarChart.destroy(); } catch (_) {} _wdRadarChart = null; }
+    contentEl.innerHTML = newContent;
+    overlay.scrollTop = 0;
+    if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
+      requestAnimationFrame(() => _renderWDRadar(w));
+    }
+    if (document.getElementById('wb-capture')) {
+      _wbImages = [];
+      _wbInitSectionHandlers();
+      _wbSync();
+    }
+  };
 
-  // Wire up whiteboard capture handlers if the section is present
-  if (document.getElementById('wb-capture')) {
-    _wbImages = [];
-    _wbInitSectionHandlers();
-    _wbSync();
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canAnimate = wasOpen && opts.navDir && !reducedMotion && typeof contentEl.animate === 'function';
+
+  if (canAnimate) {
+    if (_wdNavAnim) { try { _wdNavAnim.cancel(); } catch (_) {} }
+    const dir = opts.navDir;
+    const offset = 48;
+    const out = contentEl.animate(
+      [
+        { transform: 'translateX(0)', opacity: 1 },
+        { transform: `translateX(${-dir * offset}px)`, opacity: 0 },
+      ],
+      { duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }
+    );
+    _wdNavAnim = out;
+    out.finished.then(() => {
+      if (_wdNavAnim !== out) return; // superseded by a newer nav
+      applyContent();
+      try { out.cancel(); } catch (_) {}
+      const inA = contentEl.animate(
+        [
+          { transform: `translateX(${dir * offset}px)`, opacity: 0 },
+          { transform: 'translateX(0)', opacity: 1 },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0,0,.2,1)' }
+      );
+      _wdNavAnim = inA;
+      inA.finished.then(() => { if (_wdNavAnim === inA) _wdNavAnim = null; }).catch(() => {});
+    }).catch(() => { /* cancelled — next nav takes over */ });
+  } else {
+    applyContent();
   }
 
   // Sync URL hash so reloads / deep links land on the same workout
-  if (!opts || !opts.skipHashUpdate) {
+  if (!opts.skipHashUpdate) {
     const key = _workoutKey(w);
     if (key) _setWorkoutHash(key, /* replace */ wasOpen);
   }
@@ -5091,7 +5128,7 @@ function navWorkoutDetail(dir) {
   if (_wdCurrentIdx == null) return;
   const next = _wdCurrentIdx + dir;
   if (next < 0 || next >= _wlFiltered.length) return;
-  openWorkoutDetail(next);
+  openWorkoutDetail(next, { navDir: dir });
 }
 
 function closeWorkoutDetail(opts) {
@@ -5099,6 +5136,9 @@ function closeWorkoutDetail(opts) {
   overlay.classList.remove('open');
   document.body.style.overflow = '';
   _wdCurrentIdx = null;
+  if (_wdNavAnim) { try { _wdNavAnim.cancel(); } catch (_) {} _wdNavAnim = null; }
+  const contentEl = document.getElementById('wd-content');
+  if (contentEl) contentEl.style.transform = '';
   if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
   if (!opts || !opts.skipHashUpdate) _clearWorkoutHash();
 }
