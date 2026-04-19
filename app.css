@@ -1126,9 +1126,10 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-overlay.open { transform: translateX(0); }
 .wd-header { position: sticky; top: 0; z-index: 10; padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .wd-header-inner { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 0 auto; }
-.wd-back { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; margin: -6px; border-radius: 8px; display: flex; align-items: center; }
-.wd-back:hover { background: var(--surface2); }
-.wd-back svg { width: 20px; height: 20px; }
+.wd-back { background: var(--surface2); border: 1px solid var(--border); color: var(--text); cursor: pointer; padding: 0; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, border-color .15s, color .15s; }
+.wd-back:hover { background: var(--surface); border-color: var(--text); }
+.wd-back:active { transform: scale(.94); }
+.wd-back svg { width: 18px; height: 18px; }
 .wd-header-info { flex: 1; min-width: 0; }
 .wd-header-title { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-header-sub { font-size: var(--fs-base); color: var(--muted); margin-top: 2px; }
