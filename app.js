@@ -5284,7 +5284,7 @@ function _buildWDLifting(w, idx) {
           volDelta = ` · <span style="opacity:.8">≈ vol</span>`;
         }
       }
-      prevLabel = `Last: ${setsLabel} · ${topLabel}${volDelta}`;
+      prevLabel = `Last time: ${setsLabel} · ${topLabel}${volDelta}`;
     }
 
     const chips = ex.sets.map((s, si) => {
