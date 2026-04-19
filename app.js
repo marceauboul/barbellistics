@@ -5271,7 +5271,7 @@ function _buildWDLifting(w, idx) {
       const pTop = prevSets.reduce((a, b) => (toDisplayWeight(b.weight, b.unit) > toDisplayWeight(a.weight, a.unit) ? b : a));
       const pdw = toDisplayWeight(pTop.weight, pTop.unit);
       const setsLabel = prevSets.length === 1 ? '1 set' : `${prevSets.length} sets`;
-      const topLabel = pdw > 0 ? `top ${pdw}${u}` : 'BW';
+      const topLabel = pdw > 0 ? `heaviest ${pdw}${u}` : 'BW';
       let volDelta = '';
       if (prevExVol > 0) {
         const diff = curExVol - prevExVol;
@@ -5279,9 +5279,9 @@ function _buildWDLifting(w, idx) {
         if (Math.abs(pct) >= 1) {
           const color = diff > 0 ? 'var(--green)' : 'var(--red)';
           const sign = diff > 0 ? '+' : '';
-          volDelta = ` · <span style="color:${color};font-weight:var(--fw-semibold)">${sign}${pct}% vol</span>`;
+          volDelta = ` · <span style="color:${color};font-weight:var(--fw-semibold)">${sign}${pct}% volume</span>`;
         } else {
-          volDelta = ` · <span style="opacity:.8">≈ vol</span>`;
+          volDelta = ` · <span style="opacity:.8">≈ volume</span>`;
         }
       }
       prevLabel = `Last time: ${setsLabel} · ${topLabel}${volDelta}`;
