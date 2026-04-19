@@ -5148,6 +5148,93 @@ document.addEventListener('keydown', e => {
   }, { passive: true });
 })();
 
+// Effort card — prominent score + factor breakdown + formula explanation.
+// Rendered just below the hero stats in every workout detail view.
+function _buildEffortCard(w) {
+  if (!w || w.effortScore == null) return '';
+  const u = dispUnit();
+  const score = w.effortScore;
+  const ebCls = score > 75 ? 'eb-hi' : score > 50 ? 'eb-mid' : score > 25 ? 'eb-low' : 'eb-min';
+  const tierLabel = score > 75 ? 'Intense' : score > 50 ? 'High' : score > 25 ? 'Moderate' : 'Light';
+  const type = w.workoutType || (w.exercises && w.exercises.length ? 'weightlifting' : 'cardio');
+  const typeLabel = type === 'weightlifting' ? 'lifting sessions'
+                   : type === 'hiit' ? `${getHiitLabel().toLowerCase()} sessions`
+                   : 'cardio sessions';
+  const rankText = score >= 50
+    ? `Tougher than ${score}% of your ${typeLabel}`
+    : `Easier than ${100 - score}% of your ${typeLabel}`;
+
+  let factorsHtml = '', formulaText = '';
+
+  if (type === 'weightlifting' || type === 'hiit') {
+    const vol = workoutVolume(w);
+    const hiitBonus = type === 'hiit' ? 1.2 : 1.0;
+    if (vol > 0) {
+      const exs = w.exercises || [];
+      let rSum = 0, rN = 0;
+      for (const ex of exs) for (const s of ex.sets) if (s.rpe) { rSum += s.rpe; rN++; }
+      const avgRpe = rN > 0 ? rSum / rN : 7.0;
+      const rpeMult = avgRpe / 10;
+      const tSets = exs.reduce((a, e) => a + e.sets.length, 0);
+      const effDurMin = w.duration ? Math.max(w.duration / 60, 30) : 0;
+      const density = effDurMin > 0 ? 1 + (tSets / effDurMin) * 0.1 : 1.0;
+      const rpeNote = rN > 0 ? `× ${rpeMult.toFixed(2)}` : `× 0.70 (no RPE logged)`;
+      factorsHtml = `
+        <div class="wd-ef-tile"><div class="wd-ef-label">Volume</div><div class="wd-ef-value">${fmtNum(vol)} ${u}</div><div class="wd-ef-note">base input</div></div>
+        <div class="wd-ef-tile"><div class="wd-ef-label">Avg RPE</div><div class="wd-ef-value">${avgRpe.toFixed(1)}</div><div class="wd-ef-note">${rpeNote}</div></div>
+        ${w.duration ? `<div class="wd-ef-tile"><div class="wd-ef-label">Density</div><div class="wd-ef-value">${tSets} sets / ${Math.round(effDurMin)}min</div><div class="wd-ef-note">× ${density.toFixed(2)}</div></div>` : ''}
+        ${type === 'hiit' ? `<div class="wd-ef-tile"><div class="wd-ef-label">HIIT bonus</div><div class="wd-ef-value">× 1.20</div><div class="wd-ef-note">mixed modality</div></div>` : ''}
+      `;
+      const raw = vol * rpeMult * density * hiitBonus;
+      formulaText = `Raw effort = Volume × RPE multiplier${w.duration ? ' × Density' : ''}${type === 'hiit' ? ' × 1.2 (HIIT bonus)' : ''} = ${fmtNum(Math.round(vol))} × ${rpeMult.toFixed(2)}${w.duration ? ` × ${density.toFixed(2)}` : ''}${type === 'hiit' ? ' × 1.20' : ''} ≈ <b>${fmtNum(Math.round(raw))}</b>. Your score of <b>${score}</b> is the percentile rank of this raw number against all your ${typeLabel}.`;
+    } else {
+      const durMin = ((w.movingTime || w.duration || 0)) / 60;
+      let hrI = 1.0;
+      if (w.avgHeartRate) hrI = Math.min(1.3, Math.max(0.5, w.avgHeartRate / 180));
+      factorsHtml = `
+        <div class="wd-ef-tile"><div class="wd-ef-label">Duration</div><div class="wd-ef-value">${durMin.toFixed(0)} min</div><div class="wd-ef-note">base input</div></div>
+        ${w.avgHeartRate ? `<div class="wd-ef-tile"><div class="wd-ef-label">Avg HR</div><div class="wd-ef-value">${Math.round(w.avgHeartRate)} bpm</div><div class="wd-ef-note">× ${hrI.toFixed(2)}</div></div>` : ''}
+        ${type === 'hiit' ? `<div class="wd-ef-tile"><div class="wd-ef-label">HIIT bonus</div><div class="wd-ef-value">× 1.20</div></div>` : ''}
+      `;
+      formulaText = `No lifting data to measure — using Duration × HR intensity${type === 'hiit' ? ' × 1.2 (HIIT bonus)' : ''}. Your score of <b>${score}</b> is the percentile rank against all your ${typeLabel}.`;
+    }
+  } else {
+    const durMin = ((w.movingTime || w.duration || 0)) / 60;
+    let hrI = 1.0;
+    if (w.avgHeartRate) hrI = Math.min(1.3, Math.max(0.5, w.avgHeartRate / 180));
+    else if (w.calories && durMin > 0) hrI = Math.min(1.3, Math.max(0.5, w.calories / durMin / 10));
+    const terrain = Math.min(1.4, 1 + ((w.elevationGain || 0) / 500) * 0.15);
+    factorsHtml = `
+      <div class="wd-ef-tile"><div class="wd-ef-label">Duration</div><div class="wd-ef-value">${durMin.toFixed(0)} min</div><div class="wd-ef-note">base input</div></div>
+      ${w.avgHeartRate ? `<div class="wd-ef-tile"><div class="wd-ef-label">Avg HR</div><div class="wd-ef-value">${Math.round(w.avgHeartRate)} bpm</div><div class="wd-ef-note">× ${hrI.toFixed(2)}</div></div>`
+        : w.calories ? `<div class="wd-ef-tile"><div class="wd-ef-label">Intensity</div><div class="wd-ef-value">${w.calories} cal</div><div class="wd-ef-note">× ${hrI.toFixed(2)} (est)</div></div>` : ''}
+      ${w.elevationGain ? `<div class="wd-ef-tile"><div class="wd-ef-label">Elevation</div><div class="wd-ef-value">${Math.round(w.elevationGain)} m</div><div class="wd-ef-note">× ${terrain.toFixed(2)}</div></div>` : ''}
+    `;
+    const raw = durMin * hrI * terrain;
+    formulaText = `Raw effort = Duration × HR intensity${w.elevationGain ? ' × Terrain factor' : ''} = ${durMin.toFixed(0)} × ${hrI.toFixed(2)}${w.elevationGain ? ` × ${terrain.toFixed(2)}` : ''} ≈ <b>${raw.toFixed(1)}</b>. Your score of <b>${score}</b> is the percentile rank of this raw number against all your ${typeLabel}.`;
+  }
+
+  return `
+    <div class="wd-effort-card">
+      <div class="wd-effort-header">
+        <div class="wd-effort-score-circle ${ebCls}">
+          <div class="wd-effort-score-num">${score}</div>
+          <div class="wd-effort-score-max">/ 100</div>
+        </div>
+        <div class="wd-effort-info">
+          <div class="wd-effort-tier ${ebCls}">${tierLabel} effort</div>
+          <div class="wd-effort-rank">${rankText}</div>
+        </div>
+      </div>
+      ${factorsHtml.trim() ? `<div class="wd-effort-factors">${factorsHtml}</div>` : ''}
+      <details class="wd-effort-formula">
+        <summary>How it's calculated</summary>
+        <div class="wd-effort-formula-body">${formulaText}</div>
+      </details>
+    </div>
+  `;
+}
+
 function _buildWDLifting(w, idx) {
   const u = dispUnit();
   const vol = workoutVolume(w);
@@ -5361,7 +5448,8 @@ function _buildWDLifting(w, idx) {
     </div>`;
   }
 
-  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml + reparseHtml;
+  const effortHtml = _buildEffortCard(w);
+  return heroHtml + effortHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml + reparseHtml;
 }
 
 function _buildWDStrava(w, idx) {
@@ -5393,7 +5481,8 @@ function _buildWDStrava(w, idx) {
   // (we only render this view when hasExercises == false, so we always show it here)
   const whiteboardHtml = _buildWhiteboardSection(w, idx);
 
-  return heroHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + whiteboardHtml + footerHtml;
+  const effortHtml = _buildEffortCard(w);
+  return heroHtml + effortHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + whiteboardHtml + footerHtml;
 }
 
 // ─────────────────────────────────────────────────────────────
