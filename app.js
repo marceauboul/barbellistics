@@ -9169,6 +9169,11 @@ async function initApp() {
     manualWorkouts   = dedupWorkoutsBySourceId([...oldManual, ...manualWorkouts]);
     showDashboard();
     updateDataSection();
+    // Refresh Settings source-count displays (chips, per-source connection cards)
+    _updateSourceSummary();
+    updateLiftosaurSettingsUI();
+    updateHevyUI();
+    updateStravaConnectUI();
   }).catch(err => {
     console.error('Background history load failed:', err);
   }).finally(() => {
