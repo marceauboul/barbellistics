@@ -228,6 +228,80 @@ Deno.serve(async (req) => {
         break;
       }
 
+      case "invoice.paid": {
+        // Belt-and-suspenders reconciliation: a paid invoice means the subscription is active
+        // for the covered period. If a prior customer.subscription.updated failed, this path
+        // still puts the DB back in sync. Skips one-time/non-subscription invoices.
+        const subId = obj.subscription ?? obj.lines?.data?.[0]?.subscription;
+        if (!subId) {
+          console.log("stripe-webhook: invoice.paid without subscription — ignored", obj.id);
+          break;
+        }
+
+        const line = obj.lines?.data?.[0];
+        const periodStart = toIsoOrNull(obj.period_start)
+          ?? toIsoOrNull(line?.period?.start);
+        const periodEnd = toIsoOrNull(obj.period_end)
+          ?? toIsoOrNull(line?.period?.end);
+
+        const { data: existing } = await serviceClient
+          .from("subscriptions")
+          .select("status, stripe_subscription_id")
+          .eq("stripe_customer_id", obj.customer)
+          .maybeSingle();
+
+        // Don't clobber a more-accurate state (canceled, past_due) from a paid invoice of a
+        // different, older subscription. Only reconcile when the invoice matches the tracked sub
+        // or the tracked status would improve to active.
+        const tracksThisSub = existing?.stripe_subscription_id === subId;
+        const shouldReconcile = !existing || tracksThisSub ||
+          (STATUS_RANK["active"] > (STATUS_RANK[existing.status] ?? 0));
+
+        if (shouldReconcile) {
+          const patch: Record<string, unknown> = {
+            status: "active",
+            updated_at: new Date().toISOString(),
+          };
+          if (periodStart) patch.current_period_start = periodStart;
+          if (periodEnd) patch.current_period_end = periodEnd;
+          // Only overwrite stripe_subscription_id if the row doesn't already track one
+          // (avoids stomping on the primary sub when a duplicate invoice arrives).
+          if (!existing?.stripe_subscription_id) patch.stripe_subscription_id = subId;
+
+          const { error } = await serviceClient
+            .from("subscriptions")
+            .update(patch)
+            .eq("stripe_customer_id", obj.customer);
+
+          if (error) {
+            console.error("stripe-webhook: invoice.paid update error:", error.message);
+          } else {
+            console.log(
+              "stripe-webhook: invoice.paid reconciled customer", obj.customer,
+              "sub", subId, "period_end", periodEnd
+            );
+          }
+        }
+        break;
+      }
+
+      case "customer.subscription.trial_will_end": {
+        // Fires ~3 days before a trial converts. No DB change — log with context so it's
+        // easy to spot in edge function logs and later wire to a reminder email.
+        const { data: row } = await serviceClient
+          .from("subscriptions")
+          .select("user_id")
+          .eq("stripe_customer_id", obj.customer)
+          .maybeSingle();
+        console.log(
+          "stripe-webhook: trial_will_end sub", obj.id,
+          "customer", obj.customer,
+          "user_id", row?.user_id ?? "unknown",
+          "trial_end", toIsoOrNull(obj.trial_end)
+        );
+        break;
+      }
+
       default:
         console.log("stripe-webhook: unhandled event type:", event.type);
     }
