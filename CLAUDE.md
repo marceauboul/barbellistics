@@ -131,7 +131,7 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 
 **Core JS**:
 - `buildAllWorkouts()` — merges all sources; called inside `showDashboard()` (don't call twice)
-- `_buildWorkoutCard(w,i)` / `_buildWorkoutBody(w)` / `_buildStravaBody(w)` — rendering
+- `_buildWorkoutCard(w,i)` / `_buildWDLifting(w)` / `_buildStravaBody(w)` — list card + full-screen detail renderers. Clicking a list card opens the detail overlay directly (no inline expansion).
 - `filterWorkoutsList()` — search + type + source + muscle filters + sort
 - `workoutVolume(w)` / `effectiveSetWeight(name, weight, unit)` — volume calculations
 - `toDisplayWeight(weight, srcUnit)` / `calc1RM(weight, reps)` — unit conversion, 1RM
