@@ -97,15 +97,31 @@ Deno.serve(async (req) => {
       active: 4, trialing: 3, past_due: 2, unpaid: 1, canceled: 0, inactive: 0,
     };
 
+    // Convert a unix timestamp (or null/undefined/NaN) to an ISO string, or null if not valid.
+    const toIsoOrNull = (ts: number | null | undefined): string | null => {
+      if (ts == null || !Number.isFinite(ts)) return null;
+      const d = new Date(ts * 1000);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    };
+
     switch (event.type) {
       case "customer.subscription.created":
       case "customer.subscription.updated": {
         const customerId = obj.customer;
         const subId = obj.id;
         const status = obj.status;
-        const priceId = obj.items?.data?.[0]?.price?.id;
-        const periodStart = obj.current_period_start ? new Date(obj.current_period_start * 1000).toISOString() : null;
-        const periodEnd = new Date(obj.current_period_end * 1000).toISOString();
+        const item0 = obj.items?.data?.[0];
+        const priceId = item0?.price?.id;
+        // Stripe API versions from ~2026 moved current_period_start/end from the root
+        // onto the subscription item. Read item-level first, fall back to legacy root,
+        // then to trial_* so trialing subs still record a usable period boundary.
+        const periodStart = toIsoOrNull(item0?.current_period_start)
+          ?? toIsoOrNull(obj.current_period_start)
+          ?? toIsoOrNull(obj.trial_start);
+        const periodEnd = toIsoOrNull(item0?.current_period_end)
+          ?? toIsoOrNull(obj.current_period_end)
+          ?? toIsoOrNull(obj.trial_end)
+          ?? toIsoOrNull(obj.billing_cycle_anchor);
         const cancelAtEnd = obj.cancel_at_period_end;
 
         // Determine plan type from price ID
