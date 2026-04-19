@@ -679,10 +679,9 @@ tr:hover td { background: var(--surface2); }
 .chart-tip-share svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes pr-pulse { 0% { opacity: .6; } 50% { opacity: 0; } 100% { opacity: .6; } }
 @keyframes goal-glow { 0%, 100% { filter: brightness(1) drop-shadow(0 0 0 transparent); } 50% { filter: brightness(1.15) drop-shadow(0 0 6px var(--accent)); } }
-.workout-chevron { color: var(--muted); font-size: var(--fs-sm); margin-left: 4px; transition: transform .2s; flex-shrink: 0; }
-.workout-item.open .workout-chevron { transform: rotate(90deg); }
-.workout-body { display: none; border-top: 1px solid var(--border); }
-.workout-item.open .workout-body { display: block; }
+.workout-chevron { color: var(--muted); font-size: var(--fs-2xl); margin-left: 4px; flex-shrink: 0; opacity: .5; transition: transform .15s, opacity .15s; }
+.workout-header:hover .workout-chevron { opacity: 1; transform: translateX(2px); }
+.workout-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .workout-source { font-size: var(--fs-xs); color: var(--muted); padding: 6px 16px 10px; opacity: .6; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .workout-source .ws-label { white-space: nowrap; }
 .source-link { color: var(--accent); text-decoration: none; font-weight: var(--fw-semibold); }
@@ -1126,13 +1125,13 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-overlay.open { transform: translateX(0); }
 .wd-header { position: sticky; top: 0; z-index: 10; padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .wd-header-inner { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 0 auto; }
-.wd-back { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; margin: -6px; border-radius: 8px; display: flex; align-items: center; }
-.wd-back:hover { background: var(--surface2); }
-.wd-back svg { width: 20px; height: 20px; }
+.wd-back { background: var(--surface2); border: 1px solid var(--border); color: var(--text); cursor: pointer; padding: 0; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, border-color .15s, color .15s; }
+.wd-back:hover { background: var(--surface); border-color: var(--text); }
+.wd-back:active { transform: scale(.94); }
+.wd-back svg { width: 18px; height: 18px; }
 .wd-header-info { flex: 1; min-width: 0; }
 .wd-header-title { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-header-sub { font-size: var(--fs-base); color: var(--muted); margin-top: 2px; }
-.wd-header .effort-badge { flex-shrink: 0; }
 .wd-save-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 8px; border-radius: 8px; display: flex; align-items: center; opacity: .75; flex-shrink: 0; }
 .wd-save-btn:hover { background: var(--surface2); opacity: 1; }
 .wd-save-btn svg { width: 18px; height: 18px; }
