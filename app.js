@@ -42,12 +42,22 @@ function isPremium() {
   return false;
 }
 
+let _checkoutInFlight = false;
 async function startCheckout(planType) {
+  if (_checkoutInFlight) return;
+  _checkoutInFlight = true;
   const priceId = planType === 'yearly' ? STRIPE_PRICE_YEARLY : STRIPE_PRICE_MONTHLY;
+  const btns = document.querySelectorAll('[onclick^="startCheckout("]');
+  const origLabels = [...btns].map(b => b.innerHTML);
+  btns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; b.style.pointerEvents = 'none'; });
+  const restoreBtns = () => {
+    btns.forEach((b, i) => { b.disabled = false; b.style.opacity = ''; b.style.pointerEvents = ''; b.innerHTML = origLabels[i]; });
+    _checkoutInFlight = false;
+  };
   try {
     const session = await _sbClient.auth.getSession();
     const token = session?.data?.session?.access_token;
-    if (!token) { alert('Not logged in'); return; }
+    if (!token) { alert('Not logged in'); restoreBtns(); return; }
     const resp = await fetch(SUPABASE_URL + '/functions/v1/stripe-checkout', {
       method: 'POST',
       headers: {
@@ -61,17 +71,20 @@ async function startCheckout(planType) {
     console.log('Checkout response:', resp.status, text);
     if (!resp.ok) {
       alert('Checkout error (' + resp.status + '): ' + text);
+      restoreBtns();
       return;
     }
     const data = JSON.parse(text);
     if (!data.url) {
       alert('Checkout error: no URL in response: ' + text);
+      restoreBtns();
       return;
     }
     window.location.href = data.url;
   } catch (e) {
     console.error('Checkout exception:', e);
     alert('Checkout error: ' + e.message);
+    restoreBtns();
   }
 }
 
