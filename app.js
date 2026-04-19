@@ -2020,21 +2020,32 @@ async function refreshExerciseDBFromAPI() {
   } catch (_) {} // silently keep BUILTIN_EXERCISE_DB already loaded in _exerciseDB
 }
 
-// Fetches Hevy exercise templates to enrich muscle group data for Hevy users
+// Fetches Hevy exercise templates to enrich muscle group data for Hevy users.
+// Hevy caps pageSize at 100 for this endpoint, so iterate through all pages.
 async function refreshHevyExerciseDB() {
   try {
     if (!_sbSession) return;
-    const resp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service: 'hevy', endpoint: '/exercise_templates?page=1&pageSize=200' })
-    });
-    if (!resp.ok) return;
-    const parsed = await resp.json();
-    const exercises = parsed?.exercise_templates || (Array.isArray(parsed) ? parsed : null);
-    if (!Array.isArray(exercises) || exercises.length === 0) return;
+    const MAX_PAGES = 20;
+    let page = 1, pageCount = null;
+    const all = [];
+    while (page <= MAX_PAGES) {
+      const resp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'hevy', endpoint: `/exercise_templates?page=${page}&pageSize=100` })
+      });
+      if (!resp.ok) return;
+      const parsed = await resp.json();
+      const batch = parsed?.exercise_templates || (Array.isArray(parsed) ? parsed : []);
+      if (!Array.isArray(batch) || batch.length === 0) break;
+      all.push(...batch);
+      if (pageCount === null) pageCount = parsed?.page_count || 1;
+      if (page >= pageCount) break;
+      page++;
+    }
+    if (!all.length) return;
     if (!_exerciseDB) _exerciseDB = {};
-    for (const ex of exercises) {
+    for (const ex of all) {
       const title = ex.title || ex.name;
       if (!title) continue;
       const name = parseHevyExerciseName(title);
@@ -2045,7 +2056,9 @@ async function refreshHevyExerciseDB() {
       const sGroups = [...new Set(sRaw.map(m => MUSCLE_TO_GROUP[m] || m).filter(Boolean))].filter(g => g !== pGroup);
       _exerciseDB[name] = { p: pGroup, s: sGroups };
     }
-  } catch (_) {}
+  } catch (e) {
+    console.error('refreshHevyExerciseDB failed:', e);
+  }
 }
 
 // Returns { primary: string, secondaryGroups: string[] }
@@ -7246,7 +7259,7 @@ async function connectHevy(fullResync = false) {
       const hevyResp = await fetch(SUPABASE_URL + '/functions/v1/proxy-api', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + _sbSession.access_token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ service: 'hevy', endpoint: `/workouts?page=${page}&pageCount=10` })
+        body: JSON.stringify({ service: 'hevy', endpoint: `/workouts?page=${page}&pageSize=10` })
       });
       if (!hevyResp.ok) {
         showHevyError(friendlySyncError('Hevy', hevyResp.status));
@@ -9308,7 +9321,7 @@ async function connectAPI() {
       }
 
       const hasMore = parsed?.data?.hasMore || parsed?.hasMore || false;
-      cursor = hasMore ? (parsed?.data?.cursor || parsed?.cursor || null) : null;
+      cursor = hasMore ? (parsed?.data?.nextCursor ?? parsed?.nextCursor ?? parsed?.data?.cursor ?? parsed?.cursor ?? null) : null;
       page++;
 
       const pct = total ? Math.min(95, 5 + (allText.length / total) * 90) : Math.min(95, 5 + page * 15);
