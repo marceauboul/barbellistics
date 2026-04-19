@@ -4646,7 +4646,7 @@ function _buildWorkoutCard(w, i) {
   }
 
   return `<div class="workout-item" id="wi-${i}" data-date="${localDateStr(w.date)}">
-    <div class="workout-header" onclick="toggleWorkout(${i})">
+    <div class="workout-header" role="button" tabindex="0" onclick="openWorkoutDetail(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWorkoutDetail(${i})}">
       <div class="workout-date-col">
         <div class="workout-date-day">${dateNum}</div>
         <div class="workout-date-sub">${day} · ${year}</div>
@@ -4656,11 +4656,8 @@ function _buildWorkoutCard(w, i) {
         <div class="workout-pills">${pillsHtml}</div>
       </div>
       <div class="workout-stats-col">${statsHtml}</div>
-      <span class="workout-chevron">▶</span>
+      <span class="workout-chevron" aria-hidden="true">›</span>
       ${effortBadgeHtml}
-    </div>
-    <div class="workout-body" id="wb-${i}" data-wi="${i}">
-      <!-- body rendered lazily on first expand -->
     </div>
   </div>`;
 }
@@ -4719,105 +4716,6 @@ function _renderFilteredWorkouts(list) {
     window._wdHashRestored = true;
     _restoreWorkoutFromHash();
   }
-}
-
-function _buildWorkoutBody(w) {
-  // Pure Strava (no lifts, no AI-parsed exercises) — show cardio details
-  if (w.source === 'strava' && !w.isMerged && !(w.exercises || []).length) {
-    return _buildStravaBody(w);
-  }
-
-  const vol = workoutVolume(w);
-  const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
-  const muscles = _workoutMuscles(w);
-
-  // RPE
-  const allSets = (w.exercises || []).flatMap(ex => ex.sets);
-  const rpeArr = allSets.filter(s => s.rpe != null).map(s => s.rpe);
-  const avgRpe = rpeArr.length ? (rpeArr.reduce((a, b) => a + b, 0) / rpeArr.length).toFixed(1) : null;
-
-  // Top lift (highest e1rm, in display unit)
-  let topLift = null;
-  for (const ex of (w.exercises || [])) {
-    for (const s of ex.sets) {
-      if (!s.weight) continue;
-      const dw = toDisplayWeight(s.weight, s.unit);
-      const e  = calc1RM(dw, s.reps);
-      if (!topLift || e > topLift.e) topLift = { e, name: ex.name, weight: dw, reps: s.reps, unit: dispUnit() };
-    }
-  }
-
-  const u = dispUnit();
-  const kpis = [
-    { lbl: 'Total Volume', val: fmtNum(vol) + ' ' + u, sub: `${(w.exercises || []).length} exercises` },
-    { lbl: 'Sets', val: sets, sub: `${(sets / ((w.exercises || []).length || 1)).toFixed(1)} / exercise` },
-    w.duration ? { lbl: 'Duration', val: fmtDuration(w.duration), sub: vol && w.duration ? `${fmtNum(vol / (w.duration / 60))} ${u}/min` : '' } : null,
-    avgRpe ? { lbl: 'Avg RPE', val: avgRpe, sub: `${rpeArr.length} rated sets` } : null,
-    topLift ? { lbl: 'Top Lift', val: `${topLift.weight}${u}`, sub: `${topLift.name} × ${topLift.reps}` } : null,
-    muscles.length ? { lbl: 'Muscles', val: muscles.length, sub: muscles.join(', ') } : null,
-    // Strava HR data (if merged)
-    w.avgHeartRate ? { lbl: 'Avg HR', val: `${Math.round(w.avgHeartRate)} bpm`, sub: w.maxHeartRate ? `max ${Math.round(w.maxHeartRate)} bpm` : 'from Strava' } : null,
-    w.calories ? { lbl: 'Calories', val: Math.round(w.calories), sub: 'kcal burned' } : null,
-  ].filter(Boolean);
-
-  const analysisHtml = kpis.map(k => `
-    <div class="analysis-kpi">
-      <div class="ak-lbl">${k.lbl}</div>
-      <div class="ak-val">${k.val}</div>
-      ${k.sub ? `<div class="ak-sub">${k.sub}</div>` : ''}
-    </div>`).join('');
-
-  const exRows = (w.exercises || []).map(ex => {
-    const exKey = escapeHtml(ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name);
-    const mg = escapeHtml(ex.muscleGroup || 'Other');
-    const color = (MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0');
-    const exVol = ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
-    const bwDisp = getBodyweightDisplay();
-    const bwMult = BW_MULTIPLIER[ex.name];
-    const bwOn = isBwVolumeEnabled() && bwMult != null;
-    const chips = ex.sets.map(s => {
-      const dw = toDisplayWeight(s.weight, s.unit);
-      let label;
-      if (dw > 0 && bwOn) {
-        label = `BW+${dw}${u} × ${s.reps}${s.amrap ? '+' : ''}${s.rpe ? ` @${s.rpe}` : ''}`;
-      } else if (dw > 0) {
-        label = `${dw}${u} × ${s.reps}${s.amrap ? '+' : ''}${s.rpe ? ` @${s.rpe}` : ''}`;
-      } else if (bwOn && bwDisp > 0) {
-        label = `BW(${Math.round(bwDisp * bwMult)}${u}) × ${s.reps}${s.amrap ? '+' : ''}`;
-      } else {
-        label = `BW × ${s.reps}${s.amrap ? '+' : ''}`;
-      }
-      return `<span class="set-chip${s.amrap ? ' amrap' : ''}">${label}</span>`;
-    }).join('');
-    const warmupChips = (ex.warmupSets || []).map(s =>
-      `<span class="set-chip" style="opacity:.55">${toDisplayWeight(s.weight, s.unit)}${u} × ${s.reps}</span>`
-    ).join('');
-    return `<tr>
-      <td><strong>${exKey}</strong> <span class="ex-muscle-label" style="color:${color}">${mg}</span></td>
-      <td>${ex.sets.length}</td>
-      <td>${warmupChips}${chips}</td>
-      <td style="text-align:right;font-size:var(--fs-base);color:var(--muted)">${exVol > 0 ? fmtNum(exVol) + ' ' + u : '—'}</td>
-    </tr>`;
-  }).join('');
-
-  // Strava HR section for merged workouts
-  const stravaHtml = w.isMerged && w.stravaData ? `
-    <div style="padding:12px 18px;border-top:1px solid var(--border);background:var(--surface2);font-size:var(--fs-base);color:var(--muted)">
-      📡 Strava data merged: <strong>${escapeHtml(w.stravaType || 'Activity')}</strong>
-      ${w.avgHeartRate ? ` · avg HR <strong>${Math.round(w.avgHeartRate)} bpm</strong>` : ''}
-      ${w.maxHeartRate ? ` · max <strong>${Math.round(w.maxHeartRate)} bpm</strong>` : ''}
-      ${w.calories ? ` · <strong>${Math.round(w.calories)} kcal</strong>` : ''}
-      ${w.distance ? ` · <strong>${(w.distance/1000).toFixed(2)} km</strong>` : ''}
-    </div>` : '';
-
-  return `
-    <div class="workout-analysis">${analysisHtml}</div>
-    <div class="ex-table-wrap">
-      <table class="ex-table">
-        <thead><tr><th>Exercise</th><th>Sets</th><th>Work Sets</th><th style="text-align:right">Volume</th></tr></thead>
-        <tbody>${exRows}</tbody>
-      </table>
-    </div>${stravaHtml}`;
 }
 
 function _buildStravaBody(w) {
@@ -4943,24 +4841,12 @@ function _buildWorkoutFooter(w, idx) {
        + `<div class="workout-source"><span class="ws-label">Data source:</span> ${sourceLinks}${pushBtn}${poweredBy}</div>`;
 }
 
-function toggleWorkout(i) {
-  const item = document.getElementById(`wi-${i}`);
-  item.classList.toggle('open');
-  const body = document.getElementById(`wb-${i}`);
-  if (item.classList.contains('open') && !body.dataset.rendered) {
-    const w = _wlFiltered[i];
-    if (w) {
-      body.innerHTML = _buildWorkoutBody(w) + _buildWorkoutFooter(w, i);
-      body.dataset.rendered = '1';
-    }
-  }
-}
-
 // ─────────────────────────────────────────────────────────────
 // WORKOUT DETAIL VIEW — Full-screen overlay
 // ─────────────────────────────────────────────────────────────
 let _wdRadarChart = null;
 let _wdCurrentIdx = null;
+let _wdNavAnim = null;
 
 function _fillWdNavPreview(which, w) {
   const titleEl = document.getElementById(`wd-nav-${which}-title`);
@@ -5036,6 +4922,7 @@ if (typeof window !== 'undefined' && !window._wdHashWired) {
 }
 
 function openWorkoutDetail(i, opts) {
+  opts = opts || {};
   const w = _wlFiltered[i];
   if (!w) return;
   const wasOpen = _wdCurrentIdx != null;
@@ -5050,16 +4937,6 @@ function openWorkoutDetail(i, opts) {
   const posStr = total > 1 ? ` · <span class="wd-pos">${i + 1} / ${total}</span>` : '';
   document.getElementById('wd-subtitle').innerHTML = escapeHtml(day) + posStr;
 
-  // Effort badge
-  const effortEl = document.getElementById('wd-effort');
-  const score = w.effortScore;
-  if (score != null) {
-    const ebCls = score > 75 ? 'eb-hi' : score > 50 ? 'eb-mid' : score > 25 ? 'eb-low' : 'eb-min';
-    effortEl.innerHTML = `<div class="effort-badge ${ebCls}">${score}</div>`;
-  } else {
-    effortEl.innerHTML = '';
-  }
-
   // Prev/next button enabled state + preview
   const prevBtn = document.getElementById('wd-nav-prev');
   const nextBtn = document.getElementById('wd-nav-next');
@@ -5072,26 +4949,61 @@ function openWorkoutDetail(i, opts) {
   const hasExercises = (w.exercises || []).length > 0;
   // Pure Strava without exercises → Strava view (+ whiteboard capture for HIIT)
   // Strava with AI-parsed exercises → lifting view (full exercise detail)
-  document.getElementById('wd-content').innerHTML = (isStrava && !hasExercises) ? _buildWDStrava(w, i) : _buildWDLifting(w, i);
+  const newContent = (isStrava && !hasExercises) ? _buildWDStrava(w, i) : _buildWDLifting(w, i);
+  const contentEl = document.getElementById('wd-content');
 
   overlay.classList.add('open');
   document.body.style.overflow = 'hidden';
-  overlay.scrollTop = 0;
 
-  // Render radar chart after DOM is ready
-  if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
-    requestAnimationFrame(() => _renderWDRadar(w));
-  }
+  const applyContent = () => {
+    if (_wdRadarChart) { try { _wdRadarChart.destroy(); } catch (_) {} _wdRadarChart = null; }
+    contentEl.innerHTML = newContent;
+    overlay.scrollTop = 0;
+    if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
+      requestAnimationFrame(() => _renderWDRadar(w));
+    }
+    if (document.getElementById('wb-capture')) {
+      _wbImages = [];
+      _wbInitSectionHandlers();
+      _wbSync();
+    }
+  };
 
-  // Wire up whiteboard capture handlers if the section is present
-  if (document.getElementById('wb-capture')) {
-    _wbImages = [];
-    _wbInitSectionHandlers();
-    _wbSync();
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canAnimate = wasOpen && opts.navDir && !reducedMotion && typeof contentEl.animate === 'function';
+
+  if (canAnimate) {
+    if (_wdNavAnim) { try { _wdNavAnim.cancel(); } catch (_) {} }
+    const dir = opts.navDir;
+    const offset = 48;
+    const out = contentEl.animate(
+      [
+        { transform: 'translateX(0)', opacity: 1 },
+        { transform: `translateX(${-dir * offset}px)`, opacity: 0 },
+      ],
+      { duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }
+    );
+    _wdNavAnim = out;
+    out.finished.then(() => {
+      if (_wdNavAnim !== out) return; // superseded by a newer nav
+      applyContent();
+      try { out.cancel(); } catch (_) {}
+      const inA = contentEl.animate(
+        [
+          { transform: `translateX(${dir * offset}px)`, opacity: 0 },
+          { transform: 'translateX(0)', opacity: 1 },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0,0,.2,1)' }
+      );
+      _wdNavAnim = inA;
+      inA.finished.then(() => { if (_wdNavAnim === inA) _wdNavAnim = null; }).catch(() => {});
+    }).catch(() => { /* cancelled — next nav takes over */ });
+  } else {
+    applyContent();
   }
 
   // Sync URL hash so reloads / deep links land on the same workout
-  if (!opts || !opts.skipHashUpdate) {
+  if (!opts.skipHashUpdate) {
     const key = _workoutKey(w);
     if (key) _setWorkoutHash(key, /* replace */ wasOpen);
   }
@@ -5101,7 +5013,7 @@ function navWorkoutDetail(dir) {
   if (_wdCurrentIdx == null) return;
   const next = _wdCurrentIdx + dir;
   if (next < 0 || next >= _wlFiltered.length) return;
-  openWorkoutDetail(next);
+  openWorkoutDetail(next, { navDir: dir });
 }
 
 function closeWorkoutDetail(opts) {
@@ -5109,6 +5021,9 @@ function closeWorkoutDetail(opts) {
   overlay.classList.remove('open');
   document.body.style.overflow = '';
   _wdCurrentIdx = null;
+  if (_wdNavAnim) { try { _wdNavAnim.cancel(); } catch (_) {} _wdNavAnim = null; }
+  const contentEl = document.getElementById('wd-content');
+  if (contentEl) contentEl.style.transform = '';
   if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
   if (!opts || !opts.skipHashUpdate) _clearWorkoutHash();
 }
@@ -6515,21 +6430,10 @@ function renderSetsPerMuscleChart(fw) {
 // ─────────────────────────────────────────────────────────────
 function gotoWorkout(dateStr) {
   switchTab('workouts');
-  // Ensure enough pages are loaded so the target workout is in the DOM
-  const targetIdx = _wlFiltered.findIndex(w => localDateStr(w.date) === dateStr);
-  if (targetIdx !== -1) {
-    const container = document.getElementById('workouts-list');
-    const neededPage = Math.floor(targetIdx / WL_PAGE_SIZE);
-    while (_wlPage <= neededPage && container) _appendWorkoutPage(container);
-  }
   requestAnimationFrame(() => {
-    const el = document.querySelector(`#workouts-list .workout-item[data-date="${dateStr}"]`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (!el.classList.contains('open')) el.querySelector('.workout-header').click();
-    el.style.outline = '2px solid var(--accent)';
-    el.style.outlineOffset = '2px';
-    setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 2000);
+    const targetIdx = _wlFiltered.findIndex(w => localDateStr(w.date) === dateStr);
+    if (targetIdx === -1) return;
+    openWorkoutDetail(targetIdx);
   });
 }
 
