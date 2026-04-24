@@ -3111,7 +3111,13 @@ function renderWeeklyCharts(fw) {
   _lastWeeklyfw = fw;
   const monthly = isMonthlyMode(fw);
   const { start, end } = getPeriodBounds(fw);
-  const muscleGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))];
+  const _mgOrder = Object.keys(MUSCLE_COLORS);
+  const muscleGroups = [...new Set(fw.flatMap(w => w.exercises.map(e => e.muscleGroup)))]
+    .sort((a, b) => {
+      const ia = _mgOrder.indexOf(a), ib = _mgOrder.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b);
+      return (ia === -1 ? _mgOrder.length : ia) - (ib === -1 ? _mgOrder.length : ib);
+    });
   const isVol = weeklyVolMetric === 'volume';
   const onHover = (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
 
