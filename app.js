@@ -4316,7 +4316,12 @@ function renderMonthlyMuscleChart(fw) {
   }
   const grpSet = new Set();
   for (const w of fw) for (const e of w.exercises) { if (e.muscleGroup) grpSet.add(e.muscleGroup); if (_includeSecondary) for (const sg of (e.secondaryMuscleGroups || [])) grpSet.add(sg); }
-  const allGroups = [...grpSet];
+  const _mgOrder = Object.keys(MUSCLE_COLORS);
+  const allGroups = [...grpSet].sort((a, b) => {
+    const ia = _mgOrder.indexOf(a), ib = _mgOrder.indexOf(b);
+    if (ia === -1 && ib === -1) return a.localeCompare(b);
+    return (ia === -1 ? _mgOrder.length : ia) - (ib === -1 ? _mgOrder.length : ib);
+  });
 
   const fmtLabel = monthly
     ? fmtMonthLabel
