@@ -1978,6 +1978,11 @@ const MUSCLE_MAP = {
   'T-Bar Row':{p:'Back',s:['Arms']},
   'One Arm Row':{p:'Back',s:['Arms']},
   'One Arm Row, Dumbbell':{p:'Back',s:['Arms']},
+  'Chest Supported Row':{p:'Back',s:['Arms']},
+  'Chest Supported Row, Dumbbell':{p:'Back',s:['Arms']},
+  'Chest Supported Row, Barbell':{p:'Back',s:['Arms']},
+  'Chest Supported T-Bar Row':{p:'Back',s:['Arms']},
+  'Chest Supported Dumbbell Row':{p:'Back',s:['Arms']},
   'Hyperextension':'Back','Back Squat':{p:'Legs',s:['Core']},
   'OHP':{p:'Shoulders',s:['Arms']},
   'Military Press':{p:'Shoulders',s:['Arms']},
@@ -2096,10 +2101,10 @@ function guessGroup(name) {
   if (/deadlift|rdl|\bgood morning\b|kettlebell swing|clean|snatch|thruster|power clean|hang clean|\bjerk\b|split jerk/.test(n)) return 'Legs';
   // Shoulders — presses, raises, delt work; "lat raise" shorthand before Back's "lat " pattern
   if (/overhead|delt|shoulder|military|ohp|lateral raise|lat raise|face pull|upright row|front raise|rear fly|arnold|landmine press|pike push|handstand|y raise|scarecrow|band pull.?apart|cuban/.test(n)) return 'Shoulders';
+  // Back — rows, pulls, pulldowns, extensions; runs before Chest so "Chest Supported Row" → Back
+  if (/row(?!ing)|pull.?up|chin.?up|pulldown|lat |back ext|pullover|shrug|muscle.?up|inverted|hyperextension|reverse hyper|superman|rack pull|seal row|meadow|cobra|i\.?y\.?t/.test(n)) return 'Back';
   // Chest — bench, flies, push-ups, dips (chest-specific), incline/decline press
   if (/bench press|chest|fly|pec|push.?up|svend|floor press|chest dip|crossover|incline press|decline press/.test(n)) return 'Chest';
-  // Back — rows, pulls, pulldowns, extensions
-  if (/row(?!ing)|pull.?up|chin.?up|pulldown|lat |back ext|pullover|shrug|muscle.?up|inverted|hyperextension|reverse hyper|superman|rack pull|seal row|meadow|cobra|i\.?y\.?t/.test(n)) return 'Back';
   // Generic press (after chest/shoulders checked) → Shoulders
   if (/press/.test(n)) return 'Shoulders';
   // Dip without chest/tricep prefix → Arms
