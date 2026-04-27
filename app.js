@@ -9230,7 +9230,7 @@ async function initApp() {
   if (savedKey && arPrefs.liftosaur !== false && !isSyncCooldownActive('liftosaur')) connectAPI();
   if (arPrefs.hevy === true && _creds.hevy?.connected && !isSyncCooldownActive('hevy')) syncHevy();
   if (stravaJustConnected) syncStravaActivities();
-  else if (arPrefs.strava === true && _creds.strava?.connected && !isSyncCooldownActive('strava')) syncStravaActivities();
+  else if (arPrefs.strava === true && (_creds.strava?.access_token || _creds.strava?.expires_at || _creds.strava?.athlete) && !isSyncCooldownActive('strava')) syncStravaActivities();
 
   // Sync user contact to Resend for email segmentation (fire-and-forget, once per load)
   if (_sbSession?.access_token) {
