@@ -8,5 +8,5 @@
   X-DNS-Prefetch-Control: off
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
-/pdf_viewer/*
+/pdf-viewer/*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://api.piped.private.coffee https://pipedapi.kavin.rocks https://pipedapi.adminforge.de; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://piped.video; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
