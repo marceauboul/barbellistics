@@ -1,0 +1,2999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workout PDF Viewer</title>
+<style>
+  :root {
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;
+    --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+    --r-sm: 6px;  --r-md: 10px; --r-lg: 14px; --r-xl: 20px;
+
+    --fs-xs: 11px; --fs-sm: 12px; --fs-base: 14px;
+    --fs-md: 15px; --fs-lg: 16px; --fs-xl: 18px; --fs-2xl: 22px;
+    --fs-display: clamp(22px, 5vw, 28px);
+
+    --hdr-h: 56px;
+    --t-fast: 0.15s ease;
+    --t-med: 0.25s ease;
+  }
+
+  /* Dark theme (default) */
+  :root, [data-theme="dark"] {
+    --bg: #0d0f14;
+    --panel: #15181f;
+    --panel-2: #1c2029;
+    --panel-3: #242937;
+    --border: #262c39;
+    --border-strong: #303747;
+    --text: #e8eaf0;
+    --muted: #8a92a6;
+    --accent: #7aa2f7;
+    --accent-2: #9ece6a;
+    --warn: #e0af68;
+    --danger: #f7768e;
+    --rpe-7: #9ece6a;
+    --rpe-8: #e0af68;
+    --rpe-9: #f7768e;
+    --rpe-10: #db4b4b;
+    --primary-fg: #0d0f14;
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, .4);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, .5);
+    --scrim: rgba(0, 0, 0, .55);
+  }
+  /* Light theme */
+  [data-theme="light"] {
+    --bg: #f7f8fb;
+    --panel: #ffffff;
+    --panel-2: #f1f3f8;
+    --panel-3: #e7eaf2;
+    --border: #e0e5ee;
+    --border-strong: #cbd2dd;
+    --text: #1a1d23;
+    --muted: #5d667a;
+    --accent: #2c5fd6;
+    --accent-2: #2f8a3e;
+    --warn: #b6741f;
+    --danger: #c4344e;
+    --rpe-7: #2f8a3e;
+    --rpe-8: #b6741f;
+    --rpe-9: #c4344e;
+    --rpe-10: #951b30;
+    --primary-fg: #ffffff;
+    --shadow-soft: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .06);
+    --shadow-md: 0 2px 8px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .08);
+    --shadow-lg: 0 8px 24px rgba(15, 23, 42, .10), 0 24px 56px rgba(15, 23, 42, .14);
+    --scrim: rgba(15, 18, 30, .35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button, select, input { font: inherit; color: inherit; }
+  button {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    font-weight: 500;
+    transition: background var(--t-fast), border-color var(--t-fast),
+                color var(--t-fast), transform var(--t-fast);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover { background: var(--panel-3); border-color: var(--border-strong); }
+  button:active { transform: scale(0.97); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary {
+    background: var(--accent);
+    color: var(--primary-fg);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  [data-theme="light"] button.primary { color: #fff; }
+  button.primary:hover { filter: brightness(1.08); border-color: var(--accent); background: var(--accent); }
+  button.danger { color: var(--danger); border-color: var(--border); background: var(--panel-2); }
+  button.danger:hover { background: var(--panel-3); border-color: var(--danger); }
+  button.icon-btn {
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    background: transparent;
+    border-color: transparent;
+  }
+  button.icon-btn:hover { background: var(--panel-2); border-color: var(--border); }
+
+  select, input[type="text"] {
+    padding: 8px 32px 8px 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    font-weight: 500;
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M3 5l3 3 3-3' fill='none' stroke='%238a92a6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px;
+  }
+  [data-theme="light"] select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M3 5l3 3 3-3' fill='none' stroke='%235d667a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  }
+  select:hover { background-color: var(--panel-3); }
+
+  /* ====== Drop zone ====== */
+  #dropzone {
+    position: fixed; inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: var(--bg);
+    z-index: 100;
+    padding: var(--sp-5);
+    padding-top: max(var(--sp-5), env(safe-area-inset-top));
+    padding-bottom: max(var(--sp-5), env(safe-area-inset-bottom));
+  }
+  #dropzone.dragging { background: var(--panel-2); }
+  #dropzone h1 {
+    font-size: var(--fs-display);
+    margin: 0 0 var(--sp-2);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  #dropzone p.lede {
+    color: var(--muted);
+    margin: 0 0 var(--sp-5);
+    max-width: 540px;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+  }
+  #dropzone .box {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--r-lg);
+    padding: var(--sp-7) var(--sp-5);
+    width: 100%;
+    max-width: 540px;
+    background: var(--panel);
+    transition: border-color var(--t-med), background var(--t-med), transform var(--t-fast);
+    cursor: pointer;
+  }
+  #dropzone .box:hover, #dropzone.dragging .box {
+    border-color: var(--accent);
+    background: var(--panel-2);
+    transform: translateY(-2px);
+  }
+  #dropzone .box .hint { color: var(--muted); font-size: var(--fs-sm); margin-top: var(--sp-2); }
+  #dropzone input[type="file"] { display: none; }
+  #dropzone .help {
+    margin-top: var(--sp-5);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    max-width: 540px;
+  }
+  #dropzone .help code {
+    font-family: var(--mono);
+    background: var(--panel-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  @media (min-width: 768px) {
+    #dropzone h1 { font-size: 36px; }
+    #dropzone .box { padding: 60px 40px; }
+  }
+
+  /* ====== App ====== */
+  #app { display: none; flex-direction: column; height: 100vh; height: 100dvh; }
+  #app.visible { display: flex; }
+
+  header.bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    padding-top: max(var(--sp-2), env(safe-area-inset-top));
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  header.bar h1 {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.2px;
+  }
+  header.bar .grow { flex: 1; min-width: 0; }
+  header.bar .count {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    display: none;
+  }
+  /* mobile-first header visibility */
+  header.bar #drawerBtn { display: inline-flex; }
+  header.bar #addMoreBtn,
+  header.bar #clearBtn { display: none; }
+  header.bar #overflowBtn { display: inline-flex; }
+  header.bar #exportBtn { padding: 8px 14px; }
+  header.bar #exportBtn .lbl-full { display: none; }
+  header.bar #exportBtn .lbl-short { display: inline; }
+  header.bar #trackSelect { max-width: 140px; text-overflow: ellipsis; }
+
+  @media (min-width: 768px) {
+    header.bar { gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+    header.bar #drawerBtn { display: none; }
+    header.bar #weekCount { display: inline; }
+    header.bar #addMoreBtn,
+    header.bar #clearBtn { display: inline-flex; }
+    header.bar #overflowBtn { display: none; }
+    header.bar #exportBtn .lbl-full { display: inline; }
+    header.bar #exportBtn .lbl-short { display: none; }
+    header.bar #trackSelect { max-width: none; }
+  }
+  header.bar .count { color: var(--muted); }
+
+  /* Overflow menu (mobile) */
+  .menu {
+    position: fixed;
+    top: calc(var(--hdr-h) + env(safe-area-inset-top) + 4px);
+    right: var(--sp-3);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-md);
+    padding: var(--sp-1);
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    z-index: 80;
+    animation: menu-in 0.12s ease;
+  }
+  @keyframes menu-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .menu[hidden] { display: none; }
+  .menu button {
+    text-align: left;
+    border: none;
+    background: transparent;
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+    font-size: var(--fs-base);
+    font-weight: 500;
+    width: 100%;
+  }
+  .menu button:hover { background: var(--panel-2); }
+
+  /* ====== Layout body ====== */
+  .layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Mobile: weeks is an off-canvas drawer */
+  aside.weeks {
+    position: fixed;
+    top: calc(var(--hdr-h) + env(safe-area-inset-top));
+    left: 0;
+    bottom: 0;
+    width: min(86vw, 320px);
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 50;
+    transform: translateX(-105%);
+    transition: transform var(--t-med);
+    padding-bottom: env(safe-area-inset-bottom);
+    display: flex;
+    flex-direction: column;
+  }
+  body.drawer-open aside.weeks { transform: translateX(0); box-shadow: var(--shadow-lg); }
+
+  #scrim {
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-med);
+    z-index: 40;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  body.drawer-open #scrim { opacity: 1; pointer-events: auto; }
+
+  @media (min-width: 768px) {
+    aside.weeks {
+      position: relative;
+      top: 0;
+      width: 240px;
+      transform: none;
+      transition: none;
+      flex-shrink: 0;
+      box-shadow: none;
+    }
+    body.drawer-open aside.weeks { box-shadow: none; }
+    #scrim { display: none; }
+  }
+  @media (min-width: 1024px) {
+    aside.weeks { width: 280px; }
+  }
+
+  aside.weeks .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  aside.weeks .drawer-head .title { font-weight: 700; font-size: var(--fs-md); letter-spacing: -0.1px; }
+  aside.weeks .drawer-head .sub { color: var(--muted); font-size: var(--fs-xs); margin-top: 2px; }
+  @media (min-width: 768px) {
+    aside.weeks .drawer-head .close-btn { display: none; }
+  }
+  aside.weeks .week-list {
+    padding: var(--sp-1);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow-y: auto;
+  }
+  aside.weeks .week-btn {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    text-align: left;
+    padding: 7px var(--sp-3);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    border-radius: var(--r-sm);
+    font-weight: 500;
+    transition: background var(--t-fast), border-color var(--t-fast);
+  }
+  aside.weeks .week-btn:hover { background: var(--panel-2); transform: none; }
+  aside.weeks .week-btn.active { background: var(--panel-2); border-color: var(--border-strong); }
+  aside.weeks .week-btn .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  aside.weeks .week-btn .label .now-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-2);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 30%, transparent);
+  }
+  aside.weeks .week-btn .sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-variant-numeric: tabular-nums;
+  }
+  aside.weeks .week-btn .check {
+    display: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--primary-fg);
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  [data-theme="light"] aside.weeks .week-btn .check { color: #fff; }
+  aside.weeks .week-btn.active .check { display: inline-flex; }
+  aside.weeks .week-btn .label .wn {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    flex-shrink: 0;
+  }
+  aside.weeks .week-btn.active .label .wn { color: var(--text); }
+
+  /* Block header — separates 6-week training blocks in the week list */
+  aside.weeks .block-header {
+    padding: 10px var(--sp-3) 4px;
+    margin-top: var(--sp-1);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    z-index: 1;
+    border-top: 1px solid var(--border);
+  }
+  aside.weeks .block-header:first-child {
+    border-top: none;
+    margin-top: 0;
+    padding-top: var(--sp-2);
+  }
+  aside.weeks .block-header .block-label { color: var(--accent); }
+  aside.weeks .block-header .block-range {
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  /* ====== Main content ====== */
+  main.content {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav.tabs {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    padding: var(--sp-2);
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+  nav.tabs button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    border-radius: var(--r-md);
+    padding: 6px 0;
+    min-height: 52px;
+    color: var(--muted);
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  nav.tabs button:hover:not(:disabled):not(.active) {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  nav.tabs button.active {
+    background: var(--accent);
+    color: var(--primary-fg);
+    box-shadow: var(--shadow-soft);
+  }
+  [data-theme="light"] nav.tabs button.active { color: #fff; }
+  nav.tabs button:disabled { opacity: 0.32; cursor: not-allowed; }
+  nav.tabs button .day {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  nav.tabs button .date {
+    font-size: var(--fs-base);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  nav.tabs button.is-today::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    background: var(--accent-2);
+    border-radius: 50%;
+  }
+  nav.tabs button.active.is-today::after { background: rgba(255, 255, 255, 0.95); }
+  @media (min-width: 768px) {
+    nav.tabs { padding: var(--sp-2) var(--sp-4); gap: var(--sp-2); }
+    nav.tabs button { min-height: 56px; }
+    nav.tabs button .day { font-size: var(--fs-xs); }
+    nav.tabs button .date { font-size: var(--fs-md); }
+  }
+
+  /* ====== Day article ====== */
+  article.day {
+    flex: 1;
+    width: 100%;
+    padding: var(--sp-4);
+    max-width: 960px;
+    margin: 0 auto;
+    animation: fadein 0.18s ease;
+  }
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (min-width: 768px) {
+    article.day { padding: var(--sp-5) var(--sp-6); }
+  }
+
+  article.day .day-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0 var(--sp-4);
+    margin-bottom: var(--sp-4);
+    border-bottom: 1px solid var(--border);
+  }
+  article.day .day-header .dow {
+    font-size: var(--fs-display);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  article.day .day-header .date-text {
+    font-size: var(--fs-lg);
+    color: var(--muted);
+    font-weight: 500;
+  }
+  article.day .subtitle {
+    color: var(--muted);
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-sm);
+    font-style: italic;
+    line-height: 1.55;
+  }
+
+  article.day section {
+    margin-bottom: var(--sp-5);
+    padding: var(--sp-4);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-soft);
+  }
+  @media (min-width: 768px) {
+    article.day section { padding: var(--sp-5); }
+  }
+  article.day section h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  article.day section h3 .letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--primary-fg);
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-soft);
+  }
+  [data-theme="light"] article.day section h3 .letter { color: #fff; }
+  article.day section h3 .title { flex: 1; min-width: 0; }
+  article.day section .body {
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+
+  /* Exercise cards */
+  .exercise {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: var(--sp-3);
+    margin-bottom: var(--sp-3);
+  }
+  .exercise:last-child { margin-bottom: 0; }
+  @media (min-width: 768px) {
+    .exercise { padding: var(--sp-3) var(--sp-4); }
+  }
+  .exercise .ex-name {
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    margin-bottom: var(--sp-2);
+    color: var(--text);
+    line-height: 1.3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .exercise .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: var(--sp-3);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+  .chip strong {
+    color: var(--text);
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+
+  .set-grid {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) minmax(64px, auto);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+  .set-grid .row { display: contents; }
+  .set-grid .row > div {
+    background: var(--panel);
+    padding: 9px 12px;
+    font-size: var(--fs-base);
+  }
+  .set-grid .row.head > div {
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+  }
+  .set-grid .row .num {
+    text-align: center;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .set-grid .row .reps { font-weight: 500; }
+  .set-grid .row .rpe {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .set-grid .row .rpe[data-rpe="7"] { color: var(--rpe-7); }
+  .set-grid .row .rpe[data-rpe="8"] { color: var(--rpe-8); }
+  .set-grid .row .rpe[data-rpe="9"] { color: var(--rpe-9); }
+  .set-grid .row .rpe[data-rpe="10"] { color: var(--rpe-10); }
+
+  /* Trackable set row — tap to mark complete */
+  .set-grid .row[data-track-key]:not(.head) { cursor: pointer; }
+  .set-grid .row[data-track-key]:not(.done):hover > div { background: var(--panel-3); }
+  .set-grid .row.done > div {
+    background: color-mix(in srgb, var(--accent-2) 12%, var(--panel));
+  }
+  .set-grid .row.done .reps,
+  .set-grid .row.done .rpe { opacity: 0.55; }
+  .set-grid .row.done .num {
+    color: transparent;
+    position: relative;
+  }
+  .set-grid .row.done .num::after {
+    content: "✓";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-2);
+    font-weight: 800;
+    font-size: var(--fs-md);
+  }
+
+  /* Rounds tracker (supersets / circuits) */
+  .rounds {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
+    border-top: 1px dashed var(--border);
+  }
+  .rounds-label {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    margin-right: var(--sp-1);
+  }
+  button.round-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: var(--r-md);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--fs-base);
+  }
+  button.round-btn:hover { border-color: var(--accent); color: var(--text); background: var(--panel); }
+  button.round-btn.done {
+    background: var(--accent-2);
+    color: var(--primary-fg);
+    border-color: var(--accent-2);
+  }
+  [data-theme="light"] button.round-btn.done { color: #fff; }
+  button.round-btn.done:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--primary-fg); filter: brightness(0.96); }
+
+  /* Section-level done button (warmups, cooldowns, conditioning, notes) */
+  button.mark-done {
+    margin-top: var(--sp-3);
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: var(--r-md);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    align-self: flex-start;
+  }
+  button.mark-done:hover { border-color: var(--accent); color: var(--text); background: var(--panel-2); }
+  button.mark-done.done {
+    background: color-mix(in srgb, var(--accent-2) 14%, transparent);
+    border-color: var(--accent-2);
+    border-style: solid;
+    color: var(--accent-2);
+  }
+  button.mark-done.done:hover { background: color-mix(in srgb, var(--accent-2) 22%, transparent); color: var(--accent-2); }
+
+  /* Day-header progress chip */
+  .progress-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+  }
+  .progress-chip.complete {
+    background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+    color: var(--accent-2);
+    border-color: var(--accent-2);
+  }
+  .progress-chip button.reset-day {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0 0 0 2px;
+    color: inherit;
+    opacity: 0.6;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .progress-chip button.reset-day:hover { opacity: 1; }
+
+  .superset-tag {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--primary-fg);
+    padding: 3px 10px;
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    margin-bottom: var(--sp-2);
+  }
+  [data-theme="light"] .superset-tag { color: #fff; }
+
+  .exercise-row { padding: var(--sp-2) 0; }
+  .exercise-row + .exercise-row { border-top: 1px solid var(--border); }
+  .exercise-row .ex-name { font-size: var(--fs-md); margin-bottom: var(--sp-1); }
+  .exercise-row .chips { margin-bottom: 0; }
+
+  .raw-text {
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+    white-space: pre-wrap;
+    line-height: 1.6;
+    color: var(--muted);
+    background: var(--panel-2);
+    padding: var(--sp-3);
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+  }
+  .raw-text + .raw-text { margin-top: var(--sp-2); }
+
+  /* Video pill button */
+  button.video-link, a.video-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+  }
+  button.video-link:hover, a.video-link:hover {
+    color: #fff;
+    background: #c4302b;
+    border-color: #c4302b;
+    transform: translateY(-1px);
+  }
+  .video-link .yt-tri { font-size: 9px; }
+
+  /* Video modal */
+  .video-modal { padding: 0; overflow: hidden; }
+  .video-frame {
+    width: 100%;
+    background: #000;
+    position: relative;
+    aspect-ratio: 16 / 9;
+  }
+  .video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .video-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    color: rgba(255, 255, 255, 0.85);
+    text-align: center;
+    padding: var(--sp-4);
+  }
+  .video-state .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .video-state .sub { font-size: var(--fs-sm); opacity: 0.7; max-width: 320px; line-height: 1.4; }
+  .video-state a {
+    color: var(--accent);
+    text-decoration: none;
+    margin-top: var(--sp-2);
+    font-weight: 600;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--r-md);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: background var(--t-fast);
+  }
+  .video-state a:hover { background: rgba(255, 255, 255, 0.14); }
+  .video-caption {
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .video-caption .video-title {
+    font-weight: 600;
+    font-size: var(--fs-base);
+    margin-bottom: 2px;
+    line-height: 1.35;
+  }
+  .video-caption .video-meta {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+  }
+  .video-caption .channel-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+    color: var(--accent-2);
+    font-weight: 700;
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .video-caption .video-fallback {
+    color: var(--accent);
+    font-size: var(--fs-sm);
+    text-decoration: none;
+    margin-left: auto;
+  }
+  .video-caption .video-fallback:hover { text-decoration: underline; }
+
+  /* Empty state */
+  article.day .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--sp-7) var(--sp-4);
+    color: var(--muted);
+    font-style: normal;
+  }
+  article.day .empty .icon {
+    font-size: 48px;
+    opacity: 0.5;
+    margin-bottom: var(--sp-3);
+  }
+  article.day .empty .headline {
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: var(--sp-2);
+  }
+  article.day .empty .sub {
+    font-size: var(--fs-sm);
+    max-width: 380px;
+    line-height: 1.55;
+  }
+
+  /* ====== Modal ====== */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: var(--scrim);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    animation: fadein-bg 0.18s ease;
+  }
+  @keyframes fadein-bg { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    width: 100%;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    animation: slideup 0.22s ease;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @keyframes slideup {
+    from { transform: translateY(20px); }
+    to { transform: translateY(0); }
+  }
+  .modal header {
+    padding: var(--sp-4);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    flex-shrink: 0;
+    background: transparent;
+  }
+  .modal header h3 {
+    margin: 0;
+    font-size: var(--fs-lg);
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .modal header button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: transparent;
+    border-color: transparent;
+  }
+  .modal header button:hover { background: var(--panel-2); border-color: var(--border); }
+  .modal .body {
+    padding: var(--sp-4);
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal textarea {
+    width: 100%;
+    min-height: 50vh;
+    font: 14px/1.5 var(--mono);
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: var(--sp-3);
+    resize: vertical;
+  }
+  @supports (-webkit-touch-callout: none) {
+    .modal textarea { font-size: 16px; } /* iOS no-zoom on focus */
+  }
+  .modal .actions {
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+  .modal .actions button { flex: 1; min-width: 100px; }
+  .modal .help-text {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--sp-3);
+    line-height: 1.55;
+  }
+  .modal .help-text a { color: var(--accent); }
+  .modal .help-text strong { color: var(--text); font-weight: 600; }
+  .modal .help-text code {
+    font-family: var(--mono);
+    background: var(--panel-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+    border: 1px solid var(--border);
+  }
+
+  @media (min-width: 768px) {
+    .modal-bg { align-items: center; }
+    .modal {
+      width: min(92vw, 720px);
+      max-height: 85vh;
+      border-radius: var(--r-xl);
+    }
+    .modal .actions button { flex: none; min-width: 0; }
+  }
+
+  /* ====== Toast ====== */
+  #toast {
+    position: fixed;
+    bottom: calc(var(--sp-4) + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transition: opacity var(--t-fast), transform var(--t-fast);
+    pointer-events: none;
+    z-index: 300;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* ====== Progress ====== */
+  .progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--panel-2);
+    z-index: 400;
+    display: none;
+  }
+  .progress.active { display: block; }
+  .progress .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    width: 0%;
+    transition: width 0.2s;
+  }
+
+  /* ====== Print ====== */
+  @media print {
+    body { background: white; color: black; }
+    header.bar, aside.weeks, nav.tabs, #scrim, .menu, button { display: none !important; }
+    .layout, main.content, article.day { display: block; overflow: visible; height: auto; }
+    article.day section { page-break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+  }
+
+  /* ====== Reduced motion ====== */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"><div class="fill" id="progressFill"></div></div>
+
+<div id="dropzone">
+  <h1>Workout PDF Viewer</h1>
+  <p class="lede">Drop your weekly program PDFs here. We'll parse them and let you browse any track, any week, any day — and export to Liftosaur.</p>
+  <label class="box" id="dropBox" for="fileInput">
+    <div><strong>Drop PDFs here</strong> or click to choose files</div>
+    <div class="hint">Multi-select OK · files stay on your device</div>
+    <input type="file" id="fileInput" multiple accept="application/pdf">
+  </label>
+  <div class="help notice">
+    <strong>You must own or be subscribed to the program you upload.</strong>
+    This tool only formats workout PDFs you already have access to.
+    Files never leave your device — parsing happens locally and is cached in your browser.
+  </div>
+</div>
+
+<div id="app">
+  <header class="bar">
+    <button id="drawerBtn" class="icon-btn" title="Weeks" aria-label="Open weeks list">☰</button>
+    <h1>Persist</h1>
+    <select id="trackSelect" aria-label="Track"></select>
+    <span class="count" id="weekCount"></span>
+    <span class="grow"></span>
+    <button id="themeBtn" class="icon-btn" title="Toggle light/dark" aria-label="Toggle theme">🌙</button>
+    <button id="exportBtn" class="primary" title="Export to Liftosaur">
+      <span class="lbl-full">Export to Liftosaur →</span>
+      <span class="lbl-short" aria-hidden="true">↗</span>
+    </button>
+    <button id="addMoreBtn">+ Add PDFs</button>
+    <button id="clearBtn" class="danger">Clear</button>
+    <button id="overflowBtn" class="icon-btn" title="More" aria-label="More options">⋯</button>
+  </header>
+  <div class="menu" id="overflowMenu" hidden>
+    <button id="ovAddBtn">+ Add PDFs</button>
+    <button id="ovClearBtn" class="danger">Clear cache</button>
+  </div>
+  <div id="scrim"></div>
+  <div class="layout">
+    <aside class="weeks" id="weekList"></aside>
+    <main class="content">
+      <nav class="tabs" id="dayTabs"></nav>
+      <article class="day" id="dayContent"></article>
+    </main>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+//======================================================================
+// CONFIG
+//======================================================================
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const STORAGE_KEY = 'persist-viewer-v1';
+
+const TRACKS = [
+  { key: 'PUMP LIFT 5x',       label: 'Pump Lift 5x' },
+  { key: 'PUMP LIFT 4x',       label: 'Pump Lift 4x' },
+  { key: 'PUMP LIFT 3x',       label: 'Pump Lift 3x' },
+  { key: 'PUMP CONDITION 5x',  label: 'Pump Condition 5x' },
+  { key: 'PUMP CONDITION 4x',  label: 'Pump Condition 4x' },
+  { key: 'PUMP CONDITION 3x',  label: 'Pump Condition 3x' },
+  { key: 'PERFORM',            label: 'Perform' },
+  { key: 'MINIMALIST',         label: 'Minimalist' },
+];
+
+const DAY_RE = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*,?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/i;
+const DOC_HEADER_RE = /Persist\s+Week\s+of\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i;
+
+const PERSIST_HEADER_RE = /Week\s+(\d+)\s+Day\s+(\d+)\s*[-–]\s*Persist\s+(PUMP\s+LIFT\s+[345]x|PUMP\s+CONDITION\s+[345]x|PERFORM|MINIMALIST)/i;
+// Older PDFs (pre-2026) use a different sentinel:
+//   "LIFT 5x AUG - Week 1 - Day 1"  (track first, optional month code, hyphen separators)
+// Track names there omit the "PUMP" prefix; we normalize to the modern keys.
+const PERSIST_HEADER_RE_OLD = /^(PUMP\s+LIFT\s+[345]x|PUMP\s+CONDITION\s+[345]x|LIFT\s+[345]x|CONDITION\s+[345]x|PERFORM|MINIMALIST)\b[^-\n]*?[-–]\s*Week\s+(\d+)\s*[-–]\s*Day\s+(\d+)/i;
+
+function normalizeTrackName(raw) {
+  let t = raw.toUpperCase().replace(/\s+/g, ' ').replace(/X$/, 'x').trim();
+  if (/^(LIFT|CONDITION)\s+[345]x$/.test(t)) t = 'PUMP ' + t;
+  return t;
+}
+
+const SECTION_RE = /^([A-G])\)\s+(.*?):?\s*$/;
+
+const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+//======================================================================
+// PDF -> LINES
+//======================================================================
+async function extractPdfLines(file, onProgress) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const allLines = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    // Group by Y position to reconstruct lines
+    const buckets = new Map();
+    for (const item of content.items) {
+      const y = Math.round(item.transform[5] * 10) / 10;
+      if (!buckets.has(y)) buckets.set(y, []);
+      buckets.get(y).push(item);
+    }
+    const ys = [...buckets.keys()].sort((a, b) => b - a); // top to bottom
+    for (const y of ys) {
+      const items = buckets.get(y).sort((a, b) => a.transform[4] - b.transform[4]);
+      let line = '';
+      let lastX = null;
+      for (const it of items) {
+        const x = it.transform[4];
+        const w = it.width || 0;
+        if (lastX !== null && x - lastX > 1.5 && !line.endsWith(' ')) line += ' ';
+        line += it.str;
+        lastX = x + w;
+      }
+      line = line.replace(/\s+/g, ' ').trim();
+      if (line) allLines.push(line);
+    }
+    if (onProgress) onProgress(p / pdf.numPages);
+  }
+  return allLines;
+}
+
+//======================================================================
+// LINES -> WEEK STRUCTURE
+//======================================================================
+function parseFile(lines, sourceName) {
+  // Reference Monday: prefer the filename (persist-MMDDYY.pdf is reliable
+  // because we constructed it ourselves), then the doc header. PDFs sometimes
+  // have year typos in either; the filename is more trustworthy.
+  let referenceMonday = null;
+  const fnM = sourceName && sourceName.match(/persist-(\d{2})(\d{2})(\d{2})\.pdf/i);
+  if (fnM) {
+    const yr = 2000 + parseInt(fnM[3]);
+    const d = new Date(yr, parseInt(fnM[1]) - 1, parseInt(fnM[2]));
+    if (!isNaN(d.getTime())) referenceMonday = mondayOf(d);
+  }
+  if (!referenceMonday) {
+    for (const ln of lines.slice(0, 50)) {
+      const m = ln.match(DOC_HEADER_RE);
+      if (m) {
+        const d = new Date(`${m[1]} ${parseInt(m[2])}, ${m[3]}`);
+        if (!isNaN(d.getTime())) referenceMonday = mondayOf(d);
+        break;
+      }
+    }
+  }
+  // As a last resort, derive from the first parseable day-of-week line.
+  if (!referenceMonday) {
+    for (const ln of lines) {
+      const m = ln.match(DAY_RE);
+      if (m) {
+        const d = new Date(`${m[2]} ${parseInt(m[3])}, ${m[4]}`);
+        if (!isNaN(d.getTime()) && d.getFullYear() >= 2000) {
+          referenceMonday = mondayOf(d);
+          break;
+        }
+      }
+    }
+  }
+
+  // Find all "Week N Day M – Persist <TRACK>" sentinels — one per workout-day.
+  // We slice content between consecutive sentinels (regardless of track), so
+  // each sentinel owns the lines that follow it up to the next sentinel.
+  // This is robust even when day-of-week headers appear in inconsistent
+  // positions (sometimes before, sometimes after the sentinel).
+  const sentinels = [];
+  for (let i = 0; i < lines.length; i++) {
+    let weekNum = null, dayInBlock = null, rawTrack = null;
+    const m = lines[i].match(PERSIST_HEADER_RE);
+    if (m) {
+      weekNum = parseInt(m[1]);
+      dayInBlock = parseInt(m[2]);
+      rawTrack = m[3];
+    } else {
+      const m2 = lines[i].match(PERSIST_HEADER_RE_OLD);
+      if (m2) {
+        rawTrack = m2[1];
+        weekNum = parseInt(m2[2]);
+        dayInBlock = parseInt(m2[3]);
+      }
+    }
+    if (rawTrack) {
+      sentinels.push({
+        idx: i,
+        weekNum,
+        dayInBlock,
+        track: normalizeTrackName(rawTrack),
+      });
+    }
+  }
+
+  // De-duplicate consecutive identical sentinels (PDFs sometimes repeat them).
+  const dedup = [];
+  for (const s of sentinels) {
+    const last = dedup[dedup.length - 1];
+    if (last && last.track === s.track && last.dayInBlock === s.dayInBlock) continue;
+    dedup.push(s);
+  }
+
+  const days = [];
+  for (let i = 0; i < dedup.length; i++) {
+    const s = dedup[i];
+    const start = s.idx;
+    const end = i + 1 < dedup.length ? dedup[i + 1].idx : lines.length;
+    const slice = lines.slice(start, end);
+
+    // dayInBlock 1-7 maps to Monday-Sunday in this program
+    const dayIdx = Math.max(0, Math.min(6, s.dayInBlock - 1));
+    const dayName = DAY_NAMES[dayIdx];
+    let date = referenceMonday ? new Date(referenceMonday) : null;
+    if (date) date.setDate(date.getDate() + dayIdx);
+    // If we have no reference Monday at all, try to lift the date from a
+    // day-of-week line within the slice (best-effort).
+    if (!date) {
+      for (const ln of slice.slice(0, 5)) {
+        const m = ln.match(DAY_RE);
+        if (m) {
+          const d = new Date(`${m[2]} ${parseInt(m[3])}, ${m[4]}`);
+          if (!isNaN(d.getTime()) && d.getFullYear() >= 2000) { date = d; break; }
+        }
+      }
+    }
+    if (!date) continue; // can't place this day on a calendar
+
+    days.push({
+      dayName,
+      date,
+      dateStr: date.toISOString().slice(0, 10),
+      track: s.track,
+      weekNum: s.weekNum,
+      dayInBlock: s.dayInBlock,
+      content: slice,
+      source: sourceName,
+    });
+  }
+
+  // Group days into weeks (by track + monday-of-week date)
+  const weeks = new Map();
+  for (const d of days) {
+    const monday = mondayOf(d.date);
+    const key = monday.toISOString().slice(0, 10);
+    if (!weeks.has(key)) {
+      weeks.set(key, { mondayStr: key, monday, days: {} });
+    }
+    const week = weeks.get(key);
+    if (!week.days[d.track]) week.days[d.track] = [];
+    week.days[d.track].push(d);
+  }
+  return [...weeks.values()];
+}
+
+function mondayOf(date) {
+  const d = new Date(date);
+  const day = d.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+//======================================================================
+// DAY CONTENT -> SECTIONS
+//======================================================================
+function splitSections(contentLines) {
+  // First few lines: day header line, sometimes "Week N Day M ..." line,
+  // sometimes a track-name line. Skip until we hit the first letter-section
+  // header OR a "Daily Focus" / "Active Recovery" / "WORK IN LESSON".
+  const sections = [];
+  let pre = []; // lines before any A) section
+  let cur = null;
+  for (const raw of contentLines) {
+    const m = raw.match(SECTION_RE);
+    if (m && /^[A-G]$/.test(m[1])) {
+      if (cur) sections.push(cur);
+      cur = { letter: m[1], title: m[2].trim(), lines: [] };
+      continue;
+    }
+    if (!cur) pre.push(raw);
+    else cur.lines.push(raw);
+  }
+  if (cur) sections.push(cur);
+
+  // Pre includes the day-name header, the Week-N-Day-M line, and possibly
+  // a "Active Recovery Day" subtitle. Pull a useful subtitle from there.
+  let subtitle = '';
+  for (const ln of pre) {
+    if (PERSIST_HEADER_RE.test(ln)) { subtitle = ln; break; }
+  }
+  if (!subtitle) {
+    for (const ln of pre) {
+      if (/Active Recovery|WORK IN LESSON|RECOVERY MOBILITY/i.test(ln)) {
+        subtitle = ln;
+        break;
+      }
+    }
+  }
+  return { subtitle, sections, pre };
+}
+
+//======================================================================
+// LIFTOSCRIPT EXPORT
+//======================================================================
+function generateLiftoscript(week, trackKey) {
+  const days = week.days[trackKey] || [];
+  const trackLabel = (TRACKS.find(t => t.key === trackKey) || { label: trackKey }).label;
+  const wkLabel = `Week of ${fmtDate(week.monday)}`;
+
+  const out = [];
+  out.push(`// Persist ${trackLabel} — ${wkLabel}`);
+  out.push(`// Generated by Persist Viewer. Paste into Liftosaur "Create Program from text".`);
+  out.push(`// RPE-based loading: enter your weights, the app will track them.`);
+  out.push('');
+  out.push(`# ${wkLabel}`);
+
+  // Sort days Mon..Sun
+  const sorted = [...days].sort(
+    (a, b) => DAY_NAMES.indexOf(a.dayName) - DAY_NAMES.indexOf(b.dayName)
+  );
+
+  for (const day of sorted) {
+    const split = splitSections(day.content);
+    out.push('');
+    out.push(`## ${day.dayName} ${fmtDate(day.date)}`);
+
+    if (split.sections.length === 0) {
+      out.push(`/// No structured workout (likely active recovery / lesson day)`);
+      // Include any prose as comments
+      for (const ln of split.pre.slice(0, 12)) {
+        if (ln && !DAY_RE.test(ln)) out.push(`/// ${ln}`);
+      }
+      continue;
+    }
+
+    if (split.subtitle) out.push(`/// ${split.subtitle}`);
+
+    for (const sec of split.sections) {
+      out.push('');
+      out.push(`/// === ${sec.letter}) ${sec.title} ===`);
+      const exercises = parseSectionExercises(sec);
+      if (exercises.length === 0) {
+        // Include a few raw lines for context
+        for (const ln of sec.lines.slice(0, 10)) out.push(`/// ${ln}`);
+      } else {
+        for (const ex of exercises) {
+          if (ex.note) {
+            // Note may already contain /// prefixes for multiline content;
+            // prefix only the first line if not already prefixed.
+            const noteLines = ex.note.split('\n');
+            for (const nl of noteLines) {
+              out.push(nl.startsWith('///') ? nl : `/// ${nl}`);
+            }
+          }
+          if (ex.line) out.push(ex.line);
+        }
+      }
+    }
+  }
+
+  return out.join('\n');
+}
+
+function parseSectionExercises(section) {
+  const txt = section.lines.join('\n');
+  const out = [];
+  const title = section.title.toLowerCase();
+  const lines = section.lines.map(s => s.trim()).filter(Boolean);
+
+  // 1) Try the Strength Intensity pattern: name → "N Working Sets" → working set lines
+  const groups = extractStrengthGroups(lines);
+  for (const g of groups) {
+    if (!g.name || /unknown/i.test(g.name)) continue;
+    const line = strengthToLiftoscript(g);
+    if (line) out.push({ line, note: g.note });
+  }
+
+  // 2) Try the Strength Balance / Superset pattern:
+  //    "3 sets" (or "3-4 sets") followed by "1. Exercise; reps @tempo", "2. Exercise; reps", ...
+  if (out.length === 0) {
+    const supersetGroups = extractSupersetGroups(lines);
+    for (const g of supersetGroups) {
+      out.push({ line: supersetToLiftoscript(g), note: null });
+    }
+  }
+
+  // 3) Conditioning / chipper / AMRAP / EMOM — emit a placeholder + commented breakdown
+  if (out.length === 0 && /amrap|grinder|chipper|every\s+\d+|emom|cal\s+(bike|row|run)|burpee|devils?\s+press/i.test(txt)) {
+    const note = lines.slice(0, 30).map(l => '/// ' + l).join('\n');
+    out.push({
+      line: `Conditioning / 1x1 0lb`,
+      note: `[Conditioning] ${section.title}\n${note}`,
+    });
+  }
+
+  // 4) Cooldown / Mobility / Recovery
+  if (out.length === 0 && /(cooldown|mobility|recovery|stretch|hip flexor|squat mobility|middle splits)/i.test(title + ' ' + txt)) {
+    out.push({
+      line: `Cooldown / 1x1 0lb`,
+      note: `[Cooldown] ${lines.slice(0, 15).join(' • ')}`,
+    });
+  }
+
+  // 5) Warmup
+  if (out.length === 0 && /warm[\s-]?up/i.test(title)) {
+    out.push({
+      line: `Warmup / 1x1 0lb`,
+      note: `[Warmup] ${lines.slice(0, 15).join(' • ')}`,
+    });
+  }
+
+  // 6) Daily Focus Notes — keep as comment-only
+  if (out.length === 0 && /focus/i.test(title)) {
+    out.push({
+      line: '',
+      note: `[Notes] ${lines.slice(0, 8).join(' ')}`,
+    });
+  }
+
+  // Filter out empty lines
+  return out.filter(o => o.line || o.note);
+}
+
+function extractSupersetGroups(lines) {
+  // "N sets" or "N-N sets" header (without "Working") followed by exercise
+  // lines. Exercise lines come in two forms:
+  //   "1. Exercise Name; 8 reps @21X1"   (numbered)
+  //   "Exercise Name; 8 reps @21X1"      (unnumbered)
+  // Stop walking on Loading/Effort notes, next section, or another set header.
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const m = lines[i].match(/^(\d+)(?:-(\d+))?\s+sets?\b/i);
+    if (m && !/working/i.test(lines[i])) {
+      const sets = parseInt(m[1]);
+      const exercises = [];
+      let j = i + 1;
+      while (j < lines.length) {
+        const ln = lines[j];
+        if (/^Loading Note|^Effort Note|^Coach Note|^Rep Scheme|^[A-G]\)/i.test(ln)) break;
+        if (/^\d+(?:-\d+)?\s+sets?\b/i.test(ln) && !/Working/i.test(ln)) break;
+        if (/Working Sets?/i.test(ln)) break;
+
+        // Try numbered form first
+        let exM = ln.match(/^(\d+)[.)]\s*(.+?)(?:;\s*(.+))?$/);
+        if (exM) {
+          exercises.push({ name: cleanName(exM[2]), spec: exM[3] || '' });
+          j++;
+          continue;
+        }
+        // Unnumbered: "Name; reps spec" — must contain ';' and have a reps token
+        const semi = ln.match(/^(.+?);\s*(\d.+)$/);
+        if (semi && /\d+(?:-\d+)?\s*(?:reps?|sec|seconds?|min)|@\s*\d/i.test(semi[2])) {
+          exercises.push({ name: cleanName(semi[1]), spec: semi[2] });
+          j++;
+          continue;
+        }
+        // Skip rest/transition lines
+        if (/^rest\s+/i.test(ln) || /^- /.test(ln) || /^[*]/.test(ln) || /back to 1/i.test(ln) || /directly into/i.test(ln)) {
+          j++;
+          continue;
+        }
+        // Unknown line — also skip
+        j++;
+      }
+      if (exercises.length >= 1) {
+        out.push({ sets, exercises });
+        i = j;
+        continue;
+      }
+    }
+    i++;
+  }
+  return out;
+}
+
+function supersetToLiftoscript(g) {
+  return g.exercises.map(ex => {
+    const name = sanitizeExerciseName(ex.name);
+    // Try to pull reps from spec like "8 reps @21X1" or "6-10 reps @30X0"
+    let reps = '?', rpe = '', tempo = '';
+    const repsM = ex.spec.match(/^(\d+(?:-\d+)?)\s*(?:reps?)?(?:\/side)?/);
+    if (repsM) reps = repsM[1];
+    const tempoM = ex.spec.match(/@\s*(\d{2,3}X\d|\d[A-Z]\d[A-Z]?)/);
+    if (tempoM) tempo = ' // tempo ' + tempoM[1];
+    const rpeM = ex.spec.match(/RPE\s*(\d+(?:-\d+)?)/i);
+    if (rpeM) rpe = ' @' + rpeM[1].split('-')[0];
+    return `${name} / ${g.sets}x${reps}${rpe} 0lb+${tempo}`;
+  }).join('\n');
+}
+
+function extractStrengthGroups(lines) {
+  const groups = [];
+  let i = 0;
+  while (i < lines.length) {
+    // Strength Intensity sections use "N Working Sets". Plain "N sets" is the
+    // superset pattern and is handled by extractSupersetGroups.
+    const setLineRe = /^(\d+)(?:-(\d+))?\s+working\s+sets?\b(.*)$/i;
+    const m = lines[i].match(setLineRe);
+    if (m) {
+      const setsLow = parseInt(m[1]);
+      const setsHigh = m[2] ? parseInt(m[2]) : null;
+      const tail = (m[3] || '').toLowerCase();
+      const restMatch = tail.match(/rest\s+(\d+(?:[-–]\d+)?)\s*(min|minutes?|sec|seconds?)/);
+      let restSec = null;
+      if (restMatch) {
+        const n = parseInt(restMatch[1]);
+        restSec = /min/.test(restMatch[2]) ? n * 60 : n;
+      }
+      // Walk back to find exercise name (first non-empty line that looks like a name)
+      let nameIdx = i - 1;
+      while (nameIdx >= 0 && (looksLikePrescription(lines[nameIdx]) || /^\d/.test(lines[nameIdx]))) nameIdx--;
+      const name = nameIdx >= 0 ? lines[nameIdx] : '(unknown exercise)';
+
+      // Walk forward to find Working Set lines
+      const setSpecs = [];
+      let j = i + 1;
+      while (j < lines.length) {
+        const wm = lines[j].match(/^Working Set\s*(\d+)\s*[-–]\s*(.+)$/i);
+        const wmu = lines[j].match(/^Warm[- ]Up Set\s*[-–]\s*(.+)$/i);
+        if (wm) {
+          setSpecs.push(parseSetSpec(wm[2]));
+        } else if (wmu) {
+          // Skip warmup set
+        } else if (/^[A-G]\)/.test(lines[j]) || setLineRe.test(lines[j])) {
+          break;
+        } else if (/^Loading Note|^Rep Scheme|^Effort Note|^Coach Note/i.test(lines[j])) {
+          break;
+        }
+        j++;
+      }
+
+      const sets = setSpecs.length || setsLow;
+      groups.push({
+        name: cleanName(name),
+        sets,
+        setSpecs,
+        restSec,
+      });
+      i = j;
+      continue;
+    }
+    i++;
+  }
+  return groups;
+}
+
+function parseSetSpec(rest) {
+  // examples:
+  //   "10 @ 20X1 - RPE 7"
+  //   "10 reps @ 20X1 - RPE 8"
+  //   "8 @ 22X1 - RPE 9"
+  //   "10/side @ 20X0 - RPE 7"
+  //   "Use the same weight as previous sets and perform Max Unbroken reps @20X1"
+  //   "Perform Max Unbroken reps @30X0 - RPE 9-10"
+  //   "3.3.3 @ 20X1 - RPE 7"
+  const out = { raw: rest };
+  const repsM = rest.match(/^([\d.]+|Max[\w\s]*?reps|Max\s+UB|Max\s+Unbroken)/i);
+  if (repsM) out.reps = repsM[1];
+  const tempoM = rest.match(/@\s*(\d{2,3}X\d|\d{2,3}\d{1,2}|\d[A-Z]\d[A-Z]?)/i);
+  if (tempoM) out.tempo = tempoM[1];
+  const rpeM = rest.match(/RPE\s*(\d+(?:-\d+)?)/i);
+  if (rpeM) out.rpe = rpeM[1];
+  if (/per side|\/side/i.test(rest)) out.perSide = true;
+  return out;
+}
+
+function looksLikePrescription(line) {
+  return /^(\d+|warm[- ]up\s+set|working\s+set|rest\s+|loading\s+note|rep\s+scheme|effort\s+note)/i.test(line);
+}
+
+function cleanName(n) {
+  return n.replace(/\s*\([^)]*\)\s*$/, '').trim();
+}
+
+function strengthToLiftoscript(g) {
+  if (!g.name) return null;
+  const exName = sanitizeExerciseName(g.name);
+
+  let setsPart;
+  if (g.setSpecs.length) {
+    // If all sets share reps and only RPE varies, use one line
+    const allReps = g.setSpecs.map(s => s.reps).filter(Boolean);
+    const allRPE = g.setSpecs.map(s => s.rpe).filter(Boolean);
+    const sameReps = allReps.every(r => r === allReps[0]);
+    if (sameReps && allReps[0]) {
+      const reps = formatReps(allReps[0]);
+      // Use highest RPE as target (top set)
+      const topRpe = allRPE.length ? allRPE[allRPE.length - 1] : null;
+      setsPart = `${g.setSpecs.length}x${reps}${topRpe ? ' @' + topRpe.split('-')[0] : ''}`;
+    } else {
+      setsPart = g.setSpecs.map(s => {
+        const r = formatReps(s.reps || '?');
+        const rpe = s.rpe ? ' @' + s.rpe.split('-')[0] : '';
+        return `1x${r}${rpe}`;
+      }).join(', ');
+    }
+  } else {
+    setsPart = `${g.sets}x?`;
+  }
+
+  const rest = g.restSec ? ` / ${g.restSec}s` : '';
+  const tempo = g.setSpecs[0]?.tempo ? ` // tempo ${g.setSpecs[0].tempo}` : '';
+  return `${exName} / ${setsPart} 0lb+${rest}${tempo}`;
+}
+
+function formatReps(reps) {
+  if (typeof reps !== 'string') return String(reps);
+  if (/^Max/i.test(reps)) return '1+';
+  if (/^[\d.]+$/.test(reps)) {
+    if (/\./.test(reps)) {
+      // cluster like 3.3.3 -> total reps
+      const total = reps.split('.').map(Number).reduce((a, b) => a + b, 0);
+      return String(total);
+    }
+    return reps;
+  }
+  return reps;
+}
+
+function sanitizeExerciseName(n) {
+  return n.replace(/\//g, ' or ').replace(/\s+/g, ' ').trim();
+}
+
+//======================================================================
+// STORAGE — IndexedDB
+//======================================================================
+const DB_NAME = 'persist-viewer';
+const DB_VERSION = 1;
+const STORE_WEEKS = 'weeks';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => resolve(req.result);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_WEEKS)) {
+        db.createObjectStore(STORE_WEEKS, { keyPath: 'mondayStr' });
+      }
+    };
+  });
+}
+
+async function dbGetAllWeeks() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_WEEKS, 'readonly');
+    const req = tx.objectStore(STORE_WEEKS).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbPutWeeks(weeks) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_WEEKS, 'readwrite');
+    const store = tx.objectStore(STORE_WEEKS);
+    for (const w of weeks) store.put(w);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbClearWeeks() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_WEEKS, 'readwrite');
+    tx.objectStore(STORE_WEEKS).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbDeleteWeek(mondayStr) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_WEEKS, 'readwrite');
+    tx.objectStore(STORE_WEEKS).delete(mondayStr);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function compactWeek(w) {
+  return {
+    mondayStr: w.mondayStr,
+    days: Object.fromEntries(
+      Object.entries(w.days).map(([t, list]) => [
+        t,
+        list.map(d => ({
+          dayName: d.dayName,
+          dateStr: d.dateStr,
+          track: d.track,
+          weekNum: d.weekNum,
+          dayInBlock: d.dayInBlock,
+          content: d.content,
+          source: d.source,
+        })),
+      ])
+    ),
+  };
+}
+
+// Parse a "YYYY-MM-DD" string as local-midnight, not UTC. Plain
+// `new Date("2026-04-27")` parses as UTC and shifts the displayed date by one
+// in negative-offset timezones (e.g. EDT shows it as Apr 26).
+function parseISODateLocal(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function hydrateWeek(w) {
+  return {
+    mondayStr: w.mondayStr,
+    monday: parseISODateLocal(w.mondayStr),
+    days: Object.fromEntries(
+      Object.entries(w.days).map(([t, list]) => [
+        t,
+        list.map(d => ({ ...d, date: parseISODateLocal(d.dateStr) })),
+      ])
+    ),
+  };
+}
+
+async function loadStored() {
+  try {
+    // Migrate from old localStorage cache (one-time)
+    const legacy = localStorage.getItem(STORAGE_KEY);
+    if (legacy) {
+      try {
+        const parsed = JSON.parse(legacy);
+        await dbPutWeeks(parsed);
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) { /* ignore */ }
+    }
+    const raw = await dbGetAllWeeks();
+    return raw.map(hydrateWeek).sort((a, b) => b.monday.getTime() - a.monday.getTime());
+  } catch (e) {
+    console.warn('Failed to load from IndexedDB', e);
+    return [];
+  }
+}
+
+async function saveStored(weeks) {
+  try {
+    await dbPutWeeks(weeks.map(compactWeek));
+  } catch (e) {
+    console.warn('IndexedDB write failed', e);
+    showToast('Could not save to local database', 'error');
+  }
+}
+
+//======================================================================
+// UI STATE
+//======================================================================
+const state = {
+  weeks: [],          // [{mondayStr, monday, days: {trackKey: [day,...]}}]
+  selectedTrack: TRACKS[0].key,
+  selectedWeekIdx: 0,
+  selectedDay: 'Monday',
+  drawerOpen: false,
+  autoSelected: false,
+};
+
+function fmtDate(d) {
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function fmtMonthDay(d) {
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// Pull the weekNum (1–6, position within the 6-week block) from any track's
+// first day in that calendar week. Returns null if no parsed days exist.
+function weekBlockNum(w) {
+  for (const list of Object.values(w.days || {})) {
+    if (list && list.length && list[0].weekNum) return list[0].weekNum;
+  }
+  return null;
+}
+
+// Group state.weeks (newest→oldest) into 6-week training blocks. A block
+// starts (newest-first) when we encounter a Week-6 sentinel; we keep adding
+// until the next Week-6, then close the block.
+function groupIntoBlocks(weeks) {
+  const blocks = [];
+  let current = null;
+  weeks.forEach((w, idx) => {
+    const wn = weekBlockNum(w);
+    if (current && wn === 6) {
+      blocks.push(current);
+      current = null;
+    }
+    if (!current) current = { weeks: [], indices: [] };
+    current.weeks.push(w);
+    current.indices.push(idx);
+  });
+  if (current) blocks.push(current);
+  return blocks;
+}
+
+function showToast(msg, kind) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = (kind === 'error') ? 'show error' : 'show';
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { t.className = ''; }, 2400);
+}
+
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return [...document.querySelectorAll(sel)]; }
+
+function sameDay(a, b) {
+  return a.getFullYear() === b.getFullYear()
+      && a.getMonth() === b.getMonth()
+      && a.getDate() === b.getDate();
+}
+
+function toggleDrawer(force) {
+  state.drawerOpen = (force === undefined) ? !state.drawerOpen : !!force;
+  document.body.classList.toggle('drawer-open', state.drawerOpen);
+}
+
+function showOverflow(show) {
+  const m = $('#overflowMenu');
+  if (show === undefined) show = m.hasAttribute('hidden');
+  if (show) m.removeAttribute('hidden');
+  else m.setAttribute('hidden', '');
+}
+
+//======================================================================
+// IMPORT FLOW
+//======================================================================
+async function importFiles(fileList) {
+  const files = [...fileList].filter(f => f.name.toLowerCase().endsWith('.pdf'));
+  if (files.length === 0) {
+    showToast('No PDFs in that drop', 'error');
+    return;
+  }
+  $('#progress').classList.add('active');
+  let done = 0;
+  const newWeeks = [];
+  for (const f of files) {
+    try {
+      const lines = await extractPdfLines(f, p => {
+        const overall = (done + p) / files.length;
+        $('#progressFill').style.width = (overall * 100).toFixed(1) + '%';
+      });
+      const weeks = parseFile(lines, f.name);
+      newWeeks.push(...weeks);
+    } catch (e) {
+      console.error('Failed to parse', f.name, e);
+      showToast(`Failed: ${f.name}`, 'error');
+    }
+    done++;
+  }
+  $('#progress').classList.remove('active');
+  $('#progressFill').style.width = '0%';
+
+  // Merge with existing
+  mergeWeeks(newWeeks);
+  await saveStored(state.weeks);
+  showToast(`Imported ${files.length} PDF${files.length > 1 ? 's' : ''}`);
+  enterApp();
+}
+
+function mergeWeeks(newWeeks) {
+  const byKey = new Map(state.weeks.map(w => [w.mondayStr, w]));
+  for (const nw of newWeeks) {
+    const ex = byKey.get(nw.mondayStr);
+    if (!ex) {
+      byKey.set(nw.mondayStr, nw);
+    } else {
+      // Merge days: prefer existing data unless track is missing
+      for (const [trk, list] of Object.entries(nw.days)) {
+        if (!ex.days[trk]) ex.days[trk] = list;
+      }
+    }
+  }
+  state.weeks = [...byKey.values()].sort(
+    (a, b) => b.monday.getTime() - a.monday.getTime()
+  );
+}
+
+//======================================================================
+// RENDER
+//======================================================================
+function enterApp() {
+  if (state.weeks.length === 0) {
+    $('#dropzone').style.display = 'flex';
+    $('#app').classList.remove('visible');
+    return;
+  }
+  $('#dropzone').style.display = 'none';
+  $('#app').classList.add('visible');
+
+  // Make sure selected track is one we actually have
+  const haveTracks = new Set();
+  for (const w of state.weeks) {
+    for (const t of Object.keys(w.days)) haveTracks.add(t);
+  }
+  if (!haveTracks.has(state.selectedTrack)) {
+    state.selectedTrack = TRACKS.find(t => haveTracks.has(t.key))?.key || TRACKS[0].key;
+  }
+
+  // First-load: jump to today's week + day if data exists for the current track.
+  if (!state.autoSelected) {
+    const todayMondayStr = mondayOf(new Date()).toISOString().slice(0, 10);
+    const idx = state.weeks.findIndex(w => w.mondayStr === todayMondayStr);
+    if (idx >= 0) {
+      state.selectedWeekIdx = idx;
+      const todayName = DAY_NAMES[(new Date().getDay() + 6) % 7]; // Mon=0..Sun=6
+      const days = state.weeks[idx].days[state.selectedTrack] || [];
+      if (days.find(d => d.dayName === todayName)) {
+        state.selectedDay = todayName;
+      }
+    }
+    state.autoSelected = true;
+  }
+
+  renderTrackSelect(haveTracks);
+  renderWeekList();
+  renderDayTabs();
+  renderDayContent();
+  $('#weekCount').textContent = `${state.weeks.length} week${state.weeks.length > 1 ? 's' : ''} loaded`;
+}
+
+function renderTrackSelect(haveTracks) {
+  const sel = $('#trackSelect');
+  sel.innerHTML = '';
+  for (const t of TRACKS) {
+    const opt = document.createElement('option');
+    opt.value = t.key;
+    opt.textContent = t.label + (haveTracks.has(t.key) ? '' : ' (none)');
+    if (!haveTracks.has(t.key)) opt.disabled = true;
+    if (t.key === state.selectedTrack) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function renderWeekList() {
+  const aside = $('#weekList');
+  const existing = aside.querySelectorAll('.week-btn');
+  const sameStructure = existing.length === state.weeks.length;
+
+  // Fast path: count matches → just toggle classes / update sub text. Avoids
+  // the flicker and the scroll-jump that came with full rebuilds on click.
+  if (sameStructure) {
+    existing.forEach((btn, idx) => {
+      btn.classList.toggle('active', idx === state.selectedWeekIdx);
+      const w = state.weeks[idx];
+      const has = !!w.days[state.selectedTrack];
+      const sub = btn.querySelector('.sub');
+      if (sub) sub.textContent = has ? (w.days[state.selectedTrack].length + 'd') : '—';
+    });
+    return;
+  }
+
+  // Full rebuild — preserve scroll position so adding new weeks doesn't jump.
+  // The actual scroll container is the inner .week-list (aside is a flex column).
+  const prevList = aside.querySelector('.week-list');
+  const prevScroll = prevList ? prevList.scrollTop : 0;
+  aside.innerHTML = '';
+
+  const head = document.createElement('div');
+  head.className = 'drawer-head';
+  head.innerHTML = `
+    <div>
+      <div class="title">Weeks</div>
+      <div class="sub">${state.weeks.length} loaded</div>
+    </div>
+    <button class="icon-btn close-btn" id="drawerCloseBtn" title="Close" aria-label="Close drawer">×</button>
+  `;
+  aside.appendChild(head);
+  head.querySelector('#drawerCloseBtn').addEventListener('click', () => toggleDrawer(false));
+
+  const wrap = document.createElement('div');
+  wrap.className = 'week-list';
+  aside.appendChild(wrap);
+
+  const todayMondayStr = mondayOf(new Date()).toISOString().slice(0, 10);
+  const blocks = groupIntoBlocks(state.weeks);
+
+  for (const block of blocks) {
+    const oldest = block.weeks[block.weeks.length - 1];
+    const newest = block.weeks[0];
+    const range = oldest.monday.getTime() === newest.monday.getTime()
+      ? fmtMonthDay(newest.monday)
+      : `${fmtMonthDay(oldest.monday)} — ${fmtMonthDay(newest.monday)}`;
+    const headerEl = document.createElement('div');
+    headerEl.className = 'block-header';
+    headerEl.innerHTML = `
+      <span class="block-label">Block</span>
+      <span class="block-range">${escapeHtml(range)}</span>
+    `;
+    wrap.appendChild(headerEl);
+
+    block.weeks.forEach((w, j) => {
+      const idx = block.indices[j];
+      const btn = document.createElement('button');
+      btn.className = 'week-btn' + (idx === state.selectedWeekIdx ? ' active' : '');
+      const has = !!w.days[state.selectedTrack];
+      const isCurrent = w.mondayStr === todayMondayStr;
+      const wn = weekBlockNum(w);
+      btn.innerHTML = `
+        <span class="label">${isCurrent ? '<span class="now-dot" title="This week"></span>' : ''}<span>${fmtDate(w.monday)}</span>${wn ? ` <span class="wn">W${wn}</span>` : ''}</span>
+        <span class="sub">${has ? (w.days[state.selectedTrack].length + 'd') : '—'}</span>
+        <span class="check" aria-hidden="true">✓</span>
+      `;
+      btn.onclick = () => {
+        state.selectedWeekIdx = idx;
+        renderWeekList();
+        renderDayTabs();
+        renderDayContent();
+        if (window.matchMedia('(max-width: 767px)').matches) toggleDrawer(false);
+      };
+      wrap.appendChild(btn);
+    });
+  }
+
+  wrap.scrollTop = prevScroll;
+}
+
+function renderDayTabs() {
+  const tabs = $('#dayTabs');
+  tabs.innerHTML = '';
+  const w = state.weeks[state.selectedWeekIdx];
+  if (!w) return;
+  const days = w.days[state.selectedTrack] || [];
+  // Map dayName -> day
+  const byName = Object.fromEntries(days.map(d => [d.dayName, d]));
+  if (!byName[state.selectedDay]) state.selectedDay = days[0]?.dayName || 'Monday';
+  const today = new Date();
+  for (const dn of DAY_NAMES) {
+    const day = byName[dn];
+    const btn = document.createElement('button');
+    const classes = [];
+    if (dn === state.selectedDay) classes.push('active');
+    if (day && sameDay(day.date, today)) classes.push('is-today');
+    btn.className = classes.join(' ');
+    btn.innerHTML = `
+      <span class="day">${dn.slice(0, 3)}</span>
+      <span class="date">${day ? day.date.getDate() : '–'}</span>
+    `;
+    btn.disabled = !day;
+    if (day) {
+      btn.onclick = () => {
+        state.selectedDay = dn;
+        renderDayTabs();
+        renderDayContent();
+      };
+    }
+    tabs.appendChild(btn);
+  }
+}
+
+function renderDayContent() {
+  const main = $('#dayContent');
+  main.innerHTML = '';
+  const w = state.weeks[state.selectedWeekIdx];
+  if (!w) return;
+  const days = w.days[state.selectedTrack] || [];
+  const day = days.find(d => d.dayName === state.selectedDay);
+  if (!day) {
+    main.innerHTML = `
+      <div class="empty">
+        <div class="icon" aria-hidden="true">🌿</div>
+        <div class="headline">Rest day</div>
+        <div class="sub">No workout for ${escapeHtml(state.selectedDay)} on this track. Try another day or switch tracks above.</div>
+      </div>`;
+    return;
+  }
+
+  const split = splitSections(day.content);
+  const ctx = { weekMonday: w.mondayStr, track: state.selectedTrack, day: state.selectedDay };
+
+  const header = document.createElement('div');
+  header.className = 'day-header';
+  header.innerHTML = `
+    <span class="dow">${escapeHtml(day.dayName)}</span>
+    <span class="date-text">${escapeHtml(fmtDate(day.date))}</span>
+  `;
+  // Progress chip + per-day reset (rendered below after sections so we can count totals).
+  const chip = document.createElement('span');
+  chip.className = 'progress-chip';
+  chip.id = 'dayProgressChip';
+  header.appendChild(chip);
+  main.appendChild(header);
+
+  if (split.subtitle) {
+    const sub = document.createElement('p');
+    sub.className = 'subtitle';
+    sub.textContent = split.subtitle;
+    main.appendChild(sub);
+  }
+
+  if (split.sections.length === 0) {
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h3><span class="letter">·</span><span class="title">Notes</span></h3><div class="raw-text">${escapeHtml(reflowText(split.pre))}</div>`;
+    main.appendChild(sec);
+    updateDayProgress(ctx);
+    return;
+  }
+
+  for (const s of split.sections) {
+    const sec = document.createElement('section');
+    const h3 = document.createElement('h3');
+    h3.innerHTML = `<span class="letter">${escapeHtml(s.letter)}</span><span class="title">${escapeHtml(s.title)}</span>`;
+    sec.appendChild(h3);
+
+    const body = renderSectionBody(s, ctx);
+    sec.appendChild(body);
+    main.appendChild(sec);
+  }
+
+  updateDayProgress(ctx);
+}
+
+function updateDayProgress(ctx) {
+  const chip = document.getElementById('dayProgressChip');
+  if (!chip) return;
+  const trackables = document.querySelectorAll('article.day [data-track-key]');
+  const total = trackables.length;
+  if (total === 0) { chip.style.display = 'none'; return; }
+  let done = 0;
+  trackables.forEach(el => { if (el.classList.contains('done')) done++; });
+  chip.classList.toggle('complete', done === total && total > 0);
+  chip.innerHTML = `<span>${done}/${total} done</span>`;
+  if (done > 0) {
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'reset-day';
+    reset.title = 'Reset this day';
+    reset.setAttribute('aria-label', 'Reset this day');
+    reset.textContent = '↺';
+    reset.addEventListener('click', e => {
+      e.stopPropagation();
+      clearTrackerForDay(ctx.weekMonday, ctx.track, ctx.day);
+      renderDayContent();
+    });
+    chip.appendChild(reset);
+  }
+  chip.style.display = '';
+}
+
+// Build a structured DOM tree for a workout section. Tries strength-intensity
+// first, then superset, then falls back to monospace text.
+function renderSectionBody(section, ctx) {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  const lines = section.lines.map(s => s.trim()).filter(Boolean);
+  const sectionCtx = ctx ? { ...ctx, section: section.letter } : null;
+
+  // 1) Strength Intensity pattern
+  const intensityGroups = extractStrengthGroups(lines).filter(g => g.name && !/unknown/i.test(g.name));
+  if (intensityGroups.length) {
+    for (const g of intensityGroups) wrap.appendChild(renderStrengthCard(g, sectionCtx));
+    // Also dump any leading/trailing notes (Loading Note text etc.)
+    const notes = extractTrailingNotes(lines);
+    if (notes) wrap.appendChild(makeNotesEl(notes));
+    return wrap;
+  }
+
+  // 2) Superset pattern
+  const supersets = extractSupersetGroups(lines);
+  if (supersets.length) {
+    supersets.forEach((sg, i) => wrap.appendChild(renderSupersetCard(sg, sectionCtx, i)));
+    const notes = extractTrailingNotes(lines);
+    if (notes) wrap.appendChild(makeNotesEl(notes));
+    return wrap;
+  }
+
+  // 3) Fallback — reflowed prose (Daily Focus Notes, warmups, cooldowns…)
+  const pre = document.createElement('div');
+  pre.className = 'raw-text';
+  pre.textContent = reflowText(section.lines);
+  wrap.appendChild(pre);
+  if (sectionCtx) wrap.appendChild(makeMarkDoneBtn(tkey(sectionCtx.weekMonday, sectionCtx.track, sectionCtx.day, sectionCtx.section, 'section', 'done')));
+  return wrap;
+}
+
+function makeMarkDoneBtn(key) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mark-done';
+  btn.dataset.trackKey = key;
+  const done = isDone(key);
+  if (done) btn.classList.add('done');
+  btn.textContent = done ? '✓ Done' : 'Mark done';
+  return btn;
+}
+
+function extractTrailingNotes(lines) {
+  const idx = lines.findIndex(l => /^(Loading Note|Effort Note|Coach Note|Rep Scheme|Effort)\b/i.test(l));
+  if (idx < 0) return null;
+  return lines.slice(idx).join('\n');
+}
+
+function makeNotesEl(text) {
+  const el = document.createElement('div');
+  el.className = 'raw-text';
+  el.style.marginTop = '8px';
+  el.textContent = reflowText(text.split('\n'));
+  return el;
+}
+
+// PDFs hard-wrap prose lines at narrow column widths. Re-flow consecutive
+// lines into paragraphs when they look like soft wraps (line doesn't end on
+// sentence punctuation and next line doesn't start with a list/section marker).
+function reflowText(lines) {
+  const isTitleCase = (s) => {
+    const words = s.split(/\s+/).filter(Boolean);
+    if (words.length < 2 || words.length > 10) return false;
+    const minorWords = /^(a|an|and|or|the|of|to|in|on|for|with|by|at|from|as|but)$/i;
+    let cap = 0, lower = 0;
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i].replace(/[^A-Za-z]/g, '');
+      if (!w) continue;
+      if (i > 0 && minorWords.test(w)) continue;
+      if (/^[A-Z]/.test(w)) cap++;
+      else if (/^[a-z]/.test(w)) lower++;
+    }
+    return cap >= 2 && lower === 0;
+  };
+  // Workout list items like "Cat Cow x 5 reps", "Pigeon Stretch; 30-60 sec/side",
+  // "3 Sets", "10 reps @ 20X1 - RPE 7"
+  const isListItem = (s) =>
+    /(?:reps?|secs?|seconds?|min|minutes?|sets?|rounds?|cal|kg|lb)(?:\/side)?\s*$/i.test(s) ||
+    /\bx\s*\d/i.test(s) ||
+    /;\s*\d/.test(s) ||
+    /\b\d+\s*(?:reps?|secs?|min|sets?|rounds?)\b/i.test(s) ||
+    /@\s*\d/.test(s);
+
+  const isHardBreak = (prev, next) => {
+    if (!prev) return false;
+    if (/[.!?:;]["')\]]?\s*$/.test(prev)) return true;          // ends in sentence punct
+    if (!next) return true;
+    if (/^[A-G]\)\s/.test(next)) return true;                    // "B) Warmup..."
+    if (/^\d+[.)]\s/.test(next)) return true;                    // "1. Exercise"
+    if (/^[-+*•]\s/.test(next)) return true;                     // bullets
+    if (/^(Short on Time|Loading Note|Effort Note|Coach Note|Rep Scheme|Loading|Working Set|Warm[- ]Up Set|REMINDER|We will|This document)/i.test(next)) return true;
+    if (/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i.test(next)) return true;
+    if (/^Week\s+\d+\s+Day\s+\d+/i.test(next)) return true;
+    if (/^[A-Z]{2,}\b/.test(next) && next.length < 40) return true; // ALL-CAPS short heading
+    // List items — both prev being one and next starting like one are signals
+    if (isListItem(prev)) return true;
+    if (isListItem(next)) return true;
+    // Short Title Case heading on the previous line (e.g. "Volume and Intensity Progression")
+    if (prev.length < 70 && isTitleCase(prev) && /^[A-Z]/.test(next)) return true;
+    return false;
+  };
+  const out = [];
+  let buf = '';
+  for (const raw of lines) {
+    const ln = raw.trim();
+    if (!ln) {
+      if (buf) { out.push(buf); buf = ''; }
+      continue;
+    }
+    if (buf === '') { buf = ln; continue; }
+    if (isHardBreak(buf, ln)) {
+      out.push(buf);
+      buf = ln;
+    } else {
+      buf += ' ' + ln;
+    }
+  }
+  if (buf) out.push(buf);
+  return out.join('\n');
+}
+
+function renderStrengthCard(g, ctx) {
+  const card = document.createElement('div');
+  card.className = 'exercise';
+
+  const name = document.createElement('div');
+  name.className = 'ex-name';
+  name.textContent = g.name;
+  name.appendChild(makeVideoLink(g.name));
+  card.appendChild(name);
+
+  const chips = document.createElement('div');
+  chips.className = 'chips';
+  chips.appendChild(makeChip('Sets', String(g.setSpecs.length || g.sets)));
+  if (g.restSec) chips.appendChild(makeChip('Rest', formatRest(g.restSec)));
+  if (g.setSpecs[0]?.tempo) chips.appendChild(makeChip('Tempo', g.setSpecs[0].tempo));
+  card.appendChild(chips);
+
+  const exCtx = ctx ? { ...ctx, exercise: g.name } : null;
+  if (g.setSpecs.length) {
+    card.appendChild(renderSetGrid(g.setSpecs, exCtx));
+  }
+  return card;
+}
+
+function renderSupersetCard(sg, ctx, groupIdx) {
+  const card = document.createElement('div');
+  card.className = 'exercise';
+
+  const tag = document.createElement('div');
+  tag.className = 'superset-tag';
+  tag.textContent = sg.exercises.length > 1
+    ? `${sg.exercises.length}-exercise circuit · ${sg.sets} sets`
+    : `${sg.sets} sets`;
+  card.appendChild(tag);
+
+  for (const ex of sg.exercises) {
+    const row = document.createElement('div');
+    row.className = 'exercise-row';
+
+    const n = document.createElement('div');
+    n.className = 'ex-name';
+    n.textContent = ex.name;
+    n.appendChild(makeVideoLink(ex.name));
+    row.appendChild(n);
+
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    const repsM = ex.spec.match(/^(\d+(?:-\d+)?)\s*(?:reps?)?(?:\/side)?/);
+    if (repsM) chips.appendChild(makeChip('Reps', repsM[1] + (/side/i.test(ex.spec) ? '/side' : '')));
+    const tempoM = ex.spec.match(/@\s*(\d{2,3}X\d|\d[A-Z]\d[A-Z]?)/);
+    if (tempoM) chips.appendChild(makeChip('Tempo', tempoM[1]));
+    const rpeM = ex.spec.match(/RPE\s*(\d+(?:-\d+)?)/i);
+    if (rpeM) chips.appendChild(makeChip('RPE', rpeM[1]));
+    const secM = ex.spec.match(/(\d+(?:-\d+)?)\s*sec/i);
+    if (secM) chips.appendChild(makeChip('Hold', secM[1] + 's'));
+    if (chips.children.length) row.appendChild(chips);
+
+    card.appendChild(row);
+  }
+
+  if (ctx && sg.sets > 0) {
+    const rounds = document.createElement('div');
+    rounds.className = 'rounds';
+    const lbl = document.createElement('span');
+    lbl.className = 'rounds-label';
+    lbl.textContent = 'Rounds';
+    rounds.appendChild(lbl);
+    const groupTag = `g${groupIdx || 0}`;
+    for (let r = 1; r <= sg.sets; r++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'round-btn';
+      const key = tkey(ctx.weekMonday, ctx.track, ctx.day, ctx.section, groupTag, 'round', r);
+      btn.dataset.trackKey = key;
+      if (isDone(key)) btn.classList.add('done');
+      btn.textContent = String(r);
+      rounds.appendChild(btn);
+    }
+    card.appendChild(rounds);
+  }
+  return card;
+}
+
+function renderSetGrid(setSpecs, ctx) {
+  const grid = document.createElement('div');
+  grid.className = 'set-grid';
+  const head = document.createElement('div');
+  head.className = 'row head';
+  head.innerHTML = `<div class="num">#</div><div class="reps">Reps</div><div class="rpe">RPE</div>`;
+  grid.appendChild(head);
+  setSpecs.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const repsLabel = formatSetReps(s);
+    const rpe = s.rpe || '';
+    const rpePri = rpe ? rpe.split('-')[0] : '';
+    if (ctx) {
+      const key = tkey(ctx.weekMonday, ctx.track, ctx.day, ctx.section, ctx.exercise, 'set', i + 1);
+      row.dataset.trackKey = key;
+      if (isDone(key)) row.classList.add('done');
+    }
+    row.innerHTML = `
+      <div class="num">${i + 1}</div>
+      <div class="reps">${escapeHtml(repsLabel)}</div>
+      <div class="rpe" data-rpe="${escapeHtml(rpePri)}">${escapeHtml(rpe ? '@' + rpe : '–')}</div>
+    `;
+    grid.appendChild(row);
+  });
+  return grid;
+}
+
+function formatSetReps(s) {
+  if (!s.reps) return '?';
+  if (/^Max/i.test(s.reps)) return 'Max';
+  return s.reps + (s.perSide ? '/side' : '');
+}
+
+function formatRest(sec) {
+  if (sec >= 60 && sec % 60 === 0) return (sec / 60) + ' min';
+  if (sec >= 60) return Math.floor(sec / 60) + 'm ' + (sec % 60) + 's';
+  return sec + 's';
+}
+
+function makeChip(label, value) {
+  const c = document.createElement('span');
+  c.className = 'chip';
+  c.innerHTML = `${escapeHtml(label)} <strong>${escapeHtml(value)}</strong>`;
+  return c;
+}
+
+function makeVideoLink(exerciseName) {
+  const cleaned = exerciseName.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+or\s+.+$/i, '').trim();
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'video-link';
+  btn.title = `Watch "${cleaned}"`;
+  btn.innerHTML = '<span class="yt-tri">▶</span> video';
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    showVideoModal(cleaned);
+  });
+  return btn;
+}
+
+//======================================================================
+// VIDEO LOOKUP (Piped API → YouTube embed, biased to Functional Bodybuilding)
+//======================================================================
+const VIDEO_CACHE_KEY = 'persist-viewer-video-cache-v1';
+const TRACKER_KEY = 'persist-viewer-tracker-v1';
+
+//----- Workout tracker (per-set / per-round / per-section completion) -----
+const _tracker = { data: null };
+function tracker() {
+  if (!_tracker.data) {
+    try { _tracker.data = JSON.parse(localStorage.getItem(TRACKER_KEY) || '{}'); }
+    catch { _tracker.data = {}; }
+  }
+  return _tracker.data;
+}
+function saveTracker() {
+  try { localStorage.setItem(TRACKER_KEY, JSON.stringify(_tracker.data || {})); } catch {}
+}
+function isDone(key) { return !!tracker()[key]; }
+function toggleDone(key) {
+  const t = tracker();
+  if (t[key]) delete t[key];
+  else t[key] = Date.now();
+  saveTracker();
+  return !!t[key];
+}
+function tkey(...parts) { return parts.map(String).join('|'); }
+function clearTracker() {
+  _tracker.data = {};
+  try { localStorage.removeItem(TRACKER_KEY); } catch {}
+}
+function clearTrackerForDay(weekMonday, track, day) {
+  const t = tracker();
+  const prefix = tkey(weekMonday, track, day) + '|';
+  for (const k of Object.keys(t)) {
+    if (k.startsWith(prefix)) delete t[k];
+  }
+  saveTracker();
+}
+const PIPED_INSTANCES = [
+  'https://api.piped.private.coffee',
+  'https://pipedapi.kavin.rocks',
+  'https://pipedapi.adminforge.de',
+];
+const FB_CHANNEL_RE = /functional\s*bodybuilding/i;
+
+function loadVideoCache() {
+  try { return JSON.parse(localStorage.getItem(VIDEO_CACHE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function saveVideoCache(cache) {
+  try { localStorage.setItem(VIDEO_CACHE_KEY, JSON.stringify(cache)); } catch {}
+}
+
+async function findVideo(exerciseName) {
+  const cache = loadVideoCache();
+  if (cache[exerciseName]) return cache[exerciseName];
+
+  const query = `${exerciseName} Functional Bodybuilding`;
+  let lastErr = null;
+  for (const base of PIPED_INSTANCES) {
+    try {
+      const resp = await fetch(`${base}/search?q=${encodeURIComponent(query)}&filter=videos`,
+        { signal: AbortSignal.timeout(6000) });
+      if (!resp.ok) { lastErr = new Error(`HTTP ${resp.status}`); continue; }
+      const data = await resp.json();
+      const items = data.items || [];
+      if (!items.length) { lastErr = new Error('No results'); continue; }
+      const fb = items.find(it => FB_CHANNEL_RE.test(it.uploaderName || ''));
+      const pick = fb || items[0];
+      const m = (pick.url || '').match(/v=([\w-]+)/);
+      if (!m) { lastErr = new Error('No video id'); continue; }
+      const result = {
+        videoId: m[1],
+        title: pick.title || '',
+        channel: pick.uploaderName || '',
+        fromChannel: !!fb,
+      };
+      cache[exerciseName] = result;
+      saveVideoCache(cache);
+      return result;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('No Piped instance reachable');
+}
+
+function showVideoModal(exerciseName) {
+  const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(exerciseName + ' Functional Bodybuilding')}`;
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `
+    <div class="modal video-modal">
+      <header>
+        <h3>${escapeHtml(exerciseName)}</h3>
+        <button data-close aria-label="Close">×</button>
+      </header>
+      <div class="video-frame">
+        <div class="video-state">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="sub">Looking up video…</div>
+        </div>
+      </div>
+      <div class="video-caption" hidden></div>
+    </div>
+  `;
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  bg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => bg.remove()));
+  bg.querySelector('.modal').addEventListener('click', e => e.stopPropagation());
+
+  const escClose = (e) => {
+    if (e.key === 'Escape') {
+      bg.remove();
+      document.removeEventListener('keydown', escClose, true);
+    }
+  };
+  document.addEventListener('keydown', escClose, true);
+
+  document.body.appendChild(bg);
+
+  const frame = bg.querySelector('.video-frame');
+  const caption = bg.querySelector('.video-caption');
+
+  findVideo(exerciseName).then(v => {
+    // Pick the embed source: YouTube's player when on http(s), Piped's player on
+    // file:// (YouTube rejects null origins). Both honor the same VIDEO_ID.
+    const isFileProto = location.protocol === 'file:';
+    const embedUrl = isFileProto
+      ? `https://piped.video/embed/${encodeURIComponent(v.videoId)}`
+      : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.videoId)}?autoplay=1&rel=0`;
+    frame.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    caption.hidden = false;
+    const ytWatch = `https://www.youtube.com/watch?v=${encodeURIComponent(v.videoId)}`;
+    caption.innerHTML = `
+      <div class="video-title">${escapeHtml(v.title || exerciseName)}</div>
+      <div class="video-meta">
+        ${v.fromChannel
+          ? `<span class="channel-pill" title="From the Functional Bodybuilding channel">✓ ${escapeHtml(v.channel)}</span>`
+          : `<span>${escapeHtml(v.channel || '')}</span>`}
+        <a class="video-fallback" href="${ytWatch}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
+      </div>
+    `;
+  }).catch(err => {
+    frame.innerHTML = `
+      <div class="video-state">
+        <div style="font-size: 32px; opacity: 0.6;">▶</div>
+        <div>Couldn't load video</div>
+        <div class="sub">${escapeHtml(err && err.message || 'Network error')}</div>
+        <a href="${ytSearch}" target="_blank" rel="noopener noreferrer">Search on YouTube ↗</a>
+      </div>
+    `;
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+//======================================================================
+// EXPORT MODAL
+//======================================================================
+function showExportModal() {
+  const w = state.weeks[state.selectedWeekIdx];
+  if (!w) return;
+  const text = generateLiftoscript(w, state.selectedTrack);
+
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `
+    <div class="modal" onclick="event.stopPropagation()">
+      <header>
+        <h3>Liftoscript — ${escapeHtml((TRACKS.find(t => t.key === state.selectedTrack) || {}).label || state.selectedTrack)} · ${fmtDate(w.monday)}</h3>
+        <button data-close>×</button>
+      </header>
+      <div class="body">
+        <div class="help-text">
+          Copy this and paste it into Liftosaur:
+          <strong>Open app → Programs → "+" → Create New Program → choose "Create from text"</strong>.
+          Lifts use placeholder weights (<code>0lb+</code>) — Liftosaur will ask you for the weight on first set.
+          Conditioning, warmups, and cooldowns are kept as <code>///</code> notes inside <code>Conditioning / Warmup / Cooldown</code> placeholder exercises.
+          Tempos (e.g. <code>20X1</code>) are inline comments.
+        </div>
+        <textarea id="exportText" readonly></textarea>
+      </div>
+      <div class="actions">
+        <button id="copyBtn" class="primary">Copy</button>
+        <button id="dlBtn">Download .liftoscript</button>
+        <button data-close>Close</button>
+      </div>
+    </div>
+  `;
+  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+  document.body.appendChild(bg);
+  bg.querySelector('#exportText').value = text;
+  bg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => bg.remove());
+  bg.querySelector('#copyBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard');
+    } catch {
+      bg.querySelector('#exportText').select();
+      document.execCommand('copy');
+      showToast('Copied (fallback)');
+    }
+  };
+  bg.querySelector('#dlBtn').onclick = () => {
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const trackSlug = state.selectedTrack.toLowerCase().replace(/\s+/g, '-');
+    a.download = `persist-${trackSlug}-${w.mondayStr}.liftoscript.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+}
+
+//======================================================================
+// WIRING
+//======================================================================
+async function setup() {
+  // Drop zone
+  const dz = $('#dropzone');
+  const box = $('#dropBox');
+  $('#fileInput').addEventListener('change', e => importFiles(e.target.files));
+  ['dragenter', 'dragover'].forEach(ev =>
+    dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragging'); })
+  );
+  ['dragleave', 'drop'].forEach(ev =>
+    dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragging'); })
+  );
+  dz.addEventListener('drop', e => importFiles(e.dataTransfer.files));
+
+  // App-level drop (when app is shown)
+  document.addEventListener('drop', e => {
+    if (!$('#app').classList.contains('visible')) return;
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    importFiles(e.dataTransfer.files);
+  });
+  document.addEventListener('dragover', e => {
+    if ($('#app').classList.contains('visible') && e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+    }
+  });
+
+  // App controls
+  $('#trackSelect').addEventListener('change', e => {
+    state.selectedTrack = e.target.value;
+    renderWeekList();
+    renderDayTabs();
+    renderDayContent();
+  });
+  $('#exportBtn').addEventListener('click', showExportModal);
+  $('#addMoreBtn').addEventListener('click', () => $('#fileInput').click());
+  $('#clearBtn').addEventListener('click', async () => {
+    if (!confirm('Clear everything? This wipes loaded weeks, workout tracking, and cached video lookups. Your original PDFs are untouched.')) return;
+    await dbClearWeeks();
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    try { localStorage.removeItem(VIDEO_CACHE_KEY); } catch {}
+    clearTracker();
+    state.weeks = [];
+    state.selectedWeekIdx = 0;
+    state.autoSelected = false;
+    toggleDrawer(false);
+    $('#dropzone').style.display = 'flex';
+    $('#app').classList.remove('visible');
+    showToast('Cleared everything');
+  });
+  $('#themeBtn').addEventListener('click', toggleTheme);
+
+  // Drawer (mobile)
+  $('#drawerBtn').addEventListener('click', () => toggleDrawer());
+  $('#scrim').addEventListener('click', () => toggleDrawer(false));
+
+  // Overflow menu (mobile)
+  const overflowBtn = $('#overflowBtn');
+  overflowBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    showOverflow();
+  });
+  $('#ovAddBtn').addEventListener('click', () => { showOverflow(false); $('#fileInput').click(); });
+  $('#ovClearBtn').addEventListener('click', () => { showOverflow(false); $('#clearBtn').click(); });
+  document.addEventListener('click', e => {
+    const menu = $('#overflowMenu');
+    if (menu.hasAttribute('hidden')) return;
+    if (menu.contains(e.target) || e.target === overflowBtn) return;
+    showOverflow(false);
+  });
+
+  // Close drawer / overflow when transitioning to desktop width.
+  window.addEventListener('resize', () => {
+    if (window.matchMedia('(min-width: 768px)').matches) {
+      toggleDrawer(false);
+      showOverflow(false);
+    }
+  });
+
+  // Workout tracking — single delegated click handler for any [data-track-key].
+  $('#dayContent').addEventListener('click', e => {
+    if (e.target.closest('.video-link') || e.target.closest('.reset-day')) return;
+    const el = e.target.closest('[data-track-key]');
+    if (!el) return;
+    const key = el.dataset.trackKey;
+    const nowDone = toggleDone(key);
+    el.classList.toggle('done', nowDone);
+    if (el.classList.contains('mark-done')) {
+      el.textContent = nowDone ? '✓ Done' : 'Mark done';
+    }
+    // Refresh the day-header progress chip
+    const w = state.weeks[state.selectedWeekIdx];
+    if (w) updateDayProgress({ weekMonday: w.mondayStr, track: state.selectedTrack, day: state.selectedDay });
+  });
+
+  // Keyboard
+  document.addEventListener('keydown', e => {
+    if (!$('#app').classList.contains('visible')) return;
+    if (e.key === 'Escape') {
+      if (state.drawerOpen) { toggleDrawer(false); return; }
+      if (!$('#overflowMenu').hasAttribute('hidden')) { showOverflow(false); return; }
+    }
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowLeft') {
+      const cur = DAY_NAMES.indexOf(state.selectedDay);
+      const w = state.weeks[state.selectedWeekIdx];
+      const days = w?.days[state.selectedTrack] || [];
+      const have = new Set(days.map(d => d.dayName));
+      for (let i = cur - 1; i >= 0; i--) {
+        if (have.has(DAY_NAMES[i])) { state.selectedDay = DAY_NAMES[i]; renderDayTabs(); renderDayContent(); return; }
+      }
+    } else if (e.key === 'ArrowRight') {
+      const cur = DAY_NAMES.indexOf(state.selectedDay);
+      const w = state.weeks[state.selectedWeekIdx];
+      const days = w?.days[state.selectedTrack] || [];
+      const have = new Set(days.map(d => d.dayName));
+      for (let i = cur + 1; i < 7; i++) {
+        if (have.has(DAY_NAMES[i])) { state.selectedDay = DAY_NAMES[i]; renderDayTabs(); renderDayContent(); return; }
+      }
+    }
+  });
+
+  // Theme
+  initTheme();
+
+  // Initial render
+  state.weeks = await loadStored();
+  if (state.weeks.length > 0) enterApp();
+}
+
+//======================================================================
+// THEME
+//======================================================================
+const THEME_KEY = 'persist-viewer-theme';
+function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  let theme = saved;
+  if (!theme) {
+    theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  applyTheme(theme);
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = $('#themeBtn');
+  if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = cur === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  localStorage.setItem(THEME_KEY, next);
+}
+
+setup();
+</script>
+</body>
+</html>
