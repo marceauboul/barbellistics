@@ -7,3 +7,6 @@
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://lazpjqivgjjafmyjmvjd.supabase.co https://www.liftosaur.com https://www.strava.com https://accounts.google.com https://cdn.jsdelivr.net/npm/chart.js@4.4.0/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/ https://cdn.jsdelivr.net/sm/ https://static.cloudflareinsights.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://lazpjqivgjjafmyjmvjd.supabase.co
   X-DNS-Prefetch-Control: off
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/pdf_viewer/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://api.piped.private.coffee https://pipedapi.kavin.rocks https://pipedapi.adminforge.de; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://piped.video; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
