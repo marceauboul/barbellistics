@@ -199,6 +199,23 @@
     border-radius: 4px;
     border: 1px solid var(--border);
   }
+  #dropzone .help .privacy-line {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: var(--sp-2);
+  }
+  #dropzone .dz-footer {
+    margin-top: var(--sp-5);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+  #dropzone .dz-footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  #dropzone .dz-footer a:hover { text-decoration: underline; }
   @media (min-width: 768px) {
     #dropzone h1 { font-size: 36px; }
     #dropzone .box { padding: 60px 40px; }
@@ -1332,17 +1349,22 @@
 
 <div id="dropzone">
   <h1>Workout PDF Viewer</h1>
-  <p class="lede">Drop your weekly program PDFs here. We'll parse them and let you browse any track, any week, any day — and export to Liftosaur.</p>
+  <p class="lede">A simpler, more readable view of workout PDFs you already own — scan a session here, then log the exercises into your own tracking app. Just a different way to look at a PDF you already have.</p>
   <label class="box" id="dropBox" for="fileInput">
     <div><strong>Drop PDFs here</strong> or click to choose files</div>
     <div class="hint">Multi-select OK · files stay on your device</div>
     <input type="file" id="fileInput" multiple accept="application/pdf">
   </label>
   <div class="help notice">
-    <strong>You must own or be subscribed to the program you upload.</strong>
-    This tool only formats workout PDFs you already have access to.
-    Files never leave your device — parsing happens locally and is cached in your browser.
+    <span class="privacy-line">Nothing is stored on our servers — ever.</span>
+    No accounts. No uploads. No copy of your program kept by us. Your PDF is parsed entirely inside your browser and cached locally on your device so reloads are instant — clearing your browser data wipes everything.
+    <br><br>
+    This tool simply reformats a PDF you already own so it's easier to read on any screen and quicker to log into your own tracker.
+    <strong>You must own or be subscribed to any program you upload</strong> — this is just an alternate view of content you already have access to.
   </div>
+  <footer class="dz-footer">
+    Made with love by the <a href="https://www.barbellistics.com" target="_blank" rel="noopener">Barbellistics.com</a> team
+  </footer>
 </div>
 
 <div id="app">
