@@ -996,6 +996,138 @@
   }
   .video-caption .video-fallback:hover { text-decoration: underline; }
 
+  /* Thumbnail-first poster (shown before play) */
+  .video-poster {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #000;
+    overflow: hidden;
+    border: 0;
+    padding: 0;
+  }
+  .video-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--t-fast), filter var(--t-fast);
+  }
+  .video-poster:hover img,
+  .video-poster:focus-visible img {
+    transform: scale(1.03);
+    filter: brightness(0.78);
+  }
+  .video-poster:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .video-play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 18px rgba(0,0,0,0.7));
+    transition: transform var(--t-fast);
+  }
+  .video-poster:hover .video-play-overlay,
+  .video-poster:focus-visible .video-play-overlay {
+    transform: scale(1.08);
+  }
+
+  /* "Wrong video?" toggle button */
+  .video-toggle-alts {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    padding: 3px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  }
+  .video-toggle-alts:hover {
+    background: var(--panel-3);
+    color: var(--text);
+    border-color: var(--text);
+  }
+
+  /* Alternatives picker */
+  .video-alternatives {
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .video-alts-label {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: var(--sp-2);
+    font-weight: 700;
+  }
+  .video-alt-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--sp-2);
+  }
+  .video-alt-tile {
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    transition: border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+    color: var(--text);
+  }
+  .video-alt-tile:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+  .video-alt-tile:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .video-alt-thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #000;
+  }
+  .video-alt-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .video-alt-title {
+    font-size: var(--fs-xs);
+    color: var(--text);
+    padding: 6px 8px 2px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-weight: 500;
+  }
+  .video-alt-channel {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    padding: 0 8px 8px;
+    display: block;
+  }
+
   /* Empty state */
   article.day .empty {
     display: flex;
@@ -1463,6 +1595,43 @@ function mondayOf(date) {
 //======================================================================
 // DAY CONTENT -> SECTIONS
 //======================================================================
+// Older PDFs (pre-Mar 2026) drop the A)..G) prefix and just show the title
+// alone, e.g. "Warmup (8 min):" or "Strength Intensity 1 (15 min):".
+// These prefixes mark the start of a section line; the negative list rules out
+// look-alikes that appear inside a section body (Warm-Up Set / Working Set …).
+const UNLETTERED_SECTION_PREFIXES = [
+  /^Daily Focus(?:\s+Notes?)?\b/i,
+  /^Warmup\b/i,
+  /^Warm[\s-]Up\s*\(/i,
+  /^Strength Intensity(?:\s+\d)?\b/i,
+  /^Strength Balance\b/i,
+  /^Finisher\b/i,
+  /^Cool[\s-]?down\b/i,
+  /^Active Recovery\b/i,
+  /^OPTIONAL[\s-]+Active Recovery\b/i,
+  /^PERSIST RECOVERY MOBILITY SESSION\b/i,
+  /^Hinge\s*\+\s*Core\b/i,
+  /^Upper Couplets\b/i,
+  /^Lower Couplets\b/i,
+  /^Vertical\s+Push\/?Pull\s+Conditioning\b/i,
+  /^High Turnover Cardio\b/i,
+  /^Interval\s+(?:Lower|Upper)\s+Body\b/i,
+  /^[\w\s\/\+&]*Conditioning\b/i,
+];
+const UNLETTERED_SECTION_NEGATIVE = [
+  /^Warm[\s-]?Up\s+Set\b/i,
+  /^Working\s+Set\b/i,
+  /^Loading\s+Note\b/i,
+  /^Effort\s+Note\b/i,
+  /^Coach\s+Note\b/i,
+  /^Rep\s+Scheme\b/i,
+];
+function looksLikeUnletteredSection(line) {
+  if (!line || line.length > 100) return false;
+  if (UNLETTERED_SECTION_NEGATIVE.some(re => re.test(line))) return false;
+  return UNLETTERED_SECTION_PREFIXES.some(re => re.test(line));
+}
+
 function splitSections(contentLines) {
   // First few lines: day header line, sometimes "Week N Day M ..." line,
   // sometimes a track-name line. Skip until we hit the first letter-section
@@ -1481,6 +1650,30 @@ function splitSections(contentLines) {
     else cur.lines.push(raw);
   }
   if (cur) sections.push(cur);
+
+  // Fallback for older PDF format: no letter-prefixed sections found,
+  // so detect by known title prefixes and synthesize letters A, B, C…
+  if (sections.length === 0) {
+    pre = [];
+    cur = null;
+    let letterIdx = 0;
+    for (const raw of contentLines) {
+      if (looksLikeUnletteredSection(raw)) {
+        if (cur) sections.push(cur);
+        const title = raw.replace(/[:\s]+$/, '').trim();
+        cur = {
+          letter: String.fromCharCode(65 + Math.min(letterIdx, 6)),
+          title,
+          lines: [],
+        };
+        letterIdx++;
+        continue;
+      }
+      if (!cur) pre.push(raw);
+      else cur.lines.push(raw);
+    }
+    if (cur) sections.push(cur);
+  }
 
   // Pre includes the day-name header, the Week-N-Day-M line, and possibly
   // a "Active Recovery Day" subtitle. Pull a useful subtitle from there.
@@ -1707,9 +1900,12 @@ function extractStrengthGroups(lines) {
         const n = parseInt(restMatch[1]);
         restSec = /min/.test(restMatch[2]) ? n * 60 : n;
       }
-      // Walk back to find exercise name (first non-empty line that looks like a name)
+      // Walk back to find exercise name (first non-empty line that looks like a name).
+      // looksLikePrescription handles the "this is a set/rest/note line" case;
+      // we don't blanket-skip any line starting with a digit, since exercise names
+      // legitimately do (e.g. "1 1/4 DB Bench Press").
       let nameIdx = i - 1;
-      while (nameIdx >= 0 && (looksLikePrescription(lines[nameIdx]) || /^\d/.test(lines[nameIdx]))) nameIdx--;
+      while (nameIdx >= 0 && looksLikePrescription(lines[nameIdx])) nameIdx--;
       const name = nameIdx >= 0 ? lines[nameIdx] : '(unknown exercise)';
 
       // Walk forward to find Working Set lines
@@ -1766,7 +1962,10 @@ function parseSetSpec(rest) {
 }
 
 function looksLikePrescription(line) {
-  return /^(\d+|warm[- ]up\s+set|working\s+set|rest\s+|loading\s+note|rep\s+scheme|effort\s+note)/i.test(line);
+  // Numeric-only prescriptions ("3 Working Sets", "30 sec rest") share a digit
+  // prefix with exercise names like "1 1/4 DB Bench Press". Match a digit prefix
+  // only when followed by a unit/keyword that signals a prescription.
+  return /^(\d+(?:[-–]\d+)?\s*(?:reps?|sets?|working|min|minutes?|sec|seconds?|rounds?|x\b|@|cal|kg|lb)|warm[- ]up\s+set|working\s+set|rest\s+|loading\s+note|rep\s+scheme|effort\s+note|coach\s+note)/i.test(line);
 }
 
 function cleanName(n) {
@@ -2620,7 +2819,7 @@ function makeVideoLink(exerciseName) {
 //======================================================================
 // VIDEO LOOKUP (Piped API → YouTube embed, biased to Functional Bodybuilding)
 //======================================================================
-const VIDEO_CACHE_KEY = 'persist-viewer-video-cache-v1';
+const VIDEO_CACHE_KEY = 'persist-viewer-video-cache-v2';
 const TRACKER_KEY = 'persist-viewer-tracker-v1';
 
 //----- Workout tracker (per-set / per-round / per-section completion) -----
@@ -2685,19 +2884,30 @@ async function findVideo(exerciseName) {
       const data = await resp.json();
       const items = data.items || [];
       if (!items.length) { lastErr = new Error('No results'); continue; }
-      const fb = items.find(it => FB_CHANNEL_RE.test(it.uploaderName || ''));
-      const pick = fb || items[0];
-      const m = (pick.url || '').match(/v=([\w-]+)/);
-      if (!m) { lastErr = new Error('No video id'); continue; }
-      const result = {
-        videoId: m[1],
-        title: pick.title || '',
-        channel: pick.uploaderName || '',
-        fromChannel: !!fb,
-      };
-      cache[exerciseName] = result;
+      const results = items
+        .map(it => {
+          const m = (it.url || '').match(/v=([\w-]+)/);
+          if (!m) return null;
+          const videoId = m[1];
+          return {
+            videoId,
+            title: it.title || '',
+            channel: it.uploaderName || '',
+            thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            fromChannel: FB_CHANNEL_RE.test(it.uploaderName || ''),
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 5);
+      if (!results.length) { lastErr = new Error('No video id'); continue; }
+      const fbIdx = results.findIndex(r => r.fromChannel);
+      const pickedIdx = fbIdx >= 0 ? fbIdx : 0;
+      const picked = results[pickedIdx];
+      const alternatives = results.filter((_, i) => i !== pickedIdx);
+      const out = { picked, alternatives };
+      cache[exerciseName] = out;
       saveVideoCache(cache);
-      return result;
+      return out;
     } catch (e) {
       lastErr = e;
     }
@@ -2722,6 +2932,7 @@ function showVideoModal(exerciseName) {
         </div>
       </div>
       <div class="video-caption" hidden></div>
+      <div class="video-alternatives" hidden></div>
     </div>
   `;
   bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
@@ -2740,26 +2951,97 @@ function showVideoModal(exerciseName) {
 
   const frame = bg.querySelector('.video-frame');
   const caption = bg.querySelector('.video-caption');
+  const altsEl = bg.querySelector('.video-alternatives');
 
-  findVideo(exerciseName).then(v => {
-    // Pick the embed source: YouTube's player when on http(s), Piped's player on
-    // file:// (YouTube rejects null origins). Both honor the same VIDEO_ID.
-    const isFileProto = location.protocol === 'file:';
-    const embedUrl = isFileProto
-      ? `https://piped.video/embed/${encodeURIComponent(v.videoId)}`
-      : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.videoId)}?autoplay=1&rel=0`;
-    frame.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  let picked = null;
+  let alternatives = [];
+  let altsExpanded = false;
+
+  const renderPlayer = (video, autoplay) => {
+    picked = video;
+    if (autoplay) {
+      const isFileProto = location.protocol === 'file:';
+      const embedUrl = isFileProto
+        ? `https://piped.video/embed/${encodeURIComponent(video.videoId)}`
+        : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.videoId)}?autoplay=1&rel=0`;
+      frame.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    } else {
+      frame.innerHTML = `
+        <div class="video-poster" tabindex="0" role="button" aria-label="Play video">
+          <img src="${escapeHtml(video.thumbnail)}" alt="" loading="lazy" />
+          <div class="video-play-overlay" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="72" height="72" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+      `;
+      const poster = frame.querySelector('.video-poster');
+      const play = () => renderPlayer(video, true);
+      poster.addEventListener('click', play);
+      poster.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); }
+      });
+    }
+
     caption.hidden = false;
-    const ytWatch = `https://www.youtube.com/watch?v=${encodeURIComponent(v.videoId)}`;
+    const ytWatch = `https://www.youtube.com/watch?v=${encodeURIComponent(video.videoId)}`;
     caption.innerHTML = `
-      <div class="video-title">${escapeHtml(v.title || exerciseName)}</div>
+      <div class="video-title">${escapeHtml(video.title || exerciseName)}</div>
       <div class="video-meta">
-        ${v.fromChannel
-          ? `<span class="channel-pill" title="From the Functional Bodybuilding channel">✓ ${escapeHtml(v.channel)}</span>`
-          : `<span>${escapeHtml(v.channel || '')}</span>`}
+        ${video.fromChannel
+          ? `<span class="channel-pill" title="From the Functional Bodybuilding channel">✓ ${escapeHtml(video.channel)}</span>`
+          : `<span>${escapeHtml(video.channel || '')}</span>`}
+        ${alternatives.length ? `<button type="button" class="video-toggle-alts" data-action="toggle-alts">${altsExpanded ? 'Hide alternatives' : 'Wrong video?'}</button>` : ''}
         <a class="video-fallback" href="${ytWatch}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
       </div>
     `;
+    const toggleBtn = caption.querySelector('[data-action="toggle-alts"]');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        altsExpanded = !altsExpanded;
+        altsEl.hidden = !altsExpanded;
+        toggleBtn.textContent = altsExpanded ? 'Hide alternatives' : 'Wrong video?';
+      });
+    }
+  };
+
+  const renderAlternatives = () => {
+    if (!alternatives.length) {
+      altsEl.hidden = true;
+      altsEl.innerHTML = '';
+      return;
+    }
+    altsEl.innerHTML = `
+      <div class="video-alts-label">Pick a different video:</div>
+      <div class="video-alt-grid">
+        ${alternatives.map((alt, i) => `
+          <button type="button" class="video-alt-tile" data-alt="${i}" title="${escapeHtml(alt.title || '')}">
+            <span class="video-alt-thumb"><img src="${escapeHtml(alt.thumbnail)}" alt="" loading="lazy" /></span>
+            <span class="video-alt-title">${escapeHtml(alt.title || '')}</span>
+            <span class="video-alt-channel">${alt.fromChannel ? '✓ ' : ''}${escapeHtml(alt.channel || '')}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    altsEl.hidden = !altsExpanded;
+    altsEl.querySelectorAll('.video-alt-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        const idx = parseInt(tile.dataset.alt, 10);
+        const newPicked = alternatives[idx];
+        const oldPicked = picked;
+        alternatives.splice(idx, 1, oldPicked);
+        const cache = loadVideoCache();
+        cache[exerciseName] = { picked: newPicked, alternatives: [...alternatives] };
+        saveVideoCache(cache);
+        renderPlayer(newPicked, true);
+        renderAlternatives();
+      });
+    });
+  };
+
+  findVideo(exerciseName).then(({ picked: p, alternatives: alts }) => {
+    alternatives = [...(alts || [])];
+    renderPlayer(p, false);
+    renderAlternatives();
   }).catch(err => {
     frame.innerHTML = `
       <div class="video-state">
