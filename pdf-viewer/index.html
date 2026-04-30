@@ -199,6 +199,12 @@
     border-radius: 4px;
     border: 1px solid var(--border);
   }
+  #dropzone .help .privacy-line {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: var(--sp-2);
+  }
   #dropzone .restore-link {
     margin-top: var(--sp-4);
     color: var(--muted);
@@ -214,6 +220,17 @@
     font: inherit;
   }
   #dropzone .restore-link button:hover { color: var(--text); }
+  #dropzone .dz-footer {
+    margin-top: var(--sp-5);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+  #dropzone .dz-footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  #dropzone .dz-footer a:hover { text-decoration: underline; }
   @media (min-width: 768px) {
     #dropzone h1 { font-size: 36px; }
     #dropzone .box { padding: 60px 40px; }
@@ -1362,6 +1379,9 @@
   <div class="restore-link">
     Already have a backup file? <button type="button" id="dzRestoreBtn">Restore from backup</button>
   </div>
+  <footer class="dz-footer">
+    Made with love by the <a href="https://www.barbellistics.com" target="_blank" rel="noopener">Barbellistics.com</a> team
+  </footer>
 </div>
 
 <div id="app">
