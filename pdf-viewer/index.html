@@ -199,6 +199,21 @@
     border-radius: 4px;
     border: 1px solid var(--border);
   }
+  #dropzone .restore-link {
+    margin-top: var(--sp-4);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+  #dropzone .restore-link button {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    font: inherit;
+  }
+  #dropzone .restore-link button:hover { color: var(--text); }
   @media (min-width: 768px) {
     #dropzone h1 { font-size: 36px; }
     #dropzone .box { padding: 60px 40px; }
@@ -250,7 +265,6 @@
     header.bar #weekCount { display: inline; }
     header.bar #addMoreBtn,
     header.bar #clearBtn { display: inline-flex; }
-    header.bar #overflowBtn { display: none; }
     header.bar #exportBtn .lbl-full { display: inline; }
     header.bar #exportBtn .lbl-short { display: none; }
     header.bar #trackSelect { max-width: none; }
@@ -1343,6 +1357,9 @@
     This tool only formats workout PDFs you already have access to.
     Files never leave your device — parsing happens locally and is cached in your browser.
   </div>
+  <div class="restore-link">
+    Already have a backup file? <button type="button" id="dzRestoreBtn">Restore from backup</button>
+  </div>
 </div>
 
 <div id="app">
@@ -1363,6 +1380,8 @@
   </header>
   <div class="menu" id="overflowMenu" hidden>
     <button id="ovAddBtn">+ Add PDFs</button>
+    <button id="ovExportDataBtn">Download backup</button>
+    <button id="ovImportDataBtn">Restore from backup</button>
     <button id="ovClearBtn" class="danger">Clear cache</button>
   </div>
   <div id="scrim"></div>
@@ -1376,6 +1395,7 @@
 </div>
 
 <div id="toast"></div>
+<input type="file" id="dataFileInput" accept="application/json,.json" style="display:none">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -1386,6 +1406,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 const STORAGE_KEY = 'persist-viewer-v1';
+const SELECTED_TRACK_KEY = 'persist-viewer-selected-track';
+const BACKUP_VERSION = 1;
 
 const TRACKS = [
   { key: 'PUMP LIFT 5x',       label: 'Pump Lift 5x' },
@@ -2152,12 +2174,122 @@ async function saveStored(weeks) {
   }
 }
 
+function loadSelectedTrack() {
+  try {
+    const saved = localStorage.getItem(SELECTED_TRACK_KEY);
+    if (saved && TRACKS.find(t => t.key === saved)) return saved;
+  } catch {}
+  return TRACKS[0].key;
+}
+function saveSelectedTrack(key) {
+  try { localStorage.setItem(SELECTED_TRACK_KEY, key); } catch {}
+}
+
+//======================================================================
+// BACKUP — Export / Import all parsed data
+//======================================================================
+async function exportBackup() {
+  try {
+    const weeks = await dbGetAllWeeks();
+    if (!weeks.length) {
+      showToast('Nothing to back up yet', 'error');
+      return;
+    }
+    let trackerData = {};
+    try { trackerData = JSON.parse(localStorage.getItem(TRACKER_KEY) || '{}') || {}; }
+    catch {}
+    let videoCacheData = {};
+    try { videoCacheData = JSON.parse(localStorage.getItem(VIDEO_CACHE_KEY) || '{}') || {}; }
+    catch {}
+    const payload = {
+      app: 'persist-viewer',
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      selectedTrack: state.selectedTrack,
+      weeks,
+      tracker: trackerData,
+      videoCache: videoCacheData,
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `persist-backup-${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Backed up ${weeks.length} week${weeks.length > 1 ? 's' : ''}`);
+  } catch (e) {
+    console.error('Backup export failed', e);
+    showToast('Backup failed', 'error');
+  }
+}
+
+async function importBackup(file) {
+  try {
+    const text = await file.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch {
+      showToast('Not a valid backup file', 'error');
+      return;
+    }
+    if (!data || data.app !== 'persist-viewer' || !Array.isArray(data.weeks)) {
+      showToast('Not a valid backup file', 'error');
+      return;
+    }
+
+    const existingKeys = new Set(state.weeks.map(w => w.mondayStr));
+    if (data.weeks.length) {
+      const hydrated = data.weeks.map(hydrateWeek);
+      mergeWeeks(hydrated);
+      await saveStored(state.weeks);
+    }
+    const addedWeeks = state.weeks.filter(w => !existingKeys.has(w.mondayStr)).length;
+
+    if (data.tracker && typeof data.tracker === 'object') {
+      const t = tracker();
+      for (const [k, v] of Object.entries(data.tracker)) {
+        if (!t[k]) t[k] = v;
+      }
+      saveTracker();
+    }
+
+    if (data.videoCache && typeof data.videoCache === 'object') {
+      const cache = loadVideoCache();
+      for (const [k, v] of Object.entries(data.videoCache)) {
+        if (!cache[k]) cache[k] = v;
+      }
+      saveVideoCache(cache);
+    }
+
+    if (data.selectedTrack && TRACKS.find(t => t.key === data.selectedTrack)) {
+      state.selectedTrack = data.selectedTrack;
+      saveSelectedTrack(data.selectedTrack);
+    }
+
+    if (addedWeeks > 0) {
+      showToast(`Restored ${addedWeeks} new week${addedWeeks > 1 ? 's' : ''}`);
+    } else if (data.weeks.length) {
+      showToast('Backup already up to date');
+    } else {
+      showToast('Backup restored');
+    }
+    enterApp();
+  } catch (e) {
+    console.error('Backup import failed', e);
+    showToast('Could not read backup file', 'error');
+  }
+}
+
 //======================================================================
 // UI STATE
 //======================================================================
 const state = {
   weeks: [],          // [{mondayStr, monday, days: {trackKey: [day,...]}}]
-  selectedTrack: TRACKS[0].key,
+  selectedTrack: loadSelectedTrack(),
   selectedWeekIdx: 0,
   selectedDay: 'Monday',
   drawerOpen: false,
@@ -2234,7 +2366,12 @@ function showOverflow(show) {
 // IMPORT FLOW
 //======================================================================
 async function importFiles(fileList) {
-  const files = [...fileList].filter(f => f.name.toLowerCase().endsWith('.pdf'));
+  const all = [...fileList];
+  const jsonFile = all.find(f => f.name.toLowerCase().endsWith('.json'));
+  if (jsonFile) {
+    return importBackup(jsonFile);
+  }
+  const files = all.filter(f => f.name.toLowerCase().endsWith('.pdf'));
   if (files.length === 0) {
     showToast('No PDFs in that drop', 'error');
     return;
@@ -3151,6 +3288,7 @@ async function setup() {
   // App controls
   $('#trackSelect').addEventListener('change', e => {
     state.selectedTrack = e.target.value;
+    saveSelectedTrack(e.target.value);
     renderWeekList();
     renderDayTabs();
     renderDayContent();
@@ -3184,7 +3322,20 @@ async function setup() {
     showOverflow();
   });
   $('#ovAddBtn').addEventListener('click', () => { showOverflow(false); $('#fileInput').click(); });
+  $('#ovExportDataBtn').addEventListener('click', () => { showOverflow(false); exportBackup(); });
+  $('#ovImportDataBtn').addEventListener('click', () => { showOverflow(false); $('#dataFileInput').click(); });
   $('#ovClearBtn').addEventListener('click', () => { showOverflow(false); $('#clearBtn').click(); });
+
+  // Backup file input + dropzone restore link
+  $('#dataFileInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importBackup(file);
+    e.target.value = '';
+  });
+  $('#dzRestoreBtn').addEventListener('click', e => {
+    e.preventDefault();
+    $('#dataFileInput').click();
+  });
   document.addEventListener('click', e => {
     const menu = $('#overflowMenu');
     if (menu.hasAttribute('hidden')) return;
