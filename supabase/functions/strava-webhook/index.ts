@@ -3,6 +3,111 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Strava Webhook — handles subscription validation & deauthorization events.
 // verify_jwt: false — Strava sends requests directly (no Supabase JWT).
 
+type DeauthVerificationResult = "confirmed_revoked" | "still_authorized" | "unknown";
+
+async function verifyStravaDeauthorization(
+  serviceClient: ReturnType<typeof createClient>,
+  userId: string,
+  encKey: string | undefined,
+): Promise<DeauthVerificationResult> {
+  if (!encKey) {
+    console.error("strava-webhook: CREDENTIALS_ENCRYPTION_KEY not set; refusing destructive cleanup");
+    return "unknown";
+  }
+
+  let secrets: { access_token?: string; refresh_token?: string };
+  try {
+    const { data: secretsRaw, error } = await serviceClient.rpc("get_decrypted_secret", {
+      p_user_id: userId,
+      p_service: "strava",
+      p_key: encKey,
+    });
+    if (error || !secretsRaw) {
+      console.warn("strava-webhook: could not read stored Strava secrets; refusing cleanup", error);
+      return "unknown";
+    }
+    secrets = JSON.parse(secretsRaw);
+  } catch (err) {
+    console.warn("strava-webhook: failed to parse stored Strava secrets; refusing cleanup", err);
+    return "unknown";
+  }
+
+  if (secrets.access_token) {
+    try {
+      const check = await fetch("https://www.strava.com/api/v3/athlete", {
+        headers: { Authorization: `Bearer ${secrets.access_token}` },
+      });
+      if (check.ok) return "still_authorized";
+      if (![401, 403].includes(check.status)) {
+        console.warn("strava-webhook: Strava token check was inconclusive; refusing cleanup", check.status);
+        return "unknown";
+      }
+    } catch (err) {
+      console.warn("strava-webhook: Strava token check failed; refusing cleanup", err);
+      return "unknown";
+    }
+  }
+
+  const STRAVA_CID = Deno.env.get("STRAVA_CLIENT_ID");
+  const STRAVA_CSECRET = Deno.env.get("STRAVA_CLIENT_SECRET");
+  if (!secrets.refresh_token || !STRAVA_CID || !STRAVA_CSECRET) {
+    console.warn("strava-webhook: cannot refresh Strava token to confirm deauth; refusing cleanup");
+    return "unknown";
+  }
+
+  try {
+    const refreshRes = await fetch("https://www.strava.com/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: STRAVA_CID,
+        client_secret: STRAVA_CSECRET,
+        refresh_token: secrets.refresh_token,
+        grant_type: "refresh_token",
+      }),
+    });
+
+    if (refreshRes.ok) {
+      const tokenData = await refreshRes.json();
+      await serviceClient.rpc("store_encrypted_secret", {
+        p_user_id: userId,
+        p_service: "strava",
+        p_secrets: JSON.stringify({
+          access_token: tokenData.access_token,
+          refresh_token: tokenData.refresh_token,
+        }),
+        p_key: encKey,
+      });
+      return "still_authorized";
+    }
+
+    const refreshText = await refreshRes.text().catch(() => "");
+    let refreshError = "";
+    let refreshErrorIsRevoked = false;
+    try {
+      const parsed = JSON.parse(refreshText);
+      refreshError = String(parsed.error || parsed.message || parsed.errors?.[0]?.code || "");
+      refreshErrorIsRevoked = parsed.error === "invalid_grant" ||
+        (parsed.errors || []).some((e: { resource?: string; field?: string; code?: string }) =>
+          /refresh/i.test(String(e.resource || e.field || "")) &&
+          /invalid|revoked/i.test(String(e.code || ""))
+        );
+    } catch {
+      refreshError = refreshText;
+    }
+
+    if ([400, 401, 403].includes(refreshRes.status) && (refreshErrorIsRevoked || /invalid_grant|revoked/i.test(refreshError))) {
+      return "confirmed_revoked";
+    }
+
+    console.warn("strava-webhook: Strava refresh check was inconclusive; refusing cleanup", refreshRes.status, refreshError.slice(0, 120));
+    return "unknown";
+  } catch (err) {
+    console.warn("strava-webhook: Strava refresh check failed; refusing cleanup", err);
+    return "unknown";
+  }
+}
+
 Deno.serve(async (req) => {
   // ── GET: Strava webhook subscription validation ──
   // Strava sends: GET ?hub.mode=subscribe&hub.challenge=xxx&hub.verify_token=yyy
@@ -82,30 +187,16 @@ Deno.serve(async (req) => {
 
     const userId = matched.user_id;
 
-    // Verify deauth is genuine by checking if the token is actually revoked.
-    // Strava webhooks have no HMAC signature, so anyone who knows an athlete ID
-    // could forge a deauth event and delete user data.
-    if (ENC_KEY) {
-      try {
-        const { data: secretsRaw } = await serviceClient.rpc("get_decrypted_secret", {
-          p_user_id: userId, p_service: "strava", p_key: ENC_KEY
-        });
-        if (secretsRaw) {
-          const secrets = JSON.parse(secretsRaw);
-          if (secrets.access_token) {
-            const check = await fetch("https://www.strava.com/api/v3/athlete", {
-              headers: { Authorization: `Bearer ${secrets.access_token}` }
-            });
-            if (check.ok) {
-              console.warn(`strava-webhook: deauth for athlete ${athleteId} but token still valid — ignoring`);
-              return new Response("OK", { status: 200 });
-            }
-          }
-        }
-      } catch (verifyErr) {
-        // If verification fails (network, parse), proceed with deletion as a safety measure
-        console.warn("strava-webhook: deauth verification failed, proceeding with cleanup:", verifyErr);
-      }
+    // Strava POST webhooks are unsigned. Treat any inconclusive verification as
+    // non-destructive: stale Strava data is safer than attacker-triggered deletion.
+    const deauthStatus = await verifyStravaDeauthorization(serviceClient, userId, ENC_KEY);
+    if (deauthStatus === "still_authorized") {
+      console.warn(`strava-webhook: deauth for athlete ${athleteId} but token still valid — ignoring`);
+      return new Response("OK", { status: 200 });
+    }
+    if (deauthStatus !== "confirmed_revoked") {
+      console.warn(`strava-webhook: could not confirm deauth for athlete ${athleteId} — ignoring`);
+      return new Response("OK", { status: 200 });
     }
 
     console.log(`strava-webhook: confirmed deauth, cleaning up for user ${userId.slice(-8)}`);
