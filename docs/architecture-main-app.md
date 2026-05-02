@@ -1,0 +1,138 @@
+# Barbellistics Main App Architecture
+
+Current as of 2026-05-02. This document covers the logged-in Barbellistics app only: `app.html`, `app.css`, `app.js`, Supabase migrations, and Supabase Edge Functions. It intentionally ignores marketing pages and WOD mini pages.
+
+## Plain-English Summary
+
+Barbellistics is a browser app with a Supabase backend. The browser owns the user experience and analytics rendering. Supabase owns identity, cloud storage, subscriptions, encrypted service secrets, and server-side calls to third-party APIs.
+
+The most important boundary is this: the browser may hold a user's Supabase session token, but it must not hold service-role keys, Stripe secrets, Strava client secrets, Resend keys, or saved Liftosaur/Hevy API keys. Those sensitive values live behind Edge Functions and encrypted database storage.
+
+## Main Files
+
+| File | Role |
+| --- | --- |
+| `app.html` | Logged-in app shell and static DOM containers. Loads Chart.js, Supabase SDK, `app.css`, and `app.js`. |
+| `app.css` | App styling, responsive layout, PWA-safe areas, overlays, tabs, charts, workout cards. |
+| `app.js` | Main application logic: auth boot, cloud sync, source parsing, workout merge, chart rendering, settings, subscriptions, Strava push, manual/AI workout flows. |
+| `sw.js` | PWA service worker. Network-first for HTML/API calls, cache-first for static assets. |
+| `supabase/migrations/*.sql` | Database schema, RLS policies, indexes, encrypted secrets, subscriptions, standards data. |
+| `supabase/functions/*/index.ts` | Edge Functions for protected third-party and admin operations. |
+
+## Runtime Flow
+
+1. The user opens `app.html`.
+2. `app.js` checks the Supabase session.
+3. `initApp()` starts several requests in parallel:
+   - preferences
+   - connected-service metadata
+   - subscription status
+   - strength standards
+   - recent workouts from the last 12 months
+4. The app renders the recent dashboard first for fast first paint.
+5. Older workout history loads in the background.
+6. Source arrays are merged by `buildAllWorkouts()`.
+7. Charts and tabs render from the merged `allWorkouts` list.
+8. Optional auto-reload syncs external sources if the user's settings allow it.
+
+## Data Model
+
+| Table | Purpose | Browser Access |
+| --- | --- | --- |
+| `user_preferences` | Theme, units, bodyweight, goals, chart/settings preferences. | User can CRUD own row through RLS. |
+| `connected_services` | Non-sensitive connection metadata, such as `connected: true`, Strava athlete metadata, and `last_sync_at`. | User can CRUD own rows through RLS. |
+| `service_secrets` | Encrypted service API keys and OAuth tokens. | No browser access. Edge Functions use service role plus helper functions. |
+| `workouts` | Cloud-synced workout records, source id, source name, workout date, JSON workout data. | User can CRUD own rows through RLS. |
+| `subscriptions` | Stripe customer/subscription state. | User can read own row. Edge Functions update using service role. |
+| `strength_standards`, `age_multipliers` | Reference data for strength comparisons. | Read by app for comparison features. |
+
+## Source Data Flow
+
+### Liftosaur and Hevy
+
+The browser sends a request to `proxy-api`. The Edge Function verifies the Supabase user, loads the user's encrypted API key from `service_secrets`, validates the requested endpoint against an allowlist, and calls the external API server-side.
+
+This keeps API keys out of the browser while still letting the browser control the user workflow.
+
+### Strong
+
+Strong is imported from CSV in the browser. Parsed workouts are normalized into the same workout shape and synced to Supabase as `source = 'strong'`.
+
+### Strava
+
+Strava OAuth goes through `strava-auth`. Access and refresh tokens are encrypted in `service_secrets`; non-sensitive athlete metadata is stored in `connected_services`.
+
+Strava activities are normalized into cardio, HIIT, or weightlifting records. Strava can enrich a lifting workout on the same day with heart rate, duration, distance, and calorie data.
+
+### Manual and AI-Parsed Workouts
+
+Manual workouts are saved as `source = 'manual'`. Whiteboard parsing is handled by `parse-whiteboard`, which verifies the Supabase user and calls the AI provider from the server side.
+
+## Merge Model
+
+`buildAllWorkouts()` is the central normalization point. It takes the per-source arrays:
+
+- `workouts`
+- `hevyWorkouts`
+- `strongWorkouts`
+- `stravaActivities`
+- `manualWorkouts`
+
+Then it creates `allWorkouts`.
+
+Rules:
+
+- Lifting sources are grouped by local calendar day.
+- Liftosaur wins over Hevy, Hevy wins over Strong for exercise details.
+- Extra sessions from the winning source on the same day are combined.
+- Strava activities on the same day can enrich the lifting entry.
+- Extra Strava activities stay as separate cardio/HIIT entries.
+- Manual workouts always remain standalone.
+
+This is convenient for analytics, but it is also one of the highest-risk coupling points in the app because many tabs assume the merged workout shape.
+
+## Edge Functions
+
+| Function | External caller | Auth model | Purpose |
+| --- | --- | --- | --- |
+| `proxy-api` | Browser | Internal JWT check | Proxy Liftosaur/Hevy API calls and encrypted API keys. |
+| `strava-auth` | Browser | Internal JWT check | Strava OAuth code exchange, refresh, disconnect. |
+| `strava-webhook` | Strava | Verify token on setup; deauth validation in function | Handle Strava deauthorization cleanup. |
+| `stripe-checkout` | Browser | Internal JWT check | Create Stripe checkout and billing portal sessions. |
+| `stripe-webhook` | Stripe | Stripe signature verification | Reconcile subscription state. |
+| `delete-account` | Browser | Internal JWT check | Delete Supabase auth user and cascade user data. |
+| `parse-whiteboard` | Browser | Internal JWT check | Parse workout images/text via AI provider. |
+| `sync-resend` | Browser or internal Edge Function | Browser JWT or service-role internal call | Sync/delete Resend contacts. |
+
+Several functions are deployed with Supabase gateway JWT verification disabled. That is intentional for this app because the functions perform their own auth checks and browser CORS preflight requests must not be rejected by the gateway before function code runs.
+
+## Stability Assessment
+
+Strong areas:
+
+- User data is protected by RLS.
+- Sensitive service credentials are separated from user-readable metadata.
+- Third-party secrets stay server-side.
+- Workout syncing is chunked and has timeout protection in key paths.
+- Initial dashboard load is optimized by fetching recent history first.
+- Edge Functions now type-check with `deno check`.
+
+Risk areas:
+
+- `app.js` is a large frontend monolith with many global variables.
+- Rendering, state management, source sync, parsing, and subscriptions all live together.
+- Many UI interactions use inline HTML event handlers, which increases coupling.
+- The app relies on manual render invalidation and cache resets.
+- There is no automated browser regression test suite.
+- Historical docs are stale and should not be treated as current architecture.
+
+## Safe Change Strategy
+
+For near-term work, avoid a rewrite. Prefer small extraction steps that keep behavior unchanged:
+
+1. Extract pure helper modules first.
+2. Keep global function names temporarily if inline HTML still calls them.
+3. Add tests around pure functions before moving high-risk logic.
+4. Move state only after the source and render boundaries are clearer.
+5. Deploy Edge Function changes independently from frontend refactors.
+

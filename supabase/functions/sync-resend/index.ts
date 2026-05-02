@@ -29,6 +29,16 @@ function jsonResponse(
   });
 }
 
+function bearerToken(authHeader: string): string {
+  const [scheme, token] = authHeader.split(" ");
+  return scheme?.toLowerCase() === "bearer" ? token || "" : "";
+}
+
+function isServiceRoleRequest(authHeader: string): boolean {
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  return !!serviceRoleKey && bearerToken(authHeader) === serviceRoleKey;
+}
+
 // Contact properties that must be registered in Resend before use.
 // ensureContactProperties() is idempotent — duplicates return 409 which we ignore.
 const CONTACT_PROPS = [
@@ -60,10 +70,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405, corsHeaders);
+  }
 
   try {
     const body = await req.json().catch(() => ({}));
-    const action = body.action || "upsert";
+    const action = body.action === "delete" ? "delete" : "upsert";
     const authHeader = req.headers.get("Authorization") || "";
 
     // ── Resolve user identity ──
@@ -71,10 +84,14 @@ Deno.serve(async (req) => {
     let userEmail: string;
 
     if (body.user_id) {
-      // Internal call from another edge function (service role key)
-      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      if (!serviceRoleKey || authHeader !== `Bearer ${serviceRoleKey}`) {
-        return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
+      // Internal calls from other edge functions may target a specific user,
+      // but only when authenticated with the service-role key. Browser callers
+      // must always resolve identity from their own JWT below.
+      if (!isServiceRoleRequest(authHeader)) {
+        return jsonResponse({ error: "Forbidden" }, 403, corsHeaders);
+      }
+      if (typeof body.user_id !== "string") {
+        return jsonResponse({ error: "Invalid user_id" }, 400, corsHeaders);
       }
       userId = body.user_id;
       const serviceClient = createClient(
@@ -125,7 +142,7 @@ Deno.serve(async (req) => {
           headers: { Authorization: `Bearer ${resendKey}` },
         }
       );
-      console.log("sync-resend: delete", userEmail, "status", res.status);
+      console.log("sync-resend: delete user", userId.slice(-8), "status", res.status);
       return jsonResponse({ success: true }, 200, corsHeaders);
     }
 
@@ -215,16 +232,16 @@ Deno.serve(async (req) => {
           corsHeaders
         );
       }
-      console.log("sync-resend: created", userEmail, "tier", tier);
+      console.log("sync-resend: created user", userId.slice(-8), "tier", tier);
     } else {
-      console.log("sync-resend: updated", userEmail, "tier", tier);
+      console.log("sync-resend: updated user", userId.slice(-8), "tier", tier);
     }
 
     return jsonResponse({ success: true, tier }, 200, corsHeaders);
   } catch (err) {
     console.error("sync-resend error:", err);
     return jsonResponse(
-      { error: err.message || "Internal server error" },
+      { error: err instanceof Error ? err.message : "Internal server error" },
       500,
       corsHeaders
     );

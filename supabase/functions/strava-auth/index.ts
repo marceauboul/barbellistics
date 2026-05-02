@@ -21,6 +21,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -78,7 +84,10 @@ Deno.serve(async (req) => {
     try {
       reqBody = await req.json();
     } catch (parseErr) {
-      console.error("Failed to parse request body:", parseErr.message);
+      console.error(
+        "Failed to parse request body:",
+        parseErr instanceof Error ? parseErr.message : parseErr
+      );
       return new Response(
         JSON.stringify({ error: "Invalid JSON body" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

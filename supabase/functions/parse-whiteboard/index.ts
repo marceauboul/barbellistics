@@ -135,6 +135,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  if (req.method !== "POST") {
+    return jsonError(corsHeaders, 405, "method_not_allowed", "Method not allowed");
+  }
 
   try {
     const authHeader = req.headers.get("Authorization");
