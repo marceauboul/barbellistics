@@ -98,6 +98,20 @@
   button:hover { background: var(--panel-3); border-color: var(--border-strong); }
   button:active { transform: scale(0.97); }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled,
+  button[disabled] {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+  button:disabled:hover,
+  button[disabled]:hover {
+    background: var(--panel-2);
+    border-color: var(--border);
+    filter: none;
+  }
+  button.primary:disabled,
+  button.primary[disabled] { background: var(--accent); border-color: var(--accent); }
   button.primary {
     background: var(--accent);
     color: var(--primary-fg);
@@ -199,6 +213,38 @@
     border-radius: 4px;
     border: 1px solid var(--border);
   }
+  #dropzone .help .privacy-line {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: var(--sp-2);
+  }
+  #dropzone .restore-link {
+    margin-top: var(--sp-4);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+  #dropzone .restore-link button {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    font: inherit;
+  }
+  #dropzone .restore-link button:hover { color: var(--text); }
+  #dropzone .dz-footer {
+    margin-top: var(--sp-5);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    text-align: center;
+  }
+  #dropzone .dz-footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  #dropzone .dz-footer a:hover { text-decoration: underline; }
   @media (min-width: 768px) {
     #dropzone h1 { font-size: 36px; }
     #dropzone .box { padding: 60px 40px; }
@@ -250,7 +296,6 @@
     header.bar #weekCount { display: inline; }
     header.bar #addMoreBtn,
     header.bar #clearBtn { display: inline-flex; }
-    header.bar #overflowBtn { display: none; }
     header.bar #exportBtn .lbl-full { display: inline; }
     header.bar #exportBtn .lbl-short { display: none; }
     header.bar #trackSelect { max-width: none; }
@@ -996,6 +1041,138 @@
   }
   .video-caption .video-fallback:hover { text-decoration: underline; }
 
+  /* Thumbnail-first poster (shown before play) */
+  .video-poster {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #000;
+    overflow: hidden;
+    border: 0;
+    padding: 0;
+  }
+  .video-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--t-fast), filter var(--t-fast);
+  }
+  .video-poster:hover img,
+  .video-poster:focus-visible img {
+    transform: scale(1.03);
+    filter: brightness(0.78);
+  }
+  .video-poster:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .video-play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 18px rgba(0,0,0,0.7));
+    transition: transform var(--t-fast);
+  }
+  .video-poster:hover .video-play-overlay,
+  .video-poster:focus-visible .video-play-overlay {
+    transform: scale(1.08);
+  }
+
+  /* "Wrong video?" toggle button */
+  .video-toggle-alts {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    padding: 3px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  }
+  .video-toggle-alts:hover {
+    background: var(--panel-3);
+    color: var(--text);
+    border-color: var(--text);
+  }
+
+  /* Alternatives picker */
+  .video-alternatives {
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .video-alts-label {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: var(--sp-2);
+    font-weight: 700;
+  }
+  .video-alt-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--sp-2);
+  }
+  .video-alt-tile {
+    background: var(--panel-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    transition: border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+    color: var(--text);
+  }
+  .video-alt-tile:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+  .video-alt-tile:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .video-alt-thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #000;
+  }
+  .video-alt-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .video-alt-title {
+    font-size: var(--fs-xs);
+    color: var(--text);
+    padding: 6px 8px 2px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-weight: 500;
+  }
+  .video-alt-channel {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    padding: 0 8px 8px;
+    display: block;
+  }
+
   /* Empty state */
   article.day .empty {
     display: flex;
@@ -1138,6 +1315,136 @@
     .modal .actions button { flex: none; min-width: 0; }
   }
 
+  /* ====== Send modal — vendor sections ====== */
+  .send-section {
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: var(--sp-3) var(--sp-4);
+    margin-bottom: var(--sp-3);
+    background: var(--panel-2);
+  }
+  .send-section:last-child { margin-bottom: 0; }
+  .send-section .ss-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-2);
+  }
+  .send-section .ss-head h4 {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 700;
+    flex: 1;
+    min-width: 0;
+  }
+  .send-section .ss-pill {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+    background: var(--panel);
+    white-space: nowrap;
+  }
+  .send-section .ss-pill.connected {
+    color: var(--accent-2);
+    border-color: var(--accent-2);
+  }
+  .send-section .ss-desc {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    margin: 0 0 var(--sp-3);
+  }
+  .send-section .ss-desc a { color: var(--accent); }
+  .send-section .ss-key-row {
+    display: flex;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+    flex-wrap: wrap;
+  }
+  .send-section .ss-key-row input[type="password"],
+  .send-section .ss-key-row input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    background-image: none;
+    padding-right: 12px;
+    cursor: text;
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+  }
+  .send-section .ss-actions {
+    display: flex;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+  }
+  .send-section .ss-actions button { flex: 1; min-width: 140px; }
+  .send-section .ss-status {
+    margin-top: var(--sp-3);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .send-section .ss-status.ok { color: var(--accent-2); }
+  .send-section .ss-status.err { color: var(--danger); }
+  .send-section .ss-progress {
+    margin-top: var(--sp-2);
+    height: 4px;
+    background: var(--panel);
+    border-radius: 2px;
+    overflow: hidden;
+    display: none;
+  }
+  .send-section .ss-progress.active { display: block; }
+  .send-section .ss-progress .ss-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    width: 0%;
+    transition: width 0.2s;
+  }
+  .send-section .ss-unmatched {
+    margin-top: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .send-section .ss-unmatched strong { color: var(--text); display: block; margin-bottom: 4px; }
+  .send-section .ss-unmatched ul { margin: 0; padding-left: 18px; }
+  .send-section .ss-fallback {
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--border);
+  }
+  .send-section .ss-fallback summary {
+    font-size: var(--fs-sm);
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: var(--sp-2);
+  }
+  .send-section .ss-fallback[open] summary { color: var(--text); }
+  .send-section textarea {
+    min-height: 200px;
+    font-size: var(--fs-xs);
+  }
+  .send-privacy {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+    line-height: 1.5;
+    padding: var(--sp-2) var(--sp-3);
+    background: var(--panel-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--r-sm);
+    margin-bottom: var(--sp-3);
+  }
+  .send-privacy strong { color: var(--text); }
+
   /* ====== Toast ====== */
   #toast {
     position: fixed;
@@ -1200,17 +1507,25 @@
 
 <div id="dropzone">
   <h1>Workout PDF Viewer</h1>
-  <p class="lede">Drop your weekly program PDFs here. We'll parse them and let you browse any track, any week, any day — and export to Liftosaur.</p>
+  <p class="lede">A simpler, more readable view of workout PDFs you already own — scan a session here, then log the exercises into your own tracking app. Just a different way to look at a PDF you already have.</p>
   <label class="box" id="dropBox" for="fileInput">
     <div><strong>Drop PDFs here</strong> or click to choose files</div>
     <div class="hint">Multi-select OK · files stay on your device</div>
     <input type="file" id="fileInput" multiple accept="application/pdf">
   </label>
   <div class="help notice">
-    <strong>You must own or be subscribed to the program you upload.</strong>
-    This tool only formats workout PDFs you already have access to.
-    Files never leave your device — parsing happens locally and is cached in your browser.
+    <span class="privacy-line">Nothing is stored on our servers — ever.</span>
+    No accounts. No uploads. No copy of your program kept by us. Your PDF is parsed entirely inside your browser and cached locally on your device so reloads are instant — clearing your browser data wipes everything.
+    <br><br>
+    This tool simply reformats a PDF you already own so it's easier to read on any screen and quicker to log into your own tracker.
+    <strong>You must own or be subscribed to any program you upload</strong> — this is just an alternate view of content you already have access to.
   </div>
+  <div class="restore-link">
+    Already have a backup file? <button type="button" id="dzRestoreBtn">Restore from backup</button>
+  </div>
+  <footer class="dz-footer">
+    Made with love by the <a href="https://www.barbellistics.com" target="_blank" rel="noopener">Barbellistics.com</a> team
+  </footer>
 </div>
 
 <div id="app">
@@ -1221,8 +1536,8 @@
     <span class="count" id="weekCount"></span>
     <span class="grow"></span>
     <button id="themeBtn" class="icon-btn" title="Toggle light/dark" aria-label="Toggle theme">🌙</button>
-    <button id="exportBtn" class="primary" title="Export to Liftosaur">
-      <span class="lbl-full">Export to Liftosaur →</span>
+    <button id="exportBtn" class="primary" title="Send to Liftosaur or Hevy">
+      <span class="lbl-full">Send →</span>
       <span class="lbl-short" aria-hidden="true">↗</span>
     </button>
     <button id="addMoreBtn">+ Add PDFs</button>
@@ -1231,6 +1546,8 @@
   </header>
   <div class="menu" id="overflowMenu" hidden>
     <button id="ovAddBtn">+ Add PDFs</button>
+    <button id="ovExportDataBtn">Download backup</button>
+    <button id="ovImportDataBtn">Restore from backup</button>
     <button id="ovClearBtn" class="danger">Clear cache</button>
   </div>
   <div id="scrim"></div>
@@ -1244,6 +1561,7 @@
 </div>
 
 <div id="toast"></div>
+<input type="file" id="dataFileInput" accept="application/json,.json" style="display:none">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -1254,6 +1572,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 const STORAGE_KEY = 'persist-viewer-v1';
+const SELECTED_TRACK_KEY = 'persist-viewer-selected-track';
+const BACKUP_VERSION = 1;
 
 const TRACKS = [
   { key: 'PUMP LIFT 5x',       label: 'Pump Lift 5x' },
@@ -1463,6 +1783,43 @@ function mondayOf(date) {
 //======================================================================
 // DAY CONTENT -> SECTIONS
 //======================================================================
+// Older PDFs (pre-Mar 2026) drop the A)..G) prefix and just show the title
+// alone, e.g. "Warmup (8 min):" or "Strength Intensity 1 (15 min):".
+// These prefixes mark the start of a section line; the negative list rules out
+// look-alikes that appear inside a section body (Warm-Up Set / Working Set …).
+const UNLETTERED_SECTION_PREFIXES = [
+  /^Daily Focus(?:\s+Notes?)?\b/i,
+  /^Warmup\b/i,
+  /^Warm[\s-]Up\s*\(/i,
+  /^Strength Intensity(?:\s+\d)?\b/i,
+  /^Strength Balance\b/i,
+  /^Finisher\b/i,
+  /^Cool[\s-]?down\b/i,
+  /^Active Recovery\b/i,
+  /^OPTIONAL[\s-]+Active Recovery\b/i,
+  /^PERSIST RECOVERY MOBILITY SESSION\b/i,
+  /^Hinge\s*\+\s*Core\b/i,
+  /^Upper Couplets\b/i,
+  /^Lower Couplets\b/i,
+  /^Vertical\s+Push\/?Pull\s+Conditioning\b/i,
+  /^High Turnover Cardio\b/i,
+  /^Interval\s+(?:Lower|Upper)\s+Body\b/i,
+  /^[\w\s\/\+&]*Conditioning\b/i,
+];
+const UNLETTERED_SECTION_NEGATIVE = [
+  /^Warm[\s-]?Up\s+Set\b/i,
+  /^Working\s+Set\b/i,
+  /^Loading\s+Note\b/i,
+  /^Effort\s+Note\b/i,
+  /^Coach\s+Note\b/i,
+  /^Rep\s+Scheme\b/i,
+];
+function looksLikeUnletteredSection(line) {
+  if (!line || line.length > 100) return false;
+  if (UNLETTERED_SECTION_NEGATIVE.some(re => re.test(line))) return false;
+  return UNLETTERED_SECTION_PREFIXES.some(re => re.test(line));
+}
+
 function splitSections(contentLines) {
   // First few lines: day header line, sometimes "Week N Day M ..." line,
   // sometimes a track-name line. Skip until we hit the first letter-section
@@ -1481,6 +1838,30 @@ function splitSections(contentLines) {
     else cur.lines.push(raw);
   }
   if (cur) sections.push(cur);
+
+  // Fallback for older PDF format: no letter-prefixed sections found,
+  // so detect by known title prefixes and synthesize letters A, B, C…
+  if (sections.length === 0) {
+    pre = [];
+    cur = null;
+    let letterIdx = 0;
+    for (const raw of contentLines) {
+      if (looksLikeUnletteredSection(raw)) {
+        if (cur) sections.push(cur);
+        const title = raw.replace(/[:\s]+$/, '').trim();
+        cur = {
+          letter: String.fromCharCode(65 + Math.min(letterIdx, 6)),
+          title,
+          lines: [],
+        };
+        letterIdx++;
+        continue;
+      }
+      if (!cur) pre.push(raw);
+      else cur.lines.push(raw);
+    }
+    if (cur) sections.push(cur);
+  }
 
   // Pre includes the day-name header, the Week-N-Day-M line, and possibly
   // a "Active Recovery Day" subtitle. Pull a useful subtitle from there.
@@ -1707,9 +2088,12 @@ function extractStrengthGroups(lines) {
         const n = parseInt(restMatch[1]);
         restSec = /min/.test(restMatch[2]) ? n * 60 : n;
       }
-      // Walk back to find exercise name (first non-empty line that looks like a name)
+      // Walk back to find exercise name (first non-empty line that looks like a name).
+      // looksLikePrescription handles the "this is a set/rest/note line" case;
+      // we don't blanket-skip any line starting with a digit, since exercise names
+      // legitimately do (e.g. "1 1/4 DB Bench Press").
       let nameIdx = i - 1;
-      while (nameIdx >= 0 && (looksLikePrescription(lines[nameIdx]) || /^\d/.test(lines[nameIdx]))) nameIdx--;
+      while (nameIdx >= 0 && looksLikePrescription(lines[nameIdx])) nameIdx--;
       const name = nameIdx >= 0 ? lines[nameIdx] : '(unknown exercise)';
 
       // Walk forward to find Working Set lines
@@ -1766,7 +2150,10 @@ function parseSetSpec(rest) {
 }
 
 function looksLikePrescription(line) {
-  return /^(\d+|warm[- ]up\s+set|working\s+set|rest\s+|loading\s+note|rep\s+scheme|effort\s+note)/i.test(line);
+  // Numeric-only prescriptions ("3 Working Sets", "30 sec rest") share a digit
+  // prefix with exercise names like "1 1/4 DB Bench Press". Match a digit prefix
+  // only when followed by a unit/keyword that signals a prescription.
+  return /^(\d+(?:[-–]\d+)?\s*(?:reps?|sets?|working|min|minutes?|sec|seconds?|rounds?|x\b|@|cal|kg|lb)|warm[- ]up\s+set|working\s+set|rest\s+|loading\s+note|rep\s+scheme|effort\s+note|coach\s+note)/i.test(line);
 }
 
 function cleanName(n) {
@@ -1953,12 +2340,122 @@ async function saveStored(weeks) {
   }
 }
 
+function loadSelectedTrack() {
+  try {
+    const saved = localStorage.getItem(SELECTED_TRACK_KEY);
+    if (saved && TRACKS.find(t => t.key === saved)) return saved;
+  } catch {}
+  return TRACKS[0].key;
+}
+function saveSelectedTrack(key) {
+  try { localStorage.setItem(SELECTED_TRACK_KEY, key); } catch {}
+}
+
+//======================================================================
+// BACKUP — Export / Import all parsed data
+//======================================================================
+async function exportBackup() {
+  try {
+    const weeks = await dbGetAllWeeks();
+    if (!weeks.length) {
+      showToast('Nothing to back up yet', 'error');
+      return;
+    }
+    let trackerData = {};
+    try { trackerData = JSON.parse(localStorage.getItem(TRACKER_KEY) || '{}') || {}; }
+    catch {}
+    let videoCacheData = {};
+    try { videoCacheData = JSON.parse(localStorage.getItem(VIDEO_CACHE_KEY) || '{}') || {}; }
+    catch {}
+    const payload = {
+      app: 'persist-viewer',
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      selectedTrack: state.selectedTrack,
+      weeks,
+      tracker: trackerData,
+      videoCache: videoCacheData,
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `persist-backup-${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Backed up ${weeks.length} week${weeks.length > 1 ? 's' : ''}`);
+  } catch (e) {
+    console.error('Backup export failed', e);
+    showToast('Backup failed', 'error');
+  }
+}
+
+async function importBackup(file) {
+  try {
+    const text = await file.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch {
+      showToast('Not a valid backup file', 'error');
+      return;
+    }
+    if (!data || data.app !== 'persist-viewer' || !Array.isArray(data.weeks)) {
+      showToast('Not a valid backup file', 'error');
+      return;
+    }
+
+    const existingKeys = new Set(state.weeks.map(w => w.mondayStr));
+    if (data.weeks.length) {
+      const hydrated = data.weeks.map(hydrateWeek);
+      mergeWeeks(hydrated);
+      await saveStored(state.weeks);
+    }
+    const addedWeeks = state.weeks.filter(w => !existingKeys.has(w.mondayStr)).length;
+
+    if (data.tracker && typeof data.tracker === 'object') {
+      const t = tracker();
+      for (const [k, v] of Object.entries(data.tracker)) {
+        if (!t[k]) t[k] = v;
+      }
+      saveTracker();
+    }
+
+    if (data.videoCache && typeof data.videoCache === 'object') {
+      const cache = loadVideoCache();
+      for (const [k, v] of Object.entries(data.videoCache)) {
+        if (!cache[k]) cache[k] = v;
+      }
+      saveVideoCache(cache);
+    }
+
+    if (data.selectedTrack && TRACKS.find(t => t.key === data.selectedTrack)) {
+      state.selectedTrack = data.selectedTrack;
+      saveSelectedTrack(data.selectedTrack);
+    }
+
+    if (addedWeeks > 0) {
+      showToast(`Restored ${addedWeeks} new week${addedWeeks > 1 ? 's' : ''}`);
+    } else if (data.weeks.length) {
+      showToast('Backup already up to date');
+    } else {
+      showToast('Backup restored');
+    }
+    enterApp();
+  } catch (e) {
+    console.error('Backup import failed', e);
+    showToast('Could not read backup file', 'error');
+  }
+}
+
 //======================================================================
 // UI STATE
 //======================================================================
 const state = {
   weeks: [],          // [{mondayStr, monday, days: {trackKey: [day,...]}}]
-  selectedTrack: TRACKS[0].key,
+  selectedTrack: loadSelectedTrack(),
   selectedWeekIdx: 0,
   selectedDay: 'Monday',
   drawerOpen: false,
@@ -2035,7 +2532,12 @@ function showOverflow(show) {
 // IMPORT FLOW
 //======================================================================
 async function importFiles(fileList) {
-  const files = [...fileList].filter(f => f.name.toLowerCase().endsWith('.pdf'));
+  const all = [...fileList];
+  const jsonFile = all.find(f => f.name.toLowerCase().endsWith('.json'));
+  if (jsonFile) {
+    return importBackup(jsonFile);
+  }
+  const files = all.filter(f => f.name.toLowerCase().endsWith('.pdf'));
   if (files.length === 0) {
     showToast('No PDFs in that drop', 'error');
     return;
@@ -2620,7 +3122,7 @@ function makeVideoLink(exerciseName) {
 //======================================================================
 // VIDEO LOOKUP (Piped API → YouTube embed, biased to Functional Bodybuilding)
 //======================================================================
-const VIDEO_CACHE_KEY = 'persist-viewer-video-cache-v1';
+const VIDEO_CACHE_KEY = 'persist-viewer-video-cache-v2';
 const TRACKER_KEY = 'persist-viewer-tracker-v1';
 
 //----- Workout tracker (per-set / per-round / per-section completion) -----
@@ -2685,19 +3187,30 @@ async function findVideo(exerciseName) {
       const data = await resp.json();
       const items = data.items || [];
       if (!items.length) { lastErr = new Error('No results'); continue; }
-      const fb = items.find(it => FB_CHANNEL_RE.test(it.uploaderName || ''));
-      const pick = fb || items[0];
-      const m = (pick.url || '').match(/v=([\w-]+)/);
-      if (!m) { lastErr = new Error('No video id'); continue; }
-      const result = {
-        videoId: m[1],
-        title: pick.title || '',
-        channel: pick.uploaderName || '',
-        fromChannel: !!fb,
-      };
-      cache[exerciseName] = result;
+      const results = items
+        .map(it => {
+          const m = (it.url || '').match(/v=([\w-]+)/);
+          if (!m) return null;
+          const videoId = m[1];
+          return {
+            videoId,
+            title: it.title || '',
+            channel: it.uploaderName || '',
+            thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            fromChannel: FB_CHANNEL_RE.test(it.uploaderName || ''),
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 5);
+      if (!results.length) { lastErr = new Error('No video id'); continue; }
+      const fbIdx = results.findIndex(r => r.fromChannel);
+      const pickedIdx = fbIdx >= 0 ? fbIdx : 0;
+      const picked = results[pickedIdx];
+      const alternatives = results.filter((_, i) => i !== pickedIdx);
+      const out = { picked, alternatives };
+      cache[exerciseName] = out;
       saveVideoCache(cache);
-      return result;
+      return out;
     } catch (e) {
       lastErr = e;
     }
@@ -2722,6 +3235,7 @@ function showVideoModal(exerciseName) {
         </div>
       </div>
       <div class="video-caption" hidden></div>
+      <div class="video-alternatives" hidden></div>
     </div>
   `;
   bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
@@ -2740,26 +3254,97 @@ function showVideoModal(exerciseName) {
 
   const frame = bg.querySelector('.video-frame');
   const caption = bg.querySelector('.video-caption');
+  const altsEl = bg.querySelector('.video-alternatives');
 
-  findVideo(exerciseName).then(v => {
-    // Pick the embed source: YouTube's player when on http(s), Piped's player on
-    // file:// (YouTube rejects null origins). Both honor the same VIDEO_ID.
-    const isFileProto = location.protocol === 'file:';
-    const embedUrl = isFileProto
-      ? `https://piped.video/embed/${encodeURIComponent(v.videoId)}`
-      : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.videoId)}?autoplay=1&rel=0`;
-    frame.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  let picked = null;
+  let alternatives = [];
+  let altsExpanded = false;
+
+  const renderPlayer = (video, autoplay) => {
+    picked = video;
+    if (autoplay) {
+      const isFileProto = location.protocol === 'file:';
+      const embedUrl = isFileProto
+        ? `https://piped.video/embed/${encodeURIComponent(video.videoId)}`
+        : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.videoId)}?autoplay=1&rel=0`;
+      frame.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    } else {
+      frame.innerHTML = `
+        <div class="video-poster" tabindex="0" role="button" aria-label="Play video">
+          <img src="${escapeHtml(video.thumbnail)}" alt="" loading="lazy" />
+          <div class="video-play-overlay" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="72" height="72" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+      `;
+      const poster = frame.querySelector('.video-poster');
+      const play = () => renderPlayer(video, true);
+      poster.addEventListener('click', play);
+      poster.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); }
+      });
+    }
+
     caption.hidden = false;
-    const ytWatch = `https://www.youtube.com/watch?v=${encodeURIComponent(v.videoId)}`;
+    const ytWatch = `https://www.youtube.com/watch?v=${encodeURIComponent(video.videoId)}`;
     caption.innerHTML = `
-      <div class="video-title">${escapeHtml(v.title || exerciseName)}</div>
+      <div class="video-title">${escapeHtml(video.title || exerciseName)}</div>
       <div class="video-meta">
-        ${v.fromChannel
-          ? `<span class="channel-pill" title="From the Functional Bodybuilding channel">✓ ${escapeHtml(v.channel)}</span>`
-          : `<span>${escapeHtml(v.channel || '')}</span>`}
+        ${video.fromChannel
+          ? `<span class="channel-pill" title="From the Functional Bodybuilding channel">✓ ${escapeHtml(video.channel)}</span>`
+          : `<span>${escapeHtml(video.channel || '')}</span>`}
+        ${alternatives.length ? `<button type="button" class="video-toggle-alts" data-action="toggle-alts">${altsExpanded ? 'Hide alternatives' : 'Wrong video?'}</button>` : ''}
         <a class="video-fallback" href="${ytWatch}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
       </div>
     `;
+    const toggleBtn = caption.querySelector('[data-action="toggle-alts"]');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        altsExpanded = !altsExpanded;
+        altsEl.hidden = !altsExpanded;
+        toggleBtn.textContent = altsExpanded ? 'Hide alternatives' : 'Wrong video?';
+      });
+    }
+  };
+
+  const renderAlternatives = () => {
+    if (!alternatives.length) {
+      altsEl.hidden = true;
+      altsEl.innerHTML = '';
+      return;
+    }
+    altsEl.innerHTML = `
+      <div class="video-alts-label">Pick a different video:</div>
+      <div class="video-alt-grid">
+        ${alternatives.map((alt, i) => `
+          <button type="button" class="video-alt-tile" data-alt="${i}" title="${escapeHtml(alt.title || '')}">
+            <span class="video-alt-thumb"><img src="${escapeHtml(alt.thumbnail)}" alt="" loading="lazy" /></span>
+            <span class="video-alt-title">${escapeHtml(alt.title || '')}</span>
+            <span class="video-alt-channel">${alt.fromChannel ? '✓ ' : ''}${escapeHtml(alt.channel || '')}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    altsEl.hidden = !altsExpanded;
+    altsEl.querySelectorAll('.video-alt-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        const idx = parseInt(tile.dataset.alt, 10);
+        const newPicked = alternatives[idx];
+        const oldPicked = picked;
+        alternatives.splice(idx, 1, oldPicked);
+        const cache = loadVideoCache();
+        cache[exerciseName] = { picked: newPicked, alternatives: [...alternatives] };
+        saveVideoCache(cache);
+        renderPlayer(newPicked, true);
+        renderAlternatives();
+      });
+    });
+  };
+
+  findVideo(exerciseName).then(({ picked: p, alternatives: alts }) => {
+    alternatives = [...(alts || [])];
+    renderPlayer(p, false);
+    renderAlternatives();
   }).catch(err => {
     frame.innerHTML = `
       <div class="video-state">
@@ -2779,53 +3364,531 @@ function escapeHtml(s) {
 }
 
 //======================================================================
-// EXPORT MODAL
+// REMOTE PUSH — Liftosaur & Hevy
+//
+// All requests go directly from the browser to the vendor's public REST API
+// using an API key the user enters in the Send modal. Keys live in this
+// device's localStorage only — no server round-trip, no relation to the
+// main Barbellistics app account.
+//======================================================================
+const LIFTOSAUR_KEY_STORAGE = 'pv-liftosaur-api-key';
+const HEVY_KEY_STORAGE = 'pv-hevy-api-key';
+const HEVY_TEMPLATES_STORAGE = 'pv-hevy-templates-cache';
+const HEVY_TEMPLATES_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+const LIFTOSAUR_API = 'https://www.liftosaur.com/api/v1';
+const HEVY_API = 'https://api.hevyapp.com/v1';
+
+function getLiftosaurKey() {
+  try { return localStorage.getItem(LIFTOSAUR_KEY_STORAGE) || ''; }
+  catch { return ''; }
+}
+function setLiftosaurKey(k) {
+  try { localStorage.setItem(LIFTOSAUR_KEY_STORAGE, (k || '').trim()); } catch {}
+}
+function clearLiftosaurKey() {
+  try { localStorage.removeItem(LIFTOSAUR_KEY_STORAGE); } catch {}
+}
+function getHevyKey() {
+  try { return localStorage.getItem(HEVY_KEY_STORAGE) || ''; }
+  catch { return ''; }
+}
+function setHevyKey(k) {
+  try { localStorage.setItem(HEVY_KEY_STORAGE, (k || '').trim()); } catch {}
+}
+function clearHevyKey() {
+  try { localStorage.removeItem(HEVY_KEY_STORAGE); } catch {}
+  try { localStorage.removeItem(HEVY_TEMPLATES_STORAGE); } catch {}
+}
+
+// ── Liftosaur push ───────────────────────────────────────────────────
+async function pushWeekToLiftosaur(week, trackKey) {
+  const key = getLiftosaurKey();
+  if (!key) throw new Error('Add your Liftosaur API key first.');
+
+  const trackLabel = (TRACKS.find(t => t.key === trackKey) || { label: trackKey }).label;
+  const text = generateLiftoscript(week, trackKey);
+  const programName = `Persist ${trackLabel} — Week of ${fmtDate(week.monday)}`;
+
+  const resp = await fetch(`${LIFTOSAUR_API}/programs`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name: programName, text }),
+  });
+
+  if (!resp.ok) {
+    const errBody = await resp.text();
+    let parsed = null;
+    try { parsed = JSON.parse(errBody); } catch {}
+    const msg = parsed?.error?.message || parsed?.error || errBody || `HTTP ${resp.status}`;
+    if (resp.status === 401) throw new Error('Invalid Liftosaur API key.');
+    if (resp.status === 403) throw new Error('Your Liftosaur account needs Premium for API access.');
+    if (resp.status === 422) throw new Error(`Liftosaur could not parse the program: ${msg}`);
+    throw new Error(`Liftosaur error (${resp.status}): ${msg}`);
+  }
+  return await resp.json().catch(() => ({}));
+}
+
+// ── Hevy: exercise template fetch + name matching ────────────────────
+async function fetchHevyTemplates() {
+  const key = getHevyKey();
+  if (!key) throw new Error('Add your Hevy API key first.');
+
+  // Use cache if fresh
+  try {
+    const raw = localStorage.getItem(HEVY_TEMPLATES_STORAGE);
+    if (raw) {
+      const cached = JSON.parse(raw);
+      if (cached && Array.isArray(cached.templates) && (Date.now() - (cached.fetchedAt || 0)) < HEVY_TEMPLATES_TTL_MS) {
+        return cached.templates;
+      }
+    }
+  } catch {}
+
+  const all = [];
+  let page = 1;
+  let pageCount = 1;
+  while (page <= pageCount && page <= 50) {
+    const resp = await fetch(`${HEVY_API}/exercise_templates?page=${page}&pageSize=100`, {
+      headers: { 'api-key': key, 'Accept': 'application/json' },
+    });
+    if (!resp.ok) {
+      if (resp.status === 401) throw new Error('Invalid Hevy API key.');
+      throw new Error(`Hevy templates fetch failed (${resp.status})`);
+    }
+    const json = await resp.json();
+    const batch = json.exercise_templates || json.templates || [];
+    all.push(...batch);
+    pageCount = json.page_count || 1;
+    if (!batch.length) break;
+    page++;
+  }
+
+  try {
+    localStorage.setItem(HEVY_TEMPLATES_STORAGE, JSON.stringify({
+      fetchedAt: Date.now(),
+      templates: all,
+    }));
+  } catch {}
+  return all;
+}
+
+function normalizeExName(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/\b1\s*1\/4\b/g, '')   // drop "1 1/4" pause-rep prefix
+    .replace(/\bdb\b/g, 'dumbbell')
+    .replace(/\bbb\b/g, 'barbell')
+    .replace(/\bkb\b/g, 'kettlebell')
+    .replace(/\bsa\b/g, 'single arm')
+    .replace(/\bsl\b/g, 'single leg')
+    .replace(/[()/]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildHevyExerciseIndex(templates) {
+  // Map normalized title -> { id, title, equipment }
+  // Also keep an "alt" map of title without the parenthetical equipment suffix.
+  const byNorm = new Map();
+  const all = [];
+  for (const t of templates) {
+    const id = t.id || t.exercise_template_id;
+    const title = t.title || t.name || '';
+    if (!id || !title) continue;
+    const norm = normalizeExName(title);
+    if (!byNorm.has(norm)) byNorm.set(norm, { id, title, equipment: t.equipment || '', primary: t.primary_muscle_group || '' });
+    // Also index without the trailing "(Equipment)" so "Bench Press" matches "Bench Press (Barbell)"
+    const baseTitle = title.replace(/\s*\([^)]+\)\s*$/, '');
+    const baseNorm = normalizeExName(baseTitle);
+    all.push({ id, title, norm, baseNorm, equipment: (t.equipment || '').toLowerCase(), primary: (t.primary_muscle_group || '').toLowerCase() });
+  }
+  return { byNorm, all };
+}
+
+function lookupHevyExercise(rawName, idx) {
+  if (!rawName || !idx) return null;
+  const norm = normalizeExName(rawName);
+  if (!norm) return null;
+
+  // 1) exact normalized match
+  if (idx.byNorm.has(norm)) return idx.byNorm.get(norm);
+
+  // 2) hint equipment from raw name (dumbbell, barbell, cable, kettlebell, machine)
+  let equipHint = '';
+  if (/\b(dumbbell|db)\b/i.test(rawName)) equipHint = 'dumbbell';
+  else if (/\b(barbell|bb)\b/i.test(rawName)) equipHint = 'barbell';
+  else if (/\bkettlebell\b/i.test(rawName) || /\bkb\b/i.test(rawName)) equipHint = 'kettlebell';
+  else if (/\bcable\b/i.test(rawName)) equipHint = 'cable';
+  else if (/\bmachine\b/i.test(rawName)) equipHint = 'machine';
+  else if (/\bband\b/i.test(rawName)) equipHint = 'band';
+
+  // 3) base-title match (Hevy "Bench Press (Barbell)" → match "Bench Press")
+  const candidatesByBase = idx.all.filter(t => t.baseNorm === norm);
+  if (candidatesByBase.length) {
+    if (equipHint) {
+      const eq = candidatesByBase.find(t => t.equipment.includes(equipHint));
+      if (eq) return eq;
+    }
+    return candidatesByBase[0];
+  }
+
+  // 4) word-overlap fuzzy match — pick template whose normalized title shares
+  //    the most words with the raw name. Need at least 2 words in common.
+  const words = new Set(norm.split(' ').filter(w => w.length > 2));
+  if (words.size < 2) return null;
+  let best = null;
+  let bestScore = 0;
+  for (const t of idx.all) {
+    const tw = new Set(t.norm.split(' ').filter(w => w.length > 2));
+    let overlap = 0;
+    for (const w of words) if (tw.has(w)) overlap++;
+    if (overlap < 2) continue;
+    let score = overlap;
+    if (equipHint && t.equipment.includes(equipHint)) score += 0.5;
+    if (score > bestScore) { best = t; bestScore = score; }
+  }
+  return best;
+}
+
+// ── Hevy: routine payload builder ────────────────────────────────────
+function parseRepsToken(reps) {
+  // Returns { reps: number|null, repRange: {start,end}|null }
+  if (reps == null) return { reps: null, repRange: null };
+  const s = String(reps).trim();
+  if (!s) return { reps: null, repRange: null };
+  if (/^max/i.test(s)) return { reps: 1, repRange: null };
+  const range = s.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+  if (range) return { reps: parseInt(range[2]), repRange: { start: parseInt(range[1]), end: parseInt(range[2]) } };
+  if (/\./.test(s)) {
+    // cluster like 3.3.3
+    const total = s.split('.').map(n => parseInt(n)).filter(n => Number.isFinite(n)).reduce((a, b) => a + b, 0);
+    return { reps: total || null, repRange: null };
+  }
+  const n = parseInt(s);
+  return { reps: Number.isFinite(n) ? n : null, repRange: null };
+}
+
+function strengthGroupToHevyExercise(g, idx, unmatched) {
+  const tpl = lookupHevyExercise(g.name, idx);
+  if (!tpl) { unmatched.push(g.name); return null; }
+
+  let setSpecs = g.setSpecs && g.setSpecs.length ? g.setSpecs : [];
+  if (!setSpecs.length) {
+    setSpecs = Array(g.sets || 1).fill({ reps: null });
+  }
+
+  const sets = setSpecs.map(spec => {
+    const { reps, repRange } = parseRepsToken(spec.reps);
+    return {
+      type: 'normal',
+      weight_kg: null,
+      reps,
+      distance_meters: null,
+      duration_seconds: null,
+      custom_metric: null,
+      rep_range: repRange,
+    };
+  });
+
+  const noteParts = [];
+  const tempo = setSpecs[0]?.tempo;
+  if (tempo) noteParts.push(`tempo ${tempo}`);
+  const rpes = setSpecs.map(s => s.rpe).filter(Boolean);
+  if (rpes.length) noteParts.push(`RPE ${rpes.join(', ')}`);
+
+  return {
+    exercise_template_id: tpl.id,
+    superset_id: null,
+    rest_seconds: g.restSec || null,
+    notes: noteParts.join(' · ') || null,
+    sets,
+  };
+}
+
+function supersetGroupToHevyExercises(g, idx, unmatched, supersetId) {
+  const out = [];
+  for (const ex of (g.exercises || [])) {
+    const tpl = lookupHevyExercise(ex.name, idx);
+    if (!tpl) { unmatched.push(ex.name); continue; }
+    const repsTok = (ex.spec || '').match(/^([\d-]+|max[\w\s]*?)/i);
+    const { reps, repRange } = parseRepsToken(repsTok ? repsTok[1] : null);
+    const tempoM = (ex.spec || '').match(/@\s*(\d{2,3}X\d|\d[A-Z]\d[A-Z]?)/);
+    const rpeM = (ex.spec || '').match(/RPE\s*(\d+(?:-\d+)?)/i);
+    const noteParts = [];
+    if (tempoM) noteParts.push(`tempo ${tempoM[1]}`);
+    if (rpeM) noteParts.push(`RPE ${rpeM[1]}`);
+    const sets = Array(g.sets || 1).fill().map(() => ({
+      type: 'normal',
+      weight_kg: null,
+      reps,
+      distance_meters: null,
+      duration_seconds: null,
+      custom_metric: null,
+      rep_range: repRange,
+    }));
+    out.push({
+      exercise_template_id: tpl.id,
+      superset_id: supersetId,
+      rest_seconds: null,
+      notes: noteParts.join(' · ') || null,
+      sets,
+    });
+  }
+  return out;
+}
+
+function buildHevyRoutineForDay(day, weekLabel, folderId, idx) {
+  const split = splitSections(day.content);
+  const exercises = [];
+  const unmatched = [];
+  let supersetCounter = 0;
+
+  for (const sec of split.sections) {
+    const lines = sec.lines.map(s => s.trim()).filter(Boolean);
+    const strengthGroups = extractStrengthGroups(lines);
+    for (const g of strengthGroups) {
+      if (!g.name || /unknown/i.test(g.name)) continue;
+      const ex = strengthGroupToHevyExercise(g, idx, unmatched);
+      if (ex) exercises.push(ex);
+    }
+    if (strengthGroups.length === 0) {
+      const ssGroups = extractSupersetGroups(lines);
+      for (const ss of ssGroups) {
+        if (!ss.exercises.length) continue;
+        const ssId = ss.exercises.length > 1 ? (++supersetCounter) : null;
+        const ssExercises = supersetGroupToHevyExercises(ss, idx, unmatched, ssId);
+        exercises.push(...ssExercises);
+      }
+    }
+  }
+
+  return {
+    routine: {
+      title: `${day.dayName} ${fmtDate(day.date)}`,
+      folder_id: folderId || null,
+      notes: `Persist · ${weekLabel}${split.subtitle ? ' · ' + split.subtitle : ''}`,
+      exercises,
+    },
+    unmatched,
+  };
+}
+
+async function postHevyRoutine(payload) {
+  const key = getHevyKey();
+  if (!key) throw new Error('Add your Hevy API key first.');
+  const resp = await fetch(`${HEVY_API}/routines`, {
+    method: 'POST',
+    headers: {
+      'api-key': key,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!resp.ok) {
+    const t = await resp.text();
+    if (resp.status === 401) throw new Error('Invalid Hevy API key.');
+    if (resp.status === 400) throw new Error(`Hevy rejected the routine: ${t.slice(0, 200)}`);
+    throw new Error(`Hevy error (${resp.status}): ${t.slice(0, 200)}`);
+  }
+  return await resp.json().catch(() => ({}));
+}
+
+async function postHevyFolder(title) {
+  const key = getHevyKey();
+  if (!key) throw new Error('Add your Hevy API key first.');
+  const resp = await fetch(`${HEVY_API}/routine_folders`, {
+    method: 'POST',
+    headers: {
+      'api-key': key,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ routine_folder: { title } }),
+  });
+  if (!resp.ok) {
+    const t = await resp.text();
+    if (resp.status === 401) throw new Error('Invalid Hevy API key.');
+    throw new Error(`Hevy folder error (${resp.status}): ${t.slice(0, 200)}`);
+  }
+  const json = await resp.json().catch(() => ({}));
+  return json.routine_folder?.id || json.id || null;
+}
+
+async function pushWeekToHevy(week, trackKey, onProgress) {
+  const trackLabel = (TRACKS.find(t => t.key === trackKey) || { label: trackKey }).label;
+  const weekLabel = `Week of ${fmtDate(week.monday)}`;
+  const days = (week.days[trackKey] || []).slice().sort(
+    (a, b) => DAY_NAMES.indexOf(a.dayName) - DAY_NAMES.indexOf(b.dayName)
+  );
+  if (!days.length) throw new Error('No days parsed for this week / track.');
+
+  if (onProgress) onProgress({ phase: 'templates', pct: 5, msg: 'Fetching Hevy exercise library…' });
+  const templates = await fetchHevyTemplates();
+  const idx = buildHevyExerciseIndex(templates);
+
+  if (onProgress) onProgress({ phase: 'folder', pct: 15, msg: 'Creating routine folder…' });
+  const folderTitle = `Persist ${trackLabel} · ${weekLabel}`;
+  const folderId = await postHevyFolder(folderTitle).catch(() => null);
+
+  const allUnmatched = [];
+  const created = [];
+  for (let i = 0; i < days.length; i++) {
+    const d = days[i];
+    const { routine, unmatched } = buildHevyRoutineForDay(d, weekLabel, folderId, idx);
+    allUnmatched.push(...unmatched);
+    if (!routine.exercises.length) continue;
+    const pct = 15 + Math.round(((i + 1) / days.length) * 80);
+    if (onProgress) onProgress({ phase: 'routine', pct, msg: `Pushing ${d.dayName}…` });
+    try {
+      const res = await postHevyRoutine({ routine });
+      created.push({ day: d.dayName, ok: true, id: res?.routine?.id });
+    } catch (e) {
+      created.push({ day: d.dayName, ok: false, err: e.message });
+    }
+  }
+
+  if (onProgress) onProgress({ phase: 'done', pct: 100, msg: 'Done' });
+  return {
+    folderId,
+    folderTitle,
+    created,
+    unmatched: [...new Set(allUnmatched)],
+  };
+}
+
+async function pushDayToHevy(day, weekLabel, onProgress) {
+  if (onProgress) onProgress({ phase: 'templates', pct: 5, msg: 'Fetching Hevy exercise library…' });
+  const templates = await fetchHevyTemplates();
+  const idx = buildHevyExerciseIndex(templates);
+
+  if (onProgress) onProgress({ phase: 'routine', pct: 50, msg: `Pushing ${day.dayName}…` });
+  const { routine, unmatched } = buildHevyRoutineForDay(day, weekLabel, null, idx);
+  if (!routine.exercises.length) {
+    throw new Error(`No matchable exercises on ${day.dayName}. ${unmatched.length ? 'Unmatched: ' + unmatched.join(', ') : ''}`);
+  }
+  const res = await postHevyRoutine({ routine });
+  if (onProgress) onProgress({ phase: 'done', pct: 100, msg: 'Done' });
+  return {
+    routineId: res?.routine?.id,
+    routineTitle: routine.title,
+    unmatched: [...new Set(unmatched)],
+  };
+}
+
+//======================================================================
+// SEND MODAL
 //======================================================================
 function showExportModal() {
   const w = state.weeks[state.selectedWeekIdx];
   if (!w) return;
+  const trackLabel = (TRACKS.find(t => t.key === state.selectedTrack) || {}).label || state.selectedTrack;
   const text = generateLiftoscript(w, state.selectedTrack);
+  const days = w.days[state.selectedTrack] || [];
+  const currentDay = days.find(d => d.dayName === state.selectedDay);
+  const liftKey = getLiftosaurKey();
+  const hevyKey = getHevyKey();
 
   const bg = document.createElement('div');
   bg.className = 'modal-bg';
   bg.innerHTML = `
     <div class="modal" onclick="event.stopPropagation()">
       <header>
-        <h3>Liftoscript — ${escapeHtml((TRACKS.find(t => t.key === state.selectedTrack) || {}).label || state.selectedTrack)} · ${fmtDate(w.monday)}</h3>
+        <h3>Send — ${escapeHtml(trackLabel)} · ${escapeHtml(fmtDate(w.monday))}</h3>
         <button data-close>×</button>
       </header>
       <div class="body">
-        <div class="help-text">
-          Copy this and paste it into Liftosaur:
-          <strong>Open app → Programs → "+" → Create New Program → choose "Create from text"</strong>.
-          Lifts use placeholder weights (<code>0lb+</code>) — Liftosaur will ask you for the weight on first set.
-          Conditioning, warmups, and cooldowns are kept as <code>///</code> notes inside <code>Conditioning / Warmup / Cooldown</code> placeholder exercises.
-          Tempos (e.g. <code>20X1</code>) are inline comments.
+        <div class="send-privacy">
+          <strong>Stays on your device.</strong>
+          API keys are saved in this browser's localStorage and used directly with each vendor's API —
+          they are never sent to Barbellistics or anywhere else.
         </div>
-        <textarea id="exportText" readonly></textarea>
+
+        <!-- Liftosaur -->
+        <div class="send-section" data-vendor="liftosaur">
+          <div class="ss-head">
+            <h4>Liftosaur</h4>
+            <span class="ss-pill ${liftKey ? 'connected' : ''}" id="ss-lift-pill">${liftKey ? 'Connected' : 'Not connected'}</span>
+          </div>
+          <p class="ss-desc">
+            Push the whole week as a Liftosaur program.
+            Get your key in Liftosaur → <strong>Settings → API Keys → Create API Key</strong> (Premium).
+            <a href="https://www.liftosaur.com/doc/api" target="_blank" rel="noopener">Docs ↗</a>
+          </p>
+          <div class="ss-key-row">
+            <input type="password" id="ss-lift-key" placeholder="lftsk_…" autocomplete="off" value="${escapeHtml(liftKey)}">
+            <button id="ss-lift-save">Save key</button>
+            ${liftKey ? '<button id="ss-lift-clear" class="danger">Forget</button>' : ''}
+          </div>
+          <div class="ss-actions">
+            <button id="ss-lift-push" class="primary" ${liftKey ? '' : 'disabled'}>Push week to Liftosaur</button>
+          </div>
+          <div class="ss-progress" id="ss-lift-progress"><div class="ss-bar"></div></div>
+          <div class="ss-status" id="ss-lift-status"></div>
+          <details class="ss-fallback">
+            <summary>Or copy/paste Liftoscript text</summary>
+            <div class="help-text">
+              In Liftosaur: <strong>Programs → "+" → Create New Program → Create from text</strong>.
+              Lifts use placeholder weights (<code>0lb+</code>); tempos (e.g. <code>20X1</code>) are inline comments.
+            </div>
+            <textarea id="exportText" readonly></textarea>
+            <div class="ss-actions" style="margin-top:8px">
+              <button id="copyBtn">Copy text</button>
+              <button id="dlBtn">Download .liftoscript</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Hevy -->
+        <div class="send-section" data-vendor="hevy">
+          <div class="ss-head">
+            <h4>Hevy</h4>
+            <span class="ss-pill ${hevyKey ? 'connected' : ''}" id="ss-hevy-pill">${hevyKey ? 'Connected' : 'Not connected'}</span>
+          </div>
+          <p class="ss-desc">
+            Push the week as a folder of routines, or just today's session as a single routine.
+            Get your key in Hevy → <strong>Settings → API → Create API Key</strong> (Pro).
+            <a href="https://api.hevyapp.com/docs" target="_blank" rel="noopener">Docs ↗</a>
+          </p>
+          <div class="ss-key-row">
+            <input type="password" id="ss-hevy-key" placeholder="UUID api-key" autocomplete="off" value="${escapeHtml(hevyKey)}">
+            <button id="ss-hevy-save">Save key</button>
+            ${hevyKey ? '<button id="ss-hevy-clear" class="danger">Forget</button>' : ''}
+          </div>
+          <div class="ss-actions">
+            <button id="ss-hevy-push-week" class="primary" ${hevyKey ? '' : 'disabled'}>Push week to Hevy</button>
+            <button id="ss-hevy-push-day" ${hevyKey && currentDay ? '' : 'disabled'}>${currentDay ? 'Push ' + escapeHtml(currentDay.dayName) + ' only' : 'No day selected'}</button>
+          </div>
+          <div class="ss-progress" id="ss-hevy-progress"><div class="ss-bar"></div></div>
+          <div class="ss-status" id="ss-hevy-status"></div>
+        </div>
       </div>
       <div class="actions">
-        <button id="copyBtn" class="primary">Copy</button>
-        <button id="dlBtn">Download .liftoscript</button>
         <button data-close>Close</button>
       </div>
     </div>
   `;
   bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
   document.body.appendChild(bg);
-  bg.querySelector('#exportText').value = text;
+  const $$$ = (sel) => bg.querySelector(sel);
+
+  $$$('#exportText').value = text;
   bg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => bg.remove());
-  bg.querySelector('#copyBtn').onclick = async () => {
+
+  $$$('#copyBtn').onclick = async () => {
     try {
       await navigator.clipboard.writeText(text);
       showToast('Copied to clipboard');
     } catch {
-      bg.querySelector('#exportText').select();
+      $$$('#exportText').select();
       document.execCommand('copy');
       showToast('Copied (fallback)');
     }
   };
-  bg.querySelector('#dlBtn').onclick = () => {
+  $$$('#dlBtn').onclick = () => {
     const blob = new Blob([text], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2834,6 +3897,146 @@ function showExportModal() {
     a.download = `persist-${trackSlug}-${w.mondayStr}.liftoscript.txt`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  // ── Liftosaur key actions ──
+  $$$('#ss-lift-save').onclick = () => {
+    const v = $$$('#ss-lift-key').value.trim();
+    if (!v) { showToast('Enter your API key first', 'error'); return; }
+    setLiftosaurKey(v);
+    bg.remove();
+    showToast('Liftosaur key saved');
+    showExportModal();
+  };
+  if ($$$('#ss-lift-clear')) $$$('#ss-lift-clear').onclick = () => {
+    if (!confirm('Forget your Liftosaur API key on this device?')) return;
+    clearLiftosaurKey();
+    bg.remove();
+    showExportModal();
+  };
+
+  // ── Liftosaur push ──
+  $$$('#ss-lift-push').onclick = async () => {
+    const btn = $$$('#ss-lift-push');
+    const status = $$$('#ss-lift-status');
+    const prog = $$$('#ss-lift-progress');
+    const bar = prog.querySelector('.ss-bar');
+    btn.disabled = true;
+    status.className = 'ss-status';
+    status.textContent = 'Sending program to Liftosaur…';
+    prog.classList.add('active');
+    bar.style.width = '60%';
+    try {
+      await pushWeekToLiftosaur(w, state.selectedTrack);
+      bar.style.width = '100%';
+      status.className = 'ss-status ok';
+      status.innerHTML = `Pushed to Liftosaur. Open the app → Programs to find <strong>Persist ${escapeHtml(trackLabel)} — Week of ${escapeHtml(fmtDate(w.monday))}</strong>.`;
+      showToast('Pushed to Liftosaur');
+    } catch (e) {
+      console.error('Liftosaur push failed', e);
+      status.className = 'ss-status err';
+      status.textContent = e.message || 'Push failed.';
+      bar.style.width = '0%';
+    } finally {
+      btn.disabled = false;
+      setTimeout(() => prog.classList.remove('active'), 1200);
+    }
+  };
+
+  // ── Hevy key actions ──
+  $$$('#ss-hevy-save').onclick = () => {
+    const v = $$$('#ss-hevy-key').value.trim();
+    if (!v) { showToast('Enter your API key first', 'error'); return; }
+    setHevyKey(v);
+    bg.remove();
+    showToast('Hevy key saved');
+    showExportModal();
+  };
+  if ($$$('#ss-hevy-clear')) $$$('#ss-hevy-clear').onclick = () => {
+    if (!confirm('Forget your Hevy API key on this device?')) return;
+    clearHevyKey();
+    bg.remove();
+    showExportModal();
+  };
+
+  // ── Hevy push (week) ──
+  $$$('#ss-hevy-push-week').onclick = async () => {
+    const btn = $$$('#ss-hevy-push-week');
+    const dayBtn = $$$('#ss-hevy-push-day');
+    const status = $$$('#ss-hevy-status');
+    const prog = $$$('#ss-hevy-progress');
+    const bar = prog.querySelector('.ss-bar');
+    btn.disabled = true; if (dayBtn) dayBtn.disabled = true;
+    status.className = 'ss-status';
+    status.textContent = '';
+    prog.classList.add('active');
+    bar.style.width = '5%';
+    try {
+      const res = await pushWeekToHevy(w, state.selectedTrack, ({ pct, msg }) => {
+        bar.style.width = pct + '%';
+        status.className = 'ss-status';
+        status.textContent = msg;
+      });
+      const okCount = res.created.filter(c => c.ok).length;
+      const failCount = res.created.length - okCount;
+      status.className = failCount ? 'ss-status err' : 'ss-status ok';
+      const summary = `Pushed ${okCount} routine${okCount !== 1 ? 's' : ''} to Hevy folder <strong>${escapeHtml(res.folderTitle)}</strong>` +
+        (failCount ? `; ${failCount} failed.` : '.');
+      let html = summary;
+      if (res.unmatched.length) {
+        html += `<div class="ss-unmatched"><strong>Skipped — no Hevy match (add them manually):</strong><ul>${
+          res.unmatched.map(n => `<li>${escapeHtml(n)}</li>`).join('')
+        }</ul></div>`;
+      }
+      status.innerHTML = html;
+      showToast(failCount ? 'Pushed with errors' : 'Pushed to Hevy');
+    } catch (e) {
+      console.error('Hevy push failed', e);
+      status.className = 'ss-status err';
+      status.textContent = e.message || 'Push failed.';
+      bar.style.width = '0%';
+    } finally {
+      btn.disabled = false; if (dayBtn) dayBtn.disabled = false;
+      setTimeout(() => prog.classList.remove('active'), 1200);
+    }
+  };
+
+  // ── Hevy push (single day) ──
+  if ($$$('#ss-hevy-push-day')) $$$('#ss-hevy-push-day').onclick = async () => {
+    if (!currentDay) return;
+    const btn = $$$('#ss-hevy-push-day');
+    const weekBtn = $$$('#ss-hevy-push-week');
+    const status = $$$('#ss-hevy-status');
+    const prog = $$$('#ss-hevy-progress');
+    const bar = prog.querySelector('.ss-bar');
+    btn.disabled = true; if (weekBtn) weekBtn.disabled = true;
+    status.className = 'ss-status';
+    status.textContent = '';
+    prog.classList.add('active');
+    bar.style.width = '5%';
+    try {
+      const res = await pushDayToHevy(currentDay, `Week of ${fmtDate(w.monday)}`, ({ pct, msg }) => {
+        bar.style.width = pct + '%';
+        status.textContent = msg;
+      });
+      status.className = 'ss-status ok';
+      let html = `Pushed <strong>${escapeHtml(res.routineTitle)}</strong> to Hevy.`;
+      if (res.unmatched.length) {
+        html += `<div class="ss-unmatched"><strong>Skipped — no Hevy match:</strong><ul>${
+          res.unmatched.map(n => `<li>${escapeHtml(n)}</li>`).join('')
+        }</ul></div>`;
+      }
+      status.innerHTML = html;
+      showToast('Pushed to Hevy');
+    } catch (e) {
+      console.error('Hevy day push failed', e);
+      status.className = 'ss-status err';
+      status.textContent = e.message || 'Push failed.';
+      bar.style.width = '0%';
+    } finally {
+      btn.disabled = false; if (weekBtn) weekBtn.disabled = false;
+      setTimeout(() => prog.classList.remove('active'), 1200);
+    }
   };
 }
 
@@ -2869,6 +4072,7 @@ async function setup() {
   // App controls
   $('#trackSelect').addEventListener('change', e => {
     state.selectedTrack = e.target.value;
+    saveSelectedTrack(e.target.value);
     renderWeekList();
     renderDayTabs();
     renderDayContent();
@@ -2876,10 +4080,12 @@ async function setup() {
   $('#exportBtn').addEventListener('click', showExportModal);
   $('#addMoreBtn').addEventListener('click', () => $('#fileInput').click());
   $('#clearBtn').addEventListener('click', async () => {
-    if (!confirm('Clear everything? This wipes loaded weeks, workout tracking, and cached video lookups. Your original PDFs are untouched.')) return;
+    if (!confirm('Clear everything? This wipes loaded weeks, workout tracking, cached video lookups, and saved Liftosaur/Hevy API keys. Your original PDFs are untouched.')) return;
     await dbClearWeeks();
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
     try { localStorage.removeItem(VIDEO_CACHE_KEY); } catch {}
+    clearLiftosaurKey();
+    clearHevyKey();
     clearTracker();
     state.weeks = [];
     state.selectedWeekIdx = 0;
@@ -2902,7 +4108,20 @@ async function setup() {
     showOverflow();
   });
   $('#ovAddBtn').addEventListener('click', () => { showOverflow(false); $('#fileInput').click(); });
+  $('#ovExportDataBtn').addEventListener('click', () => { showOverflow(false); exportBackup(); });
+  $('#ovImportDataBtn').addEventListener('click', () => { showOverflow(false); $('#dataFileInput').click(); });
   $('#ovClearBtn').addEventListener('click', () => { showOverflow(false); $('#clearBtn').click(); });
+
+  // Backup file input + dropzone restore link
+  $('#dataFileInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importBackup(file);
+    e.target.value = '';
+  });
+  $('#dzRestoreBtn').addEventListener('click', e => {
+    e.preventDefault();
+    $('#dataFileInput').click();
+  });
   document.addEventListener('click', e => {
     const menu = $('#overflowMenu');
     if (menu.hasAttribute('hidden')) return;

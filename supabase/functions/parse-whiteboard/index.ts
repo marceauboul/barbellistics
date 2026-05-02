@@ -120,6 +120,15 @@ function detectMediaType(data: string, fallback: string): string {
   return fallback;
 }
 
+function isPremiumSubscription(sub: { status?: string; current_period_end?: string | null } | null): boolean {
+  if (!sub) return false;
+  if (sub.status === "active" || sub.status === "trialing") return true;
+  if (sub.status === "past_due" && sub.current_period_end) {
+    return new Date(sub.current_period_end) > new Date();
+  }
+  return false;
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
 
@@ -145,6 +154,28 @@ Deno.serve(async (req) => {
     if (authError || !user) {
       console.error("Auth failed:", authError?.message);
       return jsonError(corsHeaders, 401, "unauthorized", "Your session has expired. Please sign in again.", authError?.message);
+    }
+
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceRoleKey) {
+      console.error("parse-whiteboard: SUPABASE_SERVICE_ROLE_KEY not set");
+      return jsonError(corsHeaders, 500, "not_configured", "Subscription verification is not configured. Please contact support.");
+    }
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      serviceRoleKey,
+    );
+    const { data: subscription, error: subError } = await serviceClient
+      .from("subscriptions")
+      .select("status, current_period_end")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (subError) {
+      console.error("Subscription lookup failed:", subError.message);
+      return jsonError(corsHeaders, 500, "subscription_check_failed", "Could not verify your subscription. Please try again.");
+    }
+    if (!isPremiumSubscription(subscription)) {
+      return jsonError(corsHeaders, 403, "subscription_required", "AI parsing requires an active Pro subscription.");
     }
 
     let body: Record<string, unknown>;
