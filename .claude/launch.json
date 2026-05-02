@@ -3,9 +3,10 @@
   "configurations": [
     {
       "name": "static",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8787"],
-      "port": 8787
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "exec python3 -u -m http.server \"$PORT\""],
+      "port": 8787,
+      "autoPort": true
     }
   ]
 }
