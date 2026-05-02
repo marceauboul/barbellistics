@@ -322,6 +322,9 @@ async function deleteCredentialFromCloud(service) {
 
 async function syncWorkoutsToCloud(source, workoutList) {
   if (!_sbSession || !workoutList.length) return;
+  // ARCH RISK: This is the central cloud-write path for every workout source.
+  // Keep row shape, conflict keys, chunking, and timeout behavior aligned with
+  // loadWorkoutsFromCloud() and the workouts table migration constraints.
   const rows = workoutList.map(w => {
     const dt = w.date || w.start_date;
     const isoDate = dt instanceof Date ? dt.toISOString() : (dt || new Date().toISOString());
@@ -498,6 +501,9 @@ let manualWorkouts = [];    // AI-parsed workouts logged directly by the user
 let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava + Manual workouts
 let _historyFullyLoaded = false; // true after Phase 5 (background history load) completes
 let charts   = {};
+// ARCH RISK: These globals are the app's informal state container. A future
+// refactor should move them gradually into an explicit AppState object instead
+// of changing state shape and render behavior in the same PR.
 
 // Custom Chart.js plugin: draws a dashed horizontal goal line
 const goalLinePlugin = {
@@ -565,6 +571,9 @@ function _animateGoalBars(chart, counts, goal) {
 }
 
 function upsertChart(id, config) {
+  // ARCH RISK: Many render functions rely on Chart.js instances being mutated
+  // in place here. If this helper is extracted, verify every chart mode switch,
+  // theme change, and plugin option still updates without stale config.
   const existing = charts[id];
   if (existing) {
     const newDs = config.data.datasets;
@@ -1412,6 +1421,9 @@ function activityIcon(type) {
 // Multiple pure-Strava activities on the same day stay separate.
 // ─────────────────────────────────────────────────────────────
 function buildAllWorkouts() {
+  // ARCH RISK: This function defines the canonical workout shape used by every
+  // tab. Changes here can alter PRs, volume, cardio, comparison, search, and
+  // Strava push behavior even when those screens are not touched directly.
   invalidateRenderCache();
 
   const dayKey = d => localDateStr(d);
@@ -9133,6 +9145,9 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function initApp() {
+  // ARCH RISK: Boot is intentionally phased for fast first paint: recent data
+  // renders before older history and deferred settings updates. Preserve that
+  // ordering unless a change explicitly accepts slower startup.
   const domainHint = document.getElementById('strava-domain-hint');
   if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
   _exerciseDB = BUILTIN_EXERCISE_DB;
