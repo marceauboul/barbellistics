@@ -4778,7 +4778,7 @@ function _buildStravaBody(w) {
       <div class="ex-table-wrap"><table class="ex-table">
         <thead><tr><th>Name</th><th>Time</th><th>Distance</th><th>PR Rank</th></tr></thead>
         <tbody>${bests.map(be => `<tr>
-          <td>${be.name}</td>
+          <td>${escapeHtml(be.name || '')}</td>
           <td>${fmtPreciseDuration(be.moving_time)}</td>
           <td>${fmtDistance(be.distance)}</td>
           <td>${be.pr_rank ? `#${be.pr_rank}` : '—'}</td>
