@@ -72,10 +72,14 @@ Deno.serve(async (req) => {
 
     if (body.user_id) {
       // Internal call from another edge function (service role key)
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!serviceRoleKey || authHeader !== `Bearer ${serviceRoleKey}`) {
+        return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
+      }
       userId = body.user_id;
       const serviceClient = createClient(
         Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+        serviceRoleKey
       );
       const {
         data: { user },
