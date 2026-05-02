@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       userId = body.user_id;
       const serviceClient = createClient(
         Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+        serviceRoleKey
       );
       const {
         data: { user },
