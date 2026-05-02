@@ -335,7 +335,7 @@ Deno.serve(async (req) => {
     });
 
   } catch (err) {
-    console.error("stripe-webhook error:", err?.message || err);
+    console.error("stripe-webhook error:", err instanceof Error ? err.message : err);
     // Return 500 so Stripe retries — transient DB errors or bugs should not be silently swallowed.
     // Stripe retries with exponential backoff for up to 3 days, giving time to fix issues.
     return new Response(JSON.stringify({ error: "Internal processing error" }), {
