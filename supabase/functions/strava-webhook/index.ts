@@ -6,7 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 type DeauthVerificationResult = "confirmed_revoked" | "still_authorized" | "unknown";
 
 async function verifyStravaDeauthorization(
-  serviceClient: ReturnType<typeof createClient>,
+  serviceClient: any,
   userId: string,
   encKey: string | undefined,
 ): Promise<DeauthVerificationResult> {
