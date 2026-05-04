@@ -6,6 +6,8 @@ Instructions for Codex and other AI coding agents working in this repository.
 
 The owner is experienced in IT/IS, SaaS, and go-to-market, but is returning to hands-on coding after many years. Explain code changes in plain English. Do not assume modern frontend, Supabase, GitHub, or deployment concepts are obvious.
 
+Also explain Git and GitHub workflow concepts like branches, commits, pushes, PR target branches, checks, merges, and deploy triggers in beginner-friendly terms when they come up. Prefer short ELI5 explanations tied to the current action, for example "this check runs because the PR is aimed at `main`" or "merging to `main` is what triggers the frontend deploy."
+
 When making a technical change, include the "why" and the user impact, not only the files changed.
 
 ## Scope Of The Main App

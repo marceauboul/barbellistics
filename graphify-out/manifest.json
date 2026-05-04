@@ -1,330 +1,338 @@
 {
-  "/Users/marceauboulenger/code/barbellistics/app.js": {
-    "mtime": 1777766510.7925334,
-    "hash": "b379795daeac51cf4282d643c64863ca"
+  "/private/tmp/barbellistics-ui-smoke-pr/playwright.config.mjs": {
+    "mtime": 1777938902.5836868,
+    "hash": "a36eb48168b2e60965b62fa66fb7436d"
   },
-  "/Users/marceauboulenger/code/barbellistics/sw.js": {
-    "mtime": 1777766174.6595294,
-    "hash": "51105e1a6514f864cbaf89bf6d7ad3e9"
+  "/private/tmp/barbellistics-ui-smoke-pr/app.js": {
+    "mtime": 1777938891.0634336,
+    "hash": "7a330a11d699495e6c5cc6655cbf36b2"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/wod-common.js": {
-    "mtime": 1776533827.6833034,
+  "/private/tmp/barbellistics-ui-smoke-pr/sw.js": {
+    "mtime": 1777938891.1712892,
+    "hash": "90320df9e5f22384eadd3aa6c105d64c"
+  },
+  "/private/tmp/barbellistics-ui-smoke-pr/tests/ui/static-server.mjs": {
+    "mtime": 1777938902.586239,
+    "hash": "410007022f27987af9ec00d8002889eb"
+  },
+  "/private/tmp/barbellistics-ui-smoke-pr/tests/ui/app-visual.spec.js": {
+    "mtime": 1777938902.5866802,
+    "hash": "9a6361f3fe5d6a2b454fbf0cc15cc24e"
+  },
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/wod-common.js": {
+    "mtime": 1777938891.176467,
     "hash": "da452971b337ff6e24f7963139c1043b"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/012_adjust_strength_standards.sql": {
-    "mtime": 1776533827.6788545,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/012_adjust_strength_standards.sql": {
+    "mtime": 1777938891.170604,
     "hash": "9634dcafee5ec3983432bb057315cee4"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/011_add_workout_goals.sql": {
-    "mtime": 1776533827.6786876,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/011_add_workout_goals.sql": {
+    "mtime": 1777938891.170458,
     "hash": "9089fdb03d6285cd23bb021c37bd15cd"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/010_add_mev_mrv.sql": {
-    "mtime": 1776533827.6785276,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/010_add_mev_mrv.sql": {
+    "mtime": 1777938891.1704044,
     "hash": "161829e6e1b85832e062158e72e2be4e"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/014_add_last_sync_at.sql": {
-    "mtime": 1776533827.6795657,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/014_add_last_sync_at.sql": {
+    "mtime": 1777938891.170845,
     "hash": "6e8e79fa66459960792728a1b523f794"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/007_add_sex_age_band.sql": {
-    "mtime": 1776533827.6783128,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/007_add_sex_age_band.sql": {
+    "mtime": 1777938891.1701152,
     "hash": "84e2ac3fce882cf1255f39c632c97c1d"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/005_add_subscriptions.sql": {
-    "mtime": 1776533827.6782136,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/005_add_subscriptions.sql": {
+    "mtime": 1777938891.169877,
     "hash": "dcccbf88fb1677014817264d003cecbd"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/015_add_manual_source.sql": {
-    "mtime": 1776535887.915102,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/015_add_manual_source.sql": {
+    "mtime": 1777938891.1710856,
     "hash": "ae263f2c81dedf2f77866370d7dcc08e"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/008_strength_standards.sql": {
-    "mtime": 1776533827.6783748,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/008_strength_standards.sql": {
+    "mtime": 1777938891.1701915,
     "hash": "bb78db6333bf1d80098a231e6bc40dd7"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/004_add_source_index.sql": {
-    "mtime": 1776533827.6781642,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/004_add_source_index.sql": {
+    "mtime": 1777938891.1698158,
     "hash": "a389b956eb61e83d8b794dbe219d98db"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/001_initial_schema.sql": {
-    "mtime": 1776533827.6780162,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/001_initial_schema.sql": {
+    "mtime": 1777938891.1696188,
     "hash": "5cfa6c7cce6cbcecfd17aa849105ea78"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/006_add_show_hybrid_tab.sql": {
-    "mtime": 1776533827.678262,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/006_add_show_hybrid_tab.sql": {
+    "mtime": 1777938891.1700132,
     "hash": "c1ba8cede8e4271e50c705ba2d3c87e1"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/013_schema_alignment.sql": {
-    "mtime": 1776533827.679493,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/013_schema_alignment.sql": {
+    "mtime": 1777938891.1707087,
     "hash": "c2df4f75b04135a77a980b8ff792b54d"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/003_add_orm_formula.sql": {
-    "mtime": 1776533827.6781137,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/003_add_orm_formula.sql": {
+    "mtime": 1777938891.1697524,
     "hash": "b44c0cfd3cfda10f1b0b169359b9e36f"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/migrations/002_add_strava_pushed_ids.sql": {
-    "mtime": 1776533827.6780663,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/002_add_strava_pushed_ids.sql": {
+    "mtime": 1777938891.1696856,
     "hash": "1b80e39c4e74576af867ae4c1c5a2d31"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/stripe-webhook/index.ts": {
-    "mtime": 1777766510.7956707,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/stripe-webhook/index.ts": {
+    "mtime": 1777938891.1691194,
     "hash": "1b2e260bdadd5f7b9e63c1a3ec83d3c1"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/delete-account/index.ts": {
-    "mtime": 1777766510.793529,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/delete-account/index.ts": {
+    "mtime": 1777938891.1663604,
     "hash": "8fa67dc0ab7dfb98ba56f8f8c8a54a8d"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/strava-auth/index.ts": {
-    "mtime": 1777766510.794738,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/strava-auth/index.ts": {
+    "mtime": 1777938891.1679096,
     "hash": "8f3663c4f5893246bf01edb58618663c"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/strava-webhook/index.ts": {
-    "mtime": 1777766658.591633,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/strava-webhook/index.ts": {
+    "mtime": 1777938891.1682067,
     "hash": "d865cb779671de09b68a1ca1e502a990"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/parse-whiteboard/index.ts": {
-    "mtime": 1777766510.7937884,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/parse-whiteboard/index.ts": {
+    "mtime": 1777938891.1671543,
     "hash": "79f1e386563cc514c5a548532af4d9f3"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/sync-resend/index.ts": {
-    "mtime": 1777766658.5920525,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/sync-resend/index.ts": {
+    "mtime": 1777938891.1694977,
     "hash": "f4ac4774c13df1415067da6139e2b261"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/stripe-checkout/index.ts": {
-    "mtime": 1777766510.7954347,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/stripe-checkout/index.ts": {
+    "mtime": 1777938891.1685817,
     "hash": "d563101421dfb8b454a5c3ac6b6bd054"
   },
-  "/Users/marceauboulenger/code/barbellistics/supabase/functions/proxy-api/index.ts": {
-    "mtime": 1777766510.7941403,
+  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/proxy-api/index.ts": {
+    "mtime": 1777938891.1676204,
     "hash": "9a76d3ba88af165c5250536a581525d2"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods.html": {
-    "mtime": 1776533827.6798859,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods.html": {
+    "mtime": 1777938891.171527,
     "hash": "6b78893b39105f6e87e92de4e450fa11"
   },
-  "/Users/marceauboulenger/code/barbellistics/index.html": {
-    "mtime": 1776558447.9843528,
+  "/private/tmp/barbellistics-ui-smoke-pr/index.html": {
+    "mtime": 1777938891.1049159,
     "hash": "6d16b7fb8b79ed03bd5c538a0cd6e3d1"
   },
-  "/Users/marceauboulenger/code/barbellistics/about.html": {
-    "mtime": 1776533827.6525187,
+  "/private/tmp/barbellistics-ui-smoke-pr/about.html": {
+    "mtime": 1777938891.0606356,
     "hash": "671beb775f4fe302efe489a2f4f17447"
   },
-  "/Users/marceauboulenger/code/barbellistics/README.md": {
-    "mtime": 1776533827.652383,
+  "/private/tmp/barbellistics-ui-smoke-pr/README.md": {
+    "mtime": 1777938891.0600703,
     "hash": "205f1fc5eb0ffbb220f78af35aee1964"
   },
-  "/Users/marceauboulenger/code/barbellistics/security.html": {
-    "mtime": 1776533827.6763945,
+  "/private/tmp/barbellistics-ui-smoke-pr/security.html": {
+    "mtime": 1777938891.165299,
     "hash": "7cac4a83048c707175799b5d8e979f49"
   },
-  "/Users/marceauboulenger/code/barbellistics/app.html": {
-    "mtime": 1776623277.3155928,
+  "/private/tmp/barbellistics-ui-smoke-pr/app.html": {
+    "mtime": 1777938891.061913,
     "hash": "dc38e7114ed0d449bf5a7e4ffe34c608"
   },
-  "/Users/marceauboulenger/code/barbellistics/robots.txt": {
-    "mtime": 1776533827.6762354,
+  "/private/tmp/barbellistics-ui-smoke-pr/robots.txt": {
+    "mtime": 1777938891.1650128,
     "hash": "9c00a2da4a6087d1e9b20da3600abb22"
   },
-  "/Users/marceauboulenger/code/barbellistics/AGENTS.md": {
-    "mtime": 1777766658.5837128,
-    "hash": "7993389204bf7bf0ee7a3299806d9b06"
+  "/private/tmp/barbellistics-ui-smoke-pr/AGENTS.md": {
+    "mtime": 1777938902.586415,
+    "hash": "7a43e1fc3b5432624459972689c828b5"
   },
-  "/Users/marceauboulenger/code/barbellistics/terms-conditions.html": {
-    "mtime": 1776533827.6798203,
+  "/private/tmp/barbellistics-ui-smoke-pr/terms-conditions.html": {
+    "mtime": 1777938891.1714032,
     "hash": "5b722534094df50d0e4e898e9930e4e6"
   },
-  "/Users/marceauboulenger/code/barbellistics/CLAUDE.md": {
-    "mtime": 1776623277.3123834,
+  "/private/tmp/barbellistics-ui-smoke-pr/CLAUDE.md": {
+    "mtime": 1777938891.0599144,
     "hash": "44036ba95a6e7f2a609b1d07c9f45b29"
   },
-  "/Users/marceauboulenger/code/barbellistics/privacy.html": {
-    "mtime": 1776533827.6539814,
+  "/private/tmp/barbellistics-ui-smoke-pr/privacy.html": {
+    "mtime": 1777938891.106191,
     "hash": "1e87a275f0180a8a0a8b5e8a4d50eae8"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/index.html": {
-    "mtime": 1776533827.6818905,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/index.html": {
+    "mtime": 1777938891.1735387,
     "hash": "c01b2f55e26e29f6fe6cb5e22a4f7be6"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/nate/index.html": {
-    "mtime": 1776533827.6830132,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/nate/index.html": {
+    "mtime": 1777938891.1757784,
     "hash": "909ef3c925237cdb2e1535ea6d6ffd5b"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/grace/index.html": {
-    "mtime": 1776533827.6815653,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/grace/index.html": {
+    "mtime": 1777938891.1731918,
     "hash": "2bddda36ee2d29fe735877cb69effa53"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/jackie/index.html": {
-    "mtime": 1776533827.6822648,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/jackie/index.html": {
+    "mtime": 1777938891.173868,
     "hash": "0a02cf023d98bfa1c9dd527d5b186a58"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/dt/index.html": {
-    "mtime": 1776533827.68095,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/dt/index.html": {
+    "mtime": 1777938891.1724582,
     "hash": "5d7d1a002162e966deb7e508ee755163"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/michael/index.html": {
-    "mtime": 1776533827.682647,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/michael/index.html": {
+    "mtime": 1777938891.1748939,
     "hash": "a40a70d435bfddd3b2c5782fa23c69ab"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/karen/index.html": {
-    "mtime": 1776533827.6824565,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/karen/index.html": {
+    "mtime": 1777938891.174337,
     "hash": "39967f8f74143d5593ee74c08bb186fb"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/cindy/index.html": {
-    "mtime": 1776533827.6805174,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/cindy/index.html": {
+    "mtime": 1777938891.1721213,
     "hash": "7b965982ea2512eb6133d65655ef519f"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/diane/index.html": {
-    "mtime": 1776533827.6807675,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/diane/index.html": {
+    "mtime": 1777938891.1723006,
     "hash": "0b5a389f0208b2c66513ad688183f0ae"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/murph/index.html": {
-    "mtime": 1776533827.6828341,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/murph/index.html": {
+    "mtime": 1777938891.175347,
     "hash": "9f331846ec0df938ccda3923cf43b17b"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/elizabeth/index.html": {
-    "mtime": 1776533827.6811194,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/elizabeth/index.html": {
+    "mtime": 1777938891.1726096,
     "hash": "a48fd416857b5e7d5948c4a71023abe5"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/fran/index.html": {
-    "mtime": 1776533827.6813586,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/fran/index.html": {
+    "mtime": 1777938891.1729798,
     "hash": "df76299ab497e66bce84803a7f6f30e9"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/helen/index.html": {
-    "mtime": 1776533827.6817305,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/helen/index.html": {
+    "mtime": 1777938891.1734004,
     "hash": "8092ac23755e3a8f112e7baf40cb3a7a"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/isabel/index.html": {
-    "mtime": 1776533827.6820905,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/isabel/index.html": {
+    "mtime": 1777938891.1737106,
     "hash": "360dbbda4075b18718826599e45beb8a"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/annie/index.html": {
-    "mtime": 1776533827.6801264,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/annie/index.html": {
+    "mtime": 1777938891.1718178,
     "hash": "32e0463c138aeac41e87cc4a57605792"
   },
-  "/Users/marceauboulenger/code/barbellistics/wods/badger/index.html": {
-    "mtime": 1776533827.6803298,
+  "/private/tmp/barbellistics-ui-smoke-pr/wods/badger/index.html": {
+    "mtime": 1777938891.1719701,
     "hash": "c02a0e81e2fa00da85a733df0e3257d1"
   },
-  "/Users/marceauboulenger/code/barbellistics/docs/dev-checklist.md": {
-    "mtime": 1777766658.5839586,
+  "/private/tmp/barbellistics-ui-smoke-pr/docs/dev-checklist.md": {
+    "mtime": 1777938891.0643663,
     "hash": "cfeab112108d68e13fc54732a3edd98e"
   },
-  "/Users/marceauboulenger/code/barbellistics/docs/architecture-main-app.md": {
-    "mtime": 1777766510.792939,
+  "/private/tmp/barbellistics-ui-smoke-pr/docs/architecture-main-app.md": {
+    "mtime": 1777938891.063926,
     "hash": "0b986335c9813db6338c024e50b1a666"
   },
-  "/Users/marceauboulenger/code/barbellistics/docs/frontend-refactor-plan.md": {
-    "mtime": 1777766510.7932267,
+  "/private/tmp/barbellistics-ui-smoke-pr/docs/frontend-refactor-plan.md": {
+    "mtime": 1777938891.0646644,
     "hash": "f6282f493babe08cbd13f05c2acbf60d"
   },
-  "/Users/marceauboulenger/code/barbellistics/docs/audit-plan.md": {
-    "mtime": 1776533827.6536112,
+  "/private/tmp/barbellistics-ui-smoke-pr/docs/audit-plan.md": {
+    "mtime": 1777938891.0641747,
     "hash": "1705e717d8dcc8bdc80c020048fe277b"
   },
-  "/Users/marceauboulenger/code/barbellistics/docs/session-log.md": {
-    "mtime": 1776533827.6536953,
+  "/private/tmp/barbellistics-ui-smoke-pr/docs/session-log.md": {
+    "mtime": 1777938891.0648525,
     "hash": "322d0b702e0c0f2139740337612461c2"
   },
-  "/Users/marceauboulenger/code/barbellistics/pdf-viewer/index.html": {
-    "mtime": 1777766174.6577365,
+  "/private/tmp/barbellistics-ui-smoke-pr/pdf-viewer/index.html": {
+    "mtime": 1777938891.106045,
     "hash": "e143214e385feec08de818d5f298bc6b"
   },
-  "/Users/marceauboulenger/code/barbellistics/pdf-viewer/README.md": {
-    "mtime": 1777766174.657058,
+  "/private/tmp/barbellistics-ui-smoke-pr/pdf-viewer/README.md": {
+    "mtime": 1777938891.10543,
     "hash": "3c66eb985b2ab76e9bec152688f8a1d4"
   },
-  "/Users/marceauboulenger/code/barbellistics/hyrox/index.html": {
-    "mtime": 1777766174.6564882,
+  "/private/tmp/barbellistics-ui-smoke-pr/hyrox/index.html": {
+    "mtime": 1777938891.1044042,
     "hash": "50279f6d9080379ef756cdf3929da1ba"
   },
-  "/Users/marceauboulenger/code/barbellistics/hyrox/README.md": {
-    "mtime": 1777766174.6555858,
+  "/private/tmp/barbellistics-ui-smoke-pr/hyrox/README.md": {
+    "mtime": 1777938891.1037338,
     "hash": "276cf67a4bca2e313af2fd2b1bd5b0a3"
   },
-  "/Users/marceauboulenger/code/barbellistics/icon Medium.png": {
-    "mtime": 1776558726.5923176,
-    "hash": "d41d8cd98f00b204e9800998ecf8427e"
-  },
-  "/Users/marceauboulenger/code/barbellistics/icon.svg": {
-    "mtime": 1776533827.653747,
+  "/private/tmp/barbellistics-ui-smoke-pr/icon.svg": {
+    "mtime": 1777938891.1044931,
     "hash": "d12dda0ef59a868312b06bd998577591"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/logo-hd.png": {
-    "mtime": 1776533827.6540873,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/logo-hd.png": {
+    "mtime": 1777938891.106329,
     "hash": "bdef3795dd540f1633a7299738dca1d9"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/corey-young-crossfit_web.jpg": {
-    "mtime": 1776533827.6611762,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/corey-young-crossfit_web.jpg": {
+    "mtime": 1777938891.130494,
     "hash": "50df276cdaab35864e41ed5d71f3c5d5"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/settings_barbellistics.png": {
-    "mtime": 1776533827.674152,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/settings_barbellistics.png": {
+    "mtime": 1777938891.1604657,
     "hash": "f7dcd37c71f407c0be949e5fec686a05"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/graphs_ex.png": {
-    "mtime": 1776533827.667495,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/graphs_ex.png": {
+    "mtime": 1777938891.1362777,
     "hash": "235c4f892e763c1bf1c6472692327a20"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/progress_tab.png": {
-    "mtime": 1776533827.672645,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/progress_tab.png": {
+    "mtime": 1777938891.149618,
     "hash": "fa612dccd20511a652aba7779aeae85a"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/dark_mode.png": {
-    "mtime": 1776533827.6650765,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/dark_mode.png": {
+    "mtime": 1777938891.131656,
     "hash": "1cd82a3ea8c761f4294cbba72e2fedd3"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/alexandre-ricart-hybrid_web.png": {
-    "mtime": 1776533827.6591003,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/alexandre-ricart-hybrid_web.png": {
+    "mtime": 1777938891.1230984,
     "hash": "c34250a460fc57ae308a998feb028698"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/hybrid_tab.png": {
-    "mtime": 1776533827.6690972,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/hybrid_tab.png": {
+    "mtime": 1777938891.138699,
     "hash": "36a7aac021be41fd41f2dc0b2dcf055d"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/pr_record_tab.png": {
-    "mtime": 1776533827.6718757,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/pr_record_tab.png": {
+    "mtime": 1777938891.1473196,
     "hash": "8a6d7d493f5d72f7dc5736b32f27865b"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/workout_details.png": {
-    "mtime": 1776533827.6759596,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/workout_details.png": {
+    "mtime": 1777938891.1646123,
     "hash": "5c3bd6f4143077014cedc727e1e8ac6f"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/settings.png": {
-    "mtime": 1776533827.6732533,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/settings.png": {
+    "mtime": 1777938891.152263,
     "hash": "46d435e9cfdc00efb5a6a3021a81be0a"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/founder2.JPG": {
-    "mtime": 1776533827.6668255,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/founder2.JPG": {
+    "mtime": 1777938891.1347895,
     "hash": "269339bc3cf5fe735eee9992304c7f93"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/alora-griffiths-powerlifters_web.jpg": {
-    "mtime": 1776533827.6601095,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/alora-griffiths-powerlifters_web.jpg": {
+    "mtime": 1777938891.1271293,
     "hash": "d3cf33f06fc0fdf6cdaa1f6a336fbf97"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/maindashboard.png": {
-    "mtime": 1776533827.6710286,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/maindashboard.png": {
+    "mtime": 1777938891.1448555,
     "hash": "dc5adba614a927c61e1b8ee8c3d67939"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/graphs_ex2.png": {
-    "mtime": 1776533827.6684787,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/graphs_ex2.png": {
+    "mtime": 1777938891.1376383,
     "hash": "4640abc99a9c5be2f6cad1d8a5be276a"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/sven-mieke-bodybuilding_web.jpg": {
-    "mtime": 1776533827.6748903,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/sven-mieke-bodybuilding_web.jpg": {
+    "mtime": 1777938891.1627893,
     "hash": "8545eec0150079202dc98d9eb7264215"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/standards.png": {
-    "mtime": 1776533827.6744893,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/standards.png": {
+    "mtime": 1777938891.1616104,
     "hash": "92baa28dfad0618d4049ff08cfd944c1"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/list_workouts.png": {
-    "mtime": 1776533827.6700222,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/list_workouts.png": {
+    "mtime": 1777938891.1402125,
     "hash": "ea4572ddca5bcad7319b6cbca34aa478"
   },
-  "/Users/marceauboulenger/code/barbellistics/public/screenshots/compare.png": {
-    "mtime": 1776533827.6605837,
+  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/compare.png": {
+    "mtime": 1777938891.1288495,
     "hash": "813a9c2920e65880e7d28255c4e9dc79"
   }
 }

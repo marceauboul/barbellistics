@@ -1,0 +1,14 @@
+{
+  "name": "barbellistics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:ui-browsers": "playwright install chromium",
+    "test:ui": "playwright test",
+    "test:ui:headed": "playwright test --headed",
+    "test:ui:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}
