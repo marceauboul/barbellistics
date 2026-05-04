@@ -213,13 +213,38 @@ let _creds = {
   strava: null,     // { access_token, expires_at, athlete }
 };
 
+let _initAppPromise = null;
+let _initAppUserId = null;
+
 // ── Strava rate-limit (persisted to localStorage) ───────────
 let _stravaRateLimitUntil = parseInt(localStorage.getItem('strava_rate_limit_until') || '0');
+
+function resetInitAppState() {
+  _initAppPromise = null;
+  _initAppUserId = null;
+}
+
+function initAppForCurrentSession() {
+  const userId = _sbSession?.user?.id || null;
+  if (!userId) return Promise.resolve();
+
+  if (_initAppPromise && _initAppUserId === userId) {
+    return _initAppPromise;
+  }
+
+  _initAppUserId = userId;
+  _initAppPromise = initApp().catch((err) => {
+    if (_initAppUserId === userId) resetInitAppState();
+    throw err;
+  });
+  return _initAppPromise;
+}
 
 // ── Auth helpers ──────────────────────────────────────────────
 async function handleLogout() {
   await _sbClient.auth.signOut();
   _sbSession = null;
+  resetInitAppState();
   workouts = []; hevyWorkouts = []; stravaActivities = []; allWorkouts = [];
   if ('caches' in window) caches.delete('barbellistics-v20');
   window.location.href = '/';
@@ -9117,8 +9142,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
       if (session) {
         showAppSection();
-        await initApp();
+        await initAppForCurrentSession();
       } else {
+        resetInitAppState();
         showAuthSection();
       }
     } catch (err) {
@@ -9137,7 +9163,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // Logged in — show app
     showAppSection();
-    await initApp();
+    await initAppForCurrentSession();
   } catch (err) {
     console.error('App initialization error:', err);
     hideAppLoading();
@@ -9197,8 +9223,10 @@ async function initApp() {
 
   // ── Phase 4: Wait for remaining metadata ──
   await Promise.all([credsP, subP, stdP]);
-  refreshExerciseDBFromAPI();
-  refreshHevyExerciseDB();
+  // Keep startup quiet and cheap: Liftosaur does not currently expose the
+  // public exercise-definition endpoint this used to call, and Hevy templates
+  // require a saved Hevy API key.
+  if (_creds.hevy?.connected) refreshHevyExerciseDB();
 
   // ── Phase 5: Background-fetch older history, merge, and re-render ──
   showHistoryLoadingPill();
