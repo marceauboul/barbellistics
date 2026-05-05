@@ -1,338 +1,366 @@
 {
-  "/private/tmp/barbellistics-ui-smoke-pr/playwright.config.mjs": {
-    "mtime": 1777938902.5836868,
+  "/private/tmp/barbellistics-mobile-banner-polish/playwright.config.mjs": {
+    "mtime": 1777939485.4794717,
     "hash": "a36eb48168b2e60965b62fa66fb7436d"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/app.js": {
-    "mtime": 1777938891.0634336,
+  "/private/tmp/barbellistics-mobile-banner-polish/app.js": {
+    "mtime": 1777939485.4343987,
     "hash": "7a330a11d699495e6c5cc6655cbf36b2"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/sw.js": {
-    "mtime": 1777938891.1712892,
+  "/private/tmp/barbellistics-mobile-banner-polish/sw.js": {
+    "mtime": 1777939485.5316048,
     "hash": "90320df9e5f22384eadd3aa6c105d64c"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/tests/ui/static-server.mjs": {
-    "mtime": 1777938902.586239,
+  "/private/tmp/barbellistics-mobile-banner-polish/tests/ui/static-server.mjs": {
+    "mtime": 1777939485.5322165,
     "hash": "410007022f27987af9ec00d8002889eb"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/tests/ui/app-visual.spec.js": {
-    "mtime": 1777938902.5866802,
+  "/private/tmp/barbellistics-mobile-banner-polish/tests/ui/app-visual.spec.js": {
+    "mtime": 1777939485.5320039,
     "hash": "9a6361f3fe5d6a2b454fbf0cc15cc24e"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/wod-common.js": {
-    "mtime": 1777938891.176467,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/wod-common.js": {
+    "mtime": 1777939485.5354114,
     "hash": "da452971b337ff6e24f7963139c1043b"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/012_adjust_strength_standards.sql": {
-    "mtime": 1777938891.170604,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/012_adjust_strength_standards.sql": {
+    "mtime": 1777939485.531181,
     "hash": "9634dcafee5ec3983432bb057315cee4"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/011_add_workout_goals.sql": {
-    "mtime": 1777938891.170458,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/011_add_workout_goals.sql": {
+    "mtime": 1777939485.5310185,
     "hash": "9089fdb03d6285cd23bb021c37bd15cd"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/010_add_mev_mrv.sql": {
-    "mtime": 1777938891.1704044,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/010_add_mev_mrv.sql": {
+    "mtime": 1777939485.5309608,
     "hash": "161829e6e1b85832e062158e72e2be4e"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/014_add_last_sync_at.sql": {
-    "mtime": 1777938891.170845,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/014_add_last_sync_at.sql": {
+    "mtime": 1777939485.531305,
     "hash": "6e8e79fa66459960792728a1b523f794"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/007_add_sex_age_band.sql": {
-    "mtime": 1777938891.1701152,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/007_add_sex_age_band.sql": {
+    "mtime": 1777939485.5306625,
     "hash": "84e2ac3fce882cf1255f39c632c97c1d"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/005_add_subscriptions.sql": {
-    "mtime": 1777938891.169877,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/005_add_subscriptions.sql": {
+    "mtime": 1777939485.5305493,
     "hash": "dcccbf88fb1677014817264d003cecbd"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/015_add_manual_source.sql": {
-    "mtime": 1777938891.1710856,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/015_add_manual_source.sql": {
+    "mtime": 1777939485.5314956,
     "hash": "ae263f2c81dedf2f77866370d7dcc08e"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/008_strength_standards.sql": {
-    "mtime": 1777938891.1701915,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/008_strength_standards.sql": {
+    "mtime": 1777939485.530811,
     "hash": "bb78db6333bf1d80098a231e6bc40dd7"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/004_add_source_index.sql": {
-    "mtime": 1777938891.1698158,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/004_add_source_index.sql": {
+    "mtime": 1777939485.5304744,
     "hash": "a389b956eb61e83d8b794dbe219d98db"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/001_initial_schema.sql": {
-    "mtime": 1777938891.1696188,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/001_initial_schema.sql": {
+    "mtime": 1777939485.530294,
     "hash": "5cfa6c7cce6cbcecfd17aa849105ea78"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/006_add_show_hybrid_tab.sql": {
-    "mtime": 1777938891.1700132,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/006_add_show_hybrid_tab.sql": {
+    "mtime": 1777939485.5306048,
     "hash": "c1ba8cede8e4271e50c705ba2d3c87e1"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/013_schema_alignment.sql": {
-    "mtime": 1777938891.1707087,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/013_schema_alignment.sql": {
+    "mtime": 1777939485.5312428,
     "hash": "c2df4f75b04135a77a980b8ff792b54d"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/003_add_orm_formula.sql": {
-    "mtime": 1777938891.1697524,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/003_add_orm_formula.sql": {
+    "mtime": 1777939485.5304224,
     "hash": "b44c0cfd3cfda10f1b0b169359b9e36f"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/migrations/002_add_strava_pushed_ids.sql": {
-    "mtime": 1777938891.1696856,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/002_add_strava_pushed_ids.sql": {
+    "mtime": 1777939485.5303473,
     "hash": "1b80e39c4e74576af867ae4c1c5a2d31"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/stripe-webhook/index.ts": {
-    "mtime": 1777938891.1691194,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/stripe-webhook/index.ts": {
+    "mtime": 1777939485.529996,
     "hash": "1b2e260bdadd5f7b9e63c1a3ec83d3c1"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/delete-account/index.ts": {
-    "mtime": 1777938891.1663604,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/delete-account/index.ts": {
+    "mtime": 1777939485.5284355,
     "hash": "8fa67dc0ab7dfb98ba56f8f8c8a54a8d"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/strava-auth/index.ts": {
-    "mtime": 1777938891.1679096,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/strava-auth/index.ts": {
+    "mtime": 1777939485.5292838,
     "hash": "8f3663c4f5893246bf01edb58618663c"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/strava-webhook/index.ts": {
-    "mtime": 1777938891.1682067,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/strava-webhook/index.ts": {
+    "mtime": 1777939485.5295691,
     "hash": "d865cb779671de09b68a1ca1e502a990"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/parse-whiteboard/index.ts": {
-    "mtime": 1777938891.1671543,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/parse-whiteboard/index.ts": {
+    "mtime": 1777939485.5287523,
     "hash": "79f1e386563cc514c5a548532af4d9f3"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/sync-resend/index.ts": {
-    "mtime": 1777938891.1694977,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/sync-resend/index.ts": {
+    "mtime": 1777939485.530202,
     "hash": "f4ac4774c13df1415067da6139e2b261"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/stripe-checkout/index.ts": {
-    "mtime": 1777938891.1685817,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/stripe-checkout/index.ts": {
+    "mtime": 1777939485.5297608,
     "hash": "d563101421dfb8b454a5c3ac6b6bd054"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/supabase/functions/proxy-api/index.ts": {
-    "mtime": 1777938891.1676204,
+  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/proxy-api/index.ts": {
+    "mtime": 1777939485.5290334,
     "hash": "9a76d3ba88af165c5250536a581525d2"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods.html": {
-    "mtime": 1777938891.171527,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods.html": {
+    "mtime": 1777939485.532348,
     "hash": "6b78893b39105f6e87e92de4e450fa11"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/index.html": {
-    "mtime": 1777938891.1049159,
+  "/private/tmp/barbellistics-mobile-banner-polish/index.html": {
+    "mtime": 1777939485.477949,
     "hash": "6d16b7fb8b79ed03bd5c538a0cd6e3d1"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/about.html": {
-    "mtime": 1777938891.0606356,
+  "/private/tmp/barbellistics-mobile-banner-polish/about.html": {
+    "mtime": 1777939485.4318507,
     "hash": "671beb775f4fe302efe489a2f4f17447"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/README.md": {
-    "mtime": 1777938891.0600703,
+  "/private/tmp/barbellistics-mobile-banner-polish/README.md": {
+    "mtime": 1777939485.4314167,
     "hash": "205f1fc5eb0ffbb220f78af35aee1964"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/security.html": {
-    "mtime": 1777938891.165299,
+  "/private/tmp/barbellistics-mobile-banner-polish/security.html": {
+    "mtime": 1777939485.5263395,
     "hash": "7cac4a83048c707175799b5d8e979f49"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/app.html": {
-    "mtime": 1777938891.061913,
+  "/private/tmp/barbellistics-mobile-banner-polish/app.html": {
+    "mtime": 1777939485.4334412,
     "hash": "dc38e7114ed0d449bf5a7e4ffe34c608"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/robots.txt": {
-    "mtime": 1777938891.1650128,
+  "/private/tmp/barbellistics-mobile-banner-polish/robots.txt": {
+    "mtime": 1777939485.5262468,
     "hash": "9c00a2da4a6087d1e9b20da3600abb22"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/AGENTS.md": {
-    "mtime": 1777938902.586415,
+  "/private/tmp/barbellistics-mobile-banner-polish/AGENTS.md": {
+    "mtime": 1777939485.4309297,
     "hash": "7a43e1fc3b5432624459972689c828b5"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/terms-conditions.html": {
-    "mtime": 1777938891.1714032,
+  "/private/tmp/barbellistics-mobile-banner-polish/terms-conditions.html": {
+    "mtime": 1777939485.5317152,
     "hash": "5b722534094df50d0e4e898e9930e4e6"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/CLAUDE.md": {
-    "mtime": 1777938891.0599144,
+  "/private/tmp/barbellistics-mobile-banner-polish/CLAUDE.md": {
+    "mtime": 1777939485.4312265,
     "hash": "44036ba95a6e7f2a609b1d07c9f45b29"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/privacy.html": {
-    "mtime": 1777938891.106191,
+  "/private/tmp/barbellistics-mobile-banner-polish/privacy.html": {
+    "mtime": 1777939485.4795294,
     "hash": "1e87a275f0180a8a0a8b5e8a4d50eae8"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/index.html": {
-    "mtime": 1777938891.1735387,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/index.html": {
+    "mtime": 1777939485.5342443,
     "hash": "c01b2f55e26e29f6fe6cb5e22a4f7be6"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/nate/index.html": {
-    "mtime": 1777938891.1757784,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/nate/index.html": {
+    "mtime": 1777939485.5352054,
     "hash": "909ef3c925237cdb2e1535ea6d6ffd5b"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/grace/index.html": {
-    "mtime": 1777938891.1731918,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/grace/index.html": {
+    "mtime": 1777939485.5339537,
     "hash": "2bddda36ee2d29fe735877cb69effa53"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/jackie/index.html": {
-    "mtime": 1777938891.173868,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/jackie/index.html": {
+    "mtime": 1777939485.5345714,
     "hash": "0a02cf023d98bfa1c9dd527d5b186a58"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/dt/index.html": {
-    "mtime": 1777938891.1724582,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/dt/index.html": {
+    "mtime": 1777939485.53346,
     "hash": "5d7d1a002162e966deb7e508ee755163"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/michael/index.html": {
-    "mtime": 1777938891.1748939,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/michael/index.html": {
+    "mtime": 1777939485.5348828,
     "hash": "a40a70d435bfddd3b2c5782fa23c69ab"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/karen/index.html": {
-    "mtime": 1777938891.174337,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/karen/index.html": {
+    "mtime": 1777939485.5347233,
     "hash": "39967f8f74143d5593ee74c08bb186fb"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/cindy/index.html": {
-    "mtime": 1777938891.1721213,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/cindy/index.html": {
+    "mtime": 1777939485.5329154,
     "hash": "7b965982ea2512eb6133d65655ef519f"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/diane/index.html": {
-    "mtime": 1777938891.1723006,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/diane/index.html": {
+    "mtime": 1777939485.5330937,
     "hash": "0b5a389f0208b2c66513ad688183f0ae"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/murph/index.html": {
-    "mtime": 1777938891.175347,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/murph/index.html": {
+    "mtime": 1777939485.5350432,
     "hash": "9f331846ec0df938ccda3923cf43b17b"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/elizabeth/index.html": {
-    "mtime": 1777938891.1726096,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/elizabeth/index.html": {
+    "mtime": 1777939485.5336285,
     "hash": "a48fd416857b5e7d5948c4a71023abe5"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/fran/index.html": {
-    "mtime": 1777938891.1729798,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/fran/index.html": {
+    "mtime": 1777939485.5337946,
     "hash": "df76299ab497e66bce84803a7f6f30e9"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/helen/index.html": {
-    "mtime": 1777938891.1734004,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/helen/index.html": {
+    "mtime": 1777939485.534105,
     "hash": "8092ac23755e3a8f112e7baf40cb3a7a"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/isabel/index.html": {
-    "mtime": 1777938891.1737106,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/isabel/index.html": {
+    "mtime": 1777939485.5344152,
     "hash": "360dbbda4075b18718826599e45beb8a"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/annie/index.html": {
-    "mtime": 1777938891.1718178,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/annie/index.html": {
+    "mtime": 1777939485.5325959,
     "hash": "32e0463c138aeac41e87cc4a57605792"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/wods/badger/index.html": {
-    "mtime": 1777938891.1719701,
+  "/private/tmp/barbellistics-mobile-banner-polish/wods/badger/index.html": {
+    "mtime": 1777939485.5327582,
     "hash": "c02a0e81e2fa00da85a733df0e3257d1"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/docs/dev-checklist.md": {
-    "mtime": 1777938891.0643663,
+  "/private/tmp/barbellistics-mobile-banner-polish/docs/dev-checklist.md": {
+    "mtime": 1777939485.4353232,
     "hash": "cfeab112108d68e13fc54732a3edd98e"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/docs/architecture-main-app.md": {
-    "mtime": 1777938891.063926,
+  "/private/tmp/barbellistics-mobile-banner-polish/docs/architecture-main-app.md": {
+    "mtime": 1777939485.4348311,
     "hash": "0b986335c9813db6338c024e50b1a666"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/docs/frontend-refactor-plan.md": {
-    "mtime": 1777938891.0646644,
+  "/private/tmp/barbellistics-mobile-banner-polish/docs/frontend-refactor-plan.md": {
+    "mtime": 1777939485.4355357,
     "hash": "f6282f493babe08cbd13f05c2acbf60d"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/docs/audit-plan.md": {
-    "mtime": 1777938891.0641747,
+  "/private/tmp/barbellistics-mobile-banner-polish/docs/audit-plan.md": {
+    "mtime": 1777939485.435136,
     "hash": "1705e717d8dcc8bdc80c020048fe277b"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/docs/session-log.md": {
-    "mtime": 1777938891.0648525,
+  "/private/tmp/barbellistics-mobile-banner-polish/docs/session-log.md": {
+    "mtime": 1777939485.4356353,
     "hash": "322d0b702e0c0f2139740337612461c2"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/pdf-viewer/index.html": {
-    "mtime": 1777938891.106045,
+  "/private/tmp/barbellistics-mobile-banner-polish/pdf-viewer/index.html": {
+    "mtime": 1777939485.4793677,
     "hash": "e143214e385feec08de818d5f298bc6b"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/pdf-viewer/README.md": {
-    "mtime": 1777938891.10543,
+  "/private/tmp/barbellistics-mobile-banner-polish/pdf-viewer/README.md": {
+    "mtime": 1777939485.4787457,
     "hash": "3c66eb985b2ab76e9bec152688f8a1d4"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/hyrox/index.html": {
-    "mtime": 1777938891.1044042,
+  "/private/tmp/barbellistics-mobile-banner-polish/playwright-report/index.html": {
+    "mtime": 1777939554.7993321,
+    "hash": "05ff1b71a7e613a76f7b2d79c1028e00"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/hyrox/index.html": {
+    "mtime": 1777939485.4775186,
     "hash": "50279f6d9080379ef756cdf3929da1ba"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/hyrox/README.md": {
-    "mtime": 1777938891.1037338,
+  "/private/tmp/barbellistics-mobile-banner-polish/hyrox/README.md": {
+    "mtime": 1777939485.4769835,
     "hash": "276cf67a4bca2e313af2fd2b1bd5b0a3"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/icon.svg": {
-    "mtime": 1777938891.1044931,
+  "/private/tmp/barbellistics-mobile-banner-polish/icon.svg": {
+    "mtime": 1777939485.4775987,
     "hash": "d12dda0ef59a868312b06bd998577591"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/logo-hd.png": {
-    "mtime": 1777938891.106329,
+  "/private/tmp/barbellistics-mobile-banner-polish/before-screenshots/desktop-chrome-overview.png": {
+    "mtime": 1777939515.9085746,
+    "hash": "dd133062d426a38886a78b3456a0e1a7"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/before-screenshots/mobile-chrome-overview.png": {
+    "mtime": 1777939515.9088988,
+    "hash": "c1fa6e7ad8a07a4df7e4ba6564c0035e"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/before-screenshots/tablet-overview.png": {
+    "mtime": 1777939515.9091702,
+    "hash": "234b258bf6a152a9f4cad4c1a3763a72"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/public/logo-hd.png": {
+    "mtime": 1777939485.4796498,
     "hash": "bdef3795dd540f1633a7299738dca1d9"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/corey-young-crossfit_web.jpg": {
-    "mtime": 1777938891.130494,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/corey-young-crossfit_web.jpg": {
+    "mtime": 1777939485.5016792,
     "hash": "50df276cdaab35864e41ed5d71f3c5d5"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/settings_barbellistics.png": {
-    "mtime": 1777938891.1604657,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/settings_barbellistics.png": {
+    "mtime": 1777939485.5205612,
     "hash": "f7dcd37c71f407c0be949e5fec686a05"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/graphs_ex.png": {
-    "mtime": 1777938891.1362777,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/graphs_ex.png": {
+    "mtime": 1777939485.5050623,
     "hash": "235c4f892e763c1bf1c6472692327a20"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/progress_tab.png": {
-    "mtime": 1777938891.149618,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/progress_tab.png": {
+    "mtime": 1777939485.5172513,
     "hash": "fa612dccd20511a652aba7779aeae85a"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/dark_mode.png": {
-    "mtime": 1777938891.131656,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/dark_mode.png": {
+    "mtime": 1777939485.502559,
     "hash": "1cd82a3ea8c761f4294cbba72e2fedd3"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/alexandre-ricart-hybrid_web.png": {
-    "mtime": 1777938891.1230984,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/alexandre-ricart-hybrid_web.png": {
+    "mtime": 1777939485.4943259,
     "hash": "c34250a460fc57ae308a998feb028698"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/hybrid_tab.png": {
-    "mtime": 1777938891.138699,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/hybrid_tab.png": {
+    "mtime": 1777939485.5067818,
     "hash": "36a7aac021be41fd41f2dc0b2dcf055d"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/pr_record_tab.png": {
-    "mtime": 1777938891.1473196,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/pr_record_tab.png": {
+    "mtime": 1777939485.513497,
     "hash": "8a6d7d493f5d72f7dc5736b32f27865b"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/workout_details.png": {
-    "mtime": 1777938891.1646123,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/workout_details.png": {
+    "mtime": 1777939485.5261743,
     "hash": "5c3bd6f4143077014cedc727e1e8ac6f"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/settings.png": {
-    "mtime": 1777938891.152263,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/settings.png": {
+    "mtime": 1777939485.518539,
     "hash": "46d435e9cfdc00efb5a6a3021a81be0a"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/founder2.JPG": {
-    "mtime": 1777938891.1347895,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/founder2.JPG": {
+    "mtime": 1777939485.5043714,
     "hash": "269339bc3cf5fe735eee9992304c7f93"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/alora-griffiths-powerlifters_web.jpg": {
-    "mtime": 1777938891.1271293,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/alora-griffiths-powerlifters_web.jpg": {
+    "mtime": 1777939485.5002367,
     "hash": "d3cf33f06fc0fdf6cdaa1f6a336fbf97"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/maindashboard.png": {
-    "mtime": 1777938891.1448555,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/maindashboard.png": {
+    "mtime": 1777939485.5109808,
     "hash": "dc5adba614a927c61e1b8ee8c3d67939"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/graphs_ex2.png": {
-    "mtime": 1777938891.1376383,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/graphs_ex2.png": {
+    "mtime": 1777939485.5060825,
     "hash": "4640abc99a9c5be2f6cad1d8a5be276a"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/sven-mieke-bodybuilding_web.jpg": {
-    "mtime": 1777938891.1627893,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/sven-mieke-bodybuilding_web.jpg": {
+    "mtime": 1777939485.5237246,
     "hash": "8545eec0150079202dc98d9eb7264215"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/standards.png": {
-    "mtime": 1777938891.1616104,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/standards.png": {
+    "mtime": 1777939485.5211651,
     "hash": "92baa28dfad0618d4049ff08cfd944c1"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/list_workouts.png": {
-    "mtime": 1777938891.1402125,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/list_workouts.png": {
+    "mtime": 1777939485.5082119,
     "hash": "ea4572ddca5bcad7319b6cbca34aa478"
   },
-  "/private/tmp/barbellistics-ui-smoke-pr/public/screenshots/compare.png": {
-    "mtime": 1777938891.1288495,
+  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/compare.png": {
+    "mtime": 1777939485.500968,
     "hash": "813a9c2920e65880e7d28255c4e9dc79"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/test-results/ui-screenshots/desktop-chrome-overview.png": {
+    "mtime": 1777939553.7272449,
+    "hash": "211a7f48df9ca28440408a05098bdae6"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/test-results/ui-screenshots/mobile-chrome-overview.png": {
+    "mtime": 1777939553.7948644,
+    "hash": "f4a935fcaab25d74800b503c1cb2972a"
+  },
+  "/private/tmp/barbellistics-mobile-banner-polish/test-results/ui-screenshots/tablet-overview.png": {
+    "mtime": 1777939553.8475907,
+    "hash": "babb72169257bb4a34c31153bbeb4bf7"
   }
 }
