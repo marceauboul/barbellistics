@@ -2,3 +2,5 @@
 node_modules/
 supabase/.temp/
 icon Medium.png
+playwright-report/
+test-results/
