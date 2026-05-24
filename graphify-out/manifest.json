@@ -1,366 +1,338 @@
 {
-  "/private/tmp/barbellistics-mobile-banner-polish/playwright.config.mjs": {
-    "mtime": 1777939485.4794717,
+  "/private/tmp/barbellistics-strava-connection/playwright.config.mjs": {
+    "mtime": 1779665124.7823918,
     "hash": "a36eb48168b2e60965b62fa66fb7436d"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/app.js": {
-    "mtime": 1777939485.4343987,
-    "hash": "7a330a11d699495e6c5cc6655cbf36b2"
+  "/private/tmp/barbellistics-strava-connection/app.js": {
+    "mtime": 1779665265.6320784,
+    "hash": "8a9d2dcde2f23471b699421149aa5e5e"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/sw.js": {
-    "mtime": 1777939485.5316048,
-    "hash": "90320df9e5f22384eadd3aa6c105d64c"
+  "/private/tmp/barbellistics-strava-connection/sw.js": {
+    "mtime": 1779665272.6560888,
+    "hash": "d8a28e0242c286a2c7c6ba191d3eecc7"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/tests/ui/static-server.mjs": {
-    "mtime": 1777939485.5322165,
+  "/private/tmp/barbellistics-strava-connection/tests/ui/static-server.mjs": {
+    "mtime": 1779665124.8325403,
     "hash": "410007022f27987af9ec00d8002889eb"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/tests/ui/app-visual.spec.js": {
-    "mtime": 1777939485.5320039,
+  "/private/tmp/barbellistics-strava-connection/tests/ui/app-visual.spec.js": {
+    "mtime": 1779665124.8324065,
     "hash": "9a6361f3fe5d6a2b454fbf0cc15cc24e"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/wod-common.js": {
-    "mtime": 1777939485.5354114,
+  "/private/tmp/barbellistics-strava-connection/wods/wod-common.js": {
+    "mtime": 1779665124.8345587,
     "hash": "da452971b337ff6e24f7963139c1043b"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/012_adjust_strength_standards.sql": {
-    "mtime": 1777939485.531181,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/012_adjust_strength_standards.sql": {
+    "mtime": 1779665124.8311324,
     "hash": "9634dcafee5ec3983432bb057315cee4"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/011_add_workout_goals.sql": {
-    "mtime": 1777939485.5310185,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/011_add_workout_goals.sql": {
+    "mtime": 1779665124.8310452,
     "hash": "9089fdb03d6285cd23bb021c37bd15cd"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/010_add_mev_mrv.sql": {
-    "mtime": 1777939485.5309608,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/010_add_mev_mrv.sql": {
+    "mtime": 1779665124.8309035,
     "hash": "161829e6e1b85832e062158e72e2be4e"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/014_add_last_sync_at.sql": {
-    "mtime": 1777939485.531305,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/014_add_last_sync_at.sql": {
+    "mtime": 1779665124.831576,
     "hash": "6e8e79fa66459960792728a1b523f794"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/007_add_sex_age_band.sql": {
-    "mtime": 1777939485.5306625,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/007_add_sex_age_band.sql": {
+    "mtime": 1779665124.8306952,
     "hash": "84e2ac3fce882cf1255f39c632c97c1d"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/005_add_subscriptions.sql": {
-    "mtime": 1777939485.5305493,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/005_add_subscriptions.sql": {
+    "mtime": 1779665124.8305833,
     "hash": "dcccbf88fb1677014817264d003cecbd"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/015_add_manual_source.sql": {
-    "mtime": 1777939485.5314956,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/015_add_manual_source.sql": {
+    "mtime": 1779665124.8317378,
     "hash": "ae263f2c81dedf2f77866370d7dcc08e"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/008_strength_standards.sql": {
-    "mtime": 1777939485.530811,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/008_strength_standards.sql": {
+    "mtime": 1779665124.8307707,
     "hash": "bb78db6333bf1d80098a231e6bc40dd7"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/004_add_source_index.sql": {
-    "mtime": 1777939485.5304744,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/004_add_source_index.sql": {
+    "mtime": 1779665124.8305247,
     "hash": "a389b956eb61e83d8b794dbe219d98db"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/001_initial_schema.sql": {
-    "mtime": 1777939485.530294,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/001_initial_schema.sql": {
+    "mtime": 1779665124.8303514,
     "hash": "5cfa6c7cce6cbcecfd17aa849105ea78"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/006_add_show_hybrid_tab.sql": {
-    "mtime": 1777939485.5306048,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/006_add_show_hybrid_tab.sql": {
+    "mtime": 1779665124.8306377,
     "hash": "c1ba8cede8e4271e50c705ba2d3c87e1"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/013_schema_alignment.sql": {
-    "mtime": 1777939485.5312428,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/013_schema_alignment.sql": {
+    "mtime": 1779665124.8312566,
     "hash": "c2df4f75b04135a77a980b8ff792b54d"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/003_add_orm_formula.sql": {
-    "mtime": 1777939485.5304224,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/003_add_orm_formula.sql": {
+    "mtime": 1779665124.8304656,
     "hash": "b44c0cfd3cfda10f1b0b169359b9e36f"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/migrations/002_add_strava_pushed_ids.sql": {
-    "mtime": 1777939485.5303473,
+  "/private/tmp/barbellistics-strava-connection/supabase/migrations/002_add_strava_pushed_ids.sql": {
+    "mtime": 1779665124.8304102,
     "hash": "1b80e39c4e74576af867ae4c1c5a2d31"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/stripe-webhook/index.ts": {
-    "mtime": 1777939485.529996,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/stripe-webhook/index.ts": {
+    "mtime": 1779665124.830048,
     "hash": "1b2e260bdadd5f7b9e63c1a3ec83d3c1"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/delete-account/index.ts": {
-    "mtime": 1777939485.5284355,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/delete-account/index.ts": {
+    "mtime": 1779665124.8282645,
     "hash": "8fa67dc0ab7dfb98ba56f8f8c8a54a8d"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/strava-auth/index.ts": {
-    "mtime": 1777939485.5292838,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/strava-auth/index.ts": {
+    "mtime": 1779665124.8291223,
     "hash": "8f3663c4f5893246bf01edb58618663c"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/strava-webhook/index.ts": {
-    "mtime": 1777939485.5295691,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/strava-webhook/index.ts": {
+    "mtime": 1779665124.8293607,
     "hash": "d865cb779671de09b68a1ca1e502a990"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/parse-whiteboard/index.ts": {
-    "mtime": 1777939485.5287523,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/parse-whiteboard/index.ts": {
+    "mtime": 1779665124.8286238,
     "hash": "79f1e386563cc514c5a548532af4d9f3"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/sync-resend/index.ts": {
-    "mtime": 1777939485.530202,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/sync-resend/index.ts": {
+    "mtime": 1779665124.8302505,
     "hash": "f4ac4774c13df1415067da6139e2b261"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/stripe-checkout/index.ts": {
-    "mtime": 1777939485.5297608,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/stripe-checkout/index.ts": {
+    "mtime": 1779665124.829739,
     "hash": "d563101421dfb8b454a5c3ac6b6bd054"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/supabase/functions/proxy-api/index.ts": {
-    "mtime": 1777939485.5290334,
+  "/private/tmp/barbellistics-strava-connection/supabase/functions/proxy-api/index.ts": {
+    "mtime": 1779665124.8289378,
     "hash": "9a76d3ba88af165c5250536a581525d2"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods.html": {
-    "mtime": 1777939485.532348,
+  "/private/tmp/barbellistics-strava-connection/wods.html": {
+    "mtime": 1779665124.8325875,
     "hash": "6b78893b39105f6e87e92de4e450fa11"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/index.html": {
-    "mtime": 1777939485.477949,
+  "/private/tmp/barbellistics-strava-connection/index.html": {
+    "mtime": 1779665124.780676,
     "hash": "6d16b7fb8b79ed03bd5c538a0cd6e3d1"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/about.html": {
-    "mtime": 1777939485.4318507,
+  "/private/tmp/barbellistics-strava-connection/about.html": {
+    "mtime": 1779665124.7376752,
     "hash": "671beb775f4fe302efe489a2f4f17447"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/README.md": {
-    "mtime": 1777939485.4314167,
+  "/private/tmp/barbellistics-strava-connection/README.md": {
+    "mtime": 1779665124.7370596,
     "hash": "205f1fc5eb0ffbb220f78af35aee1964"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/security.html": {
-    "mtime": 1777939485.5263395,
+  "/private/tmp/barbellistics-strava-connection/security.html": {
+    "mtime": 1779665124.8274968,
     "hash": "7cac4a83048c707175799b5d8e979f49"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/app.html": {
-    "mtime": 1777939485.4334412,
+  "/private/tmp/barbellistics-strava-connection/app.html": {
+    "mtime": 1779665124.7386074,
     "hash": "dc38e7114ed0d449bf5a7e4ffe34c608"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/robots.txt": {
-    "mtime": 1777939485.5262468,
+  "/private/tmp/barbellistics-strava-connection/robots.txt": {
+    "mtime": 1779665124.8271978,
     "hash": "9c00a2da4a6087d1e9b20da3600abb22"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/AGENTS.md": {
-    "mtime": 1777939485.4309297,
+  "/private/tmp/barbellistics-strava-connection/AGENTS.md": {
+    "mtime": 1779665124.7365067,
     "hash": "7a43e1fc3b5432624459972689c828b5"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/terms-conditions.html": {
-    "mtime": 1777939485.5317152,
+  "/private/tmp/barbellistics-strava-connection/terms-conditions.html": {
+    "mtime": 1779665124.8320615,
     "hash": "5b722534094df50d0e4e898e9930e4e6"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/CLAUDE.md": {
-    "mtime": 1777939485.4312265,
+  "/private/tmp/barbellistics-strava-connection/CLAUDE.md": {
+    "mtime": 1779665124.7368903,
     "hash": "44036ba95a6e7f2a609b1d07c9f45b29"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/privacy.html": {
-    "mtime": 1777939485.4795294,
+  "/private/tmp/barbellistics-strava-connection/privacy.html": {
+    "mtime": 1779665124.7825437,
     "hash": "1e87a275f0180a8a0a8b5e8a4d50eae8"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/index.html": {
-    "mtime": 1777939485.5342443,
+  "/private/tmp/barbellistics-strava-connection/wods/index.html": {
+    "mtime": 1779665124.8334844,
     "hash": "c01b2f55e26e29f6fe6cb5e22a4f7be6"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/nate/index.html": {
-    "mtime": 1777939485.5352054,
+  "/private/tmp/barbellistics-strava-connection/wods/nate/index.html": {
+    "mtime": 1779665124.833986,
     "hash": "909ef3c925237cdb2e1535ea6d6ffd5b"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/grace/index.html": {
-    "mtime": 1777939485.5339537,
+  "/private/tmp/barbellistics-strava-connection/wods/grace/index.html": {
+    "mtime": 1779665124.8333423,
     "hash": "2bddda36ee2d29fe735877cb69effa53"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/jackie/index.html": {
-    "mtime": 1777939485.5345714,
+  "/private/tmp/barbellistics-strava-connection/wods/jackie/index.html": {
+    "mtime": 1779665124.8336596,
     "hash": "0a02cf023d98bfa1c9dd527d5b186a58"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/dt/index.html": {
-    "mtime": 1777939485.53346,
+  "/private/tmp/barbellistics-strava-connection/wods/dt/index.html": {
+    "mtime": 1779665124.833097,
     "hash": "5d7d1a002162e966deb7e508ee755163"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/michael/index.html": {
-    "mtime": 1777939485.5348828,
+  "/private/tmp/barbellistics-strava-connection/wods/michael/index.html": {
+    "mtime": 1779665124.8338187,
     "hash": "a40a70d435bfddd3b2c5782fa23c69ab"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/karen/index.html": {
-    "mtime": 1777939485.5347233,
+  "/private/tmp/barbellistics-strava-connection/wods/karen/index.html": {
+    "mtime": 1779665124.8337355,
     "hash": "39967f8f74143d5593ee74c08bb186fb"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/cindy/index.html": {
-    "mtime": 1777939485.5329154,
+  "/private/tmp/barbellistics-strava-connection/wods/cindy/index.html": {
+    "mtime": 1779665124.8329008,
     "hash": "7b965982ea2512eb6133d65655ef519f"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/diane/index.html": {
-    "mtime": 1777939485.5330937,
+  "/private/tmp/barbellistics-strava-connection/wods/diane/index.html": {
+    "mtime": 1779665124.8330076,
     "hash": "0b5a389f0208b2c66513ad688183f0ae"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/murph/index.html": {
-    "mtime": 1777939485.5350432,
+  "/private/tmp/barbellistics-strava-connection/wods/murph/index.html": {
+    "mtime": 1779665124.833903,
     "hash": "9f331846ec0df938ccda3923cf43b17b"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/elizabeth/index.html": {
-    "mtime": 1777939485.5336285,
+  "/private/tmp/barbellistics-strava-connection/wods/elizabeth/index.html": {
+    "mtime": 1779665124.8331761,
     "hash": "a48fd416857b5e7d5948c4a71023abe5"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/fran/index.html": {
-    "mtime": 1777939485.5337946,
+  "/private/tmp/barbellistics-strava-connection/wods/fran/index.html": {
+    "mtime": 1779665124.8332598,
     "hash": "df76299ab497e66bce84803a7f6f30e9"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/helen/index.html": {
-    "mtime": 1777939485.534105,
+  "/private/tmp/barbellistics-strava-connection/wods/helen/index.html": {
+    "mtime": 1779665124.8334205,
     "hash": "8092ac23755e3a8f112e7baf40cb3a7a"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/isabel/index.html": {
-    "mtime": 1777939485.5344152,
+  "/private/tmp/barbellistics-strava-connection/wods/isabel/index.html": {
+    "mtime": 1779665124.833579,
     "hash": "360dbbda4075b18718826599e45beb8a"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/annie/index.html": {
-    "mtime": 1777939485.5325959,
+  "/private/tmp/barbellistics-strava-connection/wods/annie/index.html": {
+    "mtime": 1779665124.8327324,
     "hash": "32e0463c138aeac41e87cc4a57605792"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/wods/badger/index.html": {
-    "mtime": 1777939485.5327582,
+  "/private/tmp/barbellistics-strava-connection/wods/badger/index.html": {
+    "mtime": 1779665124.832817,
     "hash": "c02a0e81e2fa00da85a733df0e3257d1"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/docs/dev-checklist.md": {
-    "mtime": 1777939485.4353232,
+  "/private/tmp/barbellistics-strava-connection/docs/dev-checklist.md": {
+    "mtime": 1779665124.7407305,
     "hash": "cfeab112108d68e13fc54732a3edd98e"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/docs/architecture-main-app.md": {
-    "mtime": 1777939485.4348311,
+  "/private/tmp/barbellistics-strava-connection/docs/architecture-main-app.md": {
+    "mtime": 1779665124.7403963,
     "hash": "0b986335c9813db6338c024e50b1a666"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/docs/frontend-refactor-plan.md": {
-    "mtime": 1777939485.4355357,
+  "/private/tmp/barbellistics-strava-connection/docs/frontend-refactor-plan.md": {
+    "mtime": 1779665124.7409077,
     "hash": "f6282f493babe08cbd13f05c2acbf60d"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/docs/audit-plan.md": {
-    "mtime": 1777939485.435136,
+  "/private/tmp/barbellistics-strava-connection/docs/audit-plan.md": {
+    "mtime": 1779665124.7405562,
     "hash": "1705e717d8dcc8bdc80c020048fe277b"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/docs/session-log.md": {
-    "mtime": 1777939485.4356353,
+  "/private/tmp/barbellistics-strava-connection/docs/session-log.md": {
+    "mtime": 1779665124.7410598,
     "hash": "322d0b702e0c0f2139740337612461c2"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/pdf-viewer/index.html": {
-    "mtime": 1777939485.4793677,
+  "/private/tmp/barbellistics-strava-connection/pdf-viewer/index.html": {
+    "mtime": 1779665124.7822363,
     "hash": "e143214e385feec08de818d5f298bc6b"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/pdf-viewer/README.md": {
-    "mtime": 1777939485.4787457,
+  "/private/tmp/barbellistics-strava-connection/pdf-viewer/README.md": {
+    "mtime": 1779665124.7816384,
     "hash": "3c66eb985b2ab76e9bec152688f8a1d4"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/playwright-report/index.html": {
-    "mtime": 1777939554.7993321,
-    "hash": "05ff1b71a7e613a76f7b2d79c1028e00"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/hyrox/index.html": {
-    "mtime": 1777939485.4775186,
+  "/private/tmp/barbellistics-strava-connection/hyrox/index.html": {
+    "mtime": 1779665124.7794745,
     "hash": "50279f6d9080379ef756cdf3929da1ba"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/hyrox/README.md": {
-    "mtime": 1777939485.4769835,
+  "/private/tmp/barbellistics-strava-connection/hyrox/README.md": {
+    "mtime": 1779665124.7784314,
     "hash": "276cf67a4bca2e313af2fd2b1bd5b0a3"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/icon.svg": {
-    "mtime": 1777939485.4775987,
+  "/private/tmp/barbellistics-strava-connection/icon.svg": {
+    "mtime": 1779665124.7795649,
     "hash": "d12dda0ef59a868312b06bd998577591"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/before-screenshots/desktop-chrome-overview.png": {
-    "mtime": 1777939515.9085746,
-    "hash": "dd133062d426a38886a78b3456a0e1a7"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/before-screenshots/mobile-chrome-overview.png": {
-    "mtime": 1777939515.9088988,
-    "hash": "c1fa6e7ad8a07a4df7e4ba6564c0035e"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/before-screenshots/tablet-overview.png": {
-    "mtime": 1777939515.9091702,
-    "hash": "234b258bf6a152a9f4cad4c1a3763a72"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/logo-hd.png": {
-    "mtime": 1777939485.4796498,
+  "/private/tmp/barbellistics-strava-connection/public/logo-hd.png": {
+    "mtime": 1779665124.7826545,
     "hash": "bdef3795dd540f1633a7299738dca1d9"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/corey-young-crossfit_web.jpg": {
-    "mtime": 1777939485.5016792,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/corey-young-crossfit_web.jpg": {
+    "mtime": 1779665124.8042064,
     "hash": "50df276cdaab35864e41ed5d71f3c5d5"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/settings_barbellistics.png": {
-    "mtime": 1777939485.5205612,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/settings_barbellistics.png": {
+    "mtime": 1779665124.8238919,
     "hash": "f7dcd37c71f407c0be949e5fec686a05"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/graphs_ex.png": {
-    "mtime": 1777939485.5050623,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/graphs_ex.png": {
+    "mtime": 1779665124.8082838,
     "hash": "235c4f892e763c1bf1c6472692327a20"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/progress_tab.png": {
-    "mtime": 1777939485.5172513,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/progress_tab.png": {
+    "mtime": 1779665124.8200102,
     "hash": "fa612dccd20511a652aba7779aeae85a"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/dark_mode.png": {
-    "mtime": 1777939485.502559,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/dark_mode.png": {
+    "mtime": 1779665124.805225,
     "hash": "1cd82a3ea8c761f4294cbba72e2fedd3"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/alexandre-ricart-hybrid_web.png": {
-    "mtime": 1777939485.4943259,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/alexandre-ricart-hybrid_web.png": {
+    "mtime": 1779665124.8003976,
     "hash": "c34250a460fc57ae308a998feb028698"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/hybrid_tab.png": {
-    "mtime": 1777939485.5067818,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/hybrid_tab.png": {
+    "mtime": 1779665124.8105996,
     "hash": "36a7aac021be41fd41f2dc0b2dcf055d"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/pr_record_tab.png": {
-    "mtime": 1777939485.513497,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/pr_record_tab.png": {
+    "mtime": 1779665124.818104,
     "hash": "8a6d7d493f5d72f7dc5736b32f27865b"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/workout_details.png": {
-    "mtime": 1777939485.5261743,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/workout_details.png": {
+    "mtime": 1779665124.826815,
     "hash": "5c3bd6f4143077014cedc727e1e8ac6f"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/settings.png": {
-    "mtime": 1777939485.518539,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/settings.png": {
+    "mtime": 1779665124.8223982,
     "hash": "46d435e9cfdc00efb5a6a3021a81be0a"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/founder2.JPG": {
-    "mtime": 1777939485.5043714,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/founder2.JPG": {
+    "mtime": 1779665124.8074782,
     "hash": "269339bc3cf5fe735eee9992304c7f93"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/alora-griffiths-powerlifters_web.jpg": {
-    "mtime": 1777939485.5002367,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/alora-griffiths-powerlifters_web.jpg": {
+    "mtime": 1779665124.8027117,
     "hash": "d3cf33f06fc0fdf6cdaa1f6a336fbf97"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/maindashboard.png": {
-    "mtime": 1777939485.5109808,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/maindashboard.png": {
+    "mtime": 1779665124.8157814,
     "hash": "dc5adba614a927c61e1b8ee8c3d67939"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/graphs_ex2.png": {
-    "mtime": 1777939485.5060825,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/graphs_ex2.png": {
+    "mtime": 1779665124.809741,
     "hash": "4640abc99a9c5be2f6cad1d8a5be276a"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/sven-mieke-bodybuilding_web.jpg": {
-    "mtime": 1777939485.5237246,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/sven-mieke-bodybuilding_web.jpg": {
+    "mtime": 1779665124.8250434,
     "hash": "8545eec0150079202dc98d9eb7264215"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/standards.png": {
-    "mtime": 1777939485.5211651,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/standards.png": {
+    "mtime": 1779665124.824375,
     "hash": "92baa28dfad0618d4049ff08cfd944c1"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/list_workouts.png": {
-    "mtime": 1777939485.5082119,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/list_workouts.png": {
+    "mtime": 1779665124.8127232,
     "hash": "ea4572ddca5bcad7319b6cbca34aa478"
   },
-  "/private/tmp/barbellistics-mobile-banner-polish/public/screenshots/compare.png": {
-    "mtime": 1777939485.500968,
+  "/private/tmp/barbellistics-strava-connection/public/screenshots/compare.png": {
+    "mtime": 1779665124.803335,
     "hash": "813a9c2920e65880e7d28255c4e9dc79"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/test-results/ui-screenshots/desktop-chrome-overview.png": {
-    "mtime": 1777939553.7272449,
-    "hash": "211a7f48df9ca28440408a05098bdae6"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/test-results/ui-screenshots/mobile-chrome-overview.png": {
-    "mtime": 1777939553.7948644,
-    "hash": "f4a935fcaab25d74800b503c1cb2972a"
-  },
-  "/private/tmp/barbellistics-mobile-banner-polish/test-results/ui-screenshots/tablet-overview.png": {
-    "mtime": 1777939553.8475907,
-    "hash": "babb72169257bb4a34c31153bbeb4bf7"
   }
 }
