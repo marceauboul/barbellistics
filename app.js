@@ -306,7 +306,7 @@ async function loadCredentialsFromCloud() {
     for (const row of data) {
       // connected_services now contains only non-sensitive metadata.
       // Secrets (API keys, tokens) are encrypted in service_secrets (server-only).
-      _creds[row.service] = row.credentials;
+      _creds[row.service] = { ...(_creds[row.service] || {}), ...(row.credentials || {}) };
       if (row.last_sync_at) _dbLastSync[row.service] = Date.parse(row.last_sync_at);
     }
   }
@@ -7016,6 +7016,8 @@ const STRAVA_AUTH  = 'https://www.strava.com/oauth/authorize';
 const STRAVA_TOKEN = 'https://www.strava.com/oauth/token';
 const STRAVA_SCOPE = 'read,activity:read_all,activity:write';
 const STRAVA_CLIENT_ID = '94827';
+const STRAVA_OAUTH_STATE_KEY = 'strava_oauth_state';
+const STRAVA_OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
 
 // ── Hevy constants ─────────────────────────────────────────────
 const HEVY_API_BASE   = 'https://api.hevyapp.com';
@@ -7038,6 +7040,36 @@ async function getValidStravaToken() {
 }
 
 // ── OAuth ──────────────────────────────────────────────────────
+function saveStravaOAuthState(state) {
+  const payload = JSON.stringify({ state, createdAt: Date.now() });
+  try { sessionStorage.setItem(STRAVA_OAUTH_STATE_KEY, payload); } catch {}
+  try { localStorage.setItem(STRAVA_OAUTH_STATE_KEY, payload); } catch {}
+}
+
+function consumeStravaOAuthState() {
+  const read = (store) => {
+    try { return store.getItem(STRAVA_OAUTH_STATE_KEY); } catch { return null; }
+  };
+  const clear = (store) => {
+    try { store.removeItem(STRAVA_OAUTH_STATE_KEY); } catch {}
+  };
+  const parse = (raw) => {
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed?.state || Date.now() - Number(parsed.createdAt || 0) > STRAVA_OAUTH_STATE_TTL_MS) return null;
+      return parsed.state;
+    } catch {
+      return raw;
+    }
+  };
+
+  const savedState = parse(read(sessionStorage)) || parse(read(localStorage));
+  clear(sessionStorage);
+  clear(localStorage);
+  return savedState;
+}
+
 async function connectStrava() {
   if (window.location.protocol === 'file:') {
     showStravaError('Strava OAuth requires an HTTP server — open this app via localhost or a hosted URL.');
@@ -7049,7 +7081,7 @@ async function connectStrava() {
   }
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   const oauthState = crypto.randomUUID();
-  sessionStorage.setItem('strava_oauth_state', oauthState);
+  saveStravaOAuthState(oauthState);
   window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(STRAVA_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=auto&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
 }
 
@@ -7065,8 +7097,7 @@ async function handleStravaCallback() {
   if (!_sbSession) { history.replaceState({}, '', window.location.pathname); return false; }
   // Verify OAuth state to prevent CSRF attacks
   const returnedState = params.get('state');
-  const savedState = sessionStorage.getItem('strava_oauth_state');
-  sessionStorage.removeItem('strava_oauth_state');
+  const savedState = consumeStravaOAuthState();
   if (!returnedState || returnedState !== savedState) {
     history.replaceState({}, '', window.location.pathname);
     showStravaError('OAuth state mismatch — possible CSRF attack. Please try connecting again.');
@@ -7540,7 +7571,7 @@ async function reauthorizeStrava() {
   }
   const redirectUri = window.location.href.split('?')[0].split('#')[0];
   const oauthState = crypto.randomUUID();
-  sessionStorage.setItem('strava_oauth_state', oauthState);
+  saveStravaOAuthState(oauthState);
   window.location.href = `${STRAVA_AUTH}?client_id=${encodeURIComponent(STRAVA_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&approval_prompt=force&scope=${STRAVA_SCOPE}&state=${encodeURIComponent(oauthState)}`;
 }
 
@@ -9177,6 +9208,7 @@ async function initApp() {
   const domainHint = document.getElementById('strava-domain-hint');
   if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
   _exerciseDB = BUILTIN_EXERCISE_DB;
+  const stravaJustConnected = await handleStravaCallback();
 
   // ── Phase 1: Fire metadata + recent-workouts fetch in parallel ──
   // Recent window = last 12 months so default activePeriod (365d) is fully accurate on first paint.
@@ -9261,7 +9293,6 @@ async function initApp() {
   });
 
   // ── Phase 6: Deferred UI updates (settings panel, not visible on dashboard) ──
-  const stravaJustConnected = await handleStravaCallback();
   await updateStravaConnectUI();
   if (stravaJustConnected) updateHybridTabVisibility();
   await updateHevyUI();
