@@ -734,14 +734,14 @@
               <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
                 <div class="icon">📁</div>
                 <p><strong>Click to upload</strong> or drag &amp; drop your export file</p>
-                <p style="margin-top:3px;font-size:var(--fs-sm);">Supports <code>.txt</code> or <code>.liftosaur</code> files</p>
+                <p style="margin-top:3px;font-size:var(--fs-sm);">Supports the Liftosaur <code>.json</code> export (or pasted history text)</p>
               </div>
               <input type="file" id="file-input" accept=".txt,.liftosaur,.json" style="display:none">
               <div class="divider">or paste</div>
               <textarea id="paste-input" placeholder="Paste your Liftosaur history here…"></textarea>
               <button class="btn btn-secondary" style="width:100%;margin-top:10px;padding:10px" onclick="processInput()">Analyze from text</button>
               <div class="how-to">
-                <strong>How to export:</strong> Liftosaur → Settings → Export data → Workout History
+                <strong>How to export:</strong> Liftosaur → Settings → Export data — uploads the downloaded <code>.json</code> file.
               </div>
             </details>
           </div>
