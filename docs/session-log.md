@@ -4,6 +4,15 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-06-25 — Fix Liftosaur import from file / paste
+- **Bug**: "Import from file / paste" failed for users who uploaded their Liftosaur export. Liftosaur's *Settings → Export data* downloads a JSON file (`liftosaur-YYYYMMDD.json` = the full `IStorage` object), but `loadData()` only ran `parseLiftoHistory()`, which understands the Liftoscript *text* history format. JSON in → `[]` out → "No workout data found" alert. Pasting the text format worked; uploading the real file did not.
+- **Fix** (`app.js`): Added `parseLiftosaurExport(text)` router that JSON-detects (`{`/`[` prefix) and routes to a new `parseLiftosaurJSON(storage)`; otherwise falls back to the text parser. `parseLiftosaurJSON` walks `storage.history[].entries[]`, emitting the same unified shape as the text path (`completedReps`/`completedWeight` win over planned values, unilateral reps summed, `isCompleted:false` sets dropped, duration from `endTime-startTime`).
+- **Exercise names**: Liftosaur ids are camelCase; a camelCase→Title-Case helper (`liftoTitleCase`) resolves 170/182 builtin exercises; only the 12 it gets wrong are hardcoded in `LIFTO_EXERCISE_NAME_OVERRIDES`. Names feed the existing `getMuscleGroup()` resolver.
+- **Never fail silently**: wrapped the cloud sync in `loadData` in try/catch (was an unhandled rejection swallowed by the global handler); added `reader.onerror` to `readFile`; `loadData` now returns a success boolean.
+- **Copy**: updated the import card hint + drop-zone subtitle to say it takes the `.json` export.
+- **Tests**: `tests/ui/liftosaur-import.spec.js` (3 scenarios × 3 viewports) — multiline-text regression, JSON-export import, bad-JSON friendly error. SW cache bumped to `barbellistics-v51`.
+- **Gotcha**: app JS now lives in `app.js` (split from `app.html`); top-level `let workouts` is a lexical global, NOT a `window` property — read it by bare name in `page.evaluate`, not `window.workouts`. (CLAUDE.md still says "everything in app.html" — stale.)
+
 ## 2026-04-02 — Strava API branding compliance & deauthorization
 - **Branding (Commit 1)**: Replaced custom OAuth button with official "Connect with Strava" SVG (48px, #FC5200); changed links to "View on Strava"; added "Compatible with Strava" badge
 - Updated Strava brand color from `#FC4C02` to official `#FC5200`, replaced hardcoded values with `var(--strava)` CSS variable
