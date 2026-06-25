@@ -684,6 +684,10 @@
                 <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
               </div>
               <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
+              <div id="liftosaur-orphan-data" class="orphan-data-notice" style="display:none">
+                <span>Your <strong id="liftosaur-orphan-count">0</strong> imported Liftosaur workouts are still saved. Reconnect above to resume syncing.</span>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteLiftosaurData()">Delete synced data</button>
+              </div>
             </div>
             <div id="liftosaur-connected-state" style="display:none">
               <div class="source-stats">
@@ -707,6 +711,7 @@
                 <button class="btn btn-secondary" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
                 <button class="btn btn-secondary" onclick="toggleChangeKey('liftosaur')">Change key</button>
                 <button class="btn btn-secondary" onclick="disconnectLiftosaur()">Disconnect</button>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteLiftosaurData()">Delete synced data</button>
               </div>
               <label class="toggle-row">
                 <span class="toggle-label-group">
@@ -756,6 +761,10 @@
                   <text x="42" y="29" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="15" font-weight="600">Connect with Strava</text>
                 </svg>
               </button>
+              <div id="strava-orphan-data" class="orphan-data-notice" style="display:none">
+                <span>Your <strong id="strava-orphan-count">0</strong> imported Strava activities are still saved. Reconnect above to resume syncing.</span>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteStravaData()">Delete synced data</button>
+              </div>
             </div>
             <div id="strava-connected-state" style="display:none">
               <div class="source-stats">
@@ -776,6 +785,7 @@
                 <button class="btn btn-secondary" onclick="syncStravaActivities()">↻ Sync new</button>
                 <button class="btn btn-secondary" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
                 <button class="btn btn-secondary" onclick="disconnectStrava()">Disconnect</button>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteStravaData()">Delete synced data</button>
               </div>
               <label class="toggle-row">
                 <span class="toggle-label-group">
@@ -822,6 +832,10 @@
                 <button class="btn btn-primary" style="background:var(--hevy)" onclick="connectHevy()">Connect</button>
               </div>
               <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
+              <div id="hevy-orphan-data" class="orphan-data-notice" style="display:none">
+                <span>Your <strong id="hevy-orphan-count">0</strong> imported Hevy workouts are still saved. Reconnect above to resume syncing.</span>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Delete synced data</button>
+              </div>
             </div>
             <div id="hevy-connected-state" style="display:none">
               <div class="source-stats">
@@ -845,6 +859,7 @@
                 <button class="btn btn-secondary" onclick="syncHevy(true)">⟳ Full re-sync</button>
                 <button class="btn btn-secondary" onclick="toggleChangeKey('hevy')">Change key</button>
                 <button class="btn btn-secondary" onclick="disconnectHevy()">Disconnect</button>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Delete synced data</button>
               </div>
               <label class="toggle-row">
                 <span class="toggle-label-group">
@@ -1081,28 +1096,28 @@
                   <div class="data-source-label">Liftosaur workouts</div>
                   <div class="data-source-count" id="data-count-liftosaur"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearLiftosaurData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="deleteLiftosaurData()">Clear</button>
               </div>
               <div class="data-source-row" id="data-row-strava" style="display:none">
                 <div>
                   <div class="data-source-label">Strava activities</div>
                   <div class="data-source-count" id="data-count-strava"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStravaData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="deleteStravaData()">Clear</button>
               </div>
               <div class="data-source-row" id="data-row-hevy" style="display:none">
                 <div>
                   <div class="data-source-label">Hevy workouts</div>
                   <div class="data-source-count" id="data-count-hevy"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearHevyData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Clear</button>
               </div>
               <div class="data-source-row" id="data-row-strong" style="display:none">
                 <div>
                   <div class="data-source-label">Strong workouts</div>
                   <div class="data-source-count" id="data-count-strong"></div>
                 </div>
-                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="clearStrongData()">Clear</button>
+                <button class="btn btn-secondary" style="font-size:var(--fs-base);padding:5px 10px;color:var(--red);border-color:var(--red)" onclick="deleteStrongData()">Clear</button>
               </div>
               <p id="data-empty-msg" style="font-size:var(--fs-base);color:var(--muted);display:none">No data loaded yet.</p>
             </div>
