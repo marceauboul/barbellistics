@@ -317,6 +317,10 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 .drop-zone strong { color: var(--text); }
 .conn-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; margin-bottom:12px; }
 .conn-actions .btn { font-size: var(--fs-sm); padding: 6px 12px; font-weight: var(--fw-medium); border-radius: 8px; }
+.orphan-data-notice { margin-top:10px; padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-size:var(--fs-base); color:var(--muted); display:flex; flex-wrap:wrap; align-items:center; gap:8px; line-height:var(--lh-snug); }
+.orphan-data-notice span { flex:1; min-width:160px; }
+.orphan-data-notice strong { color:var(--text); }
+.orphan-data-notice .btn { font-size:var(--fs-sm); padding:6px 12px; font-weight:var(--fw-medium); border-radius:8px; }
 .auto-reload-row { display:flex; align-items:center; gap:6px; }
 .auto-reload-label { font-size: var(--fs-base); color:var(--muted); }
 .auto-reload-btn { font-size: var(--fs-sm); padding:3px 10px; border-radius:20px; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
