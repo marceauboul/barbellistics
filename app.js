@@ -2261,6 +2261,138 @@ function parseSets(text) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// LIFTOSAUR JSON EXPORT PARSING
+// ─────────────────────────────────────────────────────────────
+// Liftosaur → Settings → Export data downloads a JSON file (the full storage
+// object, "liftosaur-YYYYMMDD.json"), NOT the Liftoscript text history format.
+// parseLiftoHistory() only understands the text format, so JSON exports must be
+// converted separately. Both paths emit the same unified workout shape.
+
+// Liftosaur exercise ids are camelCase derived from the display name, so a
+// camelCase→Title-Case conversion is correct for ~170/182 builtin exercises.
+// Only the ids the heuristic gets wrong are hardcoded here; everything else
+// (including custom exercises) falls back to the converter.
+const LIFTO_EXERCISE_NAME_OVERRIDES = {
+  calfPressOnLegPress: 'Calf Press on Leg Press',
+  calfPressOnSeatedLegPress: 'Calf Press on Seated Leg Press',
+  chestSupportedRow: 'Chest-Supported Row',
+  cleanandJerk: 'Clean and Jerk',
+  isoLateralChestPress: 'Iso-Lateral Chest Press',
+  isoLateralRow: 'Iso-Lateral Row',
+  kneestoElbows: 'Knees to Elbows',
+  singleLegGluteBridgeBench: 'Single Leg Glute Bridge On Bench',
+  singleLegGluteBridgeStraight: 'Single Leg Glute Bridge Straight Leg',
+  standingRowRearHorizontalDeltWithRope: 'Standing Row Rear Delt, Horizontal, With Rope',
+  standingRowVBar: 'Standing Row V-Bar',
+  stepUp: 'Step up',
+};
+
+function liftoTitleCase(s) {
+  if (!s) return '';
+  return String(s)
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .trim()
+    .split(/\s+/)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function liftoExerciseName(id) {
+  if (!id) return 'Unknown';
+  return LIFTO_EXERCISE_NAME_OVERRIDES[id] || liftoTitleCase(id) || 'Unknown';
+}
+
+// Convert Liftosaur ISet[] (JSON) into the app's flat set shape. Mirrors the
+// text parser: one entry per set, "what was actually completed" takes priority
+// over the planned values, and unilateral reps are summed across both sides.
+function liftoSetsFromJSON(rawSets, defaultUnit) {
+  const out = [];
+  for (const s of (rawSets || [])) {
+    if (!s || s.isCompleted === false) continue; // skip explicitly-uncompleted sets
+    let reps = s.completedReps != null ? s.completedReps : s.reps;
+    if (reps == null) continue;
+    if (s.isUnilateral && s.completedRepsLeft != null) reps = (+s.completedReps || 0) + (+s.completedRepsLeft || 0);
+    const w = (s.completedWeight && s.completedWeight.value != null) ? s.completedWeight
+            : (s.weight && s.weight.value != null) ? s.weight : null;
+    out.push({
+      reps: +reps || 0,
+      amrap: !!s.isAmrap,
+      weight: w ? (+w.value || 0) : 0,
+      unit: (w && w.unit) || defaultUnit || 'lb',
+      rpe: s.completedRpe != null ? s.completedRpe : (s.rpe != null ? s.rpe : null),
+    });
+  }
+  return out;
+}
+
+function parseLiftosaurJSON(storage) {
+  if (!storage || typeof storage !== 'object') return [];
+  // Accept the full storage object, a bare history array, or { history: [...] }
+  const history = Array.isArray(storage) ? storage
+    : Array.isArray(storage.history) ? storage.history
+    : Array.isArray(storage.storage && storage.storage.history) ? storage.storage.history
+    : [];
+  const defaultUnit = storage?.settings?.units || storage?.storage?.settings?.units || 'lb';
+  const result = [];
+  for (const r of history) {
+    if (!r) continue;
+    const dt = r.date ? new Date(r.date) : (r.startTime ? new Date(r.startTime) : null);
+    if (!dt || isNaN(+dt)) continue;
+    const exercises = [];
+    for (const entry of (r.entries || [])) {
+      if (!entry || !entry.exercise) continue;
+      const name = liftoExerciseName(entry.exercise.id);
+      const equipment = entry.exercise.equipment ? liftoTitleCase(entry.exercise.equipment) : null;
+      const sets = liftoSetsFromJSON(entry.sets, defaultUnit);
+      const warmupSets = liftoSetsFromJSON(entry.warmupSets, defaultUnit);
+      if (!sets.length && !warmupSets.length) continue;
+      const ex = { name, equipment, sets, warmupSets, targetSets: [], note: entry.notes || null };
+      const mg = getMuscleGroup(ex.name, ex.equipment);
+      ex.muscleGroup = mg.primary;
+      ex.secondaryMuscleGroups = mg.secondaryGroups;
+      exercises.push(ex);
+    }
+    if (!exercises.length) continue;
+    const duration = (r.endTime && r.startTime && r.endTime > r.startTime)
+      ? Math.round((r.endTime - r.startTime) / 1000) : null;
+    const program = r.programName || null;
+    const dayName = r.dayName || null;
+    const dateKey = dt.toISOString().slice(0, 19);
+    result.push({
+      date: dt,
+      program,
+      dayName,
+      week: r.week != null ? r.week : null,
+      dayInWeek: r.dayInWeek != null ? r.dayInWeek : null,
+      duration,
+      note: null,
+      exercises,
+      // Same composite key shape as the text path so re-imports of the same
+      // session dedupe regardless of which format was used.
+      _sourceId: dateKey + '|' + (dayName || '') + '|' + (program || ''),
+    });
+  }
+  return result.sort((a, b) => a.date - b.date);
+}
+
+// Single entry point for any Liftosaur paste/file import: auto-detects the JSON
+// export vs. the Liftoscript text history format.
+function parseLiftosaurExport(text) {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return [];
+  if (trimmed[0] === '{' || trimmed[0] === '[') {
+    try {
+      return parseLiftosaurJSON(JSON.parse(trimmed));
+    } catch (e) {
+      console.error('Liftosaur JSON parse failed:', e);
+      return [];
+    }
+  }
+  return parseLiftoHistory(trimmed);
+}
+
+// ─────────────────────────────────────────────────────────────
 // HEVY PARSING
 // ─────────────────────────────────────────────────────────────
 // Hevy exercise titles look like "Bench Press (Barbell)" or "Dumbbell Curl"
@@ -6678,11 +6810,20 @@ function processInput() {
 }
 
 async function loadData(text) {
-  const parsed = parseLiftoHistory(text);
-  if (!parsed.length) { alert('No workout data found. Make sure you pasted valid Liftosaur history.'); return; }
+  const parsed = parseLiftosaurExport(text);
+  if (!parsed.length) {
+    alert('No workout data found. Paste your Liftosaur history text, or upload the .json file from Liftosaur → Settings → Export data.');
+    return false;
+  }
   workouts = parsed;
-  await syncWorkoutsToCloud('liftosaur', workouts);
+  try {
+    await syncWorkoutsToCloud('liftosaur', workouts);
+  } catch (e) {
+    console.error('Liftosaur import: cloud sync failed:', e);
+    alert(`Imported ${workouts.length} workout${workouts.length !== 1 ? 's' : ''}, but saving to the cloud failed (${e?.message || 'unknown error'}). They may not persist across devices — try syncing again from Settings.`);
+  }
   showDashboard();
+  return true;
 }
 
 let _autoPushTimer = null;
@@ -9637,7 +9778,13 @@ function readFile(file) {
   const reader = new FileReader();
   reader.onload = e => {
     document.getElementById('paste-input').value = e.target.result;
-    loadData(e.target.result).then(() => switchTab('overview'));
+    // loadData handles its own success/error UI (and showDashboard navigates to
+    // the overview tab on success), so no extra .then is needed here.
+    loadData(e.target.result);
+  };
+  reader.onerror = () => {
+    console.error('Liftosaur import: file read failed:', reader.error);
+    alert('Could not read that file. Please try a different export file.');
   };
   reader.readAsText(file);
 }
