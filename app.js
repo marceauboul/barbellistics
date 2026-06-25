@@ -6801,6 +6801,7 @@ async function clearStravaData() {
   else resetApp();
   updateDataSection();
   updateStravaConnectUI();
+  updateHybridTabVisibility();
 }
 
 async function clearHevyData() {
@@ -6853,6 +6854,7 @@ async function clearStrongData() {
 
 // ── Clear all cloud data (without deleting account) ──────────
 async function clearAllCloudData() {
+  if (!confirm('Delete ALL workout data from every source?\n\nThis permanently removes your entire synced history (Liftosaur, Strava, Hevy, and Strong) from Barbellistics and cannot be undone. Your connections stay linked so you can re-sync later.')) return;
   await clearLiftosaurData();
   await clearStravaData();
   await clearHevyData();
@@ -7125,14 +7127,22 @@ async function handleStravaCallback() {
 }
 
 async function disconnectStrava() {
+  // Disconnect revokes the Strava OAuth link and stops syncing; past activities are
+  // kept. Deleting them is a separate, confirmed action (deleteStravaData).
   _creds.strava = null;
   await deleteCredentialFromCloud('strava');
-  await deleteWorkoutsFromCloud('strava');
-  stravaActivities = [];
-  allWorkouts = [];
   await updateStravaConnectUI();
   updateHybridTabVisibility();
-  if (workouts.length) refreshAllCharts();
+  buildAllWorkouts();
+  if (workouts.length || hevyWorkouts.length || stravaActivities.length || strongWorkouts.length) refreshAllCharts();
+  else resetApp();
+}
+
+// Explicit, confirmation-gated deletion of synced Strava history. Delegates to the
+// shared clearStravaData() so all delete paths share one implementation.
+async function deleteStravaData() {
+  if (!confirm('Delete all imported Strava activities?\n\nThis permanently removes your synced Strava history and cannot be undone. Your Strava account stays connected so you can re-sync later.')) return;
+  await clearStravaData();
 }
 
 // ─── Data Sources UI helpers ──────────────────────────────────
@@ -7202,6 +7212,7 @@ async function updateStravaConnectUI() {
     authForm.style.display = '';
     connState.style.display = 'none';
   }
+  _updateOrphanNotice('strava', connected, stravaActivities.length);
   _setSourceCardState('strava', connected);
   _updateSourceSummary();
   refreshAllAutoReloadBtns();
@@ -7238,6 +7249,7 @@ async function updateHevyUI() {
     authForm.style.display  = '';
     connState.style.display = 'none';
   }
+  _updateOrphanNotice('hevy', connected, hevyWorkouts.length);
   _setSourceCardState('hevy', connected);
   _updateSourceSummary();
   updateDataSection();
@@ -7265,10 +7277,24 @@ function updateLiftosaurSettingsUI() {
     authForm.style.display  = '';
     connState.style.display = 'none';
   }
+  _updateOrphanNotice('liftosaur', connected, workouts.length);
   _setSourceCardState('liftosaur', connected);
   _updateSourceSummary();
   updateDataSection();
   refreshAllAutoReloadBtns();
+}
+
+// When a source is disconnected but its imported workouts are still saved, show a
+// reassurance + explicit-delete affordance in the (now visible) auth form.
+function _updateOrphanNotice(source, connected, count) {
+  const box = document.getElementById(source + '-orphan-data');
+  if (!box) return;
+  const show = !connected && count > 0;
+  box.style.display = show ? '' : 'none';
+  if (show) {
+    const c = document.getElementById(source + '-orphan-count');
+    if (c) c.textContent = count.toLocaleString();
+  }
 }
 
 function syncLiftosaur(forceResync = false) {
@@ -7279,14 +7305,23 @@ function syncLiftosaur(forceResync = false) {
 }
 
 async function disconnectLiftosaur() {
-  workouts = [];
+  // Disconnecting removes the saved API key and stops syncing, but NEVER deletes
+  // historical workouts. Removing data is a separate, explicit, confirmed action
+  // (deleteLiftosaurData) so a disconnect can't silently wipe a user's history.
   _creds.liftosaur = null;
   await deleteCredentialFromCloud('liftosaur');
-  await deleteWorkoutsFromCloud('liftosaur');
   updateLiftosaurSettingsUI();
   buildAllWorkouts();
-  if (hevyWorkouts.length || stravaActivities.length) refreshAllCharts();
+  if (workouts.length || hevyWorkouts.length || stravaActivities.length || strongWorkouts.length) refreshAllCharts();
   else resetApp();
+}
+
+// Explicit, confirmation-gated deletion of synced Liftosaur history. Delegates to the
+// shared clearLiftosaurData() so all delete paths share one implementation. Keeps the
+// stored API key intact so the user can re-sync later if they want.
+async function deleteLiftosaurData() {
+  if (!confirm('Delete all imported Liftosaur workouts?\n\nThis permanently removes your synced lifting history and cannot be undone. Your API key stays connected so you can re-sync later.')) return;
+  await clearLiftosaurData();
 }
 
 async function connectHevy(fullResync = false) {
@@ -7424,14 +7459,27 @@ async function connectHevy(fullResync = false) {
 function syncHevy(fullResync = false) { connectHevy(fullResync); }
 
 async function disconnectHevy() {
+  // Disconnect removes the API key and stops syncing; historical workouts are kept.
+  // Deleting data is a separate, confirmed action (deleteHevyData).
   _creds.hevy = null;
   await deleteCredentialFromCloud('hevy');
-  await deleteWorkoutsFromCloud('hevy');
-  hevyWorkouts = [];
   await updateHevyUI();
   buildAllWorkouts();
-  if (workouts.length || stravaActivities.length) refreshAllCharts();
+  if (workouts.length || hevyWorkouts.length || stravaActivities.length || strongWorkouts.length) refreshAllCharts();
   else resetApp();
+}
+
+// Explicit, confirmation-gated deletion of synced Hevy history. Delegates to the
+// shared clearHevyData() so all delete paths share one implementation. Keeps the API key.
+async function deleteHevyData() {
+  if (!confirm('Delete all imported Hevy workouts?\n\nThis permanently removes your synced Hevy history and cannot be undone. Your API key stays connected so you can re-sync later.')) return;
+  await clearHevyData();
+}
+
+// Explicit, confirmation-gated deletion of synced Strong history.
+async function deleteStrongData() {
+  if (!confirm('Delete all imported Strong workouts?\n\nThis permanently removes your imported Strong history and cannot be undone. Re-import your CSV to add it back.')) return;
+  await clearStrongData();
 }
 
 // ── Sync ───────────────────────────────────────────────────────
