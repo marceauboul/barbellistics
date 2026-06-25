@@ -10,8 +10,17 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Exercise names**: Liftosaur ids are camelCase; a camelCase→Title-Case helper (`liftoTitleCase`) resolves 170/182 builtin exercises; only the 12 it gets wrong are hardcoded in `LIFTO_EXERCISE_NAME_OVERRIDES`. Names feed the existing `getMuscleGroup()` resolver.
 - **Never fail silently**: wrapped the cloud sync in `loadData` in try/catch (was an unhandled rejection swallowed by the global handler); added `reader.onerror` to `readFile`; `loadData` now returns a success boolean.
 - **Copy**: updated the import card hint + drop-zone subtitle to say it takes the `.json` export.
-- **Tests**: `tests/ui/liftosaur-import.spec.js` (3 scenarios × 3 viewports) — multiline-text regression, JSON-export import, bad-JSON friendly error. SW cache bumped to `barbellistics-v51`.
+- **Tests**: `tests/ui/liftosaur-import.spec.js` (3 scenarios × 3 viewports) — multiline-text regression, JSON-export import, bad-JSON friendly error. SW cache bumped to `barbellistics-v52`.
 - **Gotcha**: app JS now lives in `app.js` (split from `app.html`); top-level `let workouts` is a lexical global, NOT a `window` property — read it by bare name in `page.evaluate`, not `window.workouts`. (CLAUDE.md still says "everything in app.html" — stale.)
+
+## 2026-06-25 — Disconnect no longer deletes historical workout data
+- **Bug**: Disconnecting any source (`disconnectLiftosaur/Hevy/Strava`, app.js) hard-deleted all of that source's `workouts` rows via `deleteWorkoutsFromCloud()` — silent, irreversible data loss with no confirmation. Reported after a user disconnected Liftosaur (stopped paying for API key) and lost their entire lifting history.
+- **Fix**: Disconnect now only removes the credential (`deleteCredentialFromCloud`) and stops syncing — it keeps both the in-memory arrays and the cloud `workouts` rows. Removed the `deleteWorkoutsFromCloud` + array-clear from all three disconnect functions.
+- **New explicit delete path**: Added confirm-gated `deleteLiftosaurData/deleteHevyData/deleteStravaData/deleteStrongData` that delegate to the existing low-level `clear*Data()` functions. Wired them to: (a) new "Delete synced data" buttons on each source card's connected-state row, and (b) the pre-existing Data-management "Clear" buttons (which previously deleted with NO confirm).
+- **Orphan affordance**: After disconnect the card flips to the auth form, so added `.orphan-data-notice` ("Your N imported … workouts are still saved. Reconnect above to resume syncing." + Delete button), toggled by new `_updateOrphanNotice(source, connected, count)` from the three `update*UI` functions.
+- **Also**: `clearAllCloudData()` ("Clear all workout data") now confirms once; `clearStravaData()` now calls `updateHybridTabVisibility()`. Bumped SW cache `barbellistics-v50` → `v51`.
+- **Gotcha**: `clear*Data()` are the shared low-level deleters used by `clearAllCloudData` — keep the `confirm()` in the `delete*Data` wrappers, NOT in `clear*Data`, or bulk-clear would prompt 4×.
+- **Recovery note for already-lost data**: hard DELETE = gone from table; only recoverable via Supabase backup / PITR from before the disconnect.
 
 ## 2026-04-02 — Strava API branding compliance & deauthorization
 - **Branding (Commit 1)**: Replaced custom OAuth button with official "Connect with Strava" SVG (48px, #FC5200); changed links to "View on Strava"; added "Compatible with Strava" badge
