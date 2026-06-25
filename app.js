@@ -2268,23 +2268,75 @@ function parseSets(text) {
 // parseLiftoHistory() only understands the text format, so JSON exports must be
 // converted separately. Both paths emit the same unified workout shape.
 
-// Liftosaur exercise ids are camelCase derived from the display name, so a
-// camelCase→Title-Case conversion is correct for ~170/182 builtin exercises.
-// Only the ids the heuristic gets wrong are hardcoded here; everything else
-// (including custom exercises) falls back to the converter.
-const LIFTO_EXERCISE_NAME_OVERRIDES = {
-  calfPressOnLegPress: 'Calf Press on Leg Press',
-  calfPressOnSeatedLegPress: 'Calf Press on Seated Leg Press',
-  chestSupportedRow: 'Chest-Supported Row',
-  cleanandJerk: 'Clean and Jerk',
-  isoLateralChestPress: 'Iso-Lateral Chest Press',
-  isoLateralRow: 'Iso-Lateral Row',
-  kneestoElbows: 'Knees to Elbows',
-  singleLegGluteBridgeBench: 'Single Leg Glute Bridge On Bench',
-  singleLegGluteBridgeStraight: 'Single Leg Glute Bridge Straight Leg',
-  standingRowRearHorizontalDeltWithRope: 'Standing Row Rear Delt, Horizontal, With Rope',
-  standingRowVBar: 'Standing Row V-Bar',
-  stepUp: 'Step up',
+// Full Liftosaur builtin exercise id → display name map (snapshot of their
+// allExercisesList). Custom exercise names live in the export's settings.exercises
+// instead; this map only covers the shared builtins so their ids never surface
+// verbatim. Source: github.com/astashov/liftosaur src/models/exercise.ts
+const LIFTO_BUILTIN_NAMES = {
+  abWheel:"Ab Wheel", arnoldPress:"Arnold Press", aroundTheWorld:"Around The World",
+  backExtension:"Back Extension", ballSlams:"Ball Slams", battleRopes:"Battle Ropes",
+  behindTheNeckPress:"Behind The Neck Press", benchDip:"Bench Dip", benchPress:"Bench Press",
+  benchPressCloseGrip:"Bench Press Close Grip", benchPressWideGrip:"Bench Press Wide Grip",
+  bentOverOneArmRow:"Bent Over One Arm Row", bentOverRow:"Bent Over Row", bicepCurl:"Bicep Curl",
+  bicycleCrunch:"Bicycle Crunch", boxJump:"Box Jump", boxSquat:"Box Squat",
+  bulgarianSplitSquat:"Bulgarian Split Squat", burpee:"Burpee", cableCrossover:"Cable Crossover",
+  cableCrunch:"Cable Crunch", cableKickback:"Cable Kickback", cablePullThrough:"Cable Pull Through",
+  cableTwist:"Cable Twist", calfPressOnLegPress:"Calf Press on Leg Press",
+  calfPressOnSeatedLegPress:"Calf Press on Seated Leg Press", chestDip:"Chest Dip", chestFly:"Chest Fly",
+  chestPress:"Chest Press", chestSupportedRow:"Chest-Supported Row", chinUp:"Chin Up", clean:"Clean",
+  cleanandJerk:"Clean and Jerk", concentrationCurl:"Concentration Curl", crossBodyCrunch:"Cross Body Crunch",
+  crunch:"Crunch", cycling:"Cycling", deadlift:"Deadlift", deadliftHighPull:"Deadlift High Pull",
+  declineBenchPress:"Decline Bench Press", declineCrunch:"Decline Crunch", deficitDeadlift:"Deficit Deadlift",
+  ellipticalMachine:"Elliptical Machine", facePull:"Face Pull", flatKneeRaise:"Flat Knee Raise",
+  flatLegRaise:"Flat Leg Raise", frontRaise:"Front Raise", frontSquat:"Front Squat",
+  gluteBridge:"Glute Bridge", gluteBridgeMarch:"Glute Bridge March", gluteKickback:"Glute Kickback",
+  gobletSquat:"Goblet Squat", goodMorning:"Good Morning", hackSquat:"Hack Squat", hammerCurl:"Hammer Curl",
+  handstandPushUp:"Handstand Push Up", hangClean:"Hang Clean", hangSnatch:"Hang Snatch",
+  hangingLegRaise:"Hanging Leg Raise", highKneeSkips:"High Knee Skips", highRow:"High Row",
+  hipAbductor:"Hip Abductor", hipAdductor:"Hip Adductor", hipThrust:"Hip Thrust",
+  inclineBenchPress:"Incline Bench Press", inclineBenchPressWideGrip:"Incline Bench Press Wide Grip",
+  inclineChestFly:"Incline Chest Fly", inclineChestPress:"Incline Chest Press", inclineCurl:"Incline Curl",
+  inclineRow:"Incline Row", invertedRow:"Inverted Row", isoLateralChestPress:"Iso-Lateral Chest Press",
+  isoLateralRow:"Iso-Lateral Row", jackknifeSitUp:"Jackknife Sit Up", jumpRope:"Jump Rope",
+  jumpSquat:"Jump Squat", jumpingJack:"Jumping Jack", kettlebellSwing:"Kettlebell Swing",
+  kettlebellTurkishGetUp:"Kettlebell Turkish Get Up", kippingPullUp:"Kipping Pull Up", kneeRaise:"Knee Raise",
+  kneelingPulldown:"Kneeling Pulldown", kneestoElbows:"Knees to Elbows", latPulldown:"Lat Pulldown",
+  lateralBoxJump:"Lateral Box Jump", lateralRaise:"Lateral Raise", legCurl:"Leg Curl",
+  legExtension:"Leg Extension", legPress:"Leg Press", legsUpBenchPress:"Legs Up Bench Press", lunge:"Lunge",
+  lyingBicepCurl:"Lying Bicep Curl", lyingLegCurl:"Lying Leg Curl", mountainClimber:"Mountain Climber",
+  muscleUp:"Muscle Up", obliqueCrunch:"Oblique Crunch", overheadPress:"Overhead Press",
+  overheadSquat:"Overhead Squat", pecDeck:"Pec Deck", pendlayRow:"Pendlay Row", pistolSquat:"Pistol Squat",
+  plank:"Plank", powerClean:"Power Clean", powerSnatch:"Power Snatch", preacherCurl:"Preacher Curl",
+  pressUnder:"Press Under", pullUp:"Pull Up", pullover:"Pullover", pushPress:"Push Press", pushUp:"Push Up",
+  reverseCrunch:"Reverse Crunch", reverseCurl:"Reverse Curl", reverseFly:"Reverse Fly",
+  reverseGripConcentrationCurl:"Reverse Grip Concentration Curl",
+  reverseHyperextension:"Reverse Hyperextension", reverseLatPulldown:"Reverse Lat Pulldown",
+  reverseLunge:"Reverse Lunge", reversePlank:"Reverse Plank", reverseWristCurl:"Reverse Wrist Curl",
+  romanianDeadlift:"Romanian Deadlift", rowing:"Rowing", russianTwist:"Russian Twist",
+  safetySquatBarSquat:"Safety Squat Bar Squat", seatedCalfRaise:"Seated Calf Raise",
+  seatedFrontRaise:"Seated Front Raise", seatedLegCurl:"Seated Leg Curl", seatedLegPress:"Seated Leg Press",
+  seatedOverheadPress:"Seated Overhead Press", seatedPalmsUpWristCurl:"Seated Palms Up Wrist Curl",
+  seatedRow:"Seated Row", seatedWideGripRow:"Seated Wide Grip Row", shoulderPress:"Shoulder Press",
+  shoulderPressParallelGrip:"Shoulder Press Parallel Grip", shrug:"Shrug", sideBend:"Side Bend",
+  sideCrunch:"Side Crunch", sideHipAbductor:"Side Hip Abductor", sideLyingClam:"Side Lying Clam",
+  sidePlank:"Side Plank", singleLegBridge:"Single Leg Bridge", singleLegCalfRaise:"Single Leg Calf Raise",
+  singleLegDeadlift:"Single Leg Deadlift", singleLegGluteBridgeBench:"Single Leg Glute Bridge On Bench",
+  singleLegGluteBridgeBentKnee:"Single Leg Glute Bridge Bent Knee",
+  singleLegGluteBridgeStraight:"Single Leg Glute Bridge Straight Leg",
+  singleLegHipThrust:"Single Leg Hip Thrust", sissySquat:"Sissy Squat", sitUp:"Sit Up",
+  skullcrusher:"Skullcrusher", slingShotBenchPress:"Sling Shot Bench Press", snatch:"Snatch",
+  snatchPull:"Snatch Pull", splitJerk:"Split Jerk", splitSquat:"Split Squat", squat:"Squat",
+  squatRow:"Squat Row", standingCalfRaise:"Standing Calf Raise", standingRow:"Standing Row",
+  standingRowCloseGrip:"Standing Row Close Grip",
+  standingRowRearDeltWithRope:"Standing Row Rear Delt With Rope",
+  standingRowRearHorizontalDeltWithRope:"Standing Row Rear Delt, Horizontal, With Rope",
+  standingRowVBar:"Standing Row V-Bar", stepUp:"Step up", stiffLegDeadlift:"Stiff Leg Deadlift",
+  straightLegDeadlift:"Straight Leg Deadlift", sumoDeadlift:"Sumo Deadlift",
+  sumoDeadliftHighPull:"Sumo Deadlift High Pull", superman:"Superman", tBarRow:"T Bar Row",
+  thruster:"Thruster", toesToBar:"Toes To Bar", torsoRotation:"Torso Rotation",
+  trapBarDeadlift:"Trap Bar Deadlift", tricepsDip:"Triceps Dip", tricepsExtension:"Triceps Extension",
+  tricepsPushdown:"Triceps Pushdown", uprightRow:"Upright Row", vUp:"V Up", widePullUp:"Wide Pull Up",
+  wristCurl:"Wrist Curl", wristRoller:"Wrist Roller", zercherSquat:"Zercher Squat",
 };
 
 function liftoTitleCase(s) {
@@ -2298,9 +2350,35 @@ function liftoTitleCase(s) {
     .join(' ');
 }
 
+// Resolve a Liftosaur exercise id to a display name. Builtins use the map above.
+// Unknown ids fall into two buckets: a camelCase id is most likely a builtin added
+// after our snapshot (titlecases cleanly, e.g. "cableFly"→"Cable Fly"); an opaque
+// all-lowercase token is a deleted custom exercise whose name is gone from the
+// export — label it honestly rather than mangling the id into "Avfzuzzd".
 function liftoExerciseName(id) {
   if (!id) return 'Unknown';
-  return LIFTO_EXERCISE_NAME_OVERRIDES[id] || liftoTitleCase(id) || 'Unknown';
+  if (LIFTO_BUILTIN_NAMES[id]) return LIFTO_BUILTIN_NAMES[id];
+  if (/[a-z][A-Z]/.test(id)) return liftoTitleCase(id);
+  return 'Custom exercise';
+}
+
+// Liftosaur custom exercises carry their own anatomical muscles in
+// meta.targetMuscles / meta.synergistMuscles (e.g. "Latissimus Dorsi"), which
+// map directly to our groups via MUSCLE_TO_GROUP. This is far more reliable than
+// guessGroup() on a user-typed name, so prefer it for custom exercises.
+function liftoMuscleFromMeta(meta) {
+  if (!meta) return null;
+  const targets = Array.isArray(meta.targetMuscles) ? meta.targetMuscles : [];
+  const synergists = Array.isArray(meta.synergistMuscles) ? meta.synergistMuscles : [];
+  const tally = {};
+  for (const m of targets) { const g = MUSCLE_TO_GROUP[m]; if (g) tally[g] = (tally[g] || 0) + 1; }
+  let primary = null, best = 0;
+  for (const g in tally) { if (tally[g] > best) { best = tally[g]; primary = g; } }
+  if (!primary) return null; // no recognizable target muscles → let caller fall back
+  const secondary = new Set();
+  for (const g in tally) { if (g !== primary) secondary.add(g); }
+  for (const m of synergists) { const g = MUSCLE_TO_GROUP[m]; if (g && g !== primary) secondary.add(g); }
+  return { primary, secondaryGroups: [...secondary] };
 }
 
 // Convert Liftosaur ISet[] (JSON) into the app's flat set shape. Mirrors the
@@ -2333,7 +2411,12 @@ function parseLiftosaurJSON(storage) {
     : Array.isArray(storage.history) ? storage.history
     : Array.isArray(storage.storage && storage.storage.history) ? storage.storage.history
     : [];
-  const defaultUnit = storage?.settings?.units || storage?.storage?.settings?.units || 'lb';
+  const settings = storage?.settings || storage?.storage?.settings || {};
+  const defaultUnit = settings.units || 'lb';
+  // Custom exercises have random ids (e.g. "xwjkbkwg") whose real name + target
+  // muscles live in settings.exercises[id]. Without this map the id would be
+  // shown verbatim (mangled to "Xwjkbkwg") and the exercise would land in "Other".
+  const customMap = (settings.exercises && typeof settings.exercises === 'object') ? settings.exercises : {};
   const result = [];
   for (const r of history) {
     if (!r) continue;
@@ -2342,13 +2425,20 @@ function parseLiftosaurJSON(storage) {
     const exercises = [];
     for (const entry of (r.entries || [])) {
       if (!entry || !entry.exercise) continue;
-      const name = liftoExerciseName(entry.exercise.id);
+      const exId = entry.exercise.id;
+      const custom = customMap[exId];
+      const isCustom = !!custom || entry.exercise.vtype === 'custom_exercise';
+      // Name priority: canonical custom def → inlined name on the entry → builtin map.
+      const name = (custom && custom.name) || entry.exercise.name || liftoExerciseName(exId);
       const equipment = entry.exercise.equipment ? liftoTitleCase(entry.exercise.equipment) : null;
       const sets = liftoSetsFromJSON(entry.sets, defaultUnit);
       const warmupSets = liftoSetsFromJSON(entry.warmupSets, defaultUnit);
       if (!sets.length && !warmupSets.length) continue;
       const ex = { name, equipment, sets, warmupSets, targetSets: [], note: entry.notes || null };
-      const mg = getMuscleGroup(ex.name, ex.equipment);
+      // For custom exercises, their own target muscles are authoritative; fall
+      // back to the name-based resolver (DB → MUSCLE_MAP → guessGroup) otherwise.
+      let mg = isCustom ? liftoMuscleFromMeta((custom && custom.meta) || entry.exercise.meta) : null;
+      if (!mg) mg = getMuscleGroup(ex.name, ex.equipment);
       ex.muscleGroup = mg.primary;
       ex.secondaryMuscleGroups = mg.secondaryGroups;
       exercises.push(ex);
