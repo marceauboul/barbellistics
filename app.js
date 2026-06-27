@@ -1857,6 +1857,21 @@ const MUSCLE_TO_GROUP = {
   'Rectus Abdominis':'Core','Obliques':'Core','Sternocleidomastoid':'Shoulders','Splenius':'Back',
 };
 
+// Hevy's API reports muscles as lowercase snake_case identifiers (e.g. 'lats',
+// 'upper_back', 'triceps') rather than the full anatomical names Liftosaur uses.
+// Map them onto our 7 app groups so getMuscleGroup() resolves Hevy exercises
+// to the same groups (Chest/Back/Legs/Shoulders/Arms/Core/Other) as everything else.
+const HEVY_MUSCLE_TO_GROUP = {
+  abdominals:'Core',
+  abductors:'Legs', adductors:'Legs', calves:'Legs', glutes:'Legs',
+  hamstrings:'Legs', quadriceps:'Legs',
+  biceps:'Arms', triceps:'Arms', forearms:'Arms',
+  chest:'Chest',
+  lats:'Back', lower_back:'Back', upper_back:'Back', traps:'Back', neck:'Back',
+  shoulders:'Shoulders',
+  cardio:'Other', full_body:'Other', other:'Other',
+};
+
 // Comprehensive built-in DB covering all Liftosaur exercises.
 // Keys are base exercise names (without equipment); getMuscleGroup tries the full
 // "Name, Equipment" key first and falls back to the base name automatically.
@@ -2106,13 +2121,36 @@ async function refreshHevyExerciseDB() {
       const name = parseHevyExerciseName(title);
       const pRaw = ex.primary_muscle_group || ex.muscle_group;
       if (!pRaw) continue;
-      const pGroup = MUSCLE_TO_GROUP[pRaw] || pRaw;
+      // Hevy reports lowercase identifiers ('lats', 'upper_back'); map onto app groups.
+      const pGroup = HEVY_MUSCLE_TO_GROUP[pRaw] || MUSCLE_TO_GROUP[pRaw] || guessGroup(name);
       const sRaw = ex.secondary_muscle_groups || [];
-      const sGroups = [...new Set(sRaw.map(m => MUSCLE_TO_GROUP[m] || m).filter(Boolean))].filter(g => g !== pGroup);
+      const sGroups = [...new Set(sRaw.map(m => HEVY_MUSCLE_TO_GROUP[m] || MUSCLE_TO_GROUP[m]).filter(Boolean))].filter(g => g !== pGroup);
       _exerciseDB[name] = { p: pGroup, s: sGroups };
     }
+    // Recent workouts were classified against the fallback DB before these templates
+    // arrived. Re-resolve every loaded workout against the now-enriched _exerciseDB and
+    // re-render the active tab so muscle pills, the activation radar, and volume-by-muscle
+    // charts reflect the correct groups.
+    reresolveLoadedMuscleGroups();
+    if (allWorkouts && allWorkouts.length) { buildAllWorkouts(); refreshAllCharts(); }
   } catch (e) {
     console.error('refreshHevyExerciseDB failed:', e);
+  }
+}
+
+// Re-derive primary + secondary muscle groups for every loaded workout's exercises
+// using the current _exerciseDB. Mutates the exercise objects in place. Used after the
+// exercise DB is enriched (e.g. Hevy templates load) so already-resolved data updates.
+function reresolveLoadedMuscleGroups() {
+  const lists = [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts];
+  for (const list of lists) {
+    for (const w of (list || [])) {
+      for (const ex of (w.exercises || [])) {
+        const mg = getMuscleGroup(ex.name, ex.equipment);
+        ex.muscleGroup = mg.primary;
+        ex.secondaryMuscleGroups = mg.secondaryGroups;
+      }
+    }
   }
 }
 
