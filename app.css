@@ -1144,6 +1144,8 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-save-btn:hover { background: var(--surface2); opacity: 1; }
 .wd-save-btn svg { width: 18px; height: 18px; }
 .wd-save-btn.saving { opacity: .5; pointer-events: none; }
+.wd-delete-btn:hover { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); opacity: 1; }
+.wd-delete-btn.deleting { opacity: .5; pointer-events: none; }
 .wd-nav-btn { position: fixed; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; z-index: 11; box-shadow: 0 4px 12px rgba(0,0,0,.08); transition: background .15s, opacity .15s, border-color .15s, transform .15s; width: 240px; max-width: calc(100vw - 32px); text-align: left; }
 .wd-nav-btn:hover { background: var(--surface2); border-color: var(--accent); }
 .wd-nav-btn[disabled] { opacity: .25; cursor: not-allowed; pointer-events: none; }
