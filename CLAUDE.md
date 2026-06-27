@@ -95,7 +95,7 @@ Every UI decision should be judged through this lens:
 |----------|------|---------|
 | `proxy-api` | JWT | Proxies Liftosaur/Hevy APIs with SSRF protection |
 | `strava-auth` | None | Strava OAuth token exchange (client secret server-side) |
-| `strava-webhook` | None (`verify_jwt: false`) | Strava deauth events; cascades deletes |
+| `strava-webhook` | None (`verify_jwt: false`) | Strava deauth events (cascades deletes) + per-activity `delete` events (removes the single matching workout row) |
 | `stripe-checkout` | Internal (`verify_jwt: false`) | Creates Stripe checkout sessions |
 | `stripe-webhook` | HMAC-SHA256 | Processes Stripe subscription events |
 | `delete-account` | JWT | Account deletion |
@@ -115,6 +115,7 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 - Branding required: "Connect with Strava" (SVG 48px), "View on Strava" links, "Powered by Strava" on data screens
 - Brand color: `#FC5200` (CSS var `--strava`) — **never use for app UI, only Strava-labeled elements**
 - Deauth webhook: `strava-webhook` matches `athlete_id` → cascades deletes credentials → services → workouts; returns 200 OK always (idempotent)
+- Activity-delete webhook: `object_type=activity` + `aspect_type=delete` → maps `owner_id` → user via `connected_services.credentials.athlete.id` → deletes the `workouts` row where `source='strava'` AND `source_id=object_id` (Strava `source_id` is always the activity id). No token verification (single-row blast radius, restorable by resync). Sync is otherwise append/upsert-only and never prunes.
 
 ### Workout Merge & Classification
 - **Source priority**: Liftosaur > Hevy > Strong > Strava (hardcoded)

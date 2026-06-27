@@ -441,6 +441,18 @@ async function deleteWorkoutsFromCloud(source) {
     .delete().eq('user_id', _sbSession.user.id).eq('source', source);
 }
 
+// Delete a single workout row by its (source, source_id) key. Surfaces errors
+// so callers can keep the local arrays and the cloud in sync (never silent).
+async function deleteWorkoutRowFromCloud(source, sourceId) {
+  if (!_sbSession) throw new Error('Not signed in');
+  const { error } = await _sbClient.from('workouts')
+    .delete()
+    .eq('user_id', _sbSession.user.id)
+    .eq('source', source)
+    .eq('source_id', String(sourceId));
+  if (error) throw error;
+}
+
 // Dedup a workout list by stable per-source key; later entries win, preserving input order.
 function dedupWorkoutsBySourceId(list) {
   const seen = new Map();
@@ -5314,6 +5326,69 @@ function closeWorkoutDetail(opts) {
   if (contentEl) contentEl.style.transform = '';
   if (_wdRadarChart) { _wdRadarChart.destroy(); _wdRadarChart = null; }
   if (!opts || !opts.skipHashUpdate) _clearWorkoutHash();
+}
+
+// Remove the currently-open workout from Barbellistics. Deletes every cloud row
+// that composes the (possibly merged) entry, mirrors the change in the in-memory
+// source arrays, then rebuilds. Note: an item that still exists on its source can
+// reappear on the next sync — this is for cleaning up data already gone upstream.
+async function deleteWorkoutDetail() {
+  const w = _wlFiltered[_wdCurrentIdx];
+  if (!w) return;
+
+  // Collect every (source, source_id) row that composes this entry.
+  const targets = [];
+  const liftSourceId = w._sourceId || (w.id != null ? String(w.id) : null);
+  if (w.source && w.source !== 'strava' && liftSourceId) {
+    targets.push({ source: w.source, sourceId: liftSourceId });
+  }
+  if (w.stravaId != null) targets.push({ source: 'strava', sourceId: String(w.stravaId) });
+  if (w.hevyId != null && w.source !== 'hevy') targets.push({ source: 'hevy', sourceId: String(w.hevyId) });
+
+  if (!targets.length) {
+    alert('This workout has no stored identifier and cannot be deleted automatically.');
+    return;
+  }
+
+  const label = (w._sources && w._sources.length ? w._sources : [w.source]).join(' + ');
+  const name = w.dayName || w.name || w.program || 'this workout';
+  const msg = targets.length > 1
+    ? `Delete "${name}"?\n\nThis removes the entire entry (${label}) from Barbellistics and cannot be undone. If any part still exists on its source, it may reappear on the next sync.`
+    : `Delete "${name}"?\n\nThis removes it from Barbellistics (${label}) and cannot be undone. If it still exists on ${label}, it may reappear on the next sync.`;
+  if (!confirm(msg)) return;
+
+  const btn = document.getElementById('wd-delete-btn');
+  if (btn) btn.classList.add('deleting');
+
+  try {
+    for (const t of targets) await deleteWorkoutRowFromCloud(t.source, t.sourceId);
+  } catch (err) {
+    console.error('deleteWorkoutDetail: cloud delete failed', err);
+    if (btn) btn.classList.remove('deleting');
+    alert('Could not delete this workout: ' + (err?.message || err) + '\n\nNothing was removed. Please try again.');
+    return;
+  }
+
+  // Mirror the deletion in the in-memory source arrays so the rebuild won't re-add it.
+  for (const t of targets) {
+    const gone = id => String(id) !== t.sourceId;
+    if (t.source === 'strava') stravaActivities = stravaActivities.filter(a => gone(a.id));
+    else if (t.source === 'liftosaur') workouts = workouts.filter(x => gone(x._sourceId || x.id));
+    else if (t.source === 'hevy') hevyWorkouts = hevyWorkouts.filter(x => gone(x._sourceId || x.id));
+    else if (t.source === 'strong') strongWorkouts = strongWorkouts.filter(x => gone(x._sourceId || x.id));
+    else if (t.source === 'manual') manualWorkouts = manualWorkouts.filter(x => gone(x._sourceId || x.id));
+  }
+
+  if (btn) btn.classList.remove('deleting');
+  closeWorkoutDetail();
+  buildAllWorkouts();
+  renderWorkoutsList(getFilteredWorkouts());
+  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length || manualWorkouts.length) {
+    refreshAllCharts();
+  } else {
+    resetApp();
+  }
+  updateDataSection();
 }
 
 // Keyboard: Escape closes; arrow keys navigate prev/next
