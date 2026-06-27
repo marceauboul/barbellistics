@@ -108,6 +108,61 @@ async function verifyStravaDeauthorization(
   }
 }
 
+// Individual activity deletion. Strava fires object_type=activity,
+// aspect_type=delete when a user deletes an activity. We mirror that locally so
+// workouts removed on Strava disappear from Barbellistics without a full resync.
+// Blast radius is a single row (the matching activity), and a resync can always
+// restore it, so — unlike deauth — this does not need token-based verification.
+async function handleStravaActivityDelete(event: {
+  owner_id?: number;
+  object_id?: number | string;
+}): Promise<void> {
+  const athleteId = event.owner_id;
+  const activityId = event.object_id;
+  if (!athleteId || activityId == null) return;
+
+  const serviceClient = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+
+  // Map Strava athlete id -> Barbellistics user via connected_services.credentials.athlete.id
+  const { data: rows, error: findError } = await serviceClient
+    .from("connected_services")
+    .select("user_id, credentials")
+    .eq("service", "strava");
+
+  if (findError) {
+    console.error("strava-webhook: error querying connected_services for activity delete:", findError);
+    return;
+  }
+
+  const matched = (rows || []).find(
+    (r: { credentials: { athlete?: { id?: number } } }) =>
+      r.credentials?.athlete?.id === athleteId ||
+      r.credentials?.athlete?.id === Number(athleteId),
+  );
+
+  if (!matched) {
+    console.log(`strava-webhook: activity delete for unknown athlete ...${String(athleteId).slice(-6)}, skipping`);
+    return;
+  }
+
+  // workouts.source_id for Strava rows is always the activity id as a string.
+  const { error: deleteError, count } = await serviceClient
+    .from("workouts")
+    .delete({ count: "exact" })
+    .eq("user_id", matched.user_id)
+    .eq("source", "strava")
+    .eq("source_id", String(activityId));
+
+  if (deleteError) {
+    console.error("strava-webhook: error deleting workout for activity delete:", deleteError);
+    return;
+  }
+  console.log(`strava-webhook: activity delete removed ${count ?? 0} workout(s) for activity ${activityId}, user ...${String(matched.user_id).slice(-8)}`);
+}
+
 Deno.serve(async (req) => {
   // ── GET: Strava webhook subscription validation ──
   // Strava sends: GET ?hub.mode=subscribe&hub.challenge=xxx&hub.verify_token=yyy
@@ -143,7 +198,11 @@ Deno.serve(async (req) => {
       event.event_type === "deauthorize";
 
     if (!isDeauth) {
-      // Acknowledge non-deauth events (activity create/update/delete) — we don't need them
+      // Propagate individual activity deletions; acknowledge everything else
+      // (activity create/update) — we don't need those.
+      if (event.object_type === "activity" && event.aspect_type === "delete" && event.object_id != null) {
+        await handleStravaActivityDelete(event);
+      }
       return new Response("OK", { status: 200 });
     }
 
