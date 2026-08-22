@@ -1512,6 +1512,11 @@ function buildAllWorkouts() {
     const hevyEntry = buckets.hevy[0];
     merged.push({
       ...base,
+      // Strava's HIIT/CrossFit type is the authoritative modality signal for
+      // a merged session. Keep the lifting exercises, but classify the
+      // canonical workout as HIIT so filters, calendars, and effort scoring
+      // do not count CrossFit as weightlifting.
+      workoutType: stravaMatch?.workoutType === 'hiit' ? 'hiit' : base.workoutType,
       exercises,
       source: primarySource,
       _sources: [...srcSet],
