@@ -6889,7 +6889,7 @@ function gotoMonth(monthStr) {
   });
 }
 
-const _validTabs = new Set(['overview','progress','prs','volume','cardio','comparison','workouts','settings']);
+const _validTabs = new Set(['overview','progress','prs','volume','cardio','comparison','workouts','clients','settings']);
 
 let _prevTab = 'overview';
 let _proTeaserTimer = null;
@@ -6903,6 +6903,9 @@ const _proTeaserCopy = {
 function switchTab(name, pushState = true) {
   if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
+  // The Clients tab exists in the static app shell, but it is never navigable
+  // until the owner-only API has authenticated this exact signed-in account.
+  if (name === 'clients' && !window.BarbellisticsOwner?.hasAccess()) name = 'overview';
   const isPro = ['progress','cardio','comparison'].includes(name);
   // Dismiss teaser overlay when navigating away
   if (!isPro || isPremium()) {
@@ -6927,6 +6930,8 @@ function switchTab(name, pushState = true) {
     _initSettingsUI();
     const section = new URLSearchParams(window.location.search).get('section') || 'sources';
     switchSettingsTab(section, false);
+  } else if (name === 'clients') {
+    window.BarbellisticsOwner?.load();
   } else if (_tabDirty[name]) {
     const fw = getFilteredWorkouts();
     _tabDirty[name] = false;

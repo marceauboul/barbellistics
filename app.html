@@ -31,6 +31,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="owner.css">
 </head>
 <body>
 
@@ -91,6 +92,10 @@
     </div>
   </div>
   <div class="header-right">
+    <button class="theme-btn owner-header-btn" data-owner-nav hidden onclick="BarbellisticsOwner.open()" title="Client accounts" aria-label="Client accounts">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Clients</span>
+    </button>
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle light/dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
     <button class="theme-btn" onclick="switchTab('settings')" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <div id="header-actions"></div>
@@ -209,6 +214,7 @@
     <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training <span class="pro-badge">Pro</span></div>
     <div class="tab" data-premium onclick="switchTab('comparison')">Comparison <span class="pro-badge">Pro</span></div>
     <div class="tab" onclick="switchTab('workouts')">All Workouts</div>
+    <div class="tab" data-owner-nav hidden onclick="switchTab('clients')">Clients</div>
     <div class="tab" onclick="switchTab('settings')">Settings</div>
   </div>
 
@@ -250,6 +256,10 @@
       <button class="mob-more-item" data-tab="comparison" onclick="switchTabFromMore('comparison')">
         <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         Comparison <span class="pro-badge">Pro</span>
+      </button>
+      <button class="mob-more-item" data-tab="clients" data-owner-nav hidden onclick="BarbellisticsOwner.open()">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Clients
       </button>
       <button class="mob-more-item" data-tab="settings" onclick="switchTabFromMore('settings')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -611,6 +621,81 @@
         Powered by Strava
       </div>
     </div>
+  </div>
+
+  <!-- OWNER-ONLY CLIENTS TAB — navigation is revealed only after the server confirms owner access -->
+  <div class="tab-content owner-dashboard" id="tab-clients">
+    <section id="owner-loading-panel" class="owner-state owner-center-panel" hidden aria-live="polite">
+      <span class="owner-spinner" aria-hidden="true"></span>
+      <p>Loading client accounts…</p>
+    </section>
+
+    <section id="owner-error-panel" class="owner-state owner-center-panel" hidden>
+      <h2>Client accounts unavailable</h2>
+      <p id="owner-error-message">The read-only dashboard could not be loaded safely.</p>
+      <button id="owner-retry-button" class="btn btn-primary" type="button">Try again</button>
+    </section>
+
+    <section id="owner-dashboard-panel" hidden>
+      <div class="owner-dashboard-heading">
+        <div>
+          <p class="owner-eyebrow">Private · Read only</p>
+          <h1>Client accounts</h1>
+          <p class="owner-dashboard-subtitle">Client identity, sign-in activity, and subscription health—nothing more.</p>
+        </div>
+        <div class="owner-heading-actions">
+          <p id="owner-generated-at" class="owner-generated-at"></p>
+          <button id="owner-refresh-button" class="btn btn-secondary" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div class="owner-summary-grid" aria-label="Account summary">
+        <article class="owner-summary-card"><span>Clients</span><strong id="owner-summary-clients">—</strong></article>
+        <article class="owner-summary-card owner-summary-positive"><span>Paying</span><strong id="owner-summary-paying">—</strong></article>
+        <article class="owner-summary-card"><span>Monthly</span><strong id="owner-summary-monthly">—</strong></article>
+        <article class="owner-summary-card"><span>Yearly</span><strong id="owner-summary-yearly">—</strong></article>
+        <article class="owner-summary-card"><span>Trials</span><strong id="owner-summary-trials">—</strong></article>
+        <article class="owner-summary-card owner-summary-warning"><span>Needs attention</span><strong id="owner-summary-attention">—</strong></article>
+      </div>
+
+      <div id="owner-audit-note" class="owner-audit-note" role="note"></div>
+
+      <div class="owner-table-card">
+        <div class="owner-table-heading">
+          <div>
+            <h2>Account details</h2>
+            <p>Newest accounts first. All controls are intentionally read-only.</p>
+          </div>
+          <label class="owner-filter-label" for="owner-status-filter">
+            Status
+            <select id="owner-status-filter">
+              <option value="all">All accounts</option>
+              <option value="active">Paying</option>
+              <option value="trialing">Trial</option>
+              <option value="attention">Needs attention</option>
+              <option value="non-paying">Non-paying</option>
+            </select>
+          </label>
+        </div>
+        <div class="owner-table-scroll">
+          <table class="owner-client-table">
+            <thead>
+              <tr>
+                <th scope="col">Client</th>
+                <th scope="col">Joined</th>
+                <th scope="col">Last sign-in</th>
+                <th scope="col">Recorded sign-ins</th>
+                <th scope="col">Plan</th>
+                <th scope="col">Status</th>
+                <th scope="col">Renews / ends</th>
+              </tr>
+            </thead>
+            <tbody id="owner-client-rows"></tbody>
+          </table>
+        </div>
+        <p id="owner-empty-state" class="owner-empty-state" hidden>No accounts match this filter.</p>
+      </div>
+    </section>
   </div>
 
   <!-- SETTINGS TAB -->
@@ -1339,6 +1424,7 @@
 </div>
 
 <script src="app.js"></script>
+<script src="owner.js"></script>
 
 <!-- ── BACK TO TOP ── -->
 <!-- ═══════════════════════════════ WORKOUT DETAIL OVERLAY ═══════════════════════════════ -->
