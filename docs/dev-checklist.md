@@ -31,12 +31,13 @@ For frontend JavaScript:
 
 ```bash
 node --check app.js
+node --check owner.js
 ```
 
 For Supabase Edge Functions:
 
 ```bash
-deno check supabase/functions/sync-resend/index.ts supabase/functions/proxy-api/index.ts supabase/functions/strava-auth/index.ts supabase/functions/stripe-checkout/index.ts supabase/functions/delete-account/index.ts supabase/functions/parse-whiteboard/index.ts supabase/functions/stripe-webhook/index.ts supabase/functions/strava-webhook/index.ts
+deno check supabase/functions/sync-resend/index.ts supabase/functions/proxy-api/index.ts supabase/functions/strava-auth/index.ts supabase/functions/stripe-checkout/index.ts supabase/functions/delete-account/index.ts supabase/functions/parse-whiteboard/index.ts supabase/functions/stripe-webhook/index.ts supabase/functions/strava-webhook/index.ts supabase/functions/owner-dashboard/index.ts
 ```
 
 For whitespace and patch hygiene:
@@ -93,6 +94,7 @@ Use the relevant subset for the change:
 - Volume tab renders primary and secondary muscle charts.
 - Cardio and Hybrid tabs render when data exists.
 - Settings source cards render.
+- Owner-only Clients navigation stays hidden after a 403 and renders only after a successful owner check.
 - Connect/disconnect flows reach the right Edge Functions.
 - Export data downloads JSON.
 - Delete account flow still requires confirmation.
@@ -129,4 +131,3 @@ PR body should include:
 - checks run
 - deployment notes
 - any remaining risks
-

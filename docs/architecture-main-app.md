@@ -100,6 +100,7 @@ This is convenient for analytics, but it is also one of the highest-risk couplin
 | `strava-webhook` | Strava | Verify token on setup; deauth validation in function | Handle Strava deauthorization cleanup. |
 | `stripe-checkout` | Browser | Internal JWT check | Create Stripe checkout and billing portal sessions. |
 | `stripe-webhook` | Stripe | Stripe signature verification | Reconcile subscription state. |
+| `owner-dashboard` | Owner browser only | Internal JWT check plus exact owner UUID allowlist | Return read-only client identity and billing health with minimal PII. |
 | `delete-account` | Browser | Internal JWT check | Delete Supabase auth user and cascade user data. |
 | `parse-whiteboard` | Browser | Internal JWT check | Parse workout images/text via AI provider. |
 | `sync-resend` | Browser or internal Edge Function | Browser JWT or service-role internal call | Sync/delete Resend contacts. |
@@ -135,4 +136,3 @@ For near-term work, avoid a rewrite. Prefer small extraction steps that keep beh
 3. Add tests around pure functions before moving high-risk logic.
 4. Move state only after the source and render boundaries are clearer.
 5. Deploy Edge Function changes independently from frontend refactors.
-
