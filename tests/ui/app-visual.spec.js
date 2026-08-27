@@ -141,4 +141,11 @@ test.describe('main app responsive UI', () => {
       await expect(page.locator(panel)).toBeVisible();
     }
   });
+
+  test('classifies a generic Strava Workout as HIIT', async ({ page }) => {
+    await preparePage(page);
+
+    const classification = await page.evaluate(() => window.classifyStravaActivity('Workout'));
+    expect(classification).toBe('hiit');
+  });
 });
