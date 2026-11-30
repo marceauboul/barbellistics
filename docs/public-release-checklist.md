@@ -1,8 +1,8 @@
-# Before making this repository public
+# Public repository safety and release checklist
 
 This is a maintainer checklist, **not evidence that the repository and its
 history have passed a full publication audit**. Keep unchecked work visible.
-The local milestone is in a draft PR; visitors will see the new documentation
+Local desktop changes are developed in feature PRs; visitors see new documentation
 on the default branch only after it is reviewed and merged.
 
 ## Documentation and contribution basics
@@ -11,6 +11,8 @@ on the default branch only after it is reviewed and merged.
 - [x] Desktop setup, file map, data migration and recovery documentation.
 - [x] MIT LICENSE, CONTRIBUTING, ROADMAP and SECURITY documents.
 - [x] Bug/feature issue templates and a pull request template.
+- [x] Current-file secret scanning and private-file checks in CI.
+- [x] Synthetic import fixtures; local Finder and graph cache files excluded.
 - [ ] Review and merge the desktop PR into the intended default branch.
 - [ ] Confirm links and setup commands work from a fresh clone of that branch.
 
@@ -51,7 +53,7 @@ it does not remove data already stored in Git.
 - [ ] Configure publisher signing and Mac notarization; keep keys outside Git.
 - [ ] Publish reviewed installers, checksums and version-specific release notes
   as a GitHub Release, and add that download link to the README.
-- [ ] Make preview limitations clear. Signed updates, live integrations,
+- [ ] Make preview limitations clear. Signed updates, live provider validation,
   email and cross-device sync remain future work. Optional AI requires a user
   provider key and internet; test protected key storage with signed builds.
 

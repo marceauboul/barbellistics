@@ -5,6 +5,8 @@ const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
 const { CredentialVault, LocalAI } = require('./ai.cjs');
+const { ProtectedVault } = require('./credentials.cjs');
+const { WorkoutProviders, credentials, PROVIDERS, HELP } = require('./providers.cjs');
 
 const UI = join(__dirname, 'ui');
 const APP_ICON = app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(UI, 'app-icon.png');
@@ -21,6 +23,7 @@ let pendingRestore = null;
 let rendererReady = false;
 let pendingCommand = null;
 let ai;
+let providers;
 
 function windowState() {
   return { platform: process.platform, appearance: nativeTheme.themeSource,
@@ -83,6 +86,16 @@ function register(channel, handler) {
 }
 
 function installHandlers() {
+  register('local:providers:status', () => providers.status());
+  register('local:providers:connect', (name, input) => providers.connect(name, input));
+  register('local:providers:prepare', name => providers.prepare(name));
+  register('local:providers:commit', (name, ticket, workouts) => providers.commit(name, ticket, workouts));
+  register('local:providers:remove', name => providers.remove(name));
+  register('local:providers:cancel', name => providers.cancel(name));
+  register('local:providers:help', name => {
+    if (!Object.hasOwn(HELP, name)) throw new Error('Unknown provider help page.');
+    return shell.openExternal(HELP[name]);
+  });
   register('local:ai:status', () => ai.status());
   register('local:ai:connect', key => ai.connect(key));
   register('local:ai:test', () => ai.test());
@@ -110,7 +123,10 @@ function installHandlers() {
   });
   register('local:workouts:load', (source, options) => store.loadWorkouts(source, options));
   register('local:workouts:save', (source, workouts) => store.saveWorkouts(source, workouts));
-  register('local:workouts:delete', (source, id) => store.deleteWorkouts(source, id));
+  register('local:workouts:delete', (source, id) => {
+    if (PROVIDERS.includes(source)) providers.cancel(source);
+    return store.deleteWorkouts(source, id);
+  });
   register('local:standards', () => JSON.parse(readFileSync(join(UI, 'standards.json'), 'utf8')));
   register('local:backup:folder', async () => {
     mkdirSync(store.backupDirectory, { recursive: true, mode: 0o700 });
@@ -149,6 +165,7 @@ function installHandlers() {
       detail: `${pending.parsed.summary.workouts} workouts. Matching source IDs are updated. A safety backup is saved first.`,
       buttons: ['Cancel', mode === 'replace' ? 'Replace data' : 'Merge data'], defaultId: 0, cancelId: 0 });
     if (result.response !== 1) return { canceled: true };
+    providers.cancelAll();
     return store.restore(pending.parsed, mode);
   });
 }
@@ -168,8 +185,8 @@ async function createWindow() {
     if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();
   });
   window.once('ready-to-show', () => window.show());
-  window.on('closed', () => { rendererReady = false; ai?.cancel(); });
-  window.webContents.on('render-process-gone', () => ai?.cancel());
+  window.on('closed', () => { rendererReady = false; ai?.cancel(); providers?.cancelAll(); });
+  window.webContents.on('render-process-gone', () => { ai?.cancel(); providers?.cancelAll(); });
   for (const event of ['focus', 'blur', 'enter-full-screen', 'leave-full-screen']) window.on(event, publishWindowState);
   await window.loadURL(HOME);
 }
@@ -202,6 +219,10 @@ else {
     session.defaultSession.setPermissionCheckHandler(() => false);
     store = new LocalStore(join(app.getPath('userData'), 'barbellistics.sqlite'));
     ai = new LocalAI(new CredentialVault(join(app.getPath('userData'), 'credentials', 'claude.enc'), safeStorage));
+    const vaults = Object.fromEntries(PROVIDERS.map(name => [name, new ProtectedVault(
+      join(app.getPath('userData'), 'credentials', `${name}.enc`), safeStorage, process.platform,
+      { validate: value => credentials(name, value) })]));
+    providers = new WorkoutProviders(vaults, store, url => shell.openExternal(url));
     nativeTheme.themeSource = store.getPreferences().theme || 'system';
     nativeTheme.on('updated', publishWindowState);
     store.automaticBackup();
@@ -213,6 +234,7 @@ else {
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', () => {
     ai?.cancel();
+    providers?.cancelAll();
     if (!store) return;
     const closing = store; store = null;
     try { closing.automaticBackup('shutdown'); }

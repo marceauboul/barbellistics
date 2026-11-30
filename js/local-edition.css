@@ -300,3 +300,16 @@ body.local-edition {
 .local-edition .local-ai-photo-list button { font-size: 10px; padding: 5px 7px; }
 .local-weight-field { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px; }
 .local-edition .local-weight-field :is(input, select) { min-width: 0; padding-left: 6px; padding-right: 4px; }
+/* Provider setup uses the same quiet surfaces and controls as native settings. */
+.local-provider-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:20px 0; }
+.local-provider-card { min-width:0; padding:20px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+.local-provider-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.local-provider-heading h4 { margin:0; font-size:17px; }
+.local-provider-heading [data-status] { color:var(--muted); font-size:12px; white-space:nowrap; }
+.local-provider-heading .connected { color:var(--accent); }
+.local-provider-form { margin-top:16px; }
+.local-provider-form .local-tools { margin-top:14px; }
+.local-provider-form input { width:100%; }
+.local-provider-message { min-height:1.5em; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+.local-provider-message.local-error { color:var(--danger,#d14a45); }
+@media(max-width:1100px) { .local-provider-grid { grid-template-columns:1fr; } }

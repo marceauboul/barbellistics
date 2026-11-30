@@ -1,0 +1,89 @@
+{
+  "version": "20240101000000",
+  "settings": {
+    "units": "lb",
+    "exercises": {
+      "fixturecustom0": {
+        "name": "Band Pullaparts",
+        "meta": {
+          "targetMuscles": [
+            "Deltoid Posterior"
+          ]
+        }
+      },
+      "fixturecustom1": {
+        "name": "Chest Supported Row, Dumbbell",
+        "meta": {
+          "targetMuscles": [
+            "Latissimus Dorsi"
+          ]
+        }
+      },
+      "fixturecustom2": {
+        "name": "Nordic Curl",
+        "meta": {
+          "targetMuscles": [
+            "Hamstrings"
+          ]
+        }
+      }
+    }
+  },
+  "history": [
+    {
+      "date": "2026-01-02T10:00:00Z",
+      "dayName": "Synthetic fixture",
+      "programName": "Example",
+      "entries": [
+        {
+          "exercise": {
+            "id": "fixturecustom0",
+            "vtype": "custom_exercise"
+          },
+          "sets": [
+            {
+              "reps": 5,
+              "weight": {
+                "value": 20,
+                "unit": "lb"
+              },
+              "isCompleted": true
+            }
+          ]
+        },
+        {
+          "exercise": {
+            "id": "fixturecustom1",
+            "vtype": "custom_exercise"
+          },
+          "sets": [
+            {
+              "reps": 5,
+              "weight": {
+                "value": 20,
+                "unit": "lb"
+              },
+              "isCompleted": true
+            }
+          ]
+        },
+        {
+          "exercise": {
+            "id": "fixturecustom2",
+            "vtype": "custom_exercise"
+          },
+          "sets": [
+            {
+              "reps": 5,
+              "weight": {
+                "value": 20,
+                "unit": "lb"
+              },
+              "isCompleted": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

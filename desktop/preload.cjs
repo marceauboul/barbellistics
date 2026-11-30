@@ -32,4 +32,11 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   parseWorkout: input => ipcRenderer.invoke('local:ai:parse', input),
   cancelAI: () => ipcRenderer.invoke('local:ai:cancel'),
   openAIPage: page => ipcRenderer.invoke('local:ai:page', page),
+  getProviderStatus: () => ipcRenderer.invoke('local:providers:status'),
+  connectProvider: (name, input) => ipcRenderer.invoke('local:providers:connect', name, input),
+  prepareProviderSync: name => ipcRenderer.invoke('local:providers:prepare', name),
+  commitProviderSync: (name, ticket, workouts) => ipcRenderer.invoke('local:providers:commit', name, ticket, workouts),
+  removeProvider: name => ipcRenderer.invoke('local:providers:remove', name),
+  cancelProvider: name => ipcRenderer.invoke('local:providers:cancel', name),
+  openProviderHelp: name => ipcRenderer.invoke('local:providers:help', name),
 });

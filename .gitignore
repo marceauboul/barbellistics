@@ -16,3 +16,33 @@ dist-desktop/
 *.pfx
 private-exports/
 local-data/
+
+# Private machine state, credentials and workout exports never belong in Git.
+.DS_Store
+*.pem
+*.key
+*.p8
+*.jks
+*.keystore
+*.enc
+*.sqlite3
+*.db
+*.db-*
+*.har
+*.log
+*.fit
+*.tcx
+*.gpx
+**/credentials/**
+barbellistics-backup-*.json
+liftosaur-*.json
+hevy-*.json
+strava-*.json
+strong-*.csv
+# Keep graph deliverables; regenerate caches and machine-specific metadata locally.
+graphify-out/cache/
+graphify-out/.graphify_*
+graphify-out/chunks.json
+graphify-out/cost.json
+graphify-out/manifest.json
+!tests/**/fixtures/liftosaur-*.json

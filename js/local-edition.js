@@ -3,7 +3,7 @@
 (() => {
   const bridge = window.barbellisticsLocal;
   if (!bridge) return;
-  const sources = ['liftosaur', 'hevy', 'strong', 'strava', 'manual'];
+  const sources = ['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin'];
   let restoreToken = null;
   let noticeTimer;
   const icons = {
@@ -67,7 +67,8 @@
     _usingSampleData = false;
     localStorage.removeItem('barbellistics_sample_data');
     [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts] =
-      await Promise.all(sources.map(source => loadWorkoutsFromCloud(source)));
+      await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
+    await window.BarbellisticsLocalIntegrations.load();
     buildAllWorkouts();
     document.getElementById('sample-data-banner').style.display = 'none';
   }
@@ -116,7 +117,7 @@
   function updateDataSection() {
     const list = document.getElementById('local-data-list');
     if (!list) return;
-    const groups = { liftosaur: workouts, hevy: hevyWorkouts, strong: strongWorkouts, strava: stravaActivities, manual: manualWorkouts };
+    const groups = { liftosaur: workouts, hevy: hevyWorkouts, strong: strongWorkouts, strava: stravaActivities, manual: manualWorkouts, garmin: window.BarbellisticsLocalIntegrations.rows() };
     list.replaceChildren();
     for (const [source, rows] of Object.entries(groups)) {
       if (!rows.length) continue;
@@ -313,7 +314,7 @@
       <label class="local-note" for="local-csv-unit">Weights in your Strong CSV</label>
       <select id="local-csv-unit" class="local-unit" style="max-width:160px"><option value="lb">lb</option><option value="kg">kg</option></select>
       <div id="local-import-actions" class="local-tools"></div>
-      <p class="local-note">Live Hevy, Liftosaur and Strava connections, cloud sync and email are later milestones. Optional Claude workout parsing is available in Settings → AI. Existing Hevy and Strava history can be imported from a Barbellistics export.</p>
+      <p class="local-note">Connect Hevy, Liftosaur, Strava or Garmin above, or import files below. Optional Claude workout parsing is available in Settings → AI.</p>
       <div id="local-restore-preview"></div><div id="local-status" class="local-status" role="status"></div>`;
     document.getElementById('settings-sources').prepend(card);
     document.getElementById('local-import-actions').append(button('Import Liftosaur file', () => importFile('liftosaur'), true),
@@ -325,6 +326,17 @@
     }, true);
     mountDesktopShell();
     window.BarbellisticsLocalAI.setup();
+    window.BarbellisticsLocalIntegrations.setup();
+  }
+
+  async function reloadSavedData() {
+    // Reload through the same hydration path used on startup after an atomic sync.
+    [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts] =
+      await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
+    await window.BarbellisticsLocalIntegrations.load();
+    buildAllWorkouts();
+    if (allWorkouts.length) showDashboard();
+    showSources(); updateDataSection();
   }
 
   function openWorkout() {
@@ -413,5 +425,5 @@
     } catch (error) { document.getElementById('local-workout-error').textContent = error.message; }
     finally { save.disabled = false; }
   }
-  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance };
+  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
 })();

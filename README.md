@@ -25,15 +25,16 @@ release checks are complete; downloading the source ZIP is for development.
 
 | Source | Local desktop preview | Hosted edition |
 | --- | --- | --- |
-| Liftosaur | JSON/history-text import | File import and API sync |
+| Liftosaur | Personal API key sync; JSON/history-text import | File import and API sync |
 | Strong | CSV import, with lb/kg selection | CSV import |
-| Hevy | Existing history through a Barbellistics export | API sync |
-| Strava | Existing history through a Barbellistics export | OAuth connection and API sync |
+| Hevy | Personal API key sync (Hevy Pro) | API sync |
+| Strava | OAuth with your own Strava application | OAuth connection and API sync |
+| Garmin | Official Personal API activity sync | Not available |
 | Manual | Offline entry; optional Claude photo/text parsing with your own API key | Existing manual/AI-assisted flow |
 
-Imported workouts feed the same unified timeline and analytics. Live API
-connections, email and automatic updates are later desktop
-milestones. Charts that require heart rate, GPS, segments or other optional
+Imported workouts feed the same unified timeline and analytics. See the
+[local connection setup guide](docs/local-integrations.md) for requirements and
+limits. Email and automatic app updates are later desktop milestones. Charts that require heart rate, GPS, segments or other optional
 fields can only show those metrics when the imported data contains them.
 
 ### Tabs & Analysis
@@ -75,7 +76,7 @@ Hover over any effort badge to see the full formula breakdown for that specific 
 
 ## Getting Started
 
-For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). This first milestone provides preview installers, file imports, offline manual logging, local persistence and backup/restore. Live integrations and automatic updates are later milestones.
+For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). The preview provides installers, file imports, optional provider connections and Claude parsing, offline manual logging, local persistence and backup/restore. Automatic app updates are a later milestone.
 
 For hosted-app development, read [the main-app architecture](docs/architecture-main-app.md) and [development checklist](docs/dev-checklist.md). Opening `index.html` alone does not create a working SaaS backend.
 
