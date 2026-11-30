@@ -1,6 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const chartStub = `
@@ -20,7 +18,7 @@ const supabaseStub = `
   })();
 `;
 
-const FILE = join(homedir(), 'Downloads', 'liftosaur-2026-06-24.json');
+const FILE = new URL('./fixtures/liftosaur-custom-exercises.json', import.meta.url);
 
 async function prepare(page) {
   await page.route('https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:chartStub }));
@@ -30,8 +28,7 @@ async function prepare(page) {
   await expect(page.locator('#import-section')).toBeVisible();
 }
 
-test('real Liftosaur export: custom exercises get real names + muscle groups', async ({ page }) => {
-  test.skip(!existsSync(FILE), `fixture not present: ${FILE}`);
+test('synthetic Liftosaur export preserves custom names and muscle groups', async ({ page }) => {
   const raw = readFileSync(FILE, 'utf8');
   await prepare(page);
 
@@ -63,16 +60,15 @@ test('real Liftosaur export: custom exercises get real names + muscle groups', a
       groups: groupTally,
       gibberishNames: [...gibberishNames],
       otherNames: [...otherNames],
-      // a few specific customs from this export
+      // synthetic custom exercises
       bandPullaparts: sample['Band Pullaparts'] ?? null,
       chestSupportedRow: sample['Chest Supported Row, Dumbbell'] ?? null,
       nordicCurl: sample['Nordic Curl'] ?? null,
     };
   }, raw);
 
-  console.log('REAL EXPORT:', JSON.stringify(res, null, 1));
 
-  expect(res.workouts).toBeGreaterThan(100);
+  expect(res.workouts).toBe(1);
   // No mangled custom ids surfaced as names
   expect(res.gibberish).toBe(0);
   // The three known customs resolve to real names AND real groups
@@ -80,6 +76,6 @@ test('real Liftosaur export: custom exercises get real names + muscle groups', a
   expect(res.bandPullaparts).not.toBe('Other');
   expect(res.chestSupportedRow).toBe('Back');
   expect(res.nordicCurl).toBe('Legs');
-  // "Other" should be a small fraction now, not a pile of unclassified customs
+  // All synthetic muscle metadata should resolve to known groups
   expect(res.otherCount / res.totalEx).toBeLessThan(0.1);
 });

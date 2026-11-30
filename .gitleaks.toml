@@ -1,0 +1,9 @@
+title = "Barbellistics public-file secret checks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact existing Supabase anon client token: public browser configuration, not a privileged credential. New or changed tokens still require review."
+regexTarget = "secret"
+regexes = ['''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxhenBqcWl2Z2pqYWZteWptdmpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2NDkyOTksImV4cCI6MjA5MDIyNTI5OX0\.RgRhecquZ5ziBrCQUCNfB6TfpLvoqrLRQp07qrcbhYA''']
