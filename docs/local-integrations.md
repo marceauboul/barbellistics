@@ -51,7 +51,7 @@ It requires more setup than the other connections; no coding is needed.
 
 1. Choose **Setup help** to open [My API Application](https://www.strava.com/settings/api).
 2. Create an application for your personal use. Give it a name such as
-   `My Barbellistics`, set **Website** to `https://barbellistics.app`, and set
+   `My Barbellistics`, set **Website** to `https://www.barbellistics.com`, and set
    **Authorization Callback Domain** to `127.0.0.1`. Complete any other required
    fields on Strava's form.
 3. Copy the **Client ID** and **Client Secret** into the local Strava card.
