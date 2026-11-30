@@ -1625,7 +1625,8 @@ function buildAllWorkouts() {
     });
   }
 
-  allWorkouts = merged.sort((a, b) => a.date - b.date);
+  const localMerged = _local ? window.BarbellisticsLocalIntegrations.merge(merged) : merged;
+  allWorkouts = localMerged.sort((a, b) => a.date - b.date);
   computeEffortScores(allWorkouts);
 }
 
@@ -1839,7 +1840,7 @@ function getFilteredLiftWorkouts() {
 
 // Returns cardio + HIIT workouts
 function getFilteredCardioWorkouts() {
-  return getFilteredWorkouts().filter(w => w.source === 'strava' && !w.isMerged);
+  return getFilteredWorkouts().filter(w => (w.source === 'strava' || (_local && w.source === 'garmin')) && !w.isMerged);
 }
 
 function updatePeriodInfo() {
@@ -4724,6 +4725,7 @@ function setWorkoutSourceFilter(source, btn) {
 }
 
 function updateSourceFilterVisibility() {
+  if (_local) return window.BarbellisticsLocalIntegrations.updateSourceFilters(_workoutsListFW);
   const hasHevy = _workoutsListFW.some(w => (w._sources || [w.source]).includes('hevy'));
   const hasLift = _workoutsListFW.some(w => (w._sources || [w.source]).includes('liftosaur'));
   const hasStrong = _workoutsListFW.some(w => (w._sources || [w.source]).includes('strong'));
@@ -4975,7 +4977,7 @@ function _pillColor(group) {
 }
 
 function _buildWorkoutCard(w, i) {
-  const isStrava = w.source === 'strava' && !w.isMerged;
+  const isStrava = (w.source === 'strava' || (_local && w.source === 'garmin')) && !w.isMerged;
   const vol = workoutVolume(w);
   const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
   const muscles = _workoutMuscles(w);
@@ -5195,7 +5197,7 @@ function formatWorkoutForStrava(w) {
 }
 
 function _buildWorkoutFooter(w, idx) {
-  const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strong: 'Strong', strava: 'Strava' };
+  const srcNames = { liftosaur: 'Liftosaur', hevy: 'Hevy', strong: 'Strong', strava: 'Strava', garmin: 'Garmin' };
   const sources = w._sources || [w.source];
   // Build source labels with links where available
   const sourceLinks = sources.map(s => {
@@ -5318,7 +5320,7 @@ function openWorkoutDetail(i, opts) {
   _fillWdNavPreview('prev', _wlFiltered[i - 1]);
   _fillWdNavPreview('next', _wlFiltered[i + 1]);
 
-  const isStrava = w.source === 'strava' && !w.isMerged;
+  const isStrava = (w.source === 'strava' || (_local && w.source === 'garmin')) && !w.isMerged;
   const hasExercises = (w.exercises || []).length > 0;
   // Pure Strava without exercises → Strava view (+ whiteboard capture for HIIT)
   // Strava with AI-parsed exercises → lifting view (full exercise detail)
@@ -5415,6 +5417,7 @@ async function deleteWorkoutDetail() {
   if (w.source && w.source !== 'strava' && liftSourceId) {
     targets.push({ source: w.source, sourceId: liftSourceId });
   }
+  if (_local && w.garminId != null && w.source !== 'garmin') targets.push({ source: 'garmin', sourceId: String(w.garminId) });
   if (w.stravaId != null) targets.push({ source: 'strava', sourceId: String(w.stravaId) });
   if (w.hevyId != null && w.source !== 'hevy') targets.push({ source: 'hevy', sourceId: String(w.hevyId) });
 
@@ -5445,7 +5448,8 @@ async function deleteWorkoutDetail() {
   // Mirror the deletion in the in-memory source arrays so the rebuild won't re-add it.
   for (const t of targets) {
     const gone = id => String(id) !== t.sourceId;
-    if (t.source === 'strava') stravaActivities = stravaActivities.filter(a => gone(a.id));
+    if (_local && t.source === 'garmin') window.BarbellisticsLocalIntegrations.remove(t.sourceId);
+    else if (t.source === 'strava') stravaActivities = stravaActivities.filter(a => gone(a.id));
     else if (t.source === 'liftosaur') workouts = workouts.filter(x => gone(x._sourceId || x.id));
     else if (t.source === 'hevy') hevyWorkouts = hevyWorkouts.filter(x => gone(x._sourceId || x.id));
     else if (t.source === 'strong') strongWorkouts = strongWorkouts.filter(x => gone(x._sourceId || x.id));
@@ -5456,7 +5460,7 @@ async function deleteWorkoutDetail() {
   closeWorkoutDetail();
   buildAllWorkouts();
   renderWorkoutsList(getFilteredWorkouts());
-  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length || manualWorkouts.length) {
+  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length || manualWorkouts.length || (_local && window.BarbellisticsLocalIntegrations.rows().length)) {
     refreshAllCharts();
   } else {
     resetApp();
@@ -8435,7 +8439,7 @@ function isRideLike(t) { return ['Ride','VirtualRide','EBikeRide','MountainBikeR
 // heart rate, calories and elevation stay absent; no source records are changed.
 function getAnalyticsActivities() {
   if (!_local) return stravaActivities;
-  return [...stravaActivities, ...manualWorkouts.filter(w => ['cardio', 'hiit'].includes(w.workoutType)).map(w => ({
+  return [...stravaActivities, ...window.BarbellisticsLocalIntegrations.activities(), ...manualWorkouts.filter(w => ['cardio', 'hiit'].includes(w.workoutType)).map(w => ({
     id: w._sourceId, name: w.name, start_date: w.date,
     type: w.workoutType === 'hiit' ? 'HighIntensityIntervalTraining' : 'Cardio',
     sport_type: w.workoutType === 'hiit' ? 'HighIntensityIntervalTraining' : 'Cardio',
@@ -9691,6 +9695,7 @@ async function initApp() {
   const credsP  = loadCredentialsFromCloud();
   const subP    = loadSubscriptionStatus();
   const stdP    = loadStrengthStandards();
+  const localSourcesP = _local ? window.BarbellisticsLocalIntegrations.load() : Promise.resolve();
   const recentP = Promise.all([
     loadWorkoutsFromCloud('liftosaur', { since: sinceISO }),
     loadWorkoutsFromCloud('hevy',      { since: sinceISO }),
@@ -9707,6 +9712,7 @@ async function initApp() {
   apply1RMFormulaSetting();
   syncMoreBtnHighlight();
 
+  await localSourcesP;
   // ── Phase 3: Render recent-window dashboard as soon as it arrives ──
   const [recentLift, recentHevy, recentStrong, recentStrava, recentManual] = await recentP.catch(err => {
     if (_local) throw err;
@@ -9721,7 +9727,7 @@ async function initApp() {
   _lastRecentRefresh = Date.now();
 
   updateHybridTabVisibility();
-  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length || manualWorkouts.length) {
+  if (workouts.length || hevyWorkouts.length || strongWorkouts.length || stravaActivities.length || manualWorkouts.length || (_local && window.BarbellisticsLocalIntegrations.rows().length)) {
     showDashboard();
     updateLiftosaurSettingsUI();
   } else {

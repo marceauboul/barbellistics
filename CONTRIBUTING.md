@@ -39,6 +39,7 @@ locations, backup recovery and the security boundary.
 | Area | Files / guide |
 | --- | --- |
 | Shared interface and analytics | `app.html`, `app.css`, `app.js` |
+| Local workout integrations | `desktop/providers.cjs`, `desktop/strava-oauth.cjs`, `js/local-integrations.js`, [provider guide](docs/local-integrations.md) |
 | Desktop onboarding and manual logging | `js/local-edition.js`, `js/local-edition.css` |
 | Desktop window, dialogs and permitted operations | `desktop/main.cjs`, `desktop/preload.cjs` |
 | Local database, validation and recovery | `desktop/store.cjs` |

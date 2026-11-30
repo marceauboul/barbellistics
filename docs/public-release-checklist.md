@@ -2,7 +2,7 @@
 
 This is a maintainer checklist, **not evidence that the repository and its
 history have passed a full publication audit**. Keep unchecked work visible.
-The local milestone is in a draft PR; visitors will see the new documentation
+Local desktop changes are developed in feature PRs; visitors see new documentation
 on the default branch only after it is reviewed and merged.
 
 ## Documentation and contribution basics
@@ -51,7 +51,7 @@ it does not remove data already stored in Git.
 - [ ] Configure publisher signing and Mac notarization; keep keys outside Git.
 - [ ] Publish reviewed installers, checksums and version-specific release notes
   as a GitHub Release, and add that download link to the README.
-- [ ] Make preview limitations clear. Signed updates, live integrations,
+- [ ] Make preview limitations clear. Signed updates, live provider validation,
   email and cross-device sync remain future work. Optional AI requires a user
   provider key and internet; test protected key storage with signed builds.
 
