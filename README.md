@@ -2,18 +2,39 @@
 
 **Your fitness data, beautifully analyzed.**
 
-Barbellistics is a privacy-first, single-file web app that turns your workout history into actionable insights. Import data from Liftosaur, Hevy, or Strava and get 25+ interactive charts, PR tracking, muscle balance analysis, effort scoring, and more — all running entirely in your browser.
+Barbellistics analyzes workout history from Liftosaur, Hevy, Strong and Strava with interactive charts, PR tracking, muscle balance analysis and effort scoring.
 
-No accounts. No servers. No tracking. Your data never leaves your device.
+**Barbellistics Local** is the new free, offline desktop edition for Mac and Windows. It stores workouts on your computer, needs no account, and includes all analytics. See the [desktop installation and development guide](docs/local-desktop.md). The hosted SaaS edition continues to use Supabase accounts, cloud storage and subscriptions; the two editions have separate data.
+
+The local edition is currently an **unsigned preview**. There is no published
+GitHub Release yet. Ready-made public downloads will be linked here after the
+release checks are complete; downloading the source ZIP is for development.
+
+## Start here
+
+- **Use or build the desktop app:** [Local installation and development](docs/local-desktop.md)
+- **Contribute code, documentation or testing:** [Contributing guide](CONTRIBUTING.md)
+- **Find something to work on:** [Roadmap and starter tasks](ROADMAP.md)
+- **Understand the code:** [Main-app architecture](docs/architecture-main-app.md) and [desktop file map](docs/local-desktop.md#architecture-and-security-boundaries)
+- **Report a security issue privately:** [Security policy](SECURITY.md)
+- **Prepare the repository for public access:** [Public release checklist](docs/public-release-checklist.md)
 
 ## Features
 
 ### Multi-Source Import
 
-- **Liftosaur** — API key sync, file upload (.txt/.liftosaur), or paste
-- **Hevy** — API key sync with incremental or full re-sync
-- **Strava** — OAuth 2.0 connection for cardio, HIIT, and CrossFit activities (configurable load period: 3 months to all-time)
-- Workouts from all sources are merged by date into a unified timeline
+| Source | Local desktop preview | Hosted edition |
+| --- | --- | --- |
+| Liftosaur | JSON/history-text import | File import and API sync |
+| Strong | CSV import, with lb/kg selection | CSV import |
+| Hevy | Existing history through a Barbellistics export | API sync |
+| Strava | Existing history through a Barbellistics export | OAuth connection and API sync |
+| Manual | Offline lifting, HIIT and cardio entry | Existing manual/AI-assisted flow |
+
+Imported workouts feed the same unified timeline and analytics. Live API
+connections, AI parsing, email and automatic updates are later desktop
+milestones. Charts that require heart rate, GPS, segments or other optional
+fields can only show those metrics when the imported data contains them.
 
 ### Tabs & Analysis
 
@@ -49,28 +70,29 @@ Hover over any effort badge to see the full formula breakdown for that specific 
 - Light / dark theme
 - Weight unit toggle (lb / kg) with auto-conversion
 - Customizable HIIT label (CrossFit, Hyrox, etc.)
-- Per-source auto-reload toggle
+- Per-source auto-reload toggle in the hosted edition
 - Sample data loader for trying the app without connecting anything
 
 ## Getting Started
 
-1. Open `index.html` in a browser (or host it anywhere — it's a single file)
-2. Click **Connect your data** in the settings panel and enter your API keys
-3. Or click **Try with sample data** to explore with demo workouts
+For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). This first milestone provides preview installers, file imports, offline manual logging, local persistence and backup/restore. Live integrations and automatic updates are later milestones.
 
-The app is installable as a PWA — add it to your home screen on iOS/Android for a native-like experience.
+For hosted-app development, read [the main-app architecture](docs/architecture-main-app.md) and [development checklist](docs/dev-checklist.md). Opening `index.html` alone does not create a working SaaS backend.
 
 ## Tech Stack
 
-- **Single HTML file** — vanilla JS, no build step, no framework
-- **Chart.js 4.4.0** — all visualizations
-- **IndexedDB + localStorage** — client-side persistence
-- **Service Worker** — offline support and caching
+- Vanilla JavaScript, HTML and CSS; no frontend framework or bundler.
+- Chart.js for visualization (bundled locally in desktop builds).
+- Desktop: Electron, SQLite and native backup dialogs.
+- Hosted: Supabase Auth, Postgres and Edge Functions, with Stripe billing.
 
 ## Privacy
 
-Barbellistics is 100% client-side. API keys and workout data are stored locally in your browser's IndexedDB and localStorage. Nothing is sent to any server beyond the direct API calls to Liftosaur, Hevy, or Strava that you explicitly configure.
+The local desktop edition operates without network access. Workouts and preferences stay on the computer unless the user saves a backup elsewhere. Local databases and JSON backups are not encrypted by the app.
+
+The hosted edition stores user data in Supabase and calls external services through authenticated server functions. See the architecture documentation for its credential boundary.
 
 ## License
 
-MIT
+[MIT](LICENSE). Contributions are made under the same license. See the
+[contributing guide](CONTRIBUTING.md) for the workflow and expectations.

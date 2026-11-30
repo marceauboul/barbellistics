@@ -1,0 +1,149 @@
+import { test, expect, _electron as electron } from '@playwright/test';
+import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+// Playwright quotes Windows arguments; a trailing backslash would escape its quote.
+const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
+let desktop, page, directory;
+const errors = [];
+async function launch() {
+  desktop = await electron.launch({
+    timeout: 30000,
+    ...(process.env.BARBELLISTICS_TEST_EXECUTABLE ? { executablePath:process.env.BARBELLISTICS_TEST_EXECUTABLE, args:[] } : { args:[root] }),
+    env: { ...process.env, BARBELLISTICS_TEST_DATA_DIR: directory },
+  });
+  page = await desktop.firstWindow();
+  errors.length = 0;
+  page.on('pageerror', error => errors.push(error.message));
+  await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
+  await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+}
+async function sources() {
+  await page.evaluate(() => { document.getElementById('import-section').style.display='none'; document.getElementById('dashboard').style.display='block'; switchTab('settings'); switchSettingsTab('sources'); });
+}
+test.beforeEach(async () => { directory = await mkdtemp(join(tmpdir(), 'barbellistics-desktop-')); await launch(); });
+test.afterEach(async () => { if (desktop) await desktop.close(); await rm(directory, { recursive: true, force: true }); });
+
+test('offline manual logging, analytics, preferences, restart and portable backup/restore', async ({}, info) => {
+  await page.getByRole('button', { name: 'Log a workout', exact: true }).first().click();
+  await page.locator('#local-workout-name').fill('Offline squat session');
+  await page.locator('#local-workout-duration').fill('45');
+  await page.locator('[data-field="name"]').fill('Back Squat');
+  await page.locator('[data-field="weight"]').fill('185');
+  await page.getByRole('button', { name: 'Save workout', exact: true }).click();
+  await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
+  expect(await page.evaluate(() => workoutVolume(allWorkouts[0]))).toBe(2775);
+  await page.evaluate(() => { saveUnitPref('kg'); toggleTheme(); });
+  await expect.poll(() => page.evaluate(async () => (await barbellisticsLocal.getPreferences()).unit_pref)).toBe('kg');
+  await desktop.close(); desktop = null;
+  await launch();
+  expect(await page.evaluate(() => ({ count: allWorkouts.length, name: allWorkouts[0].name, unit: dispUnit(), pro: isPremium(), theme: _prefs.theme })))
+    .toEqual({ count: 1, name: 'Offline squat session', unit: 'kg', pro: true, theme: 'dark' });
+  await page.evaluate(() => switchTab('progress'));
+  await expect(page.locator('#exercise-combo-input')).toHaveValue('Back Squat (1×)');
+  expect(await page.evaluate(() => charts.progress.data.datasets[0].data.length)).toBe(1);
+  await expect(page.locator('#progress-stats')).toContainText('83.9 kg');
+  expect(await page.evaluate(() => charts.weightFreq.data.labels)).toEqual(['83.9 kg']);
+  expect(await page.evaluate(() => charts.progress.options.scales.y.title.text)).toBe('Est. 1RM (kg)');
+  await expect(page.locator('#pro-teaser-overlay')).not.toHaveClass(/active/);
+  expect(await page.locator('canvas').count()).toBeGreaterThan(0);
+  await page.screenshot({ path: info.outputPath('local-analytics.png'), fullPage: true });
+  const backup = join(directory, 'portable.json');
+  await desktop.evaluate(({ dialog }, path) => { dialog.showSaveDialog = async () => ({ canceled:false, filePath:path }); }, backup);
+  await page.evaluate(() => downloadAllUserData());
+  const saved = JSON.parse(await readFile(backup, 'utf8'));
+  expect(saved.workouts).toHaveLength(1);
+  await page.evaluate(() => barbellisticsLocal.deleteWorkouts('manual'));
+  expect(await page.evaluate(() => barbellisticsLocal.loadWorkouts('manual'))).toHaveLength(0);
+  await desktop.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = async () => ({ canceled:false, filePaths:[path] });
+    dialog.showMessageBox = async () => ({ response:1 });
+  }, backup);
+  await sources();
+  await page.getByRole('button', { name: 'Import Barbellistics export', exact:true }).click();
+  await expect(page.locator('#local-restore-preview')).toContainText('1 workouts');
+  await Promise.all([page.waitForEvent('domcontentloaded'), page.getByRole('button', { name: 'Replace my data', exact:true }).click()]);
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
+  expect((await readdir(join(directory, 'backups'))).length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('Strong CSV, Liftosaur text and existing SaaS exports import without any cloud connection', async () => {
+  await sources();
+  await page.locator('#local-csv-unit').selectOption('kg');
+  const csv = 'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n2026-01-01 10:00:00,Imported session,45m,Squat,1,100,5\n';
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name:'Import Strong CSV', exact:true }).click();
+  await (await chooser).setFiles({ name:'strong.csv', mimeType:'text/csv', buffer:Buffer.from(csv) });
+  await expect.poll(() => page.evaluate(() => strongWorkouts.length)).toBe(1);
+  expect(await page.evaluate(() => strongWorkouts[0].exercises[0].sets[0].unit)).toBe('kg');
+  // The unit is selected before the native file picker in normal use.
+  const lift = '2026-01-02T08:00:00Z / program: "Test" / dayName: "Upper" / week: 1 / duration: 3600s / exercises: {\nBench Press, Barbell / 3x5 100lb\n}';
+  await page.locator('#file-input').setInputFiles({ name:'liftosaur.txt', mimeType:'text/plain', buffer:Buffer.from(lift) });
+  await expect.poll(() => page.evaluate(() => workouts.length)).toBe(1);
+  const cloud = join(directory, 'cloud.json');
+  await writeFile(cloud, JSON.stringify({ _meta:{ service:'Barbellistics', format_version:'1.0' }, preferences:{ unit_pref:'kg' },
+    workouts:[{ source:'hevy', source_id:'exported-hevy', date:'2026-01-03T12:00:00Z', dayName:'Cloud export', exercises:[] }] }));
+  await desktop.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = async () => ({ canceled:false, filePaths:[path] }); dialog.showMessageBox = async () => ({ response:1 });
+  }, cloud);
+  await sources(); await page.getByRole('button', { name:'Import Barbellistics export', exact:true }).click();
+  await Promise.all([page.waitForEvent('domcontentloaded'), page.getByRole('button', { name:'Merge into my data', exact:true }).click()]);
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(3);
+  expect(await page.evaluate(() => [workouts.length,strongWorkouts.length,hevyWorkouts.length])).toEqual([1,1,1]);
+  expect(errors).toEqual([]);
+});
+
+test('desktop has an isolated renderer, bundled reference data, and rejects network calls', async () => {
+  const result = await page.evaluate(async () => ({ require:typeof require, process:typeof process,
+    standards:(await barbellisticsLocal.getStandards()).strength_standards.length,
+    keys:Object.keys(barbellisticsLocal), remote:await fetch('https://www.barbellistics.com').then(() => true, () => false) }));
+  expect(result.require).toBe('undefined'); expect(result.process).toBe('undefined');
+  expect(result.standards).toBe(304); expect(result.remote).toBe(false);
+  expect(result.keys).not.toContain('invoke');
+  expect(await page.locator('script[src^="http"]').count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('sample data never writes into the local database', async () => {
+  await page.getByRole('button', { name:'Try sample data', exact:true }).click();
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBeGreaterThan(10);
+  expect(await page.evaluate(async () => (await Promise.all(['liftosaur','hevy','strava'].map(s => barbellisticsLocal.loadWorkouts(s)))).flat().length)).toBe(0);
+  await page.reload();
+  await expect(page.locator('#import-section')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('reopening the workout form survives the previous close animation', async () => {
+  await page.evaluate(async () => {
+    openLogWorkout();
+    closeLogWorkout();
+    openLogWorkout();
+    await new Promise(resolve => setTimeout(resolve, 250));
+  });
+  await expect(page.locator('#local-workout-name')).toBeVisible();
+  await page.locator('#local-workout-name').fill('Still open');
+  await expect(page.locator('#local-workout-name')).toHaveValue('Still open');
+  expect(errors).toEqual([]);
+});
+
+test('manual cardio and HIIT feed their charts without inventing heart rate', async () => {
+  for (const [type, name] of [['cardio','Easy cardio'],['hiit','Intervals']]) {
+    await page.evaluate(() => openLogWorkout());
+    await page.locator('#local-workout-name').fill(name);
+    await page.locator('#local-workout-type').selectOption(type);
+    await page.locator('#local-workout-duration').fill('30');
+    await page.getByRole('button', { name:'Save workout', exact:true }).click();
+    await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
+  }
+  await page.evaluate(() => switchTab('cardio'));
+  await expect(page.locator('#cardio-content')).toBeVisible();
+  await expect(page.locator('#crossfit-content')).toBeVisible();
+  expect(await page.evaluate(() => getFilteredHiitActivities().length)).toBe(1);
+  expect(await page.evaluate(() => getAnalyticsActivities().every(a => a.average_heartrate == null))).toBe(true);
+  await page.evaluate(() => { switchTab('settings'); switchSettingsTab('data'); });
+  await expect(page.locator('#local-data-list')).toContainText('Logged: 2 workouts');
+  expect(errors).toEqual([]);
+});

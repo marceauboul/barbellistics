@@ -3,7 +3,10 @@
 // ─────────────────────────────────────────────────────────────
 const SUPABASE_URL = 'https://lazpjqivgjjafmyjmvjd.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxhenBqcWl2Z2pqYWZteWptdmpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2NDkyOTksImV4cCI6MjA5MDIyNTI5OX0.RgRhecquZ5ziBrCQUCNfB6TfpLvoqrLRQp07qrcbhYA';
-const _sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Desktop supplies a narrow local storage bridge. Hosted builds keep Supabase.
+const _local = window.barbellisticsLocal || null;
+let _localPreferencesLoaded = false;
+const _sbClient = _local ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let _sbSession = null;
 
 // ── Stripe price IDs (safe to expose — just identifiers) ──
@@ -22,6 +25,7 @@ const BRAND = { accent: '#dd6b20', accent2: '#c05621', light: '#f6ad55', bg12: '
 let _userSubscription = null;
 
 async function loadSubscriptionStatus() {
+  if (_local) return;
   if (!_sbSession) return;
   const { data } = await _sbClient
     .from('subscriptions')
@@ -33,6 +37,7 @@ async function loadSubscriptionStatus() {
 }
 
 function isPremium() {
+  if (_local) return true; // Every analytics feature is available offline.
   if (!_userSubscription) return false;
   const { status, current_period_end } = _userSubscription;
   if (status === 'active' || status === 'trialing') return true;
@@ -44,6 +49,7 @@ function isPremium() {
 
 let _checkoutInFlight = false;
 async function startCheckout(planType) {
+  if (_local) return;
   if (_checkoutInFlight) return;
   _checkoutInFlight = true;
   const priceId = planType === 'yearly' ? STRIPE_PRICE_YEARLY : STRIPE_PRICE_MONTHLY;
@@ -89,6 +95,7 @@ async function startCheckout(planType) {
 }
 
 async function openBillingPortal() {
+  if (_local) return;
   const btns = document.querySelectorAll('[onclick="openBillingPortal()"]');
   const origLabels = [...btns].map(b => b.textContent);
   btns.forEach(b => { b.disabled = true; b.textContent = 'Loading…'; });
@@ -126,6 +133,7 @@ async function openBillingPortal() {
 }
 
 function updatePremiumUI() {
+  if (_local) return;
   const freeEl = document.getElementById('subscription-free');
   const activeEl = document.getElementById('subscription-active');
   const pastDueEl = document.getElementById('subscription-past-due');
@@ -270,8 +278,8 @@ function showAppSection() {
 
 // ── Cloud sync helpers ───────────────────────────────────────
 async function loadPreferencesFromCloud() {
-  if (!_sbSession) return;
-  const { data } = await _sbClient.from('user_preferences')
+  if (!_local && !_sbSession) return;
+  const { data } = _local ? { data: await _local.getPreferences() } : await _sbClient.from('user_preferences')
     .select('*').eq('user_id', _sbSession.user.id).single();
   if (data) {
     if (data.theme) _prefs.theme = data.theme;
@@ -292,6 +300,7 @@ async function loadPreferencesFromCloud() {
     if (data.workout_goal_monthly != null) _prefs.workout_goal_monthly = data.workout_goal_monthly;
     if (data.workout_goal_weekly != null) _prefs.workout_goal_weekly = data.workout_goal_weekly;
   }
+  if (_local) _localPreferencesLoaded = true;
 }
 
 // Cross-device last-sync timestamps (ms). Populated from connected_services
@@ -299,6 +308,7 @@ async function loadPreferencesFromCloud() {
 const _dbLastSync = {};
 
 async function loadCredentialsFromCloud() {
+  if (_local) return; // Milestone one imports files; no cloud credentials.
   if (!_sbSession) return;
   const { data } = await _sbClient.from('connected_services')
     .select('service, credentials, last_sync_at').eq('user_id', _sbSession.user.id);
@@ -313,6 +323,10 @@ async function loadCredentialsFromCloud() {
 }
 
 async function savePreferencesToCloud(updates) {
+  if (_local) {
+    try { return await _local.savePreferences(updates); }
+    catch (error) { return { ok: false, error: error.message }; }
+  }
   if (!_sbSession) return { ok: false, error: 'Not logged in' };
   const { error } = await _sbClient.from('user_preferences').upsert({
     user_id: _sbSession.user.id,
@@ -346,6 +360,8 @@ async function deleteCredentialFromCloud(service) {
 }
 
 async function syncWorkoutsToCloud(source, workoutList) {
+  if (_local && _usingSampleData) return; // Demo stays in memory, separate from real data.
+  if (_local) return _local.saveWorkouts(source, workoutList);
   if (!_sbSession || !workoutList.length) return;
   // ARCH RISK: This is the central cloud-write path for every workout source.
   // Keep row shape, conflict keys, chunking, and timeout behavior aligned with
@@ -398,6 +414,7 @@ async function syncWorkoutsToCloud(source, workoutList) {
 }
 
 async function loadWorkoutsFromCloud(source, { since = null, until = null } = {}) {
+  if (_local) return hydrateSavedWorkouts(await _local.loadWorkouts(source, { since, until }));
   if (!_sbSession) return [];
   // Supabase default limit is 1000 rows — paginate to get all
   const all = [];
@@ -422,8 +439,12 @@ async function loadWorkoutsFromCloud(source, { since = null, until = null } = {}
     from += PAGE;
     pageNum++;
   }
-  return all.map(r => {
-    const w = r.data;
+  return hydrateSavedWorkouts(all.map(r => r.data));
+}
+
+// Both storage implementations restore the same in-memory workout shape.
+function hydrateSavedWorkouts(rows) {
+  return rows.map(w => {
     if (w.date && !(w.date instanceof Date)) w.date = new Date(w.date);
     // Enrich exercises with current muscle group classifications (handles reclassifications + secondaries)
     for (const ex of (w.exercises || [])) {
@@ -436,6 +457,7 @@ async function loadWorkoutsFromCloud(source, { since = null, until = null } = {}
 }
 
 async function deleteWorkoutsFromCloud(source) {
+  if (_local) return _local.deleteWorkouts(source);
   if (!_sbSession) return;
   await _sbClient.from('workouts')
     .delete().eq('user_id', _sbSession.user.id).eq('source', source);
@@ -444,6 +466,8 @@ async function deleteWorkoutsFromCloud(source) {
 // Delete a single workout row by its (source, source_id) key. Surfaces errors
 // so callers can keep the local arrays and the cloud in sync (never silent).
 async function deleteWorkoutRowFromCloud(source, sourceId) {
+  if (_local && _usingSampleData) throw new Error('Return to your data before deleting a workout.');
+  if (_local) return _local.deleteWorkouts(source, sourceId);
   if (!_sbSession) throw new Error('Not signed in');
   const { error } = await _sbClient.from('workouts')
     .delete()
@@ -1113,8 +1137,9 @@ let _ageMultipliers = null;    // { sex: { ageBand: multiplier } }
 
 async function loadStrengthStandards() {
   try {
+    const localStandards = _local ? await _local.getStandards() : null;
     // Load strength standards
-    const { data: stdRows, error: stdErr } = await _sbClient
+    const { data: stdRows, error: stdErr } = _local ? { data: localStandards.strength_standards } : await _sbClient
       .from('strength_standards')
       .select('exercise, sex, weight_class, p25, p50, p75, p100');
     if (!stdErr && stdRows && stdRows.length > 0) {
@@ -1128,7 +1153,7 @@ async function loadStrengthStandards() {
       }
     }
     // Load age multipliers
-    const { data: ageRows, error: ageErr } = await _sbClient
+    const { data: ageRows, error: ageErr } = _local ? { data: localStandards.age_multipliers } : await _sbClient
       .from('age_multipliers')
       .select('sex, age_band, multiplier');
     if (!ageErr && ageRows && ageRows.length > 0) {
@@ -1238,6 +1263,7 @@ function apply1RMFormulaSetting() {
 // HYBRID TRAINING TAB PREFERENCE
 // ─────────────────────────────────────────────────────────────
 function shouldShowHybridTab() {
+  if (_local) return _prefs.show_hybrid_tab !== false;
   if (_prefs.show_hybrid_tab !== null) return _prefs.show_hybrid_tab;
   const c = _creds.strava;
   return !!(c && (c.access_token || c.expires_at || c.athlete));
@@ -1376,7 +1402,7 @@ function applyTheme(theme) {
     ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
     : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
   _prefs.theme = theme;
-  if (_sbSession) savePreferencesToCloud({ theme });
+  if ((_local && _localPreferencesLoaded) || _sbSession) savePreferencesToCloud({ theme });
   // Update Chart.js global defaults for new theme colors
   updateChartDefaults();
   // Re-render charts with new colors if dashboard visible
@@ -1595,7 +1621,7 @@ function buildAllWorkouts() {
       date,
       source: 'manual',
       _sources: ['manual'],
-      _aiParsed: true,
+      _aiParsed: mw._aiParsed ?? true,
     });
   }
 
@@ -2762,7 +2788,7 @@ function calc1RM(weight, reps) {
 
 function getExerciseList(fw) {
   const map = {};
-  for (const w of (fw || workouts)) {
+  for (const w of (fw || (_local ? allWorkouts : workouts))) {
     for (const ex of w.exercises) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (!map[key]) map[key] = { name: ex.name, equipment: ex.equipment, key, muscleGroup: ex.muscleGroup };
@@ -3919,7 +3945,7 @@ let _selectedExercise = '';
 
 function populateProgressSelect() {
   const counts = {};
-  for (const w of workouts) {
+  for (const w of (_local ? allWorkouts : workouts)) {
     for (const ex of w.exercises) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       counts[key] = (counts[key] || 0) + 1;
@@ -4004,7 +4030,10 @@ function _getExAllSets(exKey) {
     for (const ex of w.exercises) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (key !== exKey) continue;
-      for (const s of ex.sets) result.push({ ...s, date: w.date });
+      for (const s of ex.sets) {
+        const displaySet = _local ? { ...s, weight: toDisplayWeight(s.weight, s.unit), unit: dispUnit() } : s;
+        result.push({ ...displaySet, date: w.date });
+      }
     }
   }
   return result;
@@ -4042,7 +4071,8 @@ function renderProgressChart() {
   const labels = hist.map(h => localDateStr(h.date));
   const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps, maxRepsInSet: h => h.maxRepsInSet };
   const data = hist.map(metricFn[metric]);
-  const yLabel = { e1rm: 'Est. 1RM (lbs)', weight: 'Max Weight (lbs)', volume: 'Volume (lbs)', reps: 'Total Reps', maxRepsInSet: 'Max Reps in One Set' }[metric];
+  const unitLabel = _local ? dispUnit() : 'lbs';
+  const yLabel = { e1rm: `Est. 1RM (${unitLabel})`, weight: `Max Weight (${unitLabel})`, volume: `Volume (${unitLabel})`, reps: 'Total Reps', maxRepsInSet: 'Max Reps in One Set' }[metric];
 
   renderProgressStats(exKey, hist);
 
@@ -4064,7 +4094,7 @@ function renderProgressChart() {
     options: {
       ...chartOpts(),
       onClick: sessionOnClick, onHover: progressOnHover,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : 'lbs'}` } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : unitLabel}` } } },
       scales: {
         x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
         y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') }, title: { display: true, text: yLabel, color: cv('--muted'), font: { size: 11 } } }
@@ -4129,7 +4159,7 @@ function renderProgressChart() {
   const sortedWeights = Object.keys(weightCounts).map(Number).sort((a, b) => a - b);
   upsertChart('weightFreq', {
     type: 'bar',
-    data: { labels: sortedWeights.map(w => w + ' ' + dispUnit()), datasets: [{ data: sortedWeights.map(w => weightCounts[w]), backgroundColor: cv('--purple') + 'bb', borderRadius: 3 }] },
+    data: { labels: sortedWeights.map(w => w + ' ' + dispUnit()), datasets: [{ label: 'Sets', data: sortedWeights.map(w => weightCounts[w]), backgroundColor: cv('--purple') + 'bb', borderRadius: 3 }] },
     options: {
       ...chartOpts(),
       onClick: (e, elements) => {
@@ -4156,10 +4186,10 @@ function renderProgressChart() {
     options: {
       ...chartOpts(),
       onClick: sessionOnClick, onHover: progressOnHover,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtNum(ctx.raw)} lbs` } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${fmtNum(ctx.raw)} ${unitLabel}` } } },
       scales: {
         x: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), maxTicksLimit: 10, font: { size: 10 } } },
-        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) }, title: { display: true, text: 'Volume (lbs)', color: cv('--muted'), font: { size: 11 } } }
+        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted'), callback: v => fmtNum(v) }, title: { display: true, text: `Volume (${unitLabel})`, color: cv('--muted'), font: { size: 11 } } }
       }
     }
   });
@@ -5843,6 +5873,7 @@ function _getAttachCandidates() {
 }
 
 function openLogWorkout() {
+  if (_local) return window.BarbellisticsLocalUI.openWorkout();
   if (!_historyFullyLoaded) return;
   if (!isPremium()) { showUpgradePrompt(); return; }
 
@@ -5900,7 +5931,8 @@ function closeLogWorkout() {
   overlay.classList.remove('open');
   document.body.style.overflow = '';
   _wbImages = [];
-  setTimeout(() => { if (overlay) overlay.innerHTML = ''; }, 200);
+  // A quick reopen replaces the form before this close animation finishes.
+  setTimeout(() => { if (!overlay.classList.contains('open')) overlay.innerHTML = ''; }, 200);
 }
 
 // ─── New-workout flow ───
@@ -6101,6 +6133,7 @@ const WB_ERROR_MESSAGES = {
 };
 
 function _buildWhiteboardSection(w, idx) {
+  if (_local) return ''; // Offline manual entry has its own form.
   const proBadge = !isPremium() ? '<span class="wb-pro-badge">PRO</span>' : '';
   return `
     <div class="wd-section wb-capture" id="wb-capture">
@@ -7028,6 +7061,14 @@ async function loadData(text) {
     alert('No workout data found. Paste your Liftosaur history text, or upload the .json file from Liftosaur → Settings → Export data.');
     return false;
   }
+  if (_local) {
+    try {
+      await syncWorkoutsToCloud('liftosaur', parsed);
+      workouts = _usingSampleData ? parsed : await loadWorkoutsFromCloud('liftosaur');
+      showDashboard();
+      return true;
+    } catch (error) { window.BarbellisticsLocalUI.showError(error); return false; }
+  }
   workouts = parsed;
   try {
     await syncWorkoutsToCloud('liftosaur', workouts);
@@ -7045,7 +7086,7 @@ function showDashboard() {
   syncPeriodSelect(); // sync mobile <select> with activePeriod on initial load
   // Schedule auto-push for net new workouts (debounced so concurrent syncs settle)
   if (_autoPushTimer) clearTimeout(_autoPushTimer);
-  _autoPushTimer = setTimeout(() => { _autoPushTimer = null; autoPushNewToStrava(); }, 2000);
+  if (!_local) _autoPushTimer = setTimeout(() => { _autoPushTimer = null; autoPushNewToStrava(); }, 2000);
   document.getElementById('import-section').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
   document.getElementById('header-actions').style.display = 'flex';
@@ -7076,6 +7117,7 @@ function showDashboard() {
 // PER-SOURCE DATA CLEAR
 // ─────────────────────────────────────────────────────────────
 function updateDataSection() {
+  if (_local) return window.BarbellisticsLocalUI.updateDataSection();
   const rowLift  = document.getElementById('data-row-liftosaur');
   const rowStrava = document.getElementById('data-row-strava');
   const rowHevy  = document.getElementById('data-row-hevy');
@@ -7208,6 +7250,7 @@ async function clearStrongData() {
 
 // ── Clear all cloud data (without deleting account) ──────────
 async function clearAllCloudData() {
+  if (_local) return window.BarbellisticsLocalUI.clearWorkouts();
   if (!confirm('Delete ALL workout data from every source?\n\nThis permanently removes your entire synced history (Liftosaur, Strava, Hevy, and Strong) from Barbellistics and cannot be undone. Your connections stay linked so you can re-sync later.')) return;
   await clearLiftosaurData();
   await clearStravaData();
@@ -7217,6 +7260,7 @@ async function clearAllCloudData() {
 
 // ── GDPR data export ────────────────────────────────────────
 async function downloadAllUserData() {
+  if (_local) return window.BarbellisticsLocalUI.exportBackup();
   if (!_sbSession) { alert('Not logged in'); return; }
   const uid = _sbSession.user.id;
   const statusEl = document.getElementById('export-status');
@@ -8384,11 +8428,24 @@ function isRunLike(t)  { return ['Run','VirtualRun','TrailRun'].includes(t); }
 function isRideLike(t) { return ['Ride','VirtualRide','EBikeRide','MountainBikeRide','GravelRide'].includes(t); }
 
 // ── Filtering ─────────────────────────────────────────────────
+// Adapt known local cardio fields for the existing activity charts. Missing
+// heart rate, calories and elevation stay absent; no source records are changed.
+function getAnalyticsActivities() {
+  if (!_local) return stravaActivities;
+  return [...stravaActivities, ...manualWorkouts.filter(w => ['cardio', 'hiit'].includes(w.workoutType)).map(w => ({
+    id: w._sourceId, name: w.name, start_date: w.date,
+    type: w.workoutType === 'hiit' ? 'HighIntensityIntervalTraining' : 'Cardio',
+    sport_type: w.workoutType === 'hiit' ? 'HighIntensityIntervalTraining' : 'Cardio',
+    moving_time: w.duration || 0, elapsed_time: w.duration || 0, distance: w.distance || 0,
+  }))];
+}
+
 function getFilteredStravaActivities() {
-  if (!activePeriod) return stravaActivities;
+  const activities = getAnalyticsActivities();
+  if (!activePeriod) return activities;
   const { start, end } = getPeriodRange();
-  if (!start) return stravaActivities;
-  return stravaActivities.filter(a => {
+  if (!start) return activities;
+  return activities.filter(a => {
     const d = new Date(a.start_date);
     return d >= start && (!end || d <= end);
   });
@@ -8396,7 +8453,7 @@ function getFilteredStravaActivities() {
 
 // ── CrossFit / HIIT tab ───────────────────────────────────────
 function getFilteredHiitActivities() {
-  const acts = stravaActivities.filter(a => STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
+  const acts = getAnalyticsActivities().filter(a => STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
   if (!activePeriod) return acts;
   const { start, end } = getPeriodRange();
   if (!start) return acts;
@@ -9263,7 +9320,7 @@ function renderCardioTab() {
   renderCrossfitSection();
 
   // Endurance section
-  const hasEndurance = stravaActivities.some(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
+  const hasEndurance = getAnalyticsActivities().some(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
   if (!hasEndurance) {
     document.getElementById('cardio-empty').style.display = 'block';
     document.getElementById('cardio-content').style.display = 'none';
@@ -9551,6 +9608,18 @@ window.addEventListener('DOMContentLoaded', async () => {
   applyTheme('light');
   applyHiitLabel();
 
+  if (_local) {
+    try {
+      window.BarbellisticsLocalUI.setup();
+      showAppSection();
+      await initApp();
+    } catch (error) {
+      hideAppLoading();
+      window.BarbellisticsLocalUI.showError(error);
+    }
+    return;
+  }
+
   // ── Auth: check session ──
   const { data: { session } } = await _sbClient.auth.getSession();
   _sbSession = session;
@@ -9610,7 +9679,7 @@ async function initApp() {
   const domainHint = document.getElementById('strava-domain-hint');
   if (domainHint) domainHint.textContent = window.location.hostname || 'localhost';
   _exerciseDB = BUILTIN_EXERCISE_DB;
-  const stravaJustConnected = await handleStravaCallback();
+  const stravaJustConnected = _local ? false : await handleStravaCallback();
 
   // ── Phase 1: Fire metadata + recent-workouts fetch in parallel ──
   // Recent window = last 12 months so default activePeriod (365d) is fully accurate on first paint.
@@ -9636,6 +9705,7 @@ async function initApp() {
 
   // ── Phase 3: Render recent-window dashboard as soon as it arrives ──
   const [recentLift, recentHevy, recentStrong, recentStrava, recentManual] = await recentP.catch(err => {
+    if (_local) throw err;
     console.error('Recent workout fetch failed:', err);
     return [[], [], [], [], []];
   });
@@ -10026,14 +10096,16 @@ async function readStrongFile(file) {
     const parsed = parseStrongCSV(text, unit);
     if (!parsed.length) {
       if (errEl) errEl.textContent = 'No workout data found in CSV. Check the file format.';
+      if (_local) window.BarbellisticsLocalUI.showError(new Error('No workouts found. Choose a Strong CSV export.'));
       return;
     }
-    strongWorkouts = parsed;
-    await syncWorkoutsToCloud('strong', strongWorkouts);
+    await syncWorkoutsToCloud('strong', parsed);
+    strongWorkouts = _local ? await loadWorkoutsFromCloud('strong') : parsed;
     updateStrongUI();
     showDashboard();
   } catch (err) {
     console.error('Strong CSV import error:', err);
+    if (_local) window.BarbellisticsLocalUI.showError(err);
     if (errEl) errEl.textContent = 'Import failed — check that the file is a valid Strong CSV export';
   }
 }
@@ -10058,7 +10130,8 @@ function updateStrongUI() {
 async function disconnectStrong() {
   if (!confirm('Clear all Strong data?')) return;
   strongWorkouts = [];
-  if (_sbSession) {
+  if (_local) await _local.deleteWorkouts('strong');
+  else if (_sbSession) {
     await _sbClient.from('workouts').delete()
       .eq('user_id', _sbSession.user.id).eq('source', 'strong');
   }
@@ -11030,7 +11103,7 @@ function updateStravaPanel() {}
 // ─────────────────────────────────────────────────────────────
 // SERVICE WORKER
 // ─────────────────────────────────────────────────────────────
-if ('serviceWorker' in navigator) {
+if (!_local && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
