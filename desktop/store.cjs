@@ -1,0 +1,192 @@
+// The only database owner is the desktop process. The webpage never receives
+// SQL access, file paths, account credentials, or production database keys.
+const { DatabaseSync } = require('node:sqlite');
+const { mkdirSync, writeFileSync, renameSync, readdirSync, unlinkSync } = require('node:fs');
+const { dirname, join } = require('node:path');
+const { randomUUID } = require('node:crypto');
+
+const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual']);
+const PREFS = new Set(['theme', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly']);
+const MAX_BYTES = 100 * 1024 * 1024;
+
+function plainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function safeJSON(value, depth = 0) {
+  if (depth > 30) throw new Error('Data is nested too deeply.');
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Numbers must be finite.');
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new Error('Unsupported data field.');
+      safeJSON(child, depth + 1);
+    }
+  }
+}
+
+function preferences(input) {
+  if (!plainObject(input)) throw new Error('Preferences must be an object.');
+  safeJSON(input);
+  const result = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (!PREFS.has(key)) continue; // Cloud IDs, credentials, sync and billing are never restored.
+    if (value !== null) {
+      if (['bodyweight', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly'].includes(key)
+          && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100000)) {
+        throw new Error(`Invalid preference: ${key}.`);
+      }
+      if (['bw_volume_enabled', 'show_hybrid_tab'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
+      if (key === 'unit_pref' && !['lb', 'kg'].includes(value)) throw new Error('Unknown weight unit.');
+      if (key === 'theme' && !['light', 'dark'].includes(value)) throw new Error('Unknown theme.');
+      if (['hiit_label', 'orm_formula', 'sex'].includes(key) && (typeof value !== 'string' || value.length > 100)) throw new Error(`Invalid preference: ${key}.`);
+    }
+    result[key] = value;
+  }
+  return result;
+}
+
+function workoutRow(source, raw) {
+  if (!SOURCES.has(source)) throw new Error(`Unsupported workout source: ${source}.`);
+  if (!plainObject(raw)) throw new Error('Each workout must be an object.');
+  safeJSON(raw);
+  const data = plainObject(raw.data) ? { ...raw.data } : { ...raw };
+  const dateValue = data.date || data.start_date || raw.workout_date;
+  if (!dateValue || !Number.isFinite(new Date(dateValue).getTime())) throw new Error('A workout has an invalid or missing date.');
+  const date = new Date(dateValue).toISOString();
+  const sourceId = String(raw.source_id ?? data._sourceId ?? data.id ?? date);
+  if (!sourceId || sourceId.length > 512) throw new Error('A workout has an invalid ID.');
+  if (data.exercises !== undefined) {
+    if (!Array.isArray(data.exercises) || data.exercises.length > 500) throw new Error('Invalid exercise list.');
+    for (const ex of data.exercises) {
+      if (!plainObject(ex) || typeof ex.name !== 'string' || !ex.name.trim() || ex.name.length > 500) throw new Error('Invalid exercise name.');
+      if (!Array.isArray(ex.sets) || ex.sets.length > 1000) throw new Error('Invalid exercise sets.');
+      for (const set of ex.sets) {
+        if (!plainObject(set)) throw new Error('Invalid exercise set.');
+        for (const key of ['weight', 'reps', 'rpe']) {
+          if (set[key] != null && (typeof set[key] !== 'number' || !Number.isFinite(set[key]) || set[key] < 0)) throw new Error(`Invalid set ${key}.`);
+        }
+      }
+    }
+  }
+  for (const key of ['duration', 'distance', 'moving_time', 'elapsed_time']) {
+    if (data[key] != null && (typeof data[key] !== 'number' || !Number.isFinite(data[key]) || data[key] < 0)) throw new Error(`Invalid workout ${key}.`);
+  }
+  data.date = date;
+  data._sourceId = sourceId;
+  const json = JSON.stringify(data);
+  if (Buffer.byteLength(json) > 2 * 1024 * 1024) throw new Error('A workout is too large.');
+  return { source, source_id: sourceId, workout_date: date, data: JSON.parse(json) };
+}
+
+function parseBackup(text) {
+  if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BYTES) throw new Error('Choose a JSON backup smaller than 100 MB.');
+  let document;
+  try { document = JSON.parse(text); } catch { throw new Error('This file is not valid JSON.'); }
+  if (!plainObject(document) || !plainObject(document._meta) || document._meta.service !== 'Barbellistics'
+      || !['1.0', 'local-1'].includes(document._meta.format_version) || !Array.isArray(document.workouts)) {
+    throw new Error('Choose a Barbellistics data export or local backup (supported versions: 1.0 and local-1).');
+  }
+  if (document.workouts.length > 100000) throw new Error('A backup may contain at most 100,000 workouts.');
+  const rows = document.workouts.map(w => workoutRow(w.source, w));
+  const unique = new Map(rows.map(row => [`${row.source}:${row.source_id}`, row]));
+  const counts = {};
+  for (const row of unique.values()) counts[row.source] = (counts[row.source] || 0) + 1;
+  return { rows: [...unique.values()], preferences: preferences(document.preferences || {}),
+    summary: { workouts: unique.size, duplicates: rows.length - unique.size, sources: counts } };
+}
+
+class LocalStore {
+  constructor(file) {
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+    this.backupDirectory = join(dirname(file), 'backups');
+    this.db = new DatabaseSync(file);
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
+    const version = this.db.prepare('PRAGMA user_version').get().user_version;
+    if (version > 1) { this.db.close(); throw new Error('This data was created by a newer Barbellistics version. Please update the app.'); }
+    this.db.exec(`CREATE TABLE IF NOT EXISTS workouts (
+      source TEXT NOT NULL, source_id TEXT NOT NULL, workout_date TEXT NOT NULL,
+      data TEXT NOT NULL, PRIMARY KEY (source, source_id));
+      CREATE INDEX IF NOT EXISTS workouts_date ON workouts(workout_date);
+      CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
+      PRAGMA user_version = 1;`);
+  }
+
+  getPreferences() {
+    return JSON.parse(this.db.prepare('SELECT data FROM preferences WHERE id=1').get()?.data || '{}');
+  }
+
+  savePreferences(updates) {
+    const data = { ...this.getPreferences(), ...preferences(updates) };
+    this.db.prepare('INSERT INTO preferences(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').run(JSON.stringify(data));
+    return { ok: true };
+  }
+
+  loadWorkouts(source, { since = null, until = null } = {}) {
+    if (!SOURCES.has(source)) throw new Error('Unsupported source.');
+    for (const value of [since, until]) if (value !== null && (typeof value !== 'string' || !Number.isFinite(Date.parse(value)))) throw new Error('Invalid date filter.');
+    return this.db.prepare(`SELECT data FROM workouts WHERE source=?
+      AND (? IS NULL OR workout_date>=?) AND (? IS NULL OR workout_date<?) ORDER BY workout_date,source_id`)
+      .all(source, since, since, until, until).map(row => JSON.parse(row.data));
+  }
+
+  transaction(fn) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try { const result = fn(); this.db.exec('COMMIT'); return result; }
+    catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+
+  writeRows(rows) {
+    const statement = this.db.prepare(`INSERT INTO workouts(source,source_id,workout_date,data) VALUES(?,?,?,?)
+      ON CONFLICT(source,source_id) DO UPDATE SET workout_date=excluded.workout_date,data=excluded.data`);
+    for (const row of rows) statement.run(row.source, row.source_id, row.workout_date, JSON.stringify(row.data));
+  }
+
+  saveWorkouts(source, workouts) {
+    if (!Array.isArray(workouts) || workouts.length > 100000) throw new Error('Invalid workout list.');
+    const rows = workouts.map(w => workoutRow(source, w)); // Validate everything before writing anything.
+    this.transaction(() => this.writeRows(rows));
+    return { saved: rows.length };
+  }
+
+  deleteWorkouts(source, sourceId = null) {
+    if (!SOURCES.has(source)) throw new Error('Unsupported source.');
+    this.automaticBackup('before-delete');
+    if (sourceId === null) this.db.prepare('DELETE FROM workouts WHERE source=?').run(source);
+    else this.db.prepare('DELETE FROM workouts WHERE source=? AND source_id=?').run(source, String(sourceId));
+    return { ok: true };
+  }
+
+  exportData() {
+    return { _meta: { service: 'Barbellistics', format_version: 'local-1', exported_at: new Date().toISOString() },
+      preferences: this.getPreferences(),
+      workouts: this.db.prepare('SELECT source,source_id,workout_date,data FROM workouts ORDER BY workout_date,source,source_id').all()
+        .map(row => ({ ...row, data: JSON.parse(row.data) })) };
+  }
+
+  automaticBackup(reason = 'startup') {
+    if (!this.db.prepare('SELECT 1 FROM workouts LIMIT 1').get() && !this.db.prepare('SELECT 1 FROM preferences LIMIT 1').get()) return;
+    mkdirSync(this.backupDirectory, { recursive: true, mode: 0o700 });
+    const name = `${new Date().toISOString().replaceAll(':', '-')}-${reason}-${randomUUID().slice(0,8)}.json`;
+    const target = join(this.backupDirectory, name);
+    writeFileSync(target + '.tmp', JSON.stringify(this.exportData()), { mode: 0o600 });
+    renameSync(target + '.tmp', target);
+    const files = readdirSync(this.backupDirectory).filter(f => /^\d{4}-.*\.json$/.test(f)).sort().reverse();
+    for (const file of files.slice(30)) unlinkSync(join(this.backupDirectory, file));
+  }
+
+  restore(parsed, mode) {
+    if (!['merge', 'replace'].includes(mode)) throw new Error('Choose merge or replace.');
+    this.automaticBackup('before-restore');
+    return this.transaction(() => {
+      if (mode === 'replace') { this.db.exec('DELETE FROM workouts; DELETE FROM preferences;'); }
+      this.writeRows(parsed.rows);
+      this.savePreferences(parsed.preferences);
+      return { ...parsed.summary, mode };
+    });
+  }
+
+  close() { this.db.close(); }
+}
+
+module.exports = { LocalStore, parseBackup, workoutRow, MAX_BYTES };

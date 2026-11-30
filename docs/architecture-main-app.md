@@ -136,3 +136,12 @@ For near-term work, avoid a rewrite. Prefer small extraction steps that keep beh
 3. Add tests around pure functions before moving high-risk logic.
 4. Move state only after the source and render boundaries are clearer.
 5. Deploy Edge Function changes independently from frontend refactors.
+
+## Local desktop edition (first milestone)
+
+The shared vanilla frontend also runs in Electron with an explicit local storage
+bridge, SQLite persistence and bundled reference data. The hosted startup and
+Supabase paths remain the default in browsers. Desktop builds include their own
+Chart.js, deny network requests, bypass accounts/billing, and add offline manual
+entry plus portable backup/restore. See [local-desktop.md](local-desktop.md) for
+installation, data migration, security boundaries and release limitations.

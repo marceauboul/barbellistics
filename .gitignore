@@ -4,3 +4,8 @@ supabase/.temp/
 icon Medium.png
 playwright-report/
 test-results/
+desktop/ui/
+dist-desktop/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
