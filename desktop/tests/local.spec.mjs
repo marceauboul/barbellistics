@@ -1,13 +1,15 @@
 import { test, expect, _electron as electron } from '@playwright/test';
 import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('../../', import.meta.url));
+// Playwright quotes Windows arguments; a trailing backslash would escape its quote.
+const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 let desktop, page, directory;
 const errors = [];
 async function launch() {
   desktop = await electron.launch({
+    timeout: 30000,
     ...(process.env.BARBELLISTICS_TEST_EXECUTABLE ? { executablePath:process.env.BARBELLISTICS_TEST_EXECUTABLE, args:[] } : { args:[root] }),
     env: { ...process.env, BARBELLISTICS_TEST_DATA_DIR: directory },
   });
