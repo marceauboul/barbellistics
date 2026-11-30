@@ -2,9 +2,9 @@
 
 **Your fitness data, beautifully analyzed.**
 
-Barbellistics is a privacy-first, single-file web app that turns your workout history into actionable insights. Import data from Liftosaur, Hevy, or Strava and get 25+ interactive charts, PR tracking, muscle balance analysis, effort scoring, and more — all running entirely in your browser.
+Barbellistics analyzes workout history from Liftosaur, Hevy, Strong and Strava with interactive charts, PR tracking, muscle balance analysis and effort scoring.
 
-No accounts. No servers. No tracking. Your data never leaves your device.
+**Barbellistics Local** is the new free, offline desktop edition for Mac and Windows. It stores workouts on your computer, needs no account, and includes all analytics. See the [desktop installation and development guide](docs/local-desktop.md). The hosted SaaS edition continues to use Supabase accounts, cloud storage and subscriptions; the two editions have separate data.
 
 ## Features
 
@@ -54,22 +54,22 @@ Hover over any effort badge to see the full formula breakdown for that specific 
 
 ## Getting Started
 
-1. Open `index.html` in a browser (or host it anywhere — it's a single file)
-2. Click **Connect your data** in the settings panel and enter your API keys
-3. Or click **Try with sample data** to explore with demo workouts
+For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). This first milestone provides preview installers, file imports, offline manual logging, local persistence and backup/restore. Live integrations and automatic updates are later milestones.
 
-The app is installable as a PWA — add it to your home screen on iOS/Android for a native-like experience.
+For hosted-app development, read [the main-app architecture](docs/architecture-main-app.md) and [development checklist](docs/dev-checklist.md). Opening `index.html` alone does not create a working SaaS backend.
 
 ## Tech Stack
 
-- **Single HTML file** — vanilla JS, no build step, no framework
-- **Chart.js 4.4.0** — all visualizations
-- **IndexedDB + localStorage** — client-side persistence
-- **Service Worker** — offline support and caching
+- Vanilla JavaScript, HTML and CSS; no frontend framework or bundler.
+- Chart.js for visualization (bundled locally in desktop builds).
+- Desktop: Electron, SQLite and native backup dialogs.
+- Hosted: Supabase Auth, Postgres and Edge Functions, with Stripe billing.
 
 ## Privacy
 
-Barbellistics is 100% client-side. API keys and workout data are stored locally in your browser's IndexedDB and localStorage. Nothing is sent to any server beyond the direct API calls to Liftosaur, Hevy, or Strava that you explicitly configure.
+The local desktop edition operates without network access. Workouts and preferences stay on the computer unless the user saves a backup elsewhere. Local databases and JSON backups are not encrypted by the app.
+
+The hosted edition stores user data in Supabase and calls external services through authenticated server functions. See the architecture documentation for its credential boundary.
 
 ## License
 

@@ -1,0 +1,47 @@
+// Assemble the desktop UI from the shared vanilla app. No frontend bundler.
+import { readFile, writeFile, mkdir, copyFile, rm } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { resolve, join } from 'node:path';
+import { createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL('../', import.meta.url));
+const target = join(root, 'desktop/ui');
+await rm(target, { recursive: true, force: true });
+await mkdir(join(target, 'js'), { recursive: true });
+await mkdir(join(target, 'vendor'), { recursive: true });
+for (const file of ['app.js', 'app.css', 'icon.svg', 'js/local-edition.js', 'js/local-edition.css']) {
+  await copyFile(join(root, file), join(target, file));
+}
+let html = await readFile(join(root, 'app.html'), 'utf8');
+html = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.0\/dist\/chart\.umd\.min\.js"[^>]*><\/script>/,
+  '<script src="vendor/chart.umd.js"></script>');
+html = html.replace(/<script src="https:[^"]*supabase[^\n]+\n/g, '')
+  .replace(/<script src="owner\.js"><\/script>/, '')
+  .replace(/<link rel="stylesheet" href="owner\.css">/, '')
+  .replace(/<link[^>]+rel="(?:manifest|apple-touch-icon)"[^>]*>/g, '')
+  .replace(/<meta[^>]+(?:property="og:|name="twitter:)[^>]*>/g, '');
+if (/<script[^>]+src="https?:/i.test(html)) throw new Error('Desktop cannot load remote scripts.');
+await writeFile(join(target, 'app.html'), html);
+const chartDirectory = resolve(require.resolve('chart.js'), '..');
+await copyFile(join(chartDirectory, 'chart.umd.js'), join(target, 'vendor/chart.umd.js'));
+await copyFile(join(chartDirectory, '../LICENSE.md'), join(target, 'vendor/CHART-JS-LICENSE.md'));
+
+// Bundle the same reference tables as migrations 008 + 012, without production access.
+const reference = new DatabaseSync(':memory:');
+reference.exec(`CREATE TABLE strength_standards(exercise TEXT,sex TEXT,weight_class INTEGER,p25 REAL,p50 REAL,p75 REAL,p100 REAL,UNIQUE(exercise,sex,weight_class));
+  CREATE TABLE age_multipliers(sex TEXT,age_band TEXT,multiplier REAL,UNIQUE(sex,age_band));`);
+for (const file of ['008_strength_standards.sql', '012_adjust_strength_standards.sql']) {
+  const sql = (await readFile(join(root, 'supabase/migrations', file), 'utf8')).replace(/--[^\n]*/g, '');
+  const statements = sql.match(/(?:INSERT INTO|UPDATE)\s+(?:strength_standards|age_multipliers)\b[^;]+;/g) || [];
+  for (const statement of statements) reference.exec(statement);
+}
+const standards = {
+  strength_standards: reference.prepare('SELECT * FROM strength_standards ORDER BY exercise,sex,weight_class').all(),
+  age_multipliers: reference.prepare('SELECT * FROM age_multipliers ORDER BY sex,age_band').all(),
+};
+if (!standards.strength_standards.length || standards.age_multipliers.length !== 12) throw new Error('Missing reference data.');
+await writeFile(join(target, 'standards.json'), JSON.stringify(standards));
+reference.close();
+console.log(`Desktop UI ready; ${standards.strength_standards.length} strength reference rows bundled.`);
