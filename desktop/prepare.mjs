@@ -14,6 +14,7 @@ await mkdir(join(target, 'vendor'), { recursive: true });
 for (const file of ['app.js', 'app.css', 'icon.svg', 'js/local-edition.js', 'js/local-edition.css']) {
   await copyFile(join(root, file), join(target, file));
 }
+await copyFile(join(root, 'public/logo-hd.png'), join(target, 'app-icon.png'));
 let html = await readFile(join(root, 'app.html'), 'utf8');
 html = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.0\/dist\/chart\.umd\.min\.js"[^>]*><\/script>/,
   '<script src="vendor/chart.umd.js"></script>');

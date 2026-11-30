@@ -1,6 +1,6 @@
 {
   "name": "barbellistics",
-  "version": "0.1.0-local.1",
+  "version": "0.1.0-local.2",
   "description": "Private, offline workout analytics for your desktop",
   "author": "Barbellistics contributors",
   "license": "MIT",
@@ -29,11 +29,36 @@
     "appId": "com.barbellistics.local",
     "productName": "Barbellistics Local",
     "icon": "public/logo-hd.png",
-    "directories": { "output": "dist-desktop" },
-    "files": ["desktop/*.cjs", "desktop/ui/**/*", "package.json", "LICENSE"],
-    "mac": { "category": "public.app-category.healthcare-fitness", "target": ["dmg", "zip"], "hardenedRuntime": true },
-    "win": { "target": ["nsis"] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false },
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "desktop/*.cjs",
+      "desktop/ui/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraResources": [{ "from": "public/logo-hd.png", "to": "app-icon.png" }],
+    "mac": {
+      "icon": "public/logo-hd.png",
+      "category": "public.app-category.healthcare-fitness",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "hardenedRuntime": true
+    },
+    "win": {
+      "icon": "public/logo-hd.png",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
     "artifactName": "Barbellistics-Local-${version}-${os}-${arch}.${ext}"
   }
 }

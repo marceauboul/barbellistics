@@ -5,6 +5,33 @@
   if (!bridge) return;
   const sources = ['liftosaur', 'hevy', 'strong', 'strava', 'manual'];
   let restoreToken = null;
+  let noticeTimer;
+  const icons = {
+    overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    volume: '<path d="M5 20V11M12 20V4M19 20V8"/>',
+    prs: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
+    progress: '<path d="M3 17 9 11l4 4 8-10M15 5h6v6"/>',
+    cardio: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+    comparison: '<rect x="3" y="5" width="7" height="15" rx="2"/><rect x="14" y="3" width="7" height="17" rx="2"/>',
+    settings: '<path d="m10 3-1 3-3 1-3 3 2 2-1 4 3 1 2 4h4l1-3 4-1 3-3-2-2 1-4-3-1-2-4Z"/><circle cx="12" cy="12" r="3"/>',
+    sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+    import: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 11h18"/>',
+    shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
+  };
+  const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
+  const navigation = [
+    ['overview', 'Overview', 'Your training, at a glance.'],
+    ['workouts', 'All Workouts', 'Every session has a place here.'],
+    ['volume', 'Volume & Frequency', 'Find the rhythm in your training.'],
+    ['prs', 'Personal Records', 'The milestones you worked for.'],
+    ['progress', 'Strength Progress', 'A little stronger, over time.'],
+    ['cardio', 'Hybrid Training', 'The full picture of how you move.'],
+    ['comparison', 'Comparison', 'See what changed between training blocks.'],
+    ['settings', 'Settings', 'Make Barbellistics feel like yours.'],
+  ];
   const button = (label, action, primary = false) => {
     const el = document.createElement('button');
     el.type = 'button'; el.className = `btn btn-${primary ? 'primary' : 'secondary'}`;
@@ -18,6 +45,15 @@
     el.className = `local-status${error ? ' local-error' : ''}`;
     el.setAttribute('role', error ? 'alert' : 'status');
     el.textContent = message;
+    const notice = document.getElementById('desktop-notice');
+    if (notice) {
+      notice.textContent = message;
+      notice.setAttribute('role', error ? 'alert' : 'status');
+      notice.classList.toggle('local-error', error);
+      notice.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, error ? 12000 : 6000);
+    }
   }
   function showError(error) { status(error?.message || String(error), true); }
 
@@ -98,6 +134,149 @@
     clear.textContent = _usingSampleData ? 'Return to my data' : 'Clear all local workouts';
   }
 
+  function showWelcome() {
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('import-section').style.display = '';
+    syncNavigation('welcome');
+  }
+
+  function navigate(name) {
+    closeLogWorkout();
+    if (document.getElementById('wd-overlay')?.classList.contains('open')) closeWorkoutDetail();
+    if (!allWorkouts.length && name !== 'settings') { showWelcome(); return; }
+    document.getElementById('import-section').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    switchTab(name);
+    if (name === 'settings') switchSettingsTab('preferences');
+    document.scrollingElement.scrollTop = 0;
+  }
+
+  function toggleSidebar() {
+    const collapsed = document.body.classList.toggle('desktop-sidebar-collapsed');
+    const toggle = document.getElementById('desktop-sidebar-toggle');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? 'Show sidebar' : 'Hide sidebar');
+    document.getElementById('desktop-sidebar').inert = collapsed;
+  }
+
+  function syncNavigation(name) {
+    if (!document.getElementById('desktop-sidebar')) return;
+    const current = name === 'welcome' ? 'overview' : name;
+    const view = navigation.find(([key]) => key === current) || navigation[0];
+    document.body.dataset.desktopTab = name;
+    document.getElementById('desktop-toolbar-title').textContent = name === 'welcome' ? 'Welcome' : view[1];
+    document.getElementById('desktop-page-title').textContent = view[1];
+    document.getElementById('desktop-page-subtitle').textContent = view[2];
+    document.querySelectorAll('[data-desktop-nav]').forEach(item => {
+      const selected = item.dataset.desktopNav === current;
+      item.classList.toggle('active', selected);
+      if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+      item.disabled = !allWorkouts.length && !['overview','settings'].includes(item.dataset.desktopNav);
+      item.hidden = item.dataset.desktopNav === 'cardio' && _prefs.show_hybrid_tab === false;
+    });
+    document.getElementById('desktop-library-count').textContent = _usingSampleData ? 'Sample library' :
+      `${allWorkouts.length.toLocaleString()} workout${allWorkouts.length === 1 ? '' : 's'} in your library`;
+    const newWorkout = document.getElementById('desktop-new-workout');
+    newWorkout.disabled = _usingSampleData;
+    newWorkout.title = _usingSampleData ? 'Return to your data to log a workout' : 'New workout';
+  }
+
+  function applyWindowState(state) {
+    document.body.dataset.platform = state.platform;
+    document.body.classList.toggle('desktop-unfocused', !state.focused);
+    document.body.classList.toggle('desktop-fullscreen', state.fullScreen);
+    document.body.classList.toggle('desktop-reduce-transparency', state.reducedTransparency);
+    const theme = state.dark ? 'dark' : 'light';
+    if (document.documentElement.dataset.theme !== theme) applyTheme(theme, false);
+    const select = document.getElementById('desktop-appearance');
+    if (select) select.value = state.appearance;
+  }
+
+  async function applyAppearance() {
+    applyWindowState(await bridge.getWindowState());
+    updateChartDefaults();
+  }
+
+  function desktopCommand(command) {
+    if (command === 'new-workout') openWorkout();
+    else if (command === 'import') showSources();
+    else if (command === 'backup') exportBackup().catch(showError);
+    else if (command === 'toggle-sidebar') toggleSidebar();
+    else if (command === 'search') { navigate('workouts'); document.getElementById('workout-search').focus(); }
+    else if (navigation.some(([name]) => name === command)) navigate(command);
+  }
+
+  function mountDesktopShell() {
+    document.documentElement.classList.add('local-app');
+    document.body.dataset.platform = bridge.platform;
+    const sidebar = document.createElement('aside');
+    sidebar.id = 'desktop-sidebar'; sidebar.setAttribute('aria-label', 'Training library');
+    sidebar.innerHTML = `<div class="desktop-brand"><img src="icon.svg" alt="" width="32" height="32"><div><strong>Barbellistics</strong><span>Your personal training library</span></div></div>
+      <nav class="desktop-navigation" aria-label="Main navigation"><div class="desktop-nav-label">Library</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Insights</div><div id="desktop-insights-nav"></div></nav>
+      <div class="desktop-sidebar-bottom"><div id="desktop-settings-nav"></div><div class="desktop-local-status">${icon('shield')}<div><strong>Private by default</strong><span id="desktop-library-count">Your data stays on this computer</span></div></div><div id="desktop-edition-label"></div></div>`;
+    for (const [name, label] of navigation) {
+      const item = button(label, () => navigate(name));
+      item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
+      item.innerHTML = `${icon(name)}<span>${label}</span>`;
+      sidebar.querySelector(name === 'settings' ? '#desktop-settings-nav' : ['overview','workouts'].includes(name) ? '#desktop-library-nav' : '#desktop-insights-nav').append(item);
+    }
+    sidebar.addEventListener('keydown', event => {
+      if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+      const items = [...sidebar.querySelectorAll('.desktop-nav-item:not(:disabled):not([hidden])')];
+      const index = items.indexOf(document.activeElement);
+      if (index < 0) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
+        (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items[next].focus();
+    });
+    document.body.prepend(sidebar);
+    sidebar.querySelector('#desktop-edition-label').append(document.querySelector('.local-badge'));
+    const header = document.getElementById('app-header');
+    const leading = document.createElement('div'); leading.className = 'desktop-toolbar-leading';
+    const toggle = button('Hide sidebar', toggleSidebar); toggle.id = 'desktop-sidebar-toggle'; toggle.className = 'desktop-icon-button';
+    toggle.innerHTML = icon('sidebar'); toggle.setAttribute('aria-label', 'Hide sidebar'); toggle.setAttribute('aria-controls', sidebar.id); toggle.setAttribute('aria-expanded', 'true');
+    leading.append(toggle);
+    const title = document.createElement('span'); title.id = 'desktop-toolbar-title'; leading.append(title);
+    header.prepend(leading);
+    document.getElementById('header-period-sel').setAttribute('aria-label', 'Training period');
+    document.getElementById('header-period').insertAdjacentHTML('afterbegin', icon('calendar'));
+    const importButton = button('Import workouts', showSources); importButton.className = 'desktop-icon-button';
+    importButton.innerHTML = icon('import'); importButton.title = 'Import workouts'; importButton.setAttribute('aria-label', 'Import workouts');
+    const newWorkout = button('New workout', openWorkout, true); newWorkout.id = 'desktop-new-workout';
+    newWorkout.setAttribute('aria-label', 'Log a workout'); newWorkout.innerHTML = `${icon('plus')}<span>New workout</span>`;
+    header.querySelector('.header-right').append(importButton, newWorkout);
+    const heading = document.createElement('div'); heading.className = 'desktop-page-heading';
+    heading.innerHTML = '<div><h1 id="desktop-page-title">Overview</h1><p id="desktop-page-subtitle">Your training, at a glance.</p></div><span class="desktop-offline-label"><span></span>Everything, on your computer</span>';
+    document.getElementById('dashboard').prepend(heading);
+    const calendar = document.querySelector('#tab-overview > .cal-outer');
+    document.querySelector('#tab-overview > .charts-row').after(calendar);
+    document.querySelector('.landing-hero').insertAdjacentHTML('afterbegin', '<img class="desktop-welcome-icon" src="icon.svg" alt="" width="80" height="80"><div class="desktop-welcome-eyebrow">WELCOME TO BARBELLISTICS</div>');
+    document.querySelector('.landing-logo').textContent = 'Your training.\nBeautifully in view.';
+    document.querySelector('.landing-tagline').textContent = 'Every workout. One personal library.';
+    document.querySelector('.landing-sub').textContent = 'Bring your history together, discover your progress, and make room for your next personal best. All on your computer.';
+    document.querySelector('.landing-hint').innerHTML = `${icon('shield')}<span>Yours to keep. Free to use. Built to work offline.</span>`;
+    const sample = document.getElementById('sample-data-banner');
+    sample.querySelector('span').textContent = 'A look around, with sample workouts.';
+    sample.querySelector('a').textContent = 'Import your history';
+    const returnButton = button('Return to my data', () => window.location.reload()); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
+    const appearance = document.createElement('section'); appearance.className = 'settings-section desktop-appearance-section';
+    appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Feel at home, day or night.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
+    appearance.querySelector('select').addEventListener('change', async event => {
+      try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); }
+      catch (error) { showError(error); }
+    });
+    document.getElementById('settings-preferences').prepend(appearance);
+    const notice = document.createElement('div'); notice.id = 'desktop-notice'; notice.hidden = true; notice.setAttribute('aria-live', 'polite'); document.body.append(notice);
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      Chart.defaults.elements.bar.borderRadius = 4;
+    }
+    bridge.onWindowState(applyWindowState);
+    bridge.onCommand(desktopCommand);
+    syncNavigation('welcome');
+  }
+
   function setup() {
     document.body.classList.add('local-edition');
     _usingSampleData = false; // Demo never replaces saved data or resumes after restart.
@@ -106,10 +285,7 @@
     document.querySelector('#app-header').append(badge);
     const logo = document.querySelector('#app-header .logo');
     logo.removeAttribute('href');
-    logo.addEventListener('click', () => {
-      if (allWorkouts.length) { showDashboard(); switchTab('overview'); }
-      else { document.getElementById('dashboard').style.display = 'none'; document.getElementById('import-section').style.display = ''; }
-    });
+    logo.addEventListener('click', () => navigate('overview'));
     document.querySelectorAll('[data-premium]').forEach(el => el.classList.remove('premium-locked'));
     const welcome = document.querySelector('.landing-sub');
     welcome.textContent = 'Your workout history, on your computer. Import a file or log a workout. All analytics are free and work offline.';
@@ -147,6 +323,7 @@
     document.querySelector('#clear-demo-data-btn')?.addEventListener('click', event => {
       event.stopImmediatePropagation(); window.location.reload();
     }, true);
+    mountDesktopShell();
   }
 
   function openWorkout() {
@@ -171,6 +348,15 @@
         <div class="local-tools"><button type="submit" class="btn btn-primary">Save workout</button></div>
       </form></div></div>`;
     overlay.classList.add('open'); document.body.style.overflow = 'hidden';
+    const previousFocus = document.activeElement;
+    overlay.onkeydown = event => {
+      if (event.key === 'Escape') { event.preventDefault(); closeLogWorkout(); previousFocus?.focus(); }
+      if (event.key === 'Tab') {
+        const fields = [...overlay.querySelectorAll('input, select, textarea, button')].filter(el => !el.disabled);
+        if (event.shiftKey && document.activeElement === fields[0]) { event.preventDefault(); fields.at(-1).focus(); }
+        else if (!event.shiftKey && document.activeElement === fields.at(-1)) { event.preventDefault(); fields[0].focus(); }
+      }
+    };
     overlay.querySelector('.log-sheet-close').onclick = closeLogWorkout;
     overlay.onclick = event => { if (event.target === overlay) closeLogWorkout(); };
     document.getElementById('local-add-exercise').onclick = addExercise;
@@ -217,5 +403,5 @@
     } catch (error) { document.getElementById('local-workout-error').textContent = error.message; }
     finally { save.disabled = false; }
   }
-  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection };
+  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance };
 })();
