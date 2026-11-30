@@ -8,12 +8,12 @@
     "hash": "a36eb48168b2e60965b62fa66fb7436d"
   },
   "/private/tmp/barbellistics-local-milestone/app.js": {
-    "mtime": 1796060768.499012,
-    "hash": "c68296125f54670dc16f997752502919"
+    "mtime": 1796062138.1608744,
+    "hash": "f65924fe08dbf8a85e82bd2f4b0aa0f4"
   },
   "/private/tmp/barbellistics-local-milestone/sw.js": {
-    "mtime": 1796060095.7198746,
-    "hash": "2fbed22623572266239e18a8602ac167"
+    "mtime": 1796062138.1811383,
+    "hash": "b442d77ff790a68a579e28ab4da0888b"
   },
   "/private/tmp/barbellistics-local-milestone/js/local-edition.js": {
     "mtime": 1796060598.9052138,
@@ -56,8 +56,8 @@
     "hash": "210074c9185807ef8337796c17eb603a"
   },
   "/private/tmp/barbellistics-local-milestone/desktop/tests/local.spec.mjs": {
-    "mtime": 1796060768.5200229,
-    "hash": "4707544d1d9b2a2ff28ba400a5a71732"
+    "mtime": 1796062108.9091973,
+    "hash": "5796e989e835a0e59408c927e8c54d0a"
   },
   "/private/tmp/barbellistics-local-milestone/supabase/migrations/012_adjust_strength_standards.sql": {
     "mtime": 1796059631.1930237,
@@ -168,12 +168,20 @@
     "hash": "671beb775f4fe302efe489a2f4f17447"
   },
   "/private/tmp/barbellistics-local-milestone/README.md": {
-    "mtime": 1796060304.2724848,
-    "hash": "4aae1115ad9809441312b75ce764c3d9"
+    "mtime": 1796061555.3750706,
+    "hash": "d581f922f55a189113eb9053fe20063b"
+  },
+  "/private/tmp/barbellistics-local-milestone/ROADMAP.md": {
+    "mtime": 1796061555.4090528,
+    "hash": "70c6eee69a83f8987867efd6da1ee46b"
   },
   "/private/tmp/barbellistics-local-milestone/security.html": {
     "mtime": 1796059631.1905541,
     "hash": "7cac4a83048c707175799b5d8e979f49"
+  },
+  "/private/tmp/barbellistics-local-milestone/CONTRIBUTING.md": {
+    "mtime": 1796061555.392942,
+    "hash": "3a791048dbe5e2a0cbcc71bbc737f4c1"
   },
   "/private/tmp/barbellistics-local-milestone/app.html": {
     "mtime": 1796060095.7010932,
@@ -198,6 +206,10 @@
   "/private/tmp/barbellistics-local-milestone/privacy.html": {
     "mtime": 1796059631.139719,
     "hash": "1e87a275f0180a8a0a8b5e8a4d50eae8"
+  },
+  "/private/tmp/barbellistics-local-milestone/SECURITY.md": {
+    "mtime": 1796061555.4255962,
+    "hash": "abd3a585d80e653555cbb6065f71c4ca"
   },
   "/private/tmp/barbellistics-local-milestone/wods/index.html": {
     "mtime": 1796059631.1954885,
@@ -282,6 +294,10 @@
   "/private/tmp/barbellistics-local-milestone/docs/owner-dashboard.md": {
     "mtime": 1796059631.120023,
     "hash": "0dd810fe3f7293681c30f6f55c26e24e"
+  },
+  "/private/tmp/barbellistics-local-milestone/docs/public-release-checklist.md": {
+    "mtime": 1796061555.443723,
+    "hash": "2edbc93d80962275667a07e3c53590b4"
   },
   "/private/tmp/barbellistics-local-milestone/docs/audit-plan.md": {
     "mtime": 1796059631.1198056,

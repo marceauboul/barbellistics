@@ -5931,7 +5931,8 @@ function closeLogWorkout() {
   overlay.classList.remove('open');
   document.body.style.overflow = '';
   _wbImages = [];
-  setTimeout(() => { if (overlay) overlay.innerHTML = ''; }, 200);
+  // A quick reopen replaces the form before this close animation finishes.
+  setTimeout(() => { if (!overlay.classList.contains('open')) overlay.innerHTML = ''; }, 200);
 }
 
 // ─── New-workout flow ───

@@ -114,6 +114,19 @@ test('sample data never writes into the local database', async () => {
   expect(errors).toEqual([]);
 });
 
+test('reopening the workout form survives the previous close animation', async () => {
+  await page.evaluate(async () => {
+    openLogWorkout();
+    closeLogWorkout();
+    openLogWorkout();
+    await new Promise(resolve => setTimeout(resolve, 250));
+  });
+  await expect(page.locator('#local-workout-name')).toBeVisible();
+  await page.locator('#local-workout-name').fill('Still open');
+  await expect(page.locator('#local-workout-name')).toHaveValue('Still open');
+  expect(errors).toEqual([]);
+});
+
 test('manual cardio and HIIT feed their charts without inventing heart rate', async () => {
   for (const [type, name] of [['cardio','Easy cardio'],['hiit','Intervals']]) {
     await page.evaluate(() => openLogWorkout());
