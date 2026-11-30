@@ -1,4 +1,4 @@
-const CACHE = 'barbellistics-v59';
+const CACHE = 'barbellistics-v60';
 const STATIC = [
   '/',
   '/index.html',
@@ -10,6 +10,7 @@ const STATIC = [
   '/app.css',
   '/app.js',
   '/js/local-edition.js',
+  '/js/local-ai.js',
   '/js/local-edition.css',
   '/owner.css',
   '/owner.js',

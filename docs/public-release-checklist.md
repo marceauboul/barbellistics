@@ -51,8 +51,9 @@ it does not remove data already stored in Git.
 - [ ] Configure publisher signing and Mac notarization; keep keys outside Git.
 - [ ] Publish reviewed installers, checksums and version-specific release notes
   as a GitHub Release, and add that download link to the README.
-- [ ] Make preview limitations clear. Signed updates, live integrations, AI,
-  email and cross-device sync are not all part of the first local milestone.
+- [ ] Make preview limitations clear. Signed updates, live integrations,
+  email and cross-device sync remain future work. Optional AI requires a user
+  provider key and internet; test protected key storage with signed builds.
 
 No GitHub Release existed when this checklist was added. Locally built
 installers and CI artifacts are not the same as a published release page.

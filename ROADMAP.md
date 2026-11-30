@@ -20,6 +20,14 @@ This remains an unsigned preview until the release work below is complete.
 See the [desktop guide](docs/local-desktop.md) for exact supported formats and
 limitations.
 
+## Optional AI desktop milestone
+
+Implemented on the AI feature branch: user-supplied Claude keys in protected OS
+storage, explicit photo/text submission, validated drafts, editable review before
+saving, cancellation, and backup exclusion. No Barbellistics AI subscription or
+shared provider key. Local model support remains a later milestone. See the
+[desktop guide](docs/local-desktop.md#optional-ai-workout-parsing).
+
 ## Before a public release
 
 - Complete the [public release checklist](docs/public-release-checklist.md).
@@ -41,8 +49,8 @@ limitations.
 1. **Local live integrations:** user-managed credentials, secure OS storage,
    provider rate limits and an explicit Strava authorization design. Never embed
    a shared provider secret in a distributed app.
-2. **Optional AI parsing:** explicit setup and data-sharing choices, with manual
-   logging remaining usable without AI.
+2. **Local AI and more providers:** evaluate installation, memory needs and image
+   extraction quality; retain optional setup and review before saving.
 3. **Signed automatic updates:** update verification and safe data migrations.
 4. **Optional sync or self-hosting:** a separate design for access across devices;
    the local database is not automatically a shared server.

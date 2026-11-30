@@ -313,7 +313,7 @@
       <label class="local-note" for="local-csv-unit">Weights in your Strong CSV</label>
       <select id="local-csv-unit" class="local-unit" style="max-width:160px"><option value="lb">lb</option><option value="kg">kg</option></select>
       <div id="local-import-actions" class="local-tools"></div>
-      <p class="local-note">Live Hevy, Liftosaur and Strava connections, AI parsing, cloud sync and email are outside this first local edition. Existing Hevy and Strava history can be imported from a Barbellistics export.</p>
+      <p class="local-note">Live Hevy, Liftosaur and Strava connections, cloud sync and email are later milestones. Optional Claude workout parsing is available in Settings → AI. Existing Hevy and Strava history can be imported from a Barbellistics export.</p>
       <div id="local-restore-preview"></div><div id="local-status" class="local-status" role="status"></div>`;
     document.getElementById('settings-sources').prepend(card);
     document.getElementById('local-import-actions').append(button('Import Liftosaur file', () => importFile('liftosaur'), true),
@@ -324,9 +324,11 @@
       event.stopImmediatePropagation(); window.location.reload();
     }, true);
     mountDesktopShell();
+    window.BarbellisticsLocalAI.setup();
   }
 
   function openWorkout() {
+    window.BarbellisticsLocalAI.cancel();
     if (_usingSampleData) { showSources(); status('Return to your data before logging a workout.'); return; }
     let overlay = document.getElementById('log-overlay');
     if (!overlay) { overlay = document.createElement('div'); overlay.id = 'log-overlay'; overlay.className = 'log-overlay'; document.body.append(overlay); }
@@ -352,25 +354,32 @@
     overlay.onkeydown = event => {
       if (event.key === 'Escape') { event.preventDefault(); closeLogWorkout(); previousFocus?.focus(); }
       if (event.key === 'Tab') {
-        const fields = [...overlay.querySelectorAll('input, select, textarea, button')].filter(el => !el.disabled);
+        const fields = [...overlay.querySelectorAll('input, select, textarea, button, summary')].filter(el => !el.disabled && el.getClientRects().length);
         if (event.shiftKey && document.activeElement === fields[0]) { event.preventDefault(); fields.at(-1).focus(); }
         else if (!event.shiftKey && document.activeElement === fields.at(-1)) { event.preventDefault(); fields[0].focus(); }
       }
     };
     overlay.querySelector('.log-sheet-close').onclick = closeLogWorkout;
     overlay.onclick = event => { if (event.target === overlay) closeLogWorkout(); };
-    document.getElementById('local-add-exercise').onclick = addExercise;
+    document.getElementById('local-add-exercise').onclick = () => addExercise();
     const form = document.getElementById('local-workout-form');
+    window.BarbellisticsLocalAI.mountWorkout(form, addExercise);
     form.addEventListener('submit', event => { event.preventDefault(); saveWorkout(form); });
     addExercise(); document.getElementById('local-workout-name').focus();
   }
-  function addExercise() {
+  function addExercise(initial) {
     const row = document.createElement('div'); row.className = 'local-exercise';
+    row.dataset.equipment = initial?.equipment || '';
     row.innerHTML = `<label>Exercise<input data-field="name" maxlength="200" placeholder="e.g. Back Squat"></label>
       <label>Sets<input data-field="sets" type="number" min="1" max="100" value="3" required></label>
-      <label>Reps<input data-field="reps" type="number" min="1" max="1000" value="5" required></label>
-      <label>Weight (${dispUnit()})<input data-field="weight" type="number" min="0" max="10000" step="0.1" value="0" required></label>
-      <label>RPE (optional)<input data-field="rpe" type="number" min="1" max="10" step="0.5"></label>`;
+      <label>Reps<input data-field="reps" type="number" min="0" max="1000" value="5" required></label>
+      <label>Weight<span class="local-weight-field"><input data-field="weight" aria-label="Weight" type="number" min="0" max="10000" step="any" value="0" required>
+        <select data-field="unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select></span></label>
+      <label>RPE (optional)<input data-field="rpe" type="number" min="1" max="10" step="any"></label>`;
+    row.querySelector('[data-field="unit"]').value = initial?.unit || dispUnit();
+    if (initial) for (const field of ['name', 'sets', 'reps', 'weight', 'rpe']) {
+      row.querySelector(`[data-field="${field}"]`).value = initial[field] ?? '';
+    }
     row.append(button('Remove', () => row.remove()));
     document.getElementById('local-exercises').append(row);
   }
@@ -382,12 +391,13 @@
       for (const row of document.querySelectorAll('.local-exercise')) {
         const value = field => row.querySelector(`[data-field="${field}"]`).value;
         const name = value('name').trim(); if (!name) continue;
-        const mg = getMuscleGroup(name, null);
+        const equipment = row.dataset.equipment || null;
+        const mg = getMuscleGroup(name, equipment);
         const sets = Array.from({ length: Number(value('sets')) }, () => ({ reps: Number(value('reps')), weight: Number(value('weight')),
-          unit: dispUnit(), rpe: value('rpe') ? Number(value('rpe')) : null, amrap: false }));
-        const existing = exercises.find(ex => ex.name === name);
+          unit: value('unit'), rpe: value('rpe') ? Number(value('rpe')) : null, amrap: false }));
+        const existing = exercises.find(ex => ex.name === name && ex.equipment === equipment);
         if (existing) existing.sets.push(...sets);
-        else exercises.push({ name, equipment: null, muscleGroup: mg.primary, secondaryMuscleGroups: mg.secondaryGroups, sets, warmupSets: [], targetSets: [], note: null });
+        else exercises.push({ name, equipment, muscleGroup: mg.primary, secondaryMuscleGroups: mg.secondaryGroups, sets, warmupSets: [], targetSets: [], note: null });
       }
       const minutes = document.getElementById('local-workout-duration').value;
       if (!exercises.length && (type === 'weightlifting' || !minutes || Number(minutes) <= 0)) throw new Error('Add an exercise, or enter a duration for cardio / HIIT.');
@@ -396,7 +406,7 @@
       const workout = { _sourceId: crypto.randomUUID(), source: 'manual', date, name, dayName: name,
         workoutType: type, duration: minutes ? Number(minutes) * 60 : null,
         distance: document.getElementById('local-workout-distance').value ? Number(document.getElementById('local-workout-distance').value) * 1000 : null,
-        exercises, warmupSets: [], note: document.getElementById('local-workout-notes').value.trim() || null, _aiParsed: false };
+        exercises, warmupSets: [], note: document.getElementById('local-workout-notes').value.trim() || null, _aiParsed: form.dataset.aiParsed === 'true' };
       await syncWorkoutsToCloud('manual', [workout]);
       manualWorkouts.push(workout); buildAllWorkouts(); closeLogWorkout();
       showDashboard(); switchTab('workouts');

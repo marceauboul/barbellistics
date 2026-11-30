@@ -25,4 +25,11 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   previewRestore: () => ipcRenderer.invoke('local:backup:preview'),
   restoreBackup: (token, mode) => ipcRenderer.invoke('local:backup:restore', token, mode),
   showBackupFolder: () => ipcRenderer.invoke('local:backup:folder'),
+  getAIStatus: () => ipcRenderer.invoke('local:ai:status'),
+  connectAI: key => ipcRenderer.invoke('local:ai:connect', key),
+  testAI: () => ipcRenderer.invoke('local:ai:test'),
+  removeAI: () => ipcRenderer.invoke('local:ai:remove'),
+  parseWorkout: input => ipcRenderer.invoke('local:ai:parse', input),
+  cancelAI: () => ipcRenderer.invoke('local:ai:cancel'),
+  openAIPage: page => ipcRenderer.invoke('local:ai:page', page),
 });
