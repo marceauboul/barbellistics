@@ -1,4 +1,4 @@
-# Before making this repository public
+# Public repository safety and release checklist
 
 This is a maintainer checklist, **not evidence that the repository and its
 history have passed a full publication audit**. Keep unchecked work visible.
@@ -11,6 +11,8 @@ on the default branch only after it is reviewed and merged.
 - [x] Desktop setup, file map, data migration and recovery documentation.
 - [x] MIT LICENSE, CONTRIBUTING, ROADMAP and SECURITY documents.
 - [x] Bug/feature issue templates and a pull request template.
+- [x] Current-file secret scanning and private-file checks in CI.
+- [x] Synthetic import fixtures; local Finder and graph cache files excluded.
 - [ ] Review and merge the desktop PR into the intended default branch.
 - [ ] Confirm links and setup commands work from a fresh clone of that branch.
 

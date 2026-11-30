@@ -39,3 +39,22 @@ Adding a file to `.gitignore` does not remove already tracked copies or old
 commits. If an actual secret was committed, privately notify the maintainer so
 it can be revoked/rotated and the appropriate history cleanup planned. See
 [GitHub's sensitive-data removal guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+
+## Publication checks
+
+`node scripts/check-public-files.mjs` rejects tracked credential/database/export
+files, Finder metadata, private home-directory paths and internal graph caches.
+Graph reports remain public; caches and local machine settings are regenerated.
+Import tests use synthetic fixtures and never open a personal Downloads export.
+
+The **Public repository safety** workflow also runs pinned, checksum-verified
+Gitleaks against the published file tree. Its only project allowlist is the exact
+existing Supabase **anon** client token, which is intentionally public browser
+configuration. It does not allow service-role tokens or private provider keys.
+See [Supabase's API-key guidance](https://supabase.com/docs/guides/api/api-keys).
+
+These checks prevent new file-tree leaks. They do not erase old commits, cached
+PR views, downloaded artifacts, forks or existing clones. Audit all public refs
+separately before claiming that historical exposure has been removed. Rewriting
+Git history does not modify users' workout databases, but requires coordinating
+existing developer clones and worktrees to prevent reintroducing old commits.

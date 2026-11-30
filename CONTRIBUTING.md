@@ -74,9 +74,9 @@ git diff --check
 ```
 
 The browser suite uses test doubles for cloud services; it does not need a
-production account. One older custom-exercise test optionally reads a local
-Liftosaur export from Downloads and skips when absent. Do not upload a real
-export to make it run. Prefer synthetic fixtures that everyone can use.
+production account. Import regression tests use committed synthetic fixtures;
+they never read personal exports from Downloads. Keep new fixtures synthetic
+and inspect screenshots/traces before sharing them.
 
 If you change Edge Functions, install Deno and run the commands in the
 [development checklist](docs/dev-checklist.md). Do not deploy to the production
