@@ -22,11 +22,19 @@ limitations.
 
 ## Optional AI desktop milestone
 
-Implemented on the AI feature branch: user-supplied Claude keys in protected OS
+Implemented in [PR #295](https://github.com/marceauboul/barbellistics/pull/295): user-supplied Claude keys in protected OS
 storage, explicit photo/text submission, validated drafts, editable review before
 saving, cancellation, and backup exclusion. No Barbellistics AI subscription or
 shared provider key. Local model support remains a later milestone. See the
 [desktop guide](docs/local-desktop.md#optional-ai-workout-parsing).
+
+## Local workout connections milestone
+
+Read-only Hevy and Liftosaur API-key sync, Strava browser authorization using
+user-owned application credentials, and Garmin's official Personal API activity
+sync. Strong retains its supported CSV workflow. Keys use protected OS storage;
+imports are atomic and manual. See [setup and limits](docs/local-integrations.md).
+Live account validation and signed-build testing are release checks.
 
 ## Before a public release
 
@@ -46,9 +54,9 @@ shared provider key. Local model support remains a later milestone. See the
 
 ## Later milestones to discuss
 
-1. **Local live integrations:** user-managed credentials, secure OS storage,
-   provider rate limits and an explicit Strava authorization design. Never embed
-   a shared provider secret in a distributed app.
+1. **Integration improvements:** live-account validation, easier Strava onboarding,
+   large-history incremental sync, and a separate Garmin recovery/health design.
+   Never embed a shared provider secret in a distributed app.
 2. **Local AI and more providers:** evaluate installation, memory needs and image
    extraction quality; retain optional setup and review before saving.
 3. **Signed automatic updates:** update verification and safe data migrations.

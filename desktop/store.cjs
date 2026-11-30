@@ -5,7 +5,7 @@ const { mkdirSync, writeFileSync, renameSync, readdirSync, unlinkSync } = requir
 const { dirname, join } = require('node:path');
 const { randomUUID } = require('node:crypto');
 
-const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual']);
+const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
   'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly']);
 const MAX_BYTES = 100 * 1024 * 1024;

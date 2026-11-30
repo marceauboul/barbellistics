@@ -4,11 +4,14 @@ The desktop edition runs the existing Barbellistics analytics on a single
 computer. Core analytics and manual logging need no Barbellistics login,
 subscription, Supabase project, API key, terminal, Docker installation, or
 internet connection. Optional AI parsing uses your own Anthropic API key
-and an internet connection.
+and an internet connection. Optional workout connections also need internet access
+and the credentials required by each provider.
 
 ## What works
 
 - All existing analytics tabs, with no subscription locks.
+- Read-only Hevy, Liftosaur, Strava and official Garmin Personal API connections.
+  See [provider setup, requirements and limits](local-integrations.md).
 - Liftosaur JSON/history-text import and Strong CSV import (choose lb or kg).
 - Import of existing Barbellistics cloud data exports, including stored Hevy,
   Strava, manual, Strong and Liftosaur history.
@@ -26,9 +29,16 @@ and an internet connection.
 - The Barbellistics barbell icon in the installed app, Dock/taskbar and About
   panel. The development launcher also sets the Barbellistics Dock icon.
 
-Live workout-provider connections, email, automatic cross-device sync,
-mobile distribution and automatic application updates are later milestones.
+Email, automatic cross-device sync, mobile distribution and automatic
+application updates are later milestones. Provider sync is manual and read-only.
 Imported history retains its original source and existing merge rules.
+
+## Workout connections
+
+Use **Settings → Sources → Connected apps** to connect your own accounts. Hevy
+and Liftosaur use personal API keys, Strava uses browser authorization with your
+own developer application, Garmin uses its official Personal API, and Strong
+uses CSV exports. See the [complete connection guide](local-integrations.md).
 
 ## Optional AI workout parsing
 
@@ -224,9 +234,14 @@ Electron's distribution includes its third-party license notices.
   local onboarding, file import controls, backup UI and direct manual entry.
   Dormant in the hosted app.
 - `desktop/store.cjs`: SQLite, input validation, atomic restore and safety backups.
-- `desktop/ai.cjs` / `ai-schema.cjs`: protected credential storage, fixed provider
-  HTTPS operations, input/output limits and the hosted extraction contract. No
-  database writes.
+- `desktop/credentials.cjs`: shared OS-protected storage for provider and AI keys.
+- `desktop/providers.cjs` / `strava-oauth.cjs`: fixed provider requests, token
+  refresh, paginated sync, cancellation and temporary loopback authorization.
+- `js/local-integrations.js` / `local-provider-data.js`: connection cards and
+  Garmin projection/deduplication. Garmin is held in the local module, preserving
+  the existing shared workout state and hosted merge rules.
+- `desktop/ai.cjs` / `ai-schema.cjs`: fixed AI HTTPS operations, input/output
+  limits and the hosted extraction contract. No database writes.
 - `js/local-ai.js`: optional key setup and draft review in the manual workout form.
 - `desktop/main.cjs`: application window, native menus/branding/appearance, native
   file dialogs, a local-only resource protocol, and explicit IPC handlers.
@@ -235,15 +250,17 @@ Electron's distribution includes its third-party license notices.
   are not committed.
 
 The window is sandboxed with Node integration off and context isolation on.
-Renderer network calls are denied by CSP and Electron's request filter. No
-web server/port is opened. Popups, permissions and remote navigation are denied.
+Renderer network calls are denied by CSP and Electron's request filter. Only
+Strava authorization opens a temporary loopback callback port; no persistent
+web server is started. Popups, permissions and remote navigation are denied.
 The UI cannot run SQL, select arbitrary filesystem paths through IPC, execute
 commands, access production secrets, or invoke arbitrary Electron methods.
 Native dialogs choose backup paths, and restore tokens are single-use. Inline
 handlers remain temporarily to preserve the existing app; they do not receive
-Node access. Only the desktop AI module makes outbound HTTPS requests, to the
-fixed Anthropic model/message endpoints; redirects are not followed. API help
-buttons open fixed Claude Console pages in the system browser. The database is
+Node access. Desktop AI and workout-provider modules make outbound HTTPS requests
+to fixed official endpoints; redirects are not followed. Setup help opens fixed
+provider pages, and Strava authorization opens its fixed official OAuth endpoint
+in the system browser. The database is
 never replaced automatically if a future schema version is encountered.
 
 Native menu commands travel to the UI through a fixed command channel. A command

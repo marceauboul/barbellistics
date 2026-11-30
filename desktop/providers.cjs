@@ -1,0 +1,240 @@
+// Fixed, read-only provider operations in the desktop process. No generic URL
+// or HTTP operation is exposed to the webpage; redirects are never followed.
+const https = require('node:https');
+const { randomUUID } = require('node:crypto');
+const { authorizeStrava } = require('./strava-oauth.cjs');
+const PROVIDERS = ['hevy', 'liftosaur', 'strava', 'garmin'];
+const HELP = {
+  hevy: 'https://developers.hevy.com/api-key', liftosaur: 'https://www.liftosaur.com/doc/api',
+  strava: 'https://www.strava.com/settings/api', garmin: 'https://connect.garmin.com/app/settings/personalApiToken',
+  strong: 'https://help.strongapp.io/article/235-export-workout-data',
+};
+const MAX_RECORDS = 10000;
+const canceled = () => new Error('Connection or sync canceled. No workouts were imported.');
+function provider(value) { if (!PROVIDERS.includes(value)) throw new Error('Unknown workout provider.'); return value; }
+function secret(value, label = 'API key') {
+  if (typeof value !== 'string' || !/^[\x21-\x7e]{8,8192}$/.test(value.trim())) throw new Error(`Paste a valid ${label}.`);
+  return value.trim();
+}
+function credentials(name, input) {
+  provider(name);
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Enter your connection details.');
+  const result = { lastSync: typeof input.lastSync === 'string' ? input.lastSync.slice(0,50) : null };
+  if (name === 'strava') {
+    if (!/^\d{1,15}$/.test(String(input.clientId))) throw new Error('Enter your numeric Strava Client ID.');
+    result.clientId = String(input.clientId); result.clientSecret = secret(input.clientSecret, 'Strava Client Secret');
+    if (input.refreshToken) result.refreshToken = secret(input.refreshToken, 'Strava refresh token');
+    if (input.accessToken) result.accessToken = secret(input.accessToken, 'Strava access token');
+    if (Number.isFinite(input.expiresAt)) result.expiresAt = input.expiresAt;
+    if (input.athleteId != null) result.athleteId = String(input.athleteId).slice(0,100);
+  } else {
+    result.key = secret(input.key);
+    if (name === 'liftosaur' && !result.key.startsWith('lftsk_')) throw new Error('Paste a Liftosaur key starting with lftsk_.');
+    if (name === 'garmin') result.region = input.region === 'china' ? 'china' : 'global';
+  }
+  return result;
+}
+function request(url, { headers = {}, method = 'GET', body, text = false, signal } = {}) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(canceled()); return; }
+    let done = false, timer, req;
+    const finish = (error, value) => {
+      if (done) return; done = true; clearTimeout(timer); signal?.removeEventListener('abort', abort);
+      error ? reject(error) : resolve(value);
+    };
+    const abort = () => { finish(canceled()); req?.destroy(); };
+    req = https.request(url, { method, headers: { Accept: text ? '*/*' : 'application/json', 'User-Agent': 'Barbellistics-Local', ...headers,
+      ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) } : {}) } }, response => {
+      response.on('error', () => finish(new Error('Provider response was interrupted. Try again.')));
+      response.on('aborted', () => finish(new Error('Provider response was interrupted. Try again.')));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        response.resume();
+        const status = response.statusCode;
+        const message = status === 429 ? 'Provider rate limit reached. Wait before syncing again; your saved history is unchanged.'
+          : [401,403].includes(status) ? 'Provider denied access. Check your key, subscription or authorization, then reconnect.'
+          : `Provider request failed (HTTP ${status}). Try again later.`;
+        finish(new Error(message)); return;
+      }
+      let size = 0; const chunks = [];
+      response.on('data', chunk => {
+        size += chunk.length;
+        if (size > 8 * 1024 * 1024) { finish(new Error('Provider response was too large. No workouts were imported.')); response.destroy(); }
+        else chunks.push(chunk);
+      });
+      response.on('end', () => {
+        try { const value = Buffer.concat(chunks).toString('utf8'); finish(null, text ? value.trim() : JSON.parse(value)); }
+        catch { finish(new Error('Provider returned an unreadable response. No workouts were imported.')); }
+      });
+    });
+    req.on('error', () => finish(new Error('Could not reach the provider. Check your internet connection and try again.')));
+    timer = setTimeout(() => { finish(new Error('Provider request timed out. Try again.')); req.destroy(); }, 30000);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (body) req.write(body); req.end();
+  });
+}
+function activity(raw) {
+  if (!raw || raw.id == null || !raw.start_date || !Number.isFinite(new Date(raw.start_date).getTime())) throw new Error('Provider returned an activity without a valid ID or date.');
+  const result = { id: raw.id, _sourceId: String(raw.id), start_date: new Date(raw.start_date).toISOString(), name: String(raw.name || 'Activity').slice(0,500),
+    type: String(raw.type || 'Workout').slice(0,100), sport_type: String(raw.sport_type || raw.type || 'Workout').slice(0,100) };
+  // Deliberate allowlist: GPS, maps, athlete details, comments and media are discarded.
+  for (const key of ['elapsed_time','moving_time','distance','average_heartrate','max_heartrate','calories','average_speed','total_elevation_gain','average_watts']) {
+    if (typeof raw[key] === 'number' && Number.isFinite(raw[key]) && raw[key] >= 0) result[key] = raw[key];
+  }
+  return result;
+}
+function garminActivity(raw) {
+  const key = raw?.activityType?.typeKey || '';
+  const types = { running:'Run', trail_running:'TrailRun', treadmill_running:'VirtualRun', cycling:'Ride',
+    mountain_biking:'MountainBikeRide', gravel_cycling:'GravelRide', indoor_cycling:'VirtualRide', walking:'Walk', hiking:'Hike',
+    lap_swimming:'Swim', open_water_swimming:'Swim', strength_training:'WeightTraining', hiit:'HighIntensityIntervalTraining',
+    cardio_training:'Cardio', fitness_equipment:'Cardio', yoga:'Yoga', pilates:'Pilates', rowing:'Rowing', indoor_rowing:'Rowing' };
+  // GMT strings explicitly lack a suffix in Garmin's schema; never interpret as local time.
+  const start = typeof raw?.startTimeGMT === 'string' ? raw.startTimeGMT.replace(' ', 'T').replace(/Z$/, '') + 'Z' : null;
+  const mapped = activity({ id: raw?.activityId, start_date: start, name: raw?.activityName,
+    type: types[key] || 'Other', elapsed_time: raw?.elapsedDuration ?? raw?.duration,
+    moving_time: raw?.movingDuration ?? raw?.duration, distance: raw?.distance, average_heartrate: raw?.averageHR,
+    max_heartrate: raw?.maxHR, calories: raw?.calories, average_speed: raw?.averageSpeed,
+    total_elevation_gain: raw?.elevationGain, average_watts: raw?.avgPower });
+  mapped.garminType = key; return mapped;
+}
+
+class WorkoutProviders {
+  constructor(vaults, store, openExternal, transport = request) {
+    this.vaults = vaults; this.store = store; this.openExternal = openExternal; this.request = transport;
+    this.active = new Map(); this.pending = new Map(); this.progress = new Map();
+  }
+  async status() {
+    return Promise.all(PROVIDERS.map(async name => {
+      let saved, error;
+      try { if (this.vaults[name].configured()) saved = await this.vaults[name].read(); } catch (e) { error = e.message; }
+      return { provider: name, connected: this.vaults[name].configured(), lastSync: saved?.lastSync || null,
+        busy: this.active.has(name), progress: this.progress.get(name) || '', error };
+    }));
+  }
+  cancel(name) {
+    provider(name); this.active.get(name)?.abort(); this.pending.delete(name);
+  }
+  cancelAll() { for (const name of PROVIDERS) this.cancel(name); }
+  async remove(name) { this.cancel(name); this.vaults[name].remove(); return { disconnected: true }; }
+  async operation(name, action) {
+    provider(name);
+    if (this.active.has(name)) throw new Error('This provider is busy. Cancel its current operation first.');
+    this.pending.delete(name);
+    const controller = new AbortController(); this.active.set(name, controller);
+    const deadline = setTimeout(() => controller.abort(), 10 * 60 * 1000);
+    try { return await action(controller.signal); }
+    finally { clearTimeout(deadline); this.active.delete(name); this.progress.delete(name); }
+  }
+  async connect(name, input) {
+    return this.operation(name, async signal => {
+      const value = credentials(name, input);
+      this.progress.set(name, name === 'strava' ? 'Complete authorization in your browser…' : 'Checking access…');
+      if (name === 'strava') {
+        const auth = await authorizeStrava(value.clientId, this.openExternal, signal);
+        const result = await this.request('https://www.strava.com/oauth/token', { method: 'POST', signal,
+          body: new URLSearchParams({ client_id: value.clientId, client_secret: value.clientSecret, code: auth.code, grant_type: 'authorization_code', redirect_uri: auth.redirect }).toString() });
+        Object.assign(value, this.tokens(result), { athleteId: String(result.athlete?.id || '') });
+        const previous = this.vaults[name].configured() ? await this.vaults[name].read() : null;
+        if (previous?.athleteId && previous.athleteId !== value.athleteId) throw new Error('This is a different Strava account. Disconnect the previous account first.');
+      }
+      await this.fetch(name, value, signal, true);
+      await this.vaults[name].save(value, signal);
+      return { connected: true };
+    });
+  }
+  tokens(result) {
+    if (!Number.isFinite(result.expires_at)) throw new Error('Strava did not return a valid token expiry.');
+    return { accessToken: secret(result.access_token, 'Strava access token'), refreshToken: secret(result.refresh_token, 'Strava refresh token'), expiresAt: result.expires_at };
+  }
+  async fetch(name, saved, signal, test = false) {
+    let headers, base;
+    if (name === 'strava') {
+      if (!saved.accessToken || saved.expiresAt < Date.now() / 1000 + 60) {
+        const result = await this.request('https://www.strava.com/oauth/token', { method:'POST', signal,
+          body:new URLSearchParams({ client_id:saved.clientId, client_secret:saved.clientSecret, refresh_token:saved.refreshToken, grant_type:'refresh_token' }).toString() });
+        Object.assign(saved, this.tokens(result));
+        // Persist a rotated refresh token before any activity request can fail.
+        if (!test) await this.vaults[name].save(saved, signal);
+      }
+      base = 'https://www.strava.com/api/v3/athlete/activities'; headers = { Authorization: `Bearer ${saved.accessToken}` };
+    } else if (name === 'garmin') {
+      base = `https://personal.connectapi.garmin.${saved.region === 'china' ? 'cn' : 'com'}`;
+      const token = await this.request(`${base}/personalapitoken-service/personal-api/personal-api-key/token`, { method:'POST', signal, text:true, headers:{ Authorization:`ApiKey ${saved.key}` } });
+      headers = { Authorization:`Bearer ${secret(token, 'Garmin access token')}` };
+      base += '/activitylist-service/activities/search/activities';
+    } else if (name === 'hevy') { base = 'https://api.hevyapp.com/v1/workouts'; headers = { 'api-key': saved.key }; }
+    else { base = 'https://www.liftosaur.com/api/v1/history'; headers = { Authorization:`Bearer ${saved.key}` }; }
+    const records = [], seen = new Set(); let page = 1, cursor, bytes = 0;
+    while (true) {
+      if (signal.aborted) throw canceled();
+      const query = name === 'hevy' ? { page, pageSize:10 } : name === 'strava' ? { page, per_page:200 }
+        : name === 'garmin' ? { start:records.length, limit:99 } : { limit:200, ...(cursor != null ? { cursor } : {}) };
+      const result = await this.request(`${base}?${new URLSearchParams(query)}`, { headers, signal });
+      const rows = name === 'hevy' ? result.workouts : name === 'liftosaur' ? result.data?.records : result;
+      if (!Array.isArray(rows)) throw new Error('Provider returned an unexpected workout list. No workouts were imported.');
+      if (test) return [];
+      for (const raw of rows) {
+        if (!raw || raw.id == null && raw.activityId == null) throw new Error('A provider workout is missing its ID. No workouts were imported.');
+        const id = String(raw.id ?? raw.activityId);
+        if (seen.has(id)) throw new Error('Provider pagination repeated a workout. Try syncing again.');
+        seen.add(id);
+        const row = name === 'garmin' ? garminActivity(raw) : name === 'strava' ? activity(raw) : raw;
+        bytes += Buffer.byteLength(JSON.stringify(row));
+        if (records.length >= MAX_RECORDS || bytes > 50 * 1024 * 1024) throw new Error('History exceeds the sync limit (10,000 workouts / 50 MB). Use a file import. No workouts were imported.');
+        records.push(row);
+      }
+      this.progress.set(name, `Downloaded ${records.length.toLocaleString()} workouts…`);
+      if (name === 'hevy') {
+        if (!Number.isInteger(result.page_count) || result.page_count < 0 || result.page !== page) throw new Error('Hevy returned invalid pagination.');
+        if (page >= result.page_count) break;
+      } else if (name === 'liftosaur') {
+        if (typeof result.data.hasMore !== 'boolean') throw new Error('Liftosaur returned invalid pagination.');
+        if (!result.data.hasMore) break;
+        if (!['number','string'].includes(typeof result.data.nextCursor) || String(result.data.nextCursor) === String(cursor)) throw new Error('Liftosaur returned invalid pagination.');
+        cursor = result.data.nextCursor;
+      } else if (rows.length < (name === 'garmin' ? 99 : 200)) break;
+      if (!rows.length || page >= 1000) throw new Error('Provider pagination did not finish. No workouts were imported.');
+      page++;
+    }
+    return records;
+  }
+  async prepare(name) {
+    return this.operation(name, async signal => {
+      const saved = await this.vaults[name].read();
+      const generation = this.vaults[name].generation;
+      const records = await this.fetch(name, saved, signal);
+      if (signal.aborted || generation !== this.vaults[name].generation) throw canceled();
+      const ticket = randomUUID();
+      this.pending.set(name, { ticket, generation, count: records.length, saved, expires:Date.now() + 120000 });
+      return { ticket, records };
+    });
+  }
+  async commit(name, ticket, workouts) {
+    provider(name);
+    const pending = this.pending.get(name); this.pending.delete(name);
+    if (!pending || pending.ticket !== ticket || pending.expires < Date.now() || pending.generation !== this.vaults[name].generation) throw canceled();
+    if (!Array.isArray(workouts) || workouts.length !== pending.count) throw new Error('Some workouts could not be read. Nothing was imported.');
+    // Validate the complete batch before the store's single atomic transaction.
+    if (name === 'strava') {
+      // Sync updates provider metrics without erasing exercises added by a user
+      // to previously imported Strava records (including hosted AI captures).
+      const previous = new Map(this.store.loadWorkouts(name).map(row => [String(row._sourceId ?? row.id), row]));
+      workouts = workouts.map(row => {
+        const old = previous.get(String(row._sourceId ?? row.id));
+        if (!old) return row;
+        const preserved = {};
+        for (const key of ['exercises','_aiParsed','_aiComments','description']) {
+          if (old[key] !== undefined) preserved[key] = old[key];
+        }
+        return { ...row, ...preserved };
+      });
+    }
+    const result = this.store.saveWorkouts(name, workouts);
+    const lastSync = new Date().toISOString();
+    let warning;
+    try { await this.vaults[name].save({ ...pending.saved, lastSync }); }
+    catch { warning = 'Workouts saved, but connection status could not be updated. Reconnect before syncing again.'; }
+    return { ...result, count: workouts.length, lastSync, warning };
+  }
+}
+module.exports = { WorkoutProviders, credentials, request, activity, garminActivity, PROVIDERS, HELP };

@@ -1,9 +1,7 @@
 // Provider credentials and HTTPS requests belong to the desktop process only.
 // This module has no database access: AI output is always an unsaved draft.
 const https = require('node:https');
-const { readFileSync, writeFileSync, renameSync, unlinkSync, existsSync, mkdirSync, statSync } = require('node:fs');
-const { dirname } = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { ProtectedVault } = require('./credentials.cjs');
 const { SYSTEM_PROMPT, TOOL_DEFINITION } = require('./ai-schema.cjs');
 
 const MODEL = 'claude-sonnet-4-6'; // Same extraction model as the hosted edition.
@@ -19,45 +17,12 @@ function validateKey(value) {
   return value.trim();
 }
 
-class CredentialVault {
+class CredentialVault extends ProtectedVault {
   constructor(file, safeStorage, platform = process.platform) {
-    this.file = file; this.crypto = safeStorage; this.platform = platform; this.generation = 0;
+    super(file, safeStorage, platform, { validate: validateKey, encode: value => value, decode: value => value,
+      missing: 'Connect your Claude API key in Settings → AI first.',
+      unreadable: 'The saved API key could not be unlocked. Reconnect it in Settings → AI.' });
   }
-  configured() { return existsSync(this.file); }
-  async available() {
-    // The supported installers are Mac/Windows. Never fall back to plaintext.
-    if (!['darwin', 'win32'].includes(this.platform) || !await this.crypto.isAsyncEncryptionAvailable()) {
-      throw new Error('Secure credential storage is unavailable. Unlock your computer’s credential store and try again.');
-    }
-  }
-  async save(key, signal) {
-    const generation = this.generation;
-    await this.available();
-    const encrypted = await this.crypto.encryptStringAsync(validateKey(key));
-    if (signal?.aborted || generation !== this.generation) throw canceled();
-    mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
-    const temporary = `${this.file}.${randomUUID()}.tmp`;
-    try {
-      writeFileSync(temporary, encrypted, { mode: 0o600, flag: 'wx' });
-      renameSync(temporary, this.file);
-    } finally { if (existsSync(temporary)) unlinkSync(temporary); }
-  }
-  async read() {
-    const generation = this.generation;
-    if (!this.configured()) throw new Error('Connect your Claude API key in Settings → AI first.');
-    await this.available();
-    try {
-      if (statSync(this.file).size > 16384) throw new Error();
-      const decrypted = await this.crypto.decryptStringAsync(readFileSync(this.file));
-      if (generation !== this.generation) throw canceled();
-      const key = validateKey(decrypted.result);
-      if (decrypted.shouldReEncrypt) await this.save(key);
-      return key;
-    } catch {
-      throw new Error('The saved API key could not be unlocked. Reconnect it in Settings → AI.');
-    }
-  }
-  remove() { this.generation++; if (this.configured()) unlinkSync(this.file); }
 }
 
 function providerError(status) {
