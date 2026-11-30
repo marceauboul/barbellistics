@@ -9,3 +9,10 @@ dist-desktop/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+private-exports/
+local-data/
