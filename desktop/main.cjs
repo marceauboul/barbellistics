@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu, nativeTheme } = require('electron');
 const { readFileSync, writeFileSync, renameSync, statSync, mkdirSync } = require('node:fs');
 const { join, resolve, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
 
 const UI = join(__dirname, 'ui');
+const APP_ICON = app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(UI, 'app-icon.png');
 const HOME = 'barbellistics://app/app.html';
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'";
 protocol.registerSchemesAsPrivileged([{ scheme: 'barbellistics', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -16,6 +17,59 @@ app.setPath('userData', process.env.BARBELLISTICS_TEST_DATA_DIR || join(app.getP
 let store;
 let window;
 let pendingRestore = null;
+let rendererReady = false;
+let pendingCommand = null;
+
+function windowState() {
+  return { platform: process.platform, appearance: nativeTheme.themeSource,
+    dark: nativeTheme.shouldUseDarkColors, reducedTransparency: nativeTheme.prefersReducedTransparency,
+    focused: window?.isFocused() ?? false, fullScreen: window?.isFullScreen() ?? false };
+}
+
+function publishWindowState() {
+  if (window && !window.isDestroyed()) window.webContents.send('local:window-state', windowState());
+}
+
+function sendCommand(command) {
+  pendingCommand = command;
+  if (!window || window.isDestroyed()) {
+    createWindow().catch(error => dialog.showErrorBox('Barbellistics could not open', error.message));
+  } else if (rendererReady) {
+    pendingCommand = null;
+    window.webContents.send('local:command', command);
+  }
+}
+
+function installMenu() {
+  const mac = process.platform === 'darwin';
+  const settings = { id: 'local-settings', label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: () => sendCommand('settings') };
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(mac ? [{ label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, settings,
+      { type: 'separator' }, { role: 'services' }, { type: 'separator' },
+      { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] }] : []),
+    { label: 'File', submenu: [
+      { id: 'local-new-workout', label: 'New Workout', accelerator: 'CmdOrCtrl+N', click: () => sendCommand('new-workout') },
+      { id: 'local-import', label: 'Import Workouts…', accelerator: 'CmdOrCtrl+O', click: () => sendCommand('import') },
+      { id: 'local-backup', label: 'Save Backup…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendCommand('backup') },
+      { id: 'local-search', label: 'Find Workout…', accelerator: 'CmdOrCtrl+F', click: () => sendCommand('search') },
+      { type: 'separator' }, ...(!mac ? [settings, { type: 'separator' }] : []), { role: 'close' },
+      ...(!mac ? [{ role: 'quit' }] : []),
+    ] },
+    { role: 'editMenu' },
+    { label: 'View', submenu: [
+      { id: 'local-toggle-sidebar', label: 'Toggle Sidebar', accelerator: 'CmdOrCtrl+B', click: () => sendCommand('toggle-sidebar') },
+      { type: 'separator' },
+      ...['Overview', 'All Workouts', 'Volume & Frequency', 'Personal Records', 'Strength Progress', 'Hybrid Training', 'Comparison']
+        .map((label, index) => ({ label, accelerator: `CmdOrCtrl+${index + 1}`,
+          click: () => sendCommand(['overview','workouts','volume','prs','progress','cardio','comparison'][index]) })),
+      { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
+      { type: 'separator' }, { role: 'togglefullscreen' },
+      ...(!app.isPackaged ? [{ role: 'toggleDevTools' }] : []),
+    ] },
+    { role: 'windowMenu' },
+    ...(!mac ? [{ label: 'Help', submenu: [{ role: 'about' }] }] : []),
+  ]));
+}
 
 function register(channel, handler) {
   ipcMain.handle(channel, (event, ...args) => {
@@ -28,7 +82,19 @@ function register(channel, handler) {
 
 function installHandlers() {
   register('local:preferences:get', () => store.getPreferences());
-  register('local:preferences:save', updates => store.savePreferences(updates));
+  register('local:preferences:save', updates => {
+    const saved = store.savePreferences(updates);
+    if (Object.hasOwn(updates, 'theme')) {
+      nativeTheme.themeSource = updates.theme || 'system';
+      publishWindowState();
+    }
+    return saved;
+  });
+  register('local:window-state:get', windowState);
+  register('local:renderer:ready', () => {
+    rendererReady = true;
+    if (pendingCommand) sendCommand(pendingCommand);
+  });
   register('local:workouts:load', (source, options) => store.loadWorkouts(source, options));
   register('local:workouts:save', (source, workouts) => store.saveWorkouts(source, workouts));
   register('local:workouts:delete', (source, id) => store.deleteWorkouts(source, id));
@@ -75,8 +141,12 @@ function installHandlers() {
 }
 
 async function createWindow() {
+  rendererReady = false;
+  const mac = process.platform === 'darwin';
   window = new BrowserWindow({ width: 1380, height: 940, minWidth: 780, minHeight: 600,
-    title: 'Barbellistics Local', show: false, backgroundColor: '#f7f8fa',
+    title: 'Barbellistics', icon: APP_ICON, show: false, backgroundColor: mac ? '#00000000' : '#f7f7f8',
+    ...(mac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 20 },
+      vibrancy: 'sidebar', visualEffectState: 'followWindow' } : {}),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), nodeIntegration: false,
       contextIsolation: true, sandbox: true, webSecurity: true, devTools: !app.isPackaged } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -85,6 +155,8 @@ async function createWindow() {
     if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();
   });
   window.once('ready-to-show', () => window.show());
+  window.on('closed', () => { rendererReady = false; });
+  for (const event of ['focus', 'blur', 'enter-full-screen', 'leave-full-screen']) window.on(event, publishWindowState);
   await window.loadURL(HOME);
 }
 
@@ -92,6 +164,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.focus(); } });
   app.whenReady().then(async () => {
+    // The development launcher otherwise keeps Electron's default Dock icon.
+    if (process.platform === 'darwin') app.dock.setIcon(APP_ICON);
+    if (process.platform === 'win32') app.setAppUserModelId('com.barbellistics.local');
+    app.setAboutPanelOptions({ applicationName: 'Barbellistics', applicationVersion: app.getVersion(),
+      iconPath: APP_ICON, copyright: 'Barbellistics contributors' });
     protocol.handle('barbellistics', async request => {
       const url = new URL(request.url);
       const path = resolve(UI, '.' + decodeURIComponent(url.pathname));
@@ -110,12 +187,11 @@ else {
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     store = new LocalStore(join(app.getPath('userData'), 'barbellistics.sqlite'));
+    nativeTheme.themeSource = store.getPreferences().theme || 'system';
+    nativeTheme.on('updated', publishWindowState);
     store.automaticBackup();
     installHandlers();
-    Menu.setApplicationMenu(Menu.buildFromTemplate([
-      ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
-      { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' },
-    ]));
+    installMenu();
     await createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   }).catch(error => { dialog.showErrorBox('Barbellistics could not start', error.message); app.quit(); });

@@ -35,7 +35,8 @@ test('offline manual logging, analytics, preferences, restart and portable backu
   await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
   expect(await page.evaluate(() => workoutVolume(allWorkouts[0]))).toBe(2775);
-  await page.evaluate(() => { saveUnitPref('kg'); toggleTheme(); });
+  // Appearance now follows the OS by default, so select an explicit persisted theme.
+  await page.evaluate(() => { saveUnitPref('kg'); applyTheme('dark'); });
   await expect.poll(() => page.evaluate(async () => (await barbellisticsLocal.getPreferences()).unit_pref)).toBe('kg');
   await desktop.close(); desktop = null;
   await launch();
@@ -145,5 +146,59 @@ test('manual cardio and HIIT feed their charts without inventing heart rate', as
   expect(await page.evaluate(() => getAnalyticsActivities().every(a => a.average_heartrate == null))).toBe(true);
   await page.evaluate(() => { switchTab('settings'); switchSettingsTab('data'); });
   await expect(page.locator('#local-data-list')).toContainText('Logged: 2 workouts');
+  expect(errors).toEqual([]);
+});
+
+test('native menu, system appearance, sidebar and narrow window remain usable', async () => {
+  expect(await page.evaluate(() => document.body.dataset.platform)).toBe(process.platform);
+  expect(await desktop.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe('system');
+  expect(await page.evaluate(async () => (await barbellisticsLocal.getPreferences()).theme)).toBeUndefined();
+  await desktop.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('local-new-workout').click());
+  await expect(page.locator('#local-workout-name')).toBeVisible();
+  await page.locator('.log-sheet-close').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Save workout', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.log-sheet-close')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
+  await desktop.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('local-settings').click());
+  await expect(page.locator('#settings-preferences')).toBeVisible();
+  await page.locator('#desktop-appearance').selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await desktop.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe('dark');
+  await page.locator('#desktop-appearance').selectOption('system');
+  await expect.poll(() => page.evaluate(async () => (await barbellisticsLocal.getPreferences()).theme)).toBeNull();
+  expect(await desktop.evaluate(({ nativeTheme }) => nativeTheme.themeSource)).toBe('system');
+  // Native appearance updates also reach the web content, without rewriting the preference.
+  await desktop.evaluate(({ nativeTheme }) => { nativeTheme.themeSource = 'light'; });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(async () => (await barbellisticsLocal.getPreferences()).theme)).toBeNull();
+  await desktop.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('local-toggle-sidebar').click());
+  await expect(page.locator('body')).toHaveClass(/desktop-sidebar-collapsed/);
+  expect(await page.locator('#desktop-sidebar').evaluate(el => el.inert)).toBe(true);
+  await page.getByRole('button', { name:'Show sidebar', exact:true }).click();
+  await expect(page.locator('body')).not.toHaveClass(/desktop-sidebar-collapsed/);
+  await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(780, 680));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await page.getByRole('button', { name:'Try sample data', exact:true }).click();
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await expect(page.locator('[data-desktop-nav="workouts"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#desktop-page-title')).toHaveText('All Workouts');
+  await desktop.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('local-search').click());
+  await expect(page.locator('#workout-search')).toBeFocused();
+  await page.locator('[data-desktop-nav="overview"]').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-desktop-nav="workouts"]')).toBeFocused();
+  if (process.platform === 'darwin') {
+    expect(await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getWindowButtonPosition())).toEqual({ x:20, y:20 });
+    await page.close();
+    const reopened = desktop.waitForEvent('window');
+    await desktop.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('local-new-workout').click());
+    page = await reopened;
+    page.on('pageerror', error => errors.push(error.message));
+    await expect(page.locator('#local-workout-name')).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });

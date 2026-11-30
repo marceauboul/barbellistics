@@ -2,6 +2,19 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 // Explicit operations only. Never expose ipcRenderer, SQL, arbitrary paths or URLs.
 contextBridge.exposeInMainWorld('barbellisticsLocal', {
+  platform: process.platform,
+  getWindowState: () => ipcRenderer.invoke('local:window-state:get'),
+  ready: () => ipcRenderer.invoke('local:renderer:ready'),
+  onWindowState: callback => {
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on('local:window-state', listener);
+    return () => ipcRenderer.removeListener('local:window-state', listener);
+  },
+  onCommand: callback => {
+    const listener = (_event, command) => callback(command);
+    ipcRenderer.on('local:command', listener);
+    return () => ipcRenderer.removeListener('local:command', listener);
+  },
   getPreferences: () => ipcRenderer.invoke('local:preferences:get'),
   savePreferences: updates => ipcRenderer.invoke('local:preferences:save', updates),
   loadWorkouts: (source, options) => ipcRenderer.invoke('local:workouts:load', source, options),
