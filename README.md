@@ -29,10 +29,10 @@ release checks are complete; downloading the source ZIP is for development.
 | Strong | CSV import, with lb/kg selection | CSV import |
 | Hevy | Existing history through a Barbellistics export | API sync |
 | Strava | Existing history through a Barbellistics export | OAuth connection and API sync |
-| Manual | Offline lifting, HIIT and cardio entry | Existing manual/AI-assisted flow |
+| Manual | Offline entry; optional Claude photo/text parsing with your own API key | Existing manual/AI-assisted flow |
 
 Imported workouts feed the same unified timeline and analytics. Live API
-connections, AI parsing, email and automatic updates are later desktop
+connections, email and automatic updates are later desktop
 milestones. Charts that require heart rate, GPS, segments or other optional
 fields can only show those metrics when the imported data contains them.
 
@@ -88,7 +88,7 @@ For hosted-app development, read [the main-app architecture](docs/architecture-m
 
 ## Privacy
 
-The local desktop edition operates without network access. Workouts and preferences stay on the computer unless the user saves a backup elsewhere. Local databases and JSON backups are not encrypted by the app.
+The local desktop edition works offline for analytics and manual logging. Optional AI parsing sends only the photo/text you submit directly to Anthropic using your own API key. Keys use OS-backed encrypted storage and are excluded from workout backups. Local workout databases and JSON backups are not encrypted by the app.
 
 The hosted edition stores user data in Supabase and calls external services through authenticated server functions. See the architecture documentation for its credential boundary.
 

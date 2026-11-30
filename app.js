@@ -5926,6 +5926,7 @@ function openLogWorkout() {
 }
 
 function closeLogWorkout() {
+  if (_local) window.BarbellisticsLocalAI?.cancel();
   const overlay = document.getElementById('log-overlay');
   if (!overlay) return;
   overlay.classList.remove('open');

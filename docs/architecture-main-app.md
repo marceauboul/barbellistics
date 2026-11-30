@@ -142,6 +142,8 @@ For near-term work, avoid a rewrite. Prefer small extraction steps that keep beh
 The shared vanilla frontend also runs in Electron with an explicit local storage
 bridge, SQLite persistence and bundled reference data. The hosted startup and
 Supabase paths remain the default in browsers. Desktop builds include their own
-Chart.js, deny network requests, bypass accounts/billing, and add offline manual
-entry plus portable backup/restore. See [local-desktop.md](local-desktop.md) for
+Chart.js, deny renderer network requests, bypass Barbellistics accounts/billing,
+and add offline manual entry plus portable backup/restore. Optional Claude parsing
+uses a narrow desktop-process HTTPS client and OS-encrypted user-supplied keys;
+AI output is an unsaved draft until reviewed and saved locally. See [local-desktop.md](local-desktop.md) for
 installation, data migration, security boundaries and release limitations.
