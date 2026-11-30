@@ -66,7 +66,7 @@
     }, 1500);
     try {
       message(name, 'Connecting…'); await refreshStatus();
-      await operation(() => generations.get(name) === generation);
+      await operation(() => generations.get(name) === generation && !_usingSampleData);
     } catch (error) { await bridge.cancelProvider(name).catch(() => {}); message(name, error.message, true); }
     finally { busy.delete(name); clearInterval(poll); await refreshStatus().catch(window.BarbellisticsLocalUI.showError); }
   }
@@ -83,7 +83,7 @@
     await run(name, async current => {
       message(name, 'Downloading workout history…');
       const { ticket, records } = await bridge.prepareProviderSync(name);
-      if (!current()) return;
+      if (!current()) { await bridge.cancelProvider(name); return; }
       let workouts;
       if (name === 'hevy') {
         // Hevy's current REST schema calls this field `type`; keep the shared
@@ -97,7 +97,7 @@
           return { ...parsed[0], _providerId:String(record.id) };
         });
       } else workouts = records;
-      if (!current()) return;
+      if (!current()) { await bridge.cancelProvider(name); return; }
       const result = await bridge.commitProviderSync(name, ticket, workouts);
       await window.BarbellisticsLocalUI.reloadSavedData();
       message(name, result.warning || `Synced ${result.count.toLocaleString()} workout${result.count === 1 ? '' : 's'}. Matching source IDs were updated.`);

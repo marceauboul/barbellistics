@@ -127,7 +127,9 @@ Deleting a local copy does not delete the original, and it can return on sync.
 All pages must download and parse successfully before one database transaction
 saves the batch. Failed requests, invalid data, rate limits or cancellation
 before that transaction preserve saved workouts. Cancel cannot undo a completed
-save. Limits are 10,000 workouts / 50 MB per sync, 8 MB per response, a 30-second
+save. Clearing a source or restoring a backup also cancels pending sync work,
+so an old request cannot immediately repopulate cleared/restored data.
+Limits are 10,000 workouts / 50 MB per sync, 8 MB per response, a 30-second
 request deadline and a ten-minute overall deadline. Requests are not retried
 automatically. Large histories may require file imports; rate-limited users
 should wait for the provider's limit to reset before trying again.
