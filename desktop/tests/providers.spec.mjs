@@ -119,6 +119,11 @@ test('failed sync and cancellation preserve history; narrow provider bridge and 
   await desktop.evaluate(() => { globalThis.__providersTest.status = 200;globalThis.__providersTest.hang = true; });
   await card('hevy').locator('[data-sync]').click();await expect(card('hevy').locator('[data-cancel]')).toBeVisible();await card('hevy').locator('[data-cancel]').click();
   await expect(card('hevy').locator('[data-sync]')).toBeEnabled();expect(await page.evaluate(() => hevyWorkouts.length)).toBe(1);
+  await card('hevy').locator('[data-sync]').click();
+  await expect(card('hevy').locator('[data-cancel]')).toBeVisible();
+  await page.evaluate(() => barbellisticsLocal.deleteWorkouts('hevy'));
+  await expect(card('hevy').locator('[data-sync]')).toBeEnabled();
+  expect(await page.evaluate(async () => (await barbellisticsLocal.loadWorkouts('hevy')).length)).toBe(0);
   await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(780,680));
   expect(await page.locator('#local-connections').evaluate(el => el.scrollWidth <= el.clientWidth+1)).toBe(true);
   expect(await page.evaluate(() => Object.keys(barbellisticsLocal).some(key => /get.*key|decrypt|request|fetch/i.test(key)))).toBe(false);

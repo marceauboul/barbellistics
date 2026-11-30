@@ -123,7 +123,10 @@ function installHandlers() {
   });
   register('local:workouts:load', (source, options) => store.loadWorkouts(source, options));
   register('local:workouts:save', (source, workouts) => store.saveWorkouts(source, workouts));
-  register('local:workouts:delete', (source, id) => store.deleteWorkouts(source, id));
+  register('local:workouts:delete', (source, id) => {
+    if (PROVIDERS.includes(source)) providers.cancel(source);
+    return store.deleteWorkouts(source, id);
+  });
   register('local:standards', () => JSON.parse(readFileSync(join(UI, 'standards.json'), 'utf8')));
   register('local:backup:folder', async () => {
     mkdirSync(store.backupDirectory, { recursive: true, mode: 0o700 });
@@ -162,6 +165,7 @@ function installHandlers() {
       detail: `${pending.parsed.summary.workouts} workouts. Matching source IDs are updated. A safety backup is saved first.`,
       buttons: ['Cancel', mode === 'replace' ? 'Replace data' : 'Merge data'], defaultId: 0, cancelId: 0 });
     if (result.response !== 1) return { canceled: true };
+    providers.cancelAll();
     return store.restore(pending.parsed, mode);
   });
 }

@@ -20,8 +20,8 @@
     "hash": "87d26872662d14ac58601cbb24e6a7ac"
   },
   "js/local-integrations.js": {
-    "mtime": 1796069062.8308346,
-    "hash": "18cd06f07533565c7721d0a2dacbf251"
+    "mtime": 1796069543.4018452,
+    "hash": "5d41c3712cb0e92aba62cb872a26d551"
   },
   "js/local-ai.js": {
     "mtime": 1796067989.9387653,
@@ -84,8 +84,8 @@
     "hash": "b6c43975a656564d7922e369b3686d7c"
   },
   "desktop/tests/providers.spec.mjs": {
-    "mtime": 1796069062.8311365,
-    "hash": "ccc0d77ecbc0dcca76b838d2741b5cc3"
+    "mtime": 1796069522.549627,
+    "hash": "67c673521408f05d766f5ea3fa249a4a"
   },
   "supabase/migrations/012_adjust_strength_standards.sql": {
     "mtime": 1796067990.0065815,
@@ -320,8 +320,8 @@
     "hash": "9fcb366b725d12cda03cd444127161cd"
   },
   "docs/local-integrations.md": {
-    "mtime": 1796069280.694186,
-    "hash": "a2e0799eaa9ccf838d9943c91104e851"
+    "mtime": 1796069522.593246,
+    "hash": "2905e8398f38d86960d5bc255f1cbb81"
   },
   "docs/owner-dashboard.md": {
     "mtime": 1796067989.9083703,
