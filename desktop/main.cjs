@@ -1,0 +1,130 @@
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu } = require('electron');
+const { readFileSync, writeFileSync, renameSync, statSync, mkdirSync } = require('node:fs');
+const { join, resolve, sep } = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { randomUUID } = require('node:crypto');
+const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
+
+const UI = join(__dirname, 'ui');
+const HOME = 'barbellistics://app/app.html';
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'";
+protocol.registerSchemesAsPrivileged([{ scheme: 'barbellistics', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+
+// A separate Electron profile keeps desktop data apart from browser/SaaS data.
+app.setName('Barbellistics Local');
+app.setPath('userData', process.env.BARBELLISTICS_TEST_DATA_DIR || join(app.getPath('appData'), 'Barbellistics Local'));
+let store;
+let window;
+let pendingRestore = null;
+
+function register(channel, handler) {
+  ipcMain.handle(channel, (event, ...args) => {
+    const url = new URL(event.senderFrame.url);
+    if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame
+        || url.protocol !== 'barbellistics:' || url.host !== 'app' || url.pathname !== '/app.html') throw new Error('Untrusted app window.');
+    return handler(...args);
+  });
+}
+
+function installHandlers() {
+  register('local:preferences:get', () => store.getPreferences());
+  register('local:preferences:save', updates => store.savePreferences(updates));
+  register('local:workouts:load', (source, options) => store.loadWorkouts(source, options));
+  register('local:workouts:save', (source, workouts) => store.saveWorkouts(source, workouts));
+  register('local:workouts:delete', (source, id) => store.deleteWorkouts(source, id));
+  register('local:standards', () => JSON.parse(readFileSync(join(UI, 'standards.json'), 'utf8')));
+  register('local:backup:folder', async () => {
+    mkdirSync(store.backupDirectory, { recursive: true, mode: 0o700 });
+    const error = await shell.openPath(store.backupDirectory);
+    if (error) throw new Error(error);
+  });
+  register('local:backup:export', async () => {
+    const result = await dialog.showSaveDialog(window, {
+      title: 'Save Barbellistics backup', defaultPath: `barbellistics-backup-${new Date().toISOString().slice(0,10)}.json`,
+      filters: [{ name: 'Barbellistics backup', extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    const temporary = result.filePath + '.' + randomUUID() + '.tmp';
+    writeFileSync(temporary, JSON.stringify(store.exportData(), null, 2), { mode: 0o600 });
+    renameSync(temporary, result.filePath);
+    return { canceled: false };
+  });
+  register('local:backup:preview', async () => {
+    pendingRestore = null;
+    const result = await dialog.showOpenDialog(window, { title: 'Import a Barbellistics export or backup',
+      properties: ['openFile'], filters: [{ name: 'Barbellistics JSON', extensions: ['json'] }] });
+    if (result.canceled || !result.filePaths[0]) return { canceled: true };
+    if (statSync(result.filePaths[0]).size > MAX_BYTES) throw new Error('Choose a file smaller than 100 MB.');
+    const parsed = parseBackup(readFileSync(result.filePaths[0], 'utf8'));
+    const token = randomUUID();
+    pendingRestore = { token, parsed };
+    return { token, ...parsed.summary };
+  });
+  register('local:backup:restore', async (token, mode) => {
+    if (!pendingRestore || pendingRestore.token !== token) throw new Error('Choose the backup again.');
+    if (!['merge', 'replace'].includes(mode)) throw new Error('Choose merge or replace.');
+    const pending = pendingRestore;
+    pendingRestore = null; // Single-use, including cancel.
+    const result = await dialog.showMessageBox(window, { type: 'question', title: 'Restore backup',
+      message: mode === 'replace' ? 'Replace your current local data?' : 'Merge these workouts into your local data?',
+      detail: `${pending.parsed.summary.workouts} workouts. Matching source IDs are updated. A safety backup is saved first.`,
+      buttons: ['Cancel', mode === 'replace' ? 'Replace data' : 'Merge data'], defaultId: 0, cancelId: 0 });
+    if (result.response !== 1) return { canceled: true };
+    return store.restore(pending.parsed, mode);
+  });
+}
+
+async function createWindow() {
+  window = new BrowserWindow({ width: 1380, height: 940, minWidth: 780, minHeight: 600,
+    title: 'Barbellistics Local', show: false, backgroundColor: '#f7f8fa',
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), nodeIntegration: false,
+      contextIsolation: true, sandbox: true, webSecurity: true, devTools: !app.isPackaged } });
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event, url) => {
+    const target = new URL(url);
+    if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();
+  });
+  window.once('ready-to-show', () => window.show());
+  await window.loadURL(HOME);
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.focus(); } });
+  app.whenReady().then(async () => {
+    protocol.handle('barbellistics', async request => {
+      const url = new URL(request.url);
+      const path = resolve(UI, '.' + decodeURIComponent(url.pathname));
+      if (url.host !== 'app' || !path.startsWith(resolve(UI) + sep)) return new Response('', { status: 403 });
+      try {
+        const response = await net.fetch(pathToFileURL(path).href);
+        const headers = new Headers(response.headers);
+        headers.set('Content-Security-Policy', CSP);
+        headers.set('X-Content-Type-Options', 'nosniff');
+        return new Response(response.body, { status: response.status, headers });
+      } catch { return new Response('File not found', { status: 404 }); }
+    });
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+      callback({ cancel: !['barbellistics:', 'file:', 'devtools:', 'data:', 'blob:'].includes(new URL(details.url).protocol) });
+    });
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    session.defaultSession.setPermissionCheckHandler(() => false);
+    store = new LocalStore(join(app.getPath('userData'), 'barbellistics.sqlite'));
+    store.automaticBackup();
+    installHandlers();
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+      { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' },
+    ]));
+    await createWindow();
+    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  }).catch(error => { dialog.showErrorBox('Barbellistics could not start', error.message); app.quit(); });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('before-quit', () => {
+    if (!store) return;
+    const closing = store; store = null;
+    try { closing.automaticBackup('shutdown'); }
+    catch (error) { dialog.showErrorBox('Automatic backup failed', `Your database is still saved. ${error.message}`); }
+    finally { closing.close(); }
+  });
+}

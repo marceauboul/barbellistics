@@ -1,0 +1,114 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { LocalStore, parseBackup } = require('../store.cjs');
+const workout = (id = 'one', date = '2026-01-12T12:00:00Z') => ({ _sourceId: id, date, name: 'Training',
+  exercises: [{ name: 'Squat', sets: [{ weight: 100, reps: 5, unit: 'lb', rpe: null }] }] });
+const cloudBackup = (workouts = [{ ...workout(), source: 'hevy', source_id: 'cloud-id' }]) => JSON.stringify({
+  _meta: { service: 'Barbellistics', format_version: '1.0' }, preferences: { unit_pref: 'kg', user_id: 'private', auto_reload: { hevy: true } },
+  account: { email: 'private@example.com' }, connected_services: [{ api_key: 'never-import-this' }], workouts });
+function setup(t) {
+  const directory = mkdtempSync(join(tmpdir(), 'barbellistics-unit-'));
+  const file = join(directory, 'barbellistics.sqlite');
+  const store = new LocalStore(file);
+  t.after(() => { try { store.close(); } catch {} rmSync(directory, { recursive: true, force: true }); });
+  return { store, file, directory };
+}
+
+test('workouts, unit preferences and source identity survive a real database restart', t => {
+  const { store, file } = setup(t);
+  store.saveWorkouts('manual', [workout()]); store.savePreferences({ unit_pref: 'kg', theme: 'dark' });
+  store.close();
+  const reopened = new LocalStore(file);
+  assert.equal(reopened.loadWorkouts('manual')[0].exercises[0].sets[0].weight, 100);
+  assert.deepEqual(reopened.getPreferences(), { unit_pref: 'kg', theme: 'dark' });
+  reopened.close();
+});
+
+test('reimport updates matching source IDs, preserves other sources, and filters dates', t => {
+  const { store } = setup(t);
+  store.saveWorkouts('hevy', [workout('one'), workout('old', '2020-01-01')]);
+  store.saveWorkouts('manual', [workout('one')]);
+  store.saveWorkouts('hevy', [{ ...workout('one'), name: 'Updated' }]);
+  assert.equal(store.loadWorkouts('hevy').length, 2);
+  assert.equal(store.loadWorkouts('manual').length, 1);
+  assert.equal(store.loadWorkouts('hevy', { since: '2026-01-01', until: '2027-01-01' })[0].name, 'Updated');
+});
+
+test('rejects the entire save if one workout is malformed', t => {
+  const { store } = setup(t);
+  assert.throws(() => store.saveWorkouts('manual', [workout(), { date: 'broken' }]));
+  assert.equal(store.loadWorkouts('manual').length, 0);
+  assert.throws(() => store.saveWorkouts('unsupported', [workout()]));
+});
+
+test('cloud export migration retains workouts and drops accounts, credentials and sync settings', t => {
+  const { store } = setup(t);
+  const parsed = parseBackup(cloudBackup());
+  store.restore(parsed, 'merge');
+  assert.equal(store.loadWorkouts('hevy')[0]._sourceId, 'cloud-id');
+  assert.deepEqual(store.getPreferences(), { unit_pref: 'kg' });
+  assert.doesNotMatch(JSON.stringify(store.exportData()), /never-import-this|private@example|user_id|auto_reload/);
+});
+
+test('portable local export round-trips dates, sets, units, nullable preferences and all five sources', t => {
+  const { store } = setup(t);
+  for (const source of ['liftosaur','hevy','strong','strava','manual']) store.saveWorkouts(source, [workout(source)]);
+  store.savePreferences({ unit_pref: 'lb', age: null });
+  const before = store.exportData();
+  store.restore(parseBackup(JSON.stringify(before)), 'replace');
+  assert.deepEqual(store.exportData().workouts, before.workouts);
+  assert.deepEqual(store.getPreferences(), before.preferences);
+});
+
+test('restore replace makes a complete safety backup; merge preserves unrelated history', t => {
+  const { store } = setup(t);
+  store.saveWorkouts('manual', [workout()]); store.savePreferences({ theme: 'dark' });
+  const parsed = parseBackup(cloudBackup());
+  store.restore(parsed, 'merge');
+  assert.equal(store.loadWorkouts('manual').length, 1);
+  store.restore(parsed, 'replace');
+  assert.equal(store.loadWorkouts('manual').length, 0);
+  assert.deepEqual(store.getPreferences(), { unit_pref: 'kg' });
+  const backups = readdirSync(store.backupDirectory);
+  assert.equal(backups.length, 2);
+  const safety = parseBackup(readFileSync(join(store.backupDirectory, backups[1]), 'utf8'));
+  assert.ok(safety.rows.some(row => row.source === 'manual'));
+});
+
+test('failed restore rolls back both deletion and preferences', t => {
+  const { store } = setup(t);
+  store.saveWorkouts('manual', [workout()]); store.savePreferences({ theme: 'dark' });
+  store.db.exec("CREATE TRIGGER fail_import BEFORE INSERT ON workouts WHEN NEW.source='hevy' BEGIN SELECT RAISE(ABORT,'simulated disk/write failure'); END;");
+  assert.throws(() => store.restore(parseBackup(cloudBackup()), 'replace'), /simulated/);
+  assert.equal(store.loadWorkouts('manual').length, 1);
+  assert.deepEqual(store.getPreferences(), { theme: 'dark' });
+});
+
+test('invalid, future, foreign, oversized, or prototype-containing backups cannot erase data', t => {
+  const { store } = setup(t); store.saveWorkouts('manual', [workout()]);
+  for (const text of ['not json', '{}', cloudBackup().replace('"1.0"', '"999"'), cloudBackup([{ source: 'hevy', date: 'invalid' }]),
+    cloudBackup().replace('"kg"', '{"__proto__":{"bad":true}}')]) assert.throws(() => parseBackup(text));
+  assert.equal(store.loadWorkouts('manual').length, 1);
+  assert.throws(() => store.restore(parseBackup(cloudBackup()), 'erase'));
+});
+
+test('deletion creates recoverable backups and uses the source + ID, never a whole-day match', t => {
+  const { store } = setup(t);
+  store.saveWorkouts('manual', [workout('a'),workout('b')]);
+  store.saveWorkouts('hevy', [workout('a')]);
+  store.deleteWorkouts('manual', 'a');
+  assert.equal(store.loadWorkouts('manual')[0]._sourceId, 'b');
+  assert.equal(store.loadWorkouts('hevy').length, 1);
+  assert.equal(parseBackup(readFileSync(join(store.backupDirectory, readdirSync(store.backupDirectory)[0]), 'utf8')).rows.length, 3);
+});
+
+test('newer database schema is refused instead of overwritten', t => {
+  const { store, file } = setup(t);
+  store.db.exec('PRAGMA user_version=99'); store.close();
+  assert.throws(() => new LocalStore(file), /newer Barbellistics/);
+});

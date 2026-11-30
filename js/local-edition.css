@@ -1,0 +1,30 @@
+/* This file is dormant on the hosted app. */
+.local-edition #strava-box, .local-edition #hevy-box, .local-edition #liftosaur-box,
+.local-edition #strong-box, .local-edition #settings-subscription,
+.local-edition [onclick*="'subscription'"], .local-edition [onclick*="handleLogout"],
+.local-edition [data-owner-nav], .local-edition .app-footer-links,
+.local-edition .landing-sources, .local-edition .how-to,
+.local-edition .landing-features, .local-edition .source-summary-strip,
+.local-edition .sources-summary, .local-edition .settings-sidebar-feedback,
+.local-edition #data-source-list, .local-edition #clear-demo-data-btn,
+.local-edition .wb-capture, .local-edition .wb-reparse-btn { display: none !important; }
+.local-edition .tab .pro-badge, .local-edition .tab-lock { display: none; }
+.local-edition .landing-sub { max-width: 640px; }
+.local-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.local-note { color: var(--muted); font-size: var(--fs-base); line-height: 1.6; margin: 12px 0; }
+.local-badge { color: var(--accent); font-size: 12px; font-weight: 700; margin-left: 12px; white-space: nowrap; }
+.local-status { padding: 12px 0; color: var(--muted); line-height: 1.5; }
+.local-error { color: var(--red); }
+.local-form { display: grid; gap: 16px; }
+.local-form label { display: grid; gap: 6px; font-size: var(--fs-base); }
+.local-form input, .local-form select, .local-form textarea, .local-unit {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px; font: inherit; width: 100%; box-sizing: border-box;
+}
+.local-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.local-exercise { display: grid; grid-template-columns: 2fr repeat(4, 1fr) auto; gap: 8px; align-items: end; }
+.local-exercise button { min-height: 38px; }
+.local-form .local-tools { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; }
+.local-sheet { width: min(850px, 95vw); max-height: 92vh; overflow: auto; }
+.local-edition .landing-ctas { flex-wrap: wrap; }
+@media (max-width: 900px) { .local-exercise { grid-template-columns: repeat(4, 1fr); } .local-exercise label:first-child { grid-column: 1 / -1; } }

@@ -1,0 +1,6 @@
+# Generated bundles duplicate the source and obscure the project architecture.
+desktop/ui/**
+dist-desktop/**
+node_modules/**
+test-results/**
+playwright-report/**
