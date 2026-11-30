@@ -118,7 +118,7 @@
     const descriptions = {
       hevy:'Requires Hevy Pro. Create a personal API key on the Hevy developer page, then paste it here.',
       liftosaur:'Requires Liftosaur Premium. Open Liftosaur → Settings → API Keys → Create API Key.',
-      strava:'One-time advanced setup: create your own Strava API application. Set Website to https://barbellistics.app and Authorization Callback Domain to 127.0.0.1. Paste its Client ID and Client Secret below, then authorize in your browser.',
+      strava:'One-time advanced setup: create your own Strava API application. Set Website to https://www.barbellistics.com and Authorization Callback Domain to 127.0.0.1. Paste its Client ID and Client Secret below, then authorize in your browser.',
       garmin:'Create a Garmin Connect Personal API key for your own data. Activity summaries include duration, distance, heart rate and calories when recorded. Sleep, HRV and recovery are not imported.',
     };
     for (const [name, label] of Object.entries(names)) {
