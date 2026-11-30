@@ -1,9 +1,10 @@
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu, nativeTheme } = require('electron');
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu, nativeTheme, safeStorage } = require('electron');
 const { readFileSync, writeFileSync, renameSync, statSync, mkdirSync } = require('node:fs');
 const { join, resolve, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
+const { CredentialVault, LocalAI } = require('./ai.cjs');
 
 const UI = join(__dirname, 'ui');
 const APP_ICON = app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(UI, 'app-icon.png');
@@ -19,6 +20,7 @@ let window;
 let pendingRestore = null;
 let rendererReady = false;
 let pendingCommand = null;
+let ai;
 
 function windowState() {
   return { platform: process.platform, appearance: nativeTheme.themeSource,
@@ -81,6 +83,17 @@ function register(channel, handler) {
 }
 
 function installHandlers() {
+  register('local:ai:status', () => ai.status());
+  register('local:ai:connect', key => ai.connect(key));
+  register('local:ai:test', () => ai.test());
+  register('local:ai:remove', () => ai.remove());
+  register('local:ai:parse', input => ai.parse(input));
+  register('local:ai:cancel', () => ai.cancel());
+  register('local:ai:page', page => {
+    const pages = { keys: 'https://platform.claude.com/settings/keys', billing: 'https://platform.claude.com/settings/billing' };
+    if (!Object.hasOwn(pages, page)) throw new Error('Unknown AI help page.');
+    return shell.openExternal(pages[page]);
+  });
   register('local:preferences:get', () => store.getPreferences());
   register('local:preferences:save', updates => {
     const saved = store.savePreferences(updates);
@@ -155,7 +168,8 @@ async function createWindow() {
     if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();
   });
   window.once('ready-to-show', () => window.show());
-  window.on('closed', () => { rendererReady = false; });
+  window.on('closed', () => { rendererReady = false; ai?.cancel(); });
+  window.webContents.on('render-process-gone', () => ai?.cancel());
   for (const event of ['focus', 'blur', 'enter-full-screen', 'leave-full-screen']) window.on(event, publishWindowState);
   await window.loadURL(HOME);
 }
@@ -187,6 +201,7 @@ else {
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     store = new LocalStore(join(app.getPath('userData'), 'barbellistics.sqlite'));
+    ai = new LocalAI(new CredentialVault(join(app.getPath('userData'), 'credentials', 'claude.enc'), safeStorage));
     nativeTheme.themeSource = store.getPreferences().theme || 'system';
     nativeTheme.on('updated', publishWindowState);
     store.automaticBackup();
@@ -197,6 +212,7 @@ else {
   }).catch(error => { dialog.showErrorBox('Barbellistics could not start', error.message); app.quit(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', () => {
+    ai?.cancel();
     if (!store) return;
     const closing = store; store = null;
     try { closing.automaticBackup('shutdown'); }

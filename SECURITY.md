@@ -25,7 +25,9 @@ prioritize the current code and supported releases.
 - The desktop database and JSON backups contain private workout data. The app
   does not encrypt them. Treat them as private files and back up appropriately.
 - The desktop preview denies renderer network requests and exposes only narrow
-  storage operations. Preserve that boundary when adding features.
+  storage/AI operations. AI HTTPS calls use fixed Anthropic endpoints in the main
+  process, with no redirects or automatic retries. Keys use OS-backed encrypted
+  storage outside the database/backups. Preserve these boundaries when adding features.
 - Hosted browser code may contain a Supabase URL and public anonymous key.
   These are not service-role secrets. User data still depends on appropriate
   server authorization and row-level security.

@@ -1,8 +1,10 @@
-# Barbellistics Local — first milestone
+# Barbellistics Local — desktop preview
 
 The desktop edition runs the existing Barbellistics analytics on a single
-computer. No Barbellistics login, subscription, Supabase project, API key,
-terminal, Docker installation, or internet connection is needed to use it.
+computer. Core analytics and manual logging need no Barbellistics login,
+subscription, Supabase project, API key, terminal, Docker installation, or
+internet connection. Optional AI parsing uses your own Anthropic API key
+and an internet connection.
 
 ## What works
 
@@ -12,6 +14,8 @@ terminal, Docker installation, or internet connection is needed to use it.
   Strava, manual, Strong and Liftosaur history.
 - Manual lifting, HIIT and cardio logging, including sets, reps, weight, optional
   RPE, duration, distance and notes. No AI service is involved.
+- Optional photo/text workout extraction with your own Claude API key, reviewed
+  and edited before saving.
 - Local preferences, workout deletion, portable JSON backup and restore.
 - Restore preview, merge/replace choices, native confirmation and automatic
   safety backups. A failed database write rolls back the whole restore.
@@ -22,45 +26,64 @@ terminal, Docker installation, or internet connection is needed to use it.
 - The Barbellistics barbell icon in the installed app, Dock/taskbar and About
   panel. The development launcher also sets the Barbellistics Dock icon.
 
-Live provider connections, AI parsing, email, automatic cross-device sync,
+Live workout-provider connections, email, automatic cross-device sync,
 mobile distribution and automatic application updates are later milestones.
 Imported history retains its original source and existing merge rules.
 
-## Proposed AI milestone
+## Optional AI workout parsing
 
-AI parsing is **not implemented in this local preview**. The recommended next
-step is optional **bring your own API key**, starting with Anthropic/Claude:
-the hosted photo/text workout parser already uses that provider. The core app,
-manual logging and analytics should remain usable without AI or an account.
+1. Open **Settings → AI**. Use **Get an API key** to open the official Claude
+   Console if you need an Anthropic key. Set API billing/spending limits there.
+2. Paste the key and choose **Save and test key**. The input clears immediately.
+   The app verifies key/model access before saving it. An unsuccessful replacement
+   keeps the previous key. **Test saved key** checks access again without sending
+   a workout or generating a completion; it does not prove credits are available.
+3. Open **New workout** and expand **Fill exercises from a photo or text with AI**.
+   Add a description, choose up to four photos, or paste a photo into the text box.
+   Photos must be JPG/PNG/WebP; export HEIC to JPG first.
+4. Read the disclosure and click **Send to Claude**. This sends only the submitted
+   text/photos and extraction instructions directly to Anthropic, using your own
+   API credits. Nothing is uploaded automatically; the saved library is not sent.
+5. Review the draft. **Use these exercises** adds it to editable exercise rows,
+   preserving individual sets and lb/kg units. Fill in date, type, duration and
+   other details, correct mistakes, and click **Save workout** to persist it.
+   Closing the form before saving discards the draft.
 
-The proposed user flow is Settings → AI → add key → test connection, then
-submit a workout photo or description, review the extracted exercises, and
-save locally. The user supplies their own provider account and API credits;
-Barbellistics does not ship a shared key or pay for everyone's requests.
+The model is **Claude Sonnet 4.6**, matching the hosted parser. The review shows
+model, confidence and token usage when supplied. Anthropic billing is authoritative;
+Barbellistics does not estimate a guaranteed price or ship a shared provider key.
 API billing is separate from the Claude chat product, though some plans include
 claimable API credits. See [Anthropic's billing explanation](https://support.claude.com/en/articles/9876003-why-is-claude-api-usage-billed-separately-from-my-paid-claude-plan).
 
-Contributor implementation requirements:
+**Remove key** removes the saved credential and cancels a pending AI operation;
+your saved workouts remain. Cancellation stops waiting for a result, but Anthropic
+may still bill a request it already received. The app never automatically retries
+paid parsing requests.
 
-- Store credentials separately from workout data using OS-backed encryption
-  (Mac Keychain-backed storage / Windows protected storage). Never include them
-  in exports, backups, logs or renderer-readable preferences. Provide Test and
-  Remove actions. See [Electron's safeStorage guidance](https://www.electronjs.org/docs/latest/api/safe-storage).
-- Make provider requests from the desktop main process through a narrow parsing
-  operation. Keep the UI's network restrictions; allow only the intended HTTPS
-  provider endpoint and do not forward credentials across redirects.
-- Explain that submitting sends the selected photo/text to the provider. Do not
-  upload the full training library or send requests automatically.
-- Reuse the existing structured workout schema and validate responses before
-  displaying a review. Add input limits, timeouts, cancellation, output limits
-  and clear credential/quota/network errors. A failed parse must not change data.
-- Show provider/model and usage when available. Any cost estimate must be
-  labelled approximate; provider billing remains authoritative.
+Credentials live in `credentials/claude.enc` inside the app's data folder, separate
+from SQLite and JSON backups. Electron's asynchronous `safeStorage` encrypts them
+using Mac Keychain-backed / Windows protected storage. If protected storage is
+unavailable, setup fails instead of storing plaintext. The key is never returned
+to the renderer after entry. See [Electron's safeStorage guidance](https://www.electronjs.org/docs/latest/api/safe-storage).
+Unsigned Mac previews may prompt for Keychain access again after an update;
+consistent publisher signing is required for the public release.
 
-Additional providers and local models can follow behind the same small adapter
-interface. Local inference is an advanced option: model downloads, hardware
-requirements and image support need their own installation and quality checks.
-This proposal does not enable network access or add credential storage today.
+Photos are resized to at most 1600 pixels on the long edge and re-encoded as JPEG,
+removing original file metadata. Original files and photo payloads are not saved
+in workout records. Parsing accepts at most 10,000 text characters, four encoded
+photos of at most 5 MB each, 40 exercises and 400 total sets. A request has a
+45-second deadline and 4096 output-token cap. Invalid/incomplete responses produce
+an error without changing data. Closing the sheet cancels pending work and ignores
+late results.
+
+The following setup screenshot uses synthetic test credentials and a mocked
+connection response; no real API key is displayed:
+
+![Optional Claude setup](images/desktop-ai-settings.png)
+
+Local models and additional providers are future work. Contributors can add an
+adapter behind the existing narrow parse operation without giving the UI arbitrary
+network or secret access. Keep the structured exercise/set contract and review step.
 
 ## Installing a preview
 
@@ -181,6 +204,12 @@ npm run desktop:dist -- --mac --arm64 --publish never
 npm run desktop:dist -- --win --x64 --publish never
 ```
 
+AI tests use synthetic credentials, an encryption stand-in and mocked HTTPS
+responses. They exercise the real bridge, validation, review and persistence
+paths without Keychain prompts or paid requests. Before a public release, test
+OS-protected storage on signed Mac/Windows builds and perform a live parse with
+a maintainer's own development API key entered in the app, never in a fixture.
+
 Builds go to `dist-desktop/` (ignored by Git). `desktop:prepare` assembles the UI
 from the shared app and installs a pinned, local copy of Chart.js. It also
 generates local strength-standard/age reference tables from migrations 008 and
@@ -195,6 +224,10 @@ Electron's distribution includes its third-party license notices.
   local onboarding, file import controls, backup UI and direct manual entry.
   Dormant in the hosted app.
 - `desktop/store.cjs`: SQLite, input validation, atomic restore and safety backups.
+- `desktop/ai.cjs` / `ai-schema.cjs`: protected credential storage, fixed provider
+  HTTPS operations, input/output limits and the hosted extraction contract. No
+  database writes.
+- `js/local-ai.js`: optional key setup and draft review in the manual workout form.
 - `desktop/main.cjs`: application window, native menus/branding/appearance, native
   file dialogs, a local-only resource protocol, and explicit IPC handlers.
 - `desktop/preload.cjs`: narrow operations connecting UI and desktop storage.
@@ -208,8 +241,10 @@ The UI cannot run SQL, select arbitrary filesystem paths through IPC, execute
 commands, access production secrets, or invoke arbitrary Electron methods.
 Native dialogs choose backup paths, and restore tokens are single-use. Inline
 handlers remain temporarily to preserve the existing app; they do not receive
-Node access. The database is never replaced automatically if a future schema
-version is encountered.
+Node access. Only the desktop AI module makes outbound HTTPS requests, to the
+fixed Anthropic model/message endpoints; redirects are not followed. API help
+buttons open fixed Claude Console pages in the system browser. The database is
+never replaced automatically if a future schema version is encountered.
 
 Native menu commands travel to the UI through a fixed command channel. A command
 chosen while the Mac window is closed waits for the replacement window to finish
