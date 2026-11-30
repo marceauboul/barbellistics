@@ -6,14 +6,35 @@ Barbellistics analyzes workout history from Liftosaur, Hevy, Strong and Strava w
 
 **Barbellistics Local** is the new free, offline desktop edition for Mac and Windows. It stores workouts on your computer, needs no account, and includes all analytics. See the [desktop installation and development guide](docs/local-desktop.md). The hosted SaaS edition continues to use Supabase accounts, cloud storage and subscriptions; the two editions have separate data.
 
+The local edition is currently an **unsigned preview**. There is no published
+GitHub Release yet. Ready-made public downloads will be linked here after the
+release checks are complete; downloading the source ZIP is for development.
+
+## Start here
+
+- **Use or build the desktop app:** [Local installation and development](docs/local-desktop.md)
+- **Contribute code, documentation or testing:** [Contributing guide](CONTRIBUTING.md)
+- **Find something to work on:** [Roadmap and starter tasks](ROADMAP.md)
+- **Understand the code:** [Main-app architecture](docs/architecture-main-app.md) and [desktop file map](docs/local-desktop.md#architecture-and-security-boundaries)
+- **Report a security issue privately:** [Security policy](SECURITY.md)
+- **Prepare the repository for public access:** [Public release checklist](docs/public-release-checklist.md)
+
 ## Features
 
 ### Multi-Source Import
 
-- **Liftosaur** — API key sync, file upload (.txt/.liftosaur), or paste
-- **Hevy** — API key sync with incremental or full re-sync
-- **Strava** — OAuth 2.0 connection for cardio, HIIT, and CrossFit activities (configurable load period: 3 months to all-time)
-- Workouts from all sources are merged by date into a unified timeline
+| Source | Local desktop preview | Hosted edition |
+| --- | --- | --- |
+| Liftosaur | JSON/history-text import | File import and API sync |
+| Strong | CSV import, with lb/kg selection | CSV import |
+| Hevy | Existing history through a Barbellistics export | API sync |
+| Strava | Existing history through a Barbellistics export | OAuth connection and API sync |
+| Manual | Offline lifting, HIIT and cardio entry | Existing manual/AI-assisted flow |
+
+Imported workouts feed the same unified timeline and analytics. Live API
+connections, AI parsing, email and automatic updates are later desktop
+milestones. Charts that require heart rate, GPS, segments or other optional
+fields can only show those metrics when the imported data contains them.
 
 ### Tabs & Analysis
 
@@ -49,7 +70,7 @@ Hover over any effort badge to see the full formula breakdown for that specific 
 - Light / dark theme
 - Weight unit toggle (lb / kg) with auto-conversion
 - Customizable HIIT label (CrossFit, Hyrox, etc.)
-- Per-source auto-reload toggle
+- Per-source auto-reload toggle in the hosted edition
 - Sample data loader for trying the app without connecting anything
 
 ## Getting Started
@@ -73,4 +94,5 @@ The hosted edition stores user data in Supabase and calls external services thro
 
 ## License
 
-MIT
+[MIT](LICENSE). Contributions are made under the same license. See the
+[contributing guide](CONTRIBUTING.md) for the workflow and expectations.

@@ -1,0 +1,51 @@
+# Roadmap
+
+This is a direction for contributions, not a promise of dates. Open an issue to
+discuss a task before a large implementation. Maintainers can add a `good first
+issue` label to suitably scoped issues; this document does not mean those
+issues or labels have already been created.
+
+## First milestone: independent local desktop preview
+
+Implemented in [PR #293](https://github.com/marceauboul/barbellistics/pull/293):
+
+- Local SQLite workouts and preferences, without account or subscription checks.
+- Existing analytics and reference data bundled for offline use.
+- Liftosaur/Strong imports and migration from Barbellistics data exports.
+- Direct offline lifting, HIIT and cardio logging.
+- Backup/restore preview, merge/replace, rollback and automatic safety backups.
+- Mac and Windows installer configuration, automated tests and MIT license.
+
+This remains an unsigned preview until the release work below is complete.
+See the [desktop guide](docs/local-desktop.md) for exact supported formats and
+limitations.
+
+## Before a public release
+
+- Complete the [public release checklist](docs/public-release-checklist.md).
+- Verify the Mac/Windows CI results and test clean installs and upgrades.
+- Configure publisher signing and Mac notarization outside the repository.
+- Publish reviewed installers, checksums and release notes on GitHub Releases.
+
+## Small ways to contribute
+
+- Improve setup instructions after following them on a clean computer.
+- Report or fix a keyboard-navigation or accessibility issue in a named screen.
+- Add a synthetic import fixture for a specific format/date/unit edge case.
+- Improve validation messages for one invalid import or restore case.
+- Test backup recovery on Mac or Windows and document reproducible problems.
+- Identify a small pure helper to extract from `app.js` with behavior preserved.
+
+## Later milestones to discuss
+
+1. **Local live integrations:** user-managed credentials, secure OS storage,
+   provider rate limits and an explicit Strava authorization design. Never embed
+   a shared provider secret in a distributed app.
+2. **Optional AI parsing:** explicit setup and data-sharing choices, with manual
+   logging remaining usable without AI.
+3. **Signed automatic updates:** update verification and safe data migrations.
+4. **Optional sync or self-hosting:** a separate design for access across devices;
+   the local database is not automatically a shared server.
+
+The source parsers, normalization, analytics and rendering remain vanilla
+JavaScript. A framework rewrite is not a prerequisite for these milestones.
