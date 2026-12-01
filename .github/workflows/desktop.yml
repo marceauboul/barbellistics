@@ -35,6 +35,8 @@ jobs:
         run: npm run desktop:dist -- --mac --arm64 --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Only the configured ad-hoc identity is used; no signing secrets exist.
+          CSC_FOR_PULL_REQUEST: 'true'
       - name: Verify both Mac app signatures
         if: runner.os == 'macOS'
         shell: bash
