@@ -38,6 +38,53 @@ test('Garmin uses UTC, documented units and a location-free activity allowlist',
   const stripped = activity({ ...RAW, map:{ summary_polyline:'private' }, start_latlng:[1,2], description:'private note' });
   assert.equal(stripped.map,undefined); assert.equal(stripped.start_latlng,undefined); assert.equal(stripped.description,undefined);
 });
+test('on-demand Strava details only request saved numeric IDs and fixed location-free endpoints', async () => {
+  const calls = [];
+  const { service:s, store } = service(async (url, options) => {
+    calls.push(url); options.onResponse?.(200,{});
+    return url.includes('/streams?') ? { time:{ data:[0,1] },heartrate:{ data:[130,140] },latlng:{ data:[[1,2]] } } : { id:17,calories:400,device_name:'Garmin' };
+  }, { strava:{ clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600 } });
+  store.saveWorkouts('strava',[RAW]);
+  assert.equal((await s.activityDetails(17,'streams')).heartrate.data[1],140);
+  assert.equal((await s.activityDetails(17,'summary')).calories,400);
+  assert.equal(calls.length,2);assert.ok(calls.every(url => !url.includes('latlng')));
+  await assert.rejects(s.activityDetails(18,'streams'),/no longer saved/);
+  await assert.rejects(s.activityDetails('../athlete','streams'),/saved Strava/);
+  await assert.rejects(s.activityDetails(17,'anything'),/saved Strava/);
+  assert.equal(calls.length,2);
+});
+test('Strava detail reserve survives the next operation while leaving normal sync available', async () => {
+  let calls = 0;
+  const { service:s, store, vaults } = service(async (url, options) => {
+    calls++; options.onResponse?.(200,{ 'x-readratelimit-limit':'100,1000','x-readratelimit-usage':'95,200' });
+    return url.includes('/streams?') ? {} : [RAW];
+  }, { strava:{ clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600 } });
+  store.saveWorkouts('strava',[RAW]);
+  await s.activityDetails(17,'streams');
+  assert.ok(vaults.strava.value.readBudget.detailsUntil > Date.now());
+  await assert.rejects(s.activityDetails(17,'summary'),/budget paused/);assert.equal(calls,1);
+  const restarted = new WorkoutProviders(vaults,store,async()=>{},s.request);
+  await assert.rejects(restarted.activityDetails(17,'summary'),/budget paused/);assert.equal(calls,1);
+  await s.prepare('strava');assert.equal(calls,2);
+});
+test('missing Strava quota headers still enforce the conservative detail ceiling', async () => {
+  let calls=0;
+  const { service:s,store } = service(async()=>{calls++;return {};}, {strava:{clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600}});
+  store.saveWorkouts('strava',[RAW]);
+  for(let i=0;i<20;i++) await s.activityDetails(17,'streams');
+  await assert.rejects(s.activityDetails(17,'streams'),/request budget/);assert.equal(calls,20);
+});
+test('429 detail response is not retried and blocks later detail and sync requests', async () => {
+  let calls = 0;
+  const { service:s, store } = service(async (_url, options) => {
+    calls++; options.onResponse?.(429,{}); const error = new Error('rate limit');error.status=429;throw error;
+  }, { strava:{ clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600 } });
+  store.saveWorkouts('strava',[RAW]);
+  await assert.rejects(s.activityDetails(17,'streams'),/rate limit/);
+  await assert.rejects(s.activityDetails(17,'summary'),/budget paused/);
+  await assert.rejects(s.prepare('strava'),/budget paused/);
+  assert.equal(calls,1);assert.equal(store.loadWorkouts('strava').length,1);
+});
 test('Hevy traverses all pages and commits the complete batch atomically by source ID', async () => {
   const calls = [];
   const { service:s, store } = service(async (url, options) => {
