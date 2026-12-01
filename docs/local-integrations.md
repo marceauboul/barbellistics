@@ -89,14 +89,13 @@ Body Battery, training readiness, recovery metrics, GPS tracks, FIT files,
 individual strength sets or detailed splits. Unknown sports remain generic
 activities rather than being guessed as a specific discipline.
 
-If the same recording is present in Garmin and Strava, the timeline and activity
-charts combine it only when sport, start time (within two seconds), duration
-(within five seconds) and distance closely match. Matching is one-to-one.
-The timeline retains both source labels and both original saved rows. Separate
-sessions on the same day are retained. Recordings changed substantially in one
-provider can remain separate; this deliberately favors preserving history.
-Garmin strength recordings without a matching Strava recording remain separate
-from lifting-app sessions in this milestone.
+The timeline and activity charts use the same matching rules across Garmin,
+Strava and the lifting apps. Compatible recordings with close start times and
+overlapping durations can count as one session, retaining all source labels and
+original saved rows. Separate sessions on the same day remain separate.
+Settings → Preferences controls the source order for exercise details and activity
+measurements independently. See [Workout source of truth](workout-source-of-truth.md)
+for the matching thresholds, category corrections and manual recording links.
 
 See [Garmin Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/),
 [official schemas](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)
@@ -167,7 +166,3 @@ account. Before a public release, verify each connection with consenting test
 accounts, including a revoked key, private Strava activity, regional Garmin
 account and a history large enough to exercise multiple pages. Never commit
 credentials, real workout exports or personal screenshots as fixtures.
-
-Classification and duplicate handling across all sources are documented in
-[Workout source of truth](workout-source-of-truth.md). Those rules supersede the
-initial preview's Garmin/Strava-only duplicate handling described above.
