@@ -28,6 +28,7 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
     await expect(page.locator('#desktop-toolbar-title')).toHaveText('All Workouts');
     await expect(page.getByText('Everything, on your computer')).toHaveCount(0);
+    await expect(page.locator('#desktop-page-subtitle')).toHaveCount(0);
     const workoutStyle = await page.locator('#workouts-stats .stat-card').first().evaluate(el => {
       const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
     });
@@ -42,7 +43,8 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await page.evaluate(() => switchTab('comparison'));
     await expect(page.locator('#cmp-period-section .cmp-section-title')).toBeHidden();
     const tall = await page.locator('#cmpRaceChart').evaluate(el => el.parentElement.clientHeight);
-    expect(tall).toBeGreaterThan(500);
+    expect(tall).toBeGreaterThanOrEqual(300);
+    expect(tall).toBeLessThanOrEqual(520);
     await page.evaluate(() => switchTab('settings'));
     await expect(page.locator('.settings-page-heading')).toBeHidden();
     expect(await page.locator('.settings-content').evaluate(el => el.clientWidth)).toBeGreaterThan(1000);

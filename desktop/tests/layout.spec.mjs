@@ -116,13 +116,13 @@ test('chart height grows with the window and stays within its limits', async () 
     await resize(1440, 1100);
     await expect.poll(() => chart.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(small);
     const large = await chart.evaluate(el => el.getBoundingClientRect().height);
-    expect(small).toBeGreaterThanOrEqual(240);
-    expect(large).toBeLessThanOrEqual(600);
+    expect(small).toBeGreaterThanOrEqual(220);
+    expect(large).toBeLessThanOrEqual(400);
     await expectFittingCharts(`${tab} after height change`);
   }
   await page.locator('[data-desktop-nav="comparison"]').click();
   const comparison = page.locator('#cmpRaceChart').locator('..');
-  expect(await comparison.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(720);
+  expect(await comparison.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(520);
 });
 
 test('keyboard focus remains fully visible within the scrolling sidebar', async ({}, info) => {

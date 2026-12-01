@@ -26,17 +26,17 @@
   };
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
   const navigation = [
-    ['overview', 'Overview', 'Training summary for the selected period.'],
-    ['workouts', 'All Workouts', 'Browse and review your workouts.'],
-    ['volume', 'Volume & Frequency', 'Training volume and frequency.'],
-    ['prs', 'Personal Records', 'Your best recorded lifts.'],
-    ['progress', 'Strength Progress', 'Track your lifts over time.'],
-    ['standards', 'Strength Standards', 'Compare your lifts with reference standards.'],
-    ['crossfit', 'CrossFit / HIIT', 'Follow your conditioning sessions over time.'],
-    ['endurance', 'Endurance', 'Distance, time and running pace in one place.'],
-    ['cardio', 'Hybrid Balance', 'See how strength and conditioning fit together.'],
-    ['comparison', 'Period vs Period', 'See what changed between training blocks.'],
-    ['settings', 'Settings', 'Manage connections, preferences and data.'],
+    ['overview', 'Overview'],
+    ['workouts', 'All Workouts'],
+    ['volume', 'Volume & Frequency'],
+    ['prs', 'Personal Records'],
+    ['progress', 'Strength Progress'],
+    ['standards', 'Strength Standards'],
+    ['crossfit', 'CrossFit / HIIT'],
+    ['endurance', 'Endurance'],
+    ['cardio', 'Hybrid Balance'],
+    ['comparison', 'Period vs Period'],
+    ['settings', 'Settings'],
   ];
   const button = (label, action, primary = false) => {
     const el = document.createElement('button');
@@ -173,7 +173,6 @@
     document.body.dataset.desktopTab = name;
     document.getElementById('desktop-toolbar-title').textContent = name === 'welcome' ? 'Welcome' : view[1];
     document.getElementById('desktop-page-title').textContent = view[1];
-    document.getElementById('desktop-page-subtitle').textContent = view[2];
     document.querySelectorAll('[data-desktop-nav]').forEach(item => {
       const selected = item.dataset.desktopNav === current;
       item.classList.toggle('active', selected);
@@ -257,7 +256,7 @@
     newWorkout.setAttribute('aria-label', 'Log a workout'); newWorkout.innerHTML = `${icon('plus')}<span>New workout</span>`;
     header.querySelector('.header-right').append(importButton, newWorkout);
     const heading = document.createElement('div'); heading.className = 'desktop-page-heading';
-    heading.innerHTML = '<div><h1 id="desktop-page-title">Overview</h1><p id="desktop-page-subtitle">Your training, at a glance.</p></div>';
+    heading.innerHTML = '<h1 id="desktop-page-title">Overview</h1>';
     document.getElementById('dashboard').prepend(heading);
     document.querySelector('.landing-hero').insertAdjacentHTML('afterbegin', '<img class="desktop-welcome-icon" src="icon.svg" alt="" width="80" height="80"><div class="desktop-welcome-eyebrow">WELCOME TO BARBELLISTICS</div>');
     document.querySelector('.landing-logo').textContent = 'Your training library';
