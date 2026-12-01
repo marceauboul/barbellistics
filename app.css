@@ -1305,6 +1305,7 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-intensity-cell .wd-ic-prev { font-size: var(--fs-xs); color: var(--muted); font-weight: var(--fw-medium); }
 .wd-intensity-cell .wd-ic-sets { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 .wd-intensity-cell .set-chip { flex: 1 1 auto; text-align: center; min-width: 60px; padding: 4px 6px; }
+.wd-set-index { display: block; color: var(--muted); font-family: inherit; font-size: var(--fs-2xs); margin-bottom: 3px; }
 .wd-delta { display: inline-block; margin-left: 4px; font-size: var(--fs-2xs); font-weight: var(--fw-semibold); padding: 0 4px; border-radius: 3px; }
 .wd-delta.up { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
 .wd-delta.down { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }

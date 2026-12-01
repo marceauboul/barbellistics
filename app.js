@@ -5629,7 +5629,7 @@ function _buildWDLifting(w, idx) {
         delta = `<span class="wd-delta up">new</span>`;
       }
 
-      return `<span class="set-chip" style="border-color:${color};opacity:${opacity}">${label}${delta}</span>`;
+      return `<span class="set-chip" style="border-color:${color};opacity:${opacity}"><span class="wd-set-index">Set ${si + 1}</span><span class="wd-set-result">${label}${delta}</span></span>`;
     }).join('');
     intensityHtml += `<div class="wd-intensity-cell">
       <div class="wd-ic-header"><span class="wd-ic-name" style="color:${color}">${escapeHtml(exKey)}</span>${prevLabel ? `<span class="wd-ic-prev">${prevLabel}</span>` : '<span class="wd-ic-prev" style="opacity:.5">First time</span>'}</div>

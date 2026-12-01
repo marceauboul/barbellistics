@@ -11,6 +11,7 @@ test('desktop layouts expand and remain usable when the window narrows', async (
   try {
     app = await electron.launch({ args: [root], env: { ...process.env, BARBELLISTICS_TEST_DATA_DIR: directory } });
     const page = await app.firstWindow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
     await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
     await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
@@ -52,6 +53,43 @@ test('desktop layouts expand and remain usable when the window narrows', async (
       await page.setViewportSize({ width, height: 850 });
       await page.evaluate(() => switchTab('overview'));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+  } finally {
+    if (app) await app.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('workout details keep navigation compact and show each recorded set', async ({}, info) => {
+  const directory = await mkdtemp(join(tmpdir(), 'barbellistics-detail-layout-'));
+  const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
+  let app;
+  try {
+    app = await electron.launch({ args: [root], env: { ...process.env, BARBELLISTICS_TEST_DATA_DIR: directory } });
+    const page = await app.firstWindow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
+    await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+    await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const sets = await page.evaluate(() => {
+      setPeriod(null); switchTab('workouts');
+      const index = _wlFiltered.findIndex(workout => workout.exercises?.length);
+      const count = _wlFiltered[index].exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
+      openWorkoutDetail(index);
+      return count;
+    });
+    await expect(page.locator('#wd-overlay')).toHaveClass(/open/);
+    await expect(page.locator('.wd-intensity-cell .set-chip')).toHaveCount(sets);
+    await expect(page.locator('.wd-intensity-cell').first().locator('.wd-set-index').first()).toHaveText('Set 1');
+    expect(await page.locator('.wd-header').evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(90);
+    await expect(page.locator('.wd-effort-formula summary')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('workout-summary.png') });
+    await page.locator('.wd-intensity-grid').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('set-breakdown.png') });
+    for (const width of [780, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.locator('#wd-overlay').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
   } finally {
     if (app) await app.close();

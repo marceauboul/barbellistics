@@ -248,6 +248,38 @@ body.local-edition {
 .local-edition .local-form .local-tools { padding: 15px 0; margin: 0; justify-content: flex-end; border-top: 1px solid var(--border); }
 .local-edition .wd-overlay { top: 64px; left: var(--desktop-sidebar-width); border-left: 1px solid var(--border); }
 .local-edition :is(.wd-header-inner, .wd-navigation, .wd-content) { max-width: none; }
+.local-edition .wd-header { padding: 10px 20px; }
+.local-edition .wd-header-inner { width: 100%; min-width: 0; }
+.local-edition .wd-navigation { gap: 8px; margin-top: 8px; }
+.local-edition .wd-nav-btn { min-height: 42px; padding: 6px 10px; }
+.local-edition .wd-nav-preview-meta { display: none; }
+.local-edition .wd-content { padding-top: 12px; }
+.local-edition .wd-hero { --metric-gap: 8px; margin-bottom: 12px; }
+.local-edition .wd-hero-stat { padding: 9px 10px; }
+.local-edition .wd-effort-card { padding: 12px 16px; margin-bottom: 12px; }
+.local-edition .wd-effort-header { gap: 12px; }
+.local-edition .wd-effort-score-circle { width: 58px; height: 58px; border-width: 3px; }
+.local-edition .wd-effort-score-num { font-size: 23px; }
+.local-edition .wd-effort-factors { margin-top: 10px; gap: 8px; }
+.local-edition .wd-ef-tile { padding: 7px 10px; }
+.local-edition .wd-effort-formula { margin-top: 10px; padding-top: 8px; }
+.local-edition .wd-intensity-cell { padding: 14px 16px; }
+.local-edition .wd-ic-header { gap: 8px 16px; flex-wrap: wrap; }
+.local-edition .wd-intensity-cell .wd-ic-sets { gap: 8px; }
+.local-edition .wd-intensity-cell .set-chip {
+  flex: 0 1 auto; min-width: 110px; margin: 0; padding: 7px 10px;
+  border-width: 0 0 0 3px; border-radius: 6px; text-align: left;
+  background: var(--surface2); font-family: inherit;
+}
+.local-edition .wd-set-index { font-size: 10px; font-weight: 600; }
+.local-edition .wd-set-result { display: block; white-space: nowrap; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (min-width: 1161px) {
+  .local-edition .wd-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 420px); align-items: center; gap: 16px; }
+  .local-edition .wd-navigation { width: 100%; margin: 0; }
+  .local-edition .wd-effort-card { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr); align-items: center; column-gap: 20px; }
+  .local-edition .wd-effort-factors { margin-top: 0; }
+  .local-edition .wd-effort-formula { grid-column: 1 / -1; }
+}
 .local-edition .cmp-period-right > div:last-child {
   flex: none; height: clamp(300px, 45vh, 520px) !important; min-height: 0;
 }
