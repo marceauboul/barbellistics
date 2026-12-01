@@ -139,9 +139,14 @@ test('manual cardio and HIIT feed their charts without inventing heart rate', as
     await page.getByRole('button', { name:'Save workout', exact:true }).click();
     await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
   }
-  await page.evaluate(() => switchTab('cardio'));
+  await page.locator('[data-desktop-nav="endurance"]').click();
   await expect(page.locator('#cardio-content')).toBeVisible();
+  await expect(page.locator('#crossfit-content')).toBeHidden();
+  await expect(page.locator('#cardio-stats')).not.toContainText('Avg Heart Rate');
+  await page.locator('[data-desktop-nav="crossfit"]').click();
   await expect(page.locator('#crossfit-content')).toBeVisible();
+  await expect(page.locator('#cardio-content')).toBeHidden();
+  await expect(page.locator('#crossfit-stats')).not.toContainText('Avg Heart Rate');
   expect(await page.evaluate(() => getFilteredHiitActivities().length)).toBe(1);
   expect(await page.evaluate(() => getAnalyticsActivities().every(a => a.average_heartrate == null))).toBe(true);
   await page.evaluate(() => { switchTab('settings'); switchSettingsTab('data'); });

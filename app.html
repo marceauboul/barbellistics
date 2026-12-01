@@ -207,17 +207,28 @@
     <a href="#" onclick="event.preventDefault();switchTab('settings');switchSettingsTab('sources')">Connect your own data &rarr;</a>
   </div>
 
-  <div class="tabs">
-    <div class="tab active" onclick="switchTab('overview')">Overview</div>
-    <div class="tab" onclick="switchTab('volume')">Volume & Frequency</div>
-    <div class="tab" onclick="switchTab('prs')">PRs & Records</div>
-    <div class="tab" data-premium onclick="switchTab('progress')">Strength Progress <span class="pro-badge">Pro</span></div>
-    <div class="tab" data-premium onclick="switchTab('cardio')">Hybrid Training <span class="pro-badge">Pro</span></div>
-    <div class="tab" data-premium onclick="switchTab('comparison')">Comparison <span class="pro-badge">Pro</span></div>
-    <div class="tab" onclick="switchTab('workouts')">All Workouts</div>
-    <div class="tab" data-owner-nav hidden onclick="switchTab('clients')">Clients</div>
-    <div class="tab" onclick="switchTab('settings')">Settings</div>
-  </div>
+  <nav class="tabs" aria-label="Training analytics">
+    <div class="tab-group"><span class="tab-group-label">Your training</span>
+      <button type="button" class="tab active" onclick="switchTab('overview')">Overview</button>
+      <button type="button" class="tab" onclick="switchTab('workouts')">All Workouts</button>
+      <button type="button" class="tab" data-premium onclick="switchTab('comparison')">Period vs Period <span class="pro-badge">Pro</span></button>
+    </div>
+    <div class="tab-group"><span class="tab-group-label">Strength</span>
+      <button type="button" class="tab" data-premium onclick="switchTab('progress')">Strength Progress <span class="pro-badge">Pro</span></button>
+      <button type="button" class="tab" onclick="switchTab('prs')">PRs & Records</button>
+      <button type="button" class="tab" onclick="switchTab('volume')">Volume & Frequency</button>
+      <button type="button" class="tab" data-premium onclick="switchTab('standards')">Strength Standards <span class="pro-badge">Pro</span></button>
+    </div>
+    <div class="tab-group" data-conditioning-nav><span class="tab-group-label">Conditioning</span>
+      <button type="button" class="tab" data-premium onclick="switchTab('crossfit')">CrossFit / HIIT <span class="pro-badge">Pro</span></button>
+      <button type="button" class="tab" data-premium onclick="switchTab('endurance')">Endurance <span class="pro-badge">Pro</span></button>
+      <button type="button" class="tab" data-premium onclick="switchTab('cardio')">Hybrid Balance <span class="pro-badge">Pro</span></button>
+    </div>
+    <div class="tab-group"><span class="tab-group-label">Account</span>
+      <button type="button" class="tab" data-owner-nav hidden onclick="switchTab('clients')">Clients</button>
+      <button type="button" class="tab" onclick="switchTab('settings')">Settings</button>
+    </div>
+  </nav>
 
   <!-- Mobile bottom tab bar -->
   <nav class="mob-bar" id="mob-bar">
@@ -242,22 +253,38 @@
   <!-- Mobile "More" menu overlay -->
   <div class="mob-more" id="mob-more">
     <div class="mob-more-sheet">
-      <button class="mob-more-item" data-tab="volume" onclick="switchTabFromMore('volume')">
-        <svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-        Volume & Frequency
+      <div class="mob-more-label">Your training</div>
+      <button class="mob-more-item" data-tab="comparison" onclick="switchTabFromMore('comparison')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Period vs Period <span class="pro-badge">Pro</span>
       </button>
+      <div class="mob-more-label">Strength</div>
       <button class="mob-more-item" data-tab="progress" onclick="switchTabFromMore('progress')">
         <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         Strength Progress <span class="pro-badge">Pro</span>
       </button>
+      <button class="mob-more-item" data-tab="volume" onclick="switchTabFromMore('volume')">
+        <svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        Volume & Frequency
+      </button>
+      <button class="mob-more-item" data-tab="standards" onclick="switchTabFromMore('standards')">
+        <svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V7M19 20V3M3 20h18"/></svg>
+        Strength Standards <span class="pro-badge">Pro</span>
+      </button>
+      <div class="mob-more-label" data-conditioning-nav>Conditioning</div>
+      <button class="mob-more-item" data-tab="crossfit" onclick="switchTabFromMore('crossfit')">
+        <svg viewBox="0 0 24 24"><path d="m13 2-3 8H5l6 12 3-8h5Z"/></svg>
+        CrossFit / HIIT <span class="pro-badge">Pro</span>
+      </button>
+      <button class="mob-more-item" data-tab="endurance" onclick="switchTabFromMore('endurance')">
+        <svg viewBox="0 0 24 24"><path d="M3 17 8 7l5 10 4-7 4 7M3 21h18"/></svg>
+        Endurance <span class="pro-badge">Pro</span>
+      </button>
       <button class="mob-more-item" data-tab="cardio" onclick="switchTabFromMore('cardio')">
         <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        Hybrid Training <span class="pro-badge">Pro</span>
+        Hybrid Balance <span class="pro-badge">Pro</span>
       </button>
-      <button class="mob-more-item" data-tab="comparison" onclick="switchTabFromMore('comparison')">
-        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        Comparison <span class="pro-badge">Pro</span>
-      </button>
+      <div class="mob-more-label">Account</div>
       <button class="mob-more-item" data-tab="clients" data-owner-nav hidden onclick="BarbellisticsOwner.open()">
         <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Clients
@@ -412,7 +439,7 @@
 
   <!-- COMPARISON TAB -->
   <div class="tab-content" id="tab-comparison">
-    <!-- Section 1: Period Comparison -->
+    <p class="analysis-intro">Compare the selected period with the previous equivalent period. Use the period selector above to choose your training block.</p>
     <div class="cmp-section" id="cmp-period-section">
       <div class="cmp-section-title">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -439,7 +466,11 @@
       </div>
     </div>
 
-    <!-- Section 2: Strength Standards -->
+  </div>
+
+  <!-- STRENGTH STANDARDS TAB -->
+  <div class="tab-content" id="tab-standards">
+    <p class="analysis-intro">See how your lifts compare with reference standards for your profile. Estimated 1RM and logged maxes are different measures; use the toggle to choose.</p>
     <div class="cmp-section">
       <div class="cmp-section-title">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
@@ -448,7 +479,7 @@
       <div class="std-config-row">
         <span class="std-info" style="margin-bottom:0">
           <strong id="std-sex-display">--</strong> · <strong id="std-age-display">--</strong> · <strong id="std-bw-display">--</strong>
-          <a href="#" onclick="event.preventDefault();switchTab('settings')" style="margin-left:8px;color:var(--accent);font-size:var(--fs-sm);text-decoration:none">Edit in Settings</a>
+          <a href="#" onclick="event.preventDefault();switchTab('settings');switchSettingsTab('preferences')" style="margin-left:8px;color:var(--accent);font-size:var(--fs-sm);text-decoration:none">Edit in Settings</a>
         </span>
         <div class="metric-toggle" style="margin-left:auto">
           <button class="mtog active" onclick="setStdMetric('e1rm',this)">Est. 1RM</button>
@@ -570,18 +601,27 @@
 
   </div>
 
-  <!-- CROSSFIT TAB -->
-  <!-- HYBRID TRAINING TAB (Overview + CrossFit/HIIT + Endurance) -->
+  <!-- HYBRID BALANCE TAB -->
   <div class="tab-content" id="tab-cardio">
+    <h2 class="analysis-title">Hybrid Balance</h2>
+    <p class="analysis-intro">See how strength, CrossFit/HIIT and endurance fit into the same training week.</p>
+    <div id="hybrid-empty" class="cmp-no-data" style="display:none">No sessions in this period. Choose a wider period or log a workout.</div>
     <!-- Overall section -->
     <div id="hybrid-section" style="display:none;margin-bottom:24px">
-      <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Overall</h3>
+      <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Training mix</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
+      <p class="analysis-intro" id="hybrid-data-note"></p>
       <div class="charts-row">
-        <div class="chart-card"><h3>Training Split <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-hybridSplit">Breakdown of your training time across weightlifting, HIIT, and cardio modalities.</span></span></h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
+        <div class="chart-card"><h3>Training Split <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-hybridSplit">Breakdown of your session counts across strength, HIIT, and endurance. Each merged session is counted once.</span></span></h3><div class="chart-wrap"><canvas id="hybridSplitChart"></canvas></div></div>
         <div class="chart-card"><h3>Weekly Modality Distribution <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-hybridWeekly">How your training modalities are distributed week-over-week. Helps balance strength and conditioning.</span></span></h3><div class="chart-wrap"><canvas id="hybridWeeklyChart"></canvas></div></div>
       </div>
     </div>
+  </div>
+
+  <!-- CROSSFIT / HIIT TAB -->
+  <div class="tab-content" id="tab-crossfit">
+    <h2 class="analysis-title">CrossFit / HIIT</h2>
+    <p class="analysis-intro">Track session frequency, duration and recorded heart rate. Effort compares sessions with your own history; it is not a benchmark WOD score.</p>
     <!-- CrossFit / HIIT section -->
     <div id="crossfit-section" style="display:none;margin-bottom:24px">
       <h3 id="crossfit-section-title" style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Crossfit</h3>
@@ -599,12 +639,18 @@
         </div>
       </div>
       <div id="crossfit-empty" style="display:none;text-align:center;padding:40px 20px">
-        <p style="color:var(--muted);font-size:var(--fs-md)">No CrossFit/HIIT activities found. Import Strava data with CrossFit, HIIT, Boxing, Kickboxing, or MartialArts activity types.</p>
+        <p style="color:var(--muted);font-size:var(--fs-md)">No CrossFit/HIIT sessions in this period. Choose a wider period, import activities, or log a HIIT workout.</p>
       </div>
     </div>
-    <!-- Endurance / Strava section -->
+  </div>
+
+  <!-- ENDURANCE TAB -->
+  <div class="tab-content" id="tab-endurance">
+    <h2 class="analysis-title">Endurance</h2>
+    <p class="analysis-intro">Track distance, moving time, elevation and running pace from your saved sessions. Pace trends use recorded running data.</p>
+    <!-- Endurance section -->
     <div id="cardio-empty" style="display:none;text-align:center;padding:40px 20px">
-      <p style="color:var(--muted);font-size:var(--fs-md)">Connect Strava on the import page to see your cardio activities here.</p>
+      <p style="color:var(--muted);font-size:var(--fs-md)">No endurance sessions in this period. Choose a wider period or import endurance activities from your data sources.</p>
     </div>
     <div id="cardio-content" style="display:none">
       <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Endurance Activities</h3>
@@ -1032,7 +1078,7 @@
             <div class="settings-field">
               <div class="settings-field-label">Profile</div>
               <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:10px;line-height:var(--lh-normal)">
-                Used for <strong>Strength Standards</strong> comparisons on the Comparison tab. Percentile data is adjusted based on your sex and age.
+                Used for <strong>Strength Standards</strong> comparisons on the Strength Standards tab. Percentile data is adjusted based on your sex and age.
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
                 <label style="font-size:var(--fs-base);color:var(--muted);font-weight:var(--fw-medium)">Sex
@@ -1147,15 +1193,15 @@
             </select>
           </div>
 
-          <!-- Hybrid Training Tab -->
+          <!-- Conditioning Tabs -->
           <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Hybrid Training Tab</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Conditioning Tabs</h3>
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
-              Show or hide the <strong>Hybrid Training</strong> tab. When set to <em>Auto</em>, it appears only if Strava is connected.
+              Show or hide <strong>CrossFit / HIIT</strong>, <strong>Endurance</strong> and <strong>Hybrid Balance</strong>. <em>Auto</em> shows them when conditioning sessions are loaded or Strava is connected.
             </p>
             <select id="settings-hybrid-tab"
               style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:220px;cursor:pointer">
-              <option value="auto">Auto (show when Strava connected)</option>
+              <option value="auto">Auto (based on activities or Strava)</option>
               <option value="true">Always show</option>
               <option value="false">Always hide</option>
             </select>
