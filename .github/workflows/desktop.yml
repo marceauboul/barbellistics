@@ -28,13 +28,25 @@ jobs:
       - run: node --check app.js
       - run: npm run test:local
       - run: npm run test:desktop
-      # Preview builds are deliberately unsigned. Signing is a release step;
-      # do not provide signing secrets to pull requests or upload production keys.
+      # Mac previews use free ad-hoc signing, without publisher credentials.
+      # Never provide production signing secrets to pull requests.
       - name: Build Mac preview installers
         if: runner.os == 'macOS'
         run: npm run desktop:dist -- --mac --arm64 --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Only the configured ad-hoc identity is used; no signing secrets exist.
+          CSC_FOR_PULL_REQUEST: 'true'
+      - name: Verify both Mac app signatures
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          count=0
+          for bundle in dist-desktop/mac*/"Barbellistics Local.app"; do
+            codesign --verify --deep --strict "$bundle"
+            count=$((count + 1))
+          done
+          test "$count" -eq 2
       - name: Build Windows preview installer
         if: runner.os == 'Windows'
         run: npm run desktop:dist -- --win --x64 --publish never

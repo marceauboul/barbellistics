@@ -6,13 +6,31 @@ Barbellistics analyzes workout history from Liftosaur, Hevy, Strong and Strava w
 
 **Barbellistics Local** is the new free, offline desktop edition for Mac and Windows. It stores workouts on your computer, needs no account, and includes all analytics. See the [desktop installation and development guide](docs/local-desktop.md). The hosted SaaS edition continues to use Supabase accounts, cloud storage and subscriptions; the two editions have separate data.
 
-The local edition is currently an **unsigned preview**. There is no published
-GitHub Release yet. Ready-made public downloads will be linked here after the
-release checks are complete; downloading the source ZIP is for development.
+## Download and install
+
+**[Download Barbellistics Local 0.2.0](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.0)** — free desktop preview. No coding, terminal, account or subscription needed.
+
+| Your computer | Download | Install |
+| --- | --- | --- |
+| Mac with Apple silicon (M-series) | [Mac Apple silicon `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.0/Barbellistics-Local-0.2.0-mac-arm64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
+| Mac with an Intel processor | [Mac Intel `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.0/Barbellistics-Local-0.2.0-mac-x64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
+| Windows PC (Intel/AMD, 64-bit) | [Windows `.exe` installer](https://github.com/marceauboul/barbellistics/releases/download/v0.2.0/Barbellistics-Local-0.2.0-win-x64.exe) | Run the installer, then open **Barbellistics Local**. |
+
+These downloads are **unsigned and not Apple-notarized**. On Mac, after trying
+to open the app, you may need **System Settings → Privacy & Security → Open
+Anyway** for this app. Windows may show an unknown-publisher/SmartScreen warning.
+See [first-launch help and installation limits](docs/local-desktop.md#first-launch-help).
+Managed computers and some Windows security configurations may block unsigned
+apps. Keep system protections enabled.
+
+Open the app and choose **Import my history**, **Log a workout**, or **Try sample
+data**. Your workouts stay on your computer. [Updates preserve your library](docs/desktop-updates.md).
+Use the app downloads above; GitHub's **Source code** ZIP is for development.
 
 ## Start here
 
-- **Use or build the desktop app:** [Local installation and development](docs/local-desktop.md)
+- **Install the app:** [Downloads](#download-and-install) and [first-launch help](docs/local-desktop.md#installing-a-preview)
+- **Build the desktop app from source:** [Development guide](docs/local-desktop.md#development)
 - **Update the desktop app or prepare a release:** [Free updates and data safety](docs/desktop-updates.md)
 - **Contribute code, documentation or testing:** [Contributing guide](CONTRIBUTING.md)
 - **Find something to work on:** [Roadmap and starter tasks](ROADMAP.md)
