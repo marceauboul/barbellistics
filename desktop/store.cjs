@@ -35,6 +35,7 @@ function preferences(input) {
       if (key === 'workout_source_preferences') {
         if (!plainObject(value)) throw new Error('Invalid workout source preferences.');
         if (Object.keys(value).some(k=>!['version','exercisePriority','metricPriority','deduplicate','typeOverrides','keepSeparate','links'].includes(k))) throw new Error('Unsupported workout source preference field.');
+        if (value.version !== undefined && value.version !== 1) throw new Error('Unsupported workout source preference version.');
         if (JSON.stringify(value).length > 1500000) throw new Error('Too many workout source decisions.');
         const sources = [...SOURCES];
         for (const field of ['exercisePriority','metricPriority']) if (value[field] != null &&

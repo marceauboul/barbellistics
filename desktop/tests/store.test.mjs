@@ -124,5 +124,9 @@ test('source rules and category decisions survive backup/restore and reject malf
 });
 
 test('nested workout rules cannot smuggle credentials through a restored preference',t=>{
- const {store}=setup(t);assert.throws(()=>store.savePreferences({workout_source_preferences:{api_key:'synthetic-do-not-restore'}}),/Unsupported/);assert.deepEqual(store.getPreferences(),{});
+ const {store}=setup(t);
+ for(const rules of [{api_key:'synthetic-do-not-restore'},{version:{api_key:'synthetic-do-not-restore'}},{version:2}]) {
+  assert.throws(()=>store.savePreferences({workout_source_preferences:rules}),/Unsupported/);
+ }
+ assert.deepEqual(store.getPreferences(),{});
 });
