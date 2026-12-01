@@ -13,6 +13,9 @@
     prs: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
     progress: '<path d="M3 17 9 11l4 4 8-10M15 5h6v6"/>',
     cardio: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+    crossfit: '<path d="m13 2-3 8H5l6 12 3-8h5Z"/>',
+    endurance: '<path d="M3 17 8 7l5 10 4-7 4 7M3 21h18"/>',
+    standards: '<path d="M5 20V12M12 20V7M19 20V3M3 20h18"/>',
     comparison: '<rect x="3" y="5" width="7" height="15" rx="2"/><rect x="14" y="3" width="7" height="17" rx="2"/>',
     settings: '<path d="m10 3-1 3-3 1-3 3 2 2-1 4 3 1 2 4h4l1-3 4-1 3-3-2-2 1-4-3-1-2-4Z"/><circle cx="12" cy="12" r="3"/>',
     sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
@@ -28,8 +31,11 @@
     ['volume', 'Volume & Frequency', 'Find the rhythm in your training.'],
     ['prs', 'Personal Records', 'The milestones you worked for.'],
     ['progress', 'Strength Progress', 'A little stronger, over time.'],
-    ['cardio', 'Hybrid Training', 'The full picture of how you move.'],
-    ['comparison', 'Comparison', 'See what changed between training blocks.'],
+    ['standards', 'Strength Standards', 'Put your lifts in context for your profile.'],
+    ['crossfit', 'CrossFit / HIIT', 'Follow your conditioning sessions over time.'],
+    ['endurance', 'Endurance', 'Distance, time and running pace in one place.'],
+    ['cardio', 'Hybrid Balance', 'See how strength and conditioning fit together.'],
+    ['comparison', 'Period vs Period', 'See what changed between training blocks.'],
     ['settings', 'Settings', 'Make Barbellistics feel like yours.'],
   ];
   const button = (label, action, primary = false) => {
@@ -173,7 +179,7 @@
       item.classList.toggle('active', selected);
       if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
       item.disabled = !allWorkouts.length && !['overview','settings'].includes(item.dataset.desktopNav);
-      item.hidden = item.dataset.desktopNav === 'cardio' && _prefs.show_hybrid_tab === false;
+      item.hidden = ['cardio','crossfit','endurance'].includes(item.dataset.desktopNav) && !shouldShowHybridTab();
     });
     document.getElementById('desktop-library-count').textContent = _usingSampleData ? 'Sample library' :
       `${allWorkouts.length.toLocaleString()} workout${allWorkouts.length === 1 ? '' : 's'} in your library`;
@@ -214,13 +220,15 @@
     const sidebar = document.createElement('aside');
     sidebar.id = 'desktop-sidebar'; sidebar.setAttribute('aria-label', 'Training library');
     sidebar.innerHTML = `<div class="desktop-brand"><img src="icon.svg" alt="" width="32" height="32"><div><strong>Barbellistics</strong><span>Your personal training library</span></div></div>
-      <nav class="desktop-navigation" aria-label="Main navigation"><div class="desktop-nav-label">Library</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Insights</div><div id="desktop-insights-nav"></div></nav>
+      <nav class="desktop-navigation" aria-label="Main navigation"><div class="desktop-nav-label">Your training</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Strength</div><div id="desktop-strength-nav"></div><div data-conditioning-nav><div class="desktop-nav-label">Conditioning</div><div id="desktop-conditioning-nav"></div></div></nav>
       <div class="desktop-sidebar-bottom"><div id="desktop-settings-nav"></div><div class="desktop-local-status">${icon('shield')}<div><strong>Private by default</strong><span id="desktop-library-count">Your data stays on this computer</span></div></div><div id="desktop-edition-label"></div></div>`;
     for (const [name, label] of navigation) {
       const item = button(label, () => navigate(name));
       item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
       item.innerHTML = `${icon(name)}<span>${label}</span>`;
-      sidebar.querySelector(name === 'settings' ? '#desktop-settings-nav' : ['overview','workouts'].includes(name) ? '#desktop-library-nav' : '#desktop-insights-nav').append(item);
+      const group = name === 'settings' ? 'settings' : ['overview','workouts','comparison'].includes(name) ? 'library' :
+        ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
+      sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
     sidebar.addEventListener('keydown', event => {
       if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;

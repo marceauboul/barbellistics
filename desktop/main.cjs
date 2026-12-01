@@ -67,9 +67,11 @@ function installMenu() {
     { label: 'View', submenu: [
       { id: 'local-toggle-sidebar', label: 'Toggle Sidebar', accelerator: 'CmdOrCtrl+B', click: () => sendCommand('toggle-sidebar') },
       { type: 'separator' },
-      ...['Overview', 'All Workouts', 'Volume & Frequency', 'Personal Records', 'Strength Progress', 'Hybrid Training', 'Comparison']
-        .map((label, index) => ({ label, accelerator: `CmdOrCtrl+${index + 1}`,
-          click: () => sendCommand(['overview','workouts','volume','prs','progress','cardio','comparison'][index]) })),
+      ...[['overview','Overview'], ['workouts','All Workouts'], ['volume','Volume & Frequency'],
+        ['prs','Personal Records'], ['progress','Strength Progress'], ['cardio','Hybrid Balance'],
+        ['comparison','Period vs Period'], ['standards','Strength Standards'], ['crossfit','CrossFit / HIIT'], ['endurance','Endurance']]
+        .map(([tab, label], index) => ({ label, ...(index < 9 ? { accelerator: `CmdOrCtrl+${index + 1}` } : {}),
+          click: () => sendCommand(tab) })),
       { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
       { type: 'separator' }, { role: 'togglefullscreen' },
       ...(!app.isPackaged ? [{ role: 'toggleDevTools' }] : []),
