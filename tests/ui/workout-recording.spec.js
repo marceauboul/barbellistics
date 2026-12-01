@@ -95,6 +95,7 @@ test('fast navigation spends one request and late responses cannot replace the a
   expect(requests).toHaveLength(2);
 });
 test('429 pauses all new detail requests, including other workouts, without automatic retries',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-01T10:04:00Z'));
   let requests=0;
   await setup(page,route=>{requests++;return route.fulfill({status:429,contentType:'application/json',body:'{}'});});
   await open(page);await expect(page.locator('.wd-recording-status')).toContainText('rate limit');
@@ -104,6 +105,7 @@ test('429 pauses all new detail requests, including other workouts, without auto
   expect(requests).toBe(1);
 });
 test('read quota reserve blocks extra stats and caches empty recordings; account caches stay separate',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-01T10:04:00Z'));
   let requests=0;
   await setup(page,route=>{requests++;return route.fulfill({contentType:'application/json',headers:{'Access-Control-Expose-Headers':'X-ReadRateLimit-Limit, X-ReadRateLimit-Usage','X-ReadRateLimit-Limit':'100,1000','X-ReadRateLimit-Usage':'95,200'},body:'{}'});});
   await open(page);await expect(page.locator('.wd-recording-empty')).toBeVisible();
