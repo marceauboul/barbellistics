@@ -28,10 +28,12 @@ and the credentials required by each provider.
   sidebar vibrancy; Windows keeps its standard window frame.
 - The Barbellistics barbell icon in the installed app, Dock/taskbar and About
   panel. The development launcher also sets the Barbellistics Dock icon.
+- Free update checks, a native Updates screen, and backup before opening the
+  correct GitHub download. [App replacement is manual](desktop-updates.md).
 
 Email, automatic cross-device sync, mobile distribution and automatic
-application updates are later milestones. Provider sync is manual and read-only.
-Imported history retains its original source and existing merge rules.
+update installation are later milestones. Provider sync is manual and read-only.
+Imported history retains its original source and source-priority decisions.
 
 ## Workout connections
 
@@ -75,8 +77,8 @@ from SQLite and JSON backups. Electron's asynchronous `safeStorage` encrypts the
 using Mac Keychain-backed / Windows protected storage. If protected storage is
 unavailable, setup fails instead of storing plaintext. The key is never returned
 to the renderer after entry. See [Electron's safeStorage guidance](https://www.electronjs.org/docs/latest/api/safe-storage).
-Unsigned Mac previews may prompt for Keychain access again after an update;
-consistent publisher signing is required for the public release.
+Unsigned Mac builds may prompt for Keychain access again after replacement;
+see [free updates and credential retention](desktop-updates.md).
 
 Photos are resized to at most 1600 pixels on the long edge and re-encoded as JPEG,
 removing original file metadata. Original files and photo payloads are not saved
@@ -97,8 +99,8 @@ network or secret access. Keep the structured exercise/set contract and review s
 
 ## Installing a preview
 
-This branch creates **unsigned preview installers**, not a published stable
-release. Until they are signed, Windows/macOS can show security warnings.
+The app currently provides **unsigned preview installers**, not a published stable
+release. Windows/macOS can show security warnings for these downloads.
 Do not tell users to disable their computer's security settings.
 
 The `Local desktop app` GitHub Actions check builds Mac and Windows installers.
@@ -113,12 +115,15 @@ installer. Open **Barbellistics Local** and choose **Import my history**, **Log 
 workout**, or **Try sample data**. The installed app includes its runtime and
 charts; users do not install development tools.
 
-The public-release step is to sign the installers, notarize the Mac app, test
-installation on clean machines, and attach the approved installers to a GitHub
-Release. A GitHub Release is the download page for a numbered app version.
-Public releases do not require users to compile the source. This workflow does
-not publish a release, make the repository public, deploy the website, change
-subscriptions or remove the hosted service.
+The free release workflow tests and builds the installers, then attaches them to
+a draft GitHub Release for review. Test installation/replacement on clean
+machines before publishing it. Signing/notarization is an optional future
+improvement; the chosen free flow uses update notifications and manual app
+replacement. A GitHub Release is the download page for a numbered app version.
+Public releases do not require users to compile the source. See
+[desktop updates](desktop-updates.md) for user instructions, data protections,
+and the maintainer's draft-release workflow. Publishing a desktop release does
+not deploy the website, change subscriptions or remove the hosted service.
 
 ## Desktop interface
 
@@ -174,7 +179,8 @@ Merge updates records with the same **source and source ID**, and preserves
 unrelated records. Replace removes the current workouts and preferences before
 restoring the chosen file. Repeated file imports update existing IDs rather
 than creating duplicate saved records. The analytics may still combine
-different source records on the same date, using the existing app rules.
+different source records when their timestamps and activity details indicate the
+same session, using the [source priorities and duplicate rules](workout-source-of-truth.md).
 
 ## Where the data lives
 
@@ -188,8 +194,10 @@ recent 30 are kept. Save a portable backup to a separate disk/location for
 protection against loss of the computer. Backups contain private workout data
 and are not encrypted. Disk/account security is provided by the operating system.
 
-Normal application updates retain this data folder. Windows uninstall does not
-delete it. To restore an automatic backup, use the same Import / restore action.
+Normal application replacement retains this data folder. The Updates screen
+saves a separate backup under `backups/updates/` before opening the download;
+these update backups are not part of routine pruning. Windows uninstall does not
+delete the data folder. To restore a backup, use the same Import / restore action.
 Don't copy a live SQLite file on its own: it can have companion WAL files.
 
 ## Development
@@ -217,7 +225,7 @@ npm run desktop:dist -- --win --x64 --publish never
 AI tests use synthetic credentials, an encryption stand-in and mocked HTTPS
 responses. They exercise the real bridge, validation, review and persistence
 paths without Keychain prompts or paid requests. Before a public release, test
-OS-protected storage on signed Mac/Windows builds and perform a live parse with
+OS-protected storage on the actual Mac/Windows release builds and perform a live parse with
 a maintainer's own development API key entered in the app, never in a fixture.
 
 Builds go to `dist-desktop/` (ignored by Git). `desktop:prepare` assembles the UI
@@ -234,6 +242,11 @@ Electron's distribution includes its third-party license notices.
   local onboarding, file import controls, backup UI and direct manual entry.
   Dormant in the hosted app.
 - `desktop/store.cjs`: SQLite, input validation, atomic restore and safety backups.
+- `desktop/migrations.cjs`: ordered transactional migrations and consistent
+  pre-migration SQLite snapshots; refuses newer database schemas.
+- `desktop/updates.cjs` / `js/local-updates.js`: fixed GitHub release checks,
+  backup before download, native menu and desktop Updates screen. Installation
+  stays manual; see [release instructions](desktop-updates.md).
 - `desktop/credentials.cjs`: shared OS-protected storage for provider and AI keys.
 - `desktop/providers.cjs` / `strava-oauth.cjs`: fixed provider requests, token
   refresh, paginated sync, cancellation and temporary loopback authorization.
@@ -258,10 +271,11 @@ The UI cannot run SQL, select arbitrary filesystem paths through IPC, execute
 commands, access production secrets, or invoke arbitrary Electron methods.
 Native dialogs choose backup paths, and restore tokens are single-use. Inline
 handlers remain temporarily to preserve the existing app; they do not receive
-Node access. Desktop AI and workout-provider modules make outbound HTTPS requests
+Node access. Desktop AI, release-check and workout-provider modules make outbound HTTPS requests
 to fixed official endpoints; redirects are not followed. Setup help opens fixed
 provider pages, and Strava authorization opens its fixed official OAuth endpoint
-in the system browser. The database is
+in the system browser. Updates only open exact matching downloads from the
+official repository; no renderer-supplied URL or executable is accepted. The database is
 never replaced automatically if a future schema version is encountered.
 
 Native menu commands travel to the UI through a fixed command channel. A command
@@ -271,8 +285,9 @@ Electron event objects or generic IPC access.
 
 ## Before a public release
 
-Configure publisher signing/notarization credentials outside the repository,
-verify clean-machine installs and upgrades on both operating systems, check
+Verify clean-machine installs and replacements on both operating systems, check
 asset/dependency attribution and repository history for public distribution,
 and publish a reviewed version with installer checksums and release notes.
+The chosen release flow is free and unsigned; paid signing/notarization remains
+optional. Explain OS warnings accurately without disabling security protections.
 The MIT license follows the license already declared in the original README.

@@ -3,6 +3,16 @@ const { contextBridge, ipcRenderer } = require('electron');
 // Explicit operations only. Never expose ipcRenderer, SQL, arbitrary paths or URLs.
 contextBridge.exposeInMainWorld('barbellisticsLocal', {
   platform: process.platform,
+  getUpdateStatus: () => ipcRenderer.invoke('local:updates:status'),
+  checkForUpdates: () => ipcRenderer.invoke('local:updates:check'),
+  downloadUpdate: () => ipcRenderer.invoke('local:updates:download'),
+  setAutomaticUpdates: value => ipcRenderer.invoke('local:updates:automatic',value),
+  openReleases: () => ipcRenderer.invoke('local:updates:releases'),
+  onUpdateState: callback => {
+    const listener=(_event,state) => callback(state);
+    ipcRenderer.on('local:updates:state',listener);
+    return () => ipcRenderer.removeListener('local:updates:state',listener);
+  },
   getWindowState: () => ipcRenderer.invoke('local:window-state:get'),
   ready: () => ipcRenderer.invoke('local:renderer:ready'),
   onWindowState: callback => {

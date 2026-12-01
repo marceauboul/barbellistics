@@ -13,6 +13,7 @@ release checks are complete; downloading the source ZIP is for development.
 ## Start here
 
 - **Use or build the desktop app:** [Local installation and development](docs/local-desktop.md)
+- **Update the desktop app or prepare a release:** [Free updates and data safety](docs/desktop-updates.md)
 - **Contribute code, documentation or testing:** [Contributing guide](CONTRIBUTING.md)
 - **Find something to work on:** [Roadmap and starter tasks](ROADMAP.md)
 - **Understand the code:** [Main-app architecture](docs/architecture-main-app.md) and [desktop file map](docs/local-desktop.md#architecture-and-security-boundaries)
@@ -34,7 +35,8 @@ release checks are complete; downloading the source ZIP is for development.
 
 Imported workouts feed the same unified timeline and analytics. See the
 [local connection setup guide](docs/local-integrations.md) for requirements and
-limits. Email and automatic app updates are later desktop milestones. Charts that require heart rate, GPS, segments or other optional
+limits. The desktop Updates screen checks GitHub and opens the correct download
+after saving a backup; installation is manual. Email is a later desktop milestone. Charts that require heart rate, GPS, segments or other optional
 fields can only show those metrics when the imported data contains them.
 
 ### Tabs & Analysis
@@ -76,7 +78,7 @@ Hover over any effort badge to see the full formula breakdown for that specific 
 
 ## Getting Started
 
-For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). The preview provides installers, file imports, optional provider connections and Claude parsing, offline manual logging, local persistence and backup/restore. Automatic app updates are a later milestone.
+For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). The preview provides installers, file imports, optional provider connections and Claude parsing, offline manual logging, local persistence and backup/restore. [Free update notifications](docs/desktop-updates.md) preserve your library when you manually replace the app.
 
 For hosted-app development, read [the main-app architecture](docs/architecture-main-app.md) and [development checklist](docs/dev-checklist.md). Opening `index.html` alone does not create a working SaaS backend.
 

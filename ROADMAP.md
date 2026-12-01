@@ -34,13 +34,23 @@ Read-only Hevy and Liftosaur API-key sync, Strava browser authorization using
 user-owned application credentials, and Garmin's official Personal API activity
 sync. Strong retains its supported CSV workflow. Keys use protected OS storage;
 imports are atomic and manual. See [setup and limits](docs/local-integrations.md).
-Live account validation and signed-build testing are release checks.
+Live account validation and protected-storage testing on release builds remain
+release checks.
+
+## Free desktop update milestone
+
+Settings and the native menu check official GitHub Releases. A new version opens
+the matching download after saving an update backup; app replacement stays
+manual. The release workflow builds all supported downloads and prepares a draft
+for maintainer review. Data stays in its existing folder, with transactional
+migrations and snapshots for future schema changes. No paid certificate is
+required. See [user and contributor instructions](docs/desktop-updates.md).
 
 ## Before a public release
 
 - Complete the [public release checklist](docs/public-release-checklist.md).
 - Verify the Mac/Windows CI results and test clean installs and upgrades.
-- Configure publisher signing and Mac notarization outside the repository.
+- Explain unsigned installation warnings and verify protected credential storage.
 - Publish reviewed installers, checksums and release notes on GitHub Releases.
 
 ## Small ways to contribute
@@ -59,7 +69,8 @@ Live account validation and signed-build testing are release checks.
    Never embed a shared provider secret in a distributed app.
 2. **Local AI and more providers:** evaluate installation, memory needs and image
    extraction quality; retain optional setup and review before saving.
-3. **Signed automatic updates:** update verification and safe data migrations.
+3. **Automatic installation:** evaluate free authenticated updater options and
+   optional publisher signing; retain backups and safe migrations.
 4. **Optional sync or self-hosting:** a separate design for access across devices;
    the local database is not automatically a shared server.
 

@@ -199,7 +199,8 @@
   }
 
   function desktopCommand(command) {
-    if (command === 'new-workout') openWorkout();
+    if (command === 'updates') window.BarbellisticsLocalUpdates.open(true);
+    else if (command === 'new-workout') openWorkout();
     else if (command === 'import') showSources();
     else if (command === 'backup') exportBackup().catch(showError);
     else if (command === 'toggle-sidebar') toggleSidebar();
@@ -327,6 +328,7 @@
     mountDesktopShell();
     window.BarbellisticsLocalAI.setup();
     window.BarbellisticsLocalIntegrations.setup();
+    window.BarbellisticsLocalUpdates.setup();
   }
 
   async function reloadSavedData() {

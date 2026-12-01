@@ -4,10 +4,11 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync, writeFileSync, renameSync, readdirSync, unlinkSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'check_for_updates']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
 function plainObject(value) {
@@ -49,7 +50,7 @@ function preferences(input) {
           && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100000)) {
         throw new Error(`Invalid preference: ${key}.`);
       }
-      if (['bw_volume_enabled', 'show_hybrid_tab'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
+      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
       if (key === 'unit_pref' && !['lb', 'kg'].includes(value)) throw new Error('Unknown weight unit.');
       if (key === 'theme' && !['light', 'dark'].includes(value)) throw new Error('Unknown theme.');
       if (['hiit_label', 'orm_formula', 'sex'].includes(key) && (typeof value !== 'string' || value.length > 100)) throw new Error(`Invalid preference: ${key}.`);
@@ -114,15 +115,10 @@ class LocalStore {
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
     this.backupDirectory = join(dirname(file), 'backups');
     this.db = new DatabaseSync(file);
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
-    const version = this.db.prepare('PRAGMA user_version').get().user_version;
-    if (version > 1) { this.db.close(); throw new Error('This data was created by a newer Barbellistics version. Please update the app.'); }
-    this.db.exec(`CREATE TABLE IF NOT EXISTS workouts (
-      source TEXT NOT NULL, source_id TEXT NOT NULL, workout_date TEXT NOT NULL,
-      data TEXT NOT NULL, PRIMARY KEY (source, source_id));
-      CREATE INDEX IF NOT EXISTS workouts_date ON workouts(workout_date);
-      CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
-      PRAGMA user_version = 1;`);
+    try {
+      migrate(this.db,file);
+      this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
+    } catch(error) { this.db.close(); throw error; }
   }
 
   getPreferences() {
@@ -186,6 +182,17 @@ class LocalStore {
     renameSync(target + '.tmp', target);
     const files = readdirSync(this.backupDirectory).filter(f => /^\d{4}-.*\.json$/.test(f)).sort().reverse();
     for (const file of files.slice(30)) unlinkSync(join(this.backupDirectory, file));
+  }
+
+  backupForUpdate(version) {
+    if (typeof version!=='string' || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) throw new Error('Invalid update version.');
+    const folder=join(this.backupDirectory,'updates');
+    mkdirSync(folder,{recursive:true,mode:0o700});
+    const target=join(folder,`${new Date().toISOString().replaceAll(':','-')}-before-${version}-${randomUUID().slice(0,8)}.json`);
+    // Kept outside routine backup pruning. API keys remain in the separate vault.
+    writeFileSync(target+'.tmp',JSON.stringify(this.exportData()),{mode:0o600,flag:'wx',flush:true});
+    renameSync(target+'.tmp',target);
+    return target;
   }
 
   restore(parsed, mode) {

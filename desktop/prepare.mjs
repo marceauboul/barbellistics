@@ -11,7 +11,7 @@ const target = join(root, 'desktop/ui');
 await rm(target, { recursive: true, force: true });
 await mkdir(join(target, 'js'), { recursive: true });
 await mkdir(join(target, 'vendor'), { recursive: true });
-for (const file of ['app.js', 'app.css', 'icon.svg', 'js/workout-model.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-edition.js', 'js/local-edition.css']) {
+for (const file of ['app.js', 'app.css', 'icon.svg', 'js/workout-model.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-updates.js', 'js/local-edition.js', 'js/local-edition.css']) {
   await copyFile(join(root, file), join(target, file));
 }
 await copyFile(join(root, 'public/logo-hd.png'), join(target, 'app-icon.png'));

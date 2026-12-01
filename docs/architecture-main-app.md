@@ -146,3 +146,12 @@ and add offline manual entry plus portable backup/restore. Optional Claude parsi
 uses a narrow desktop-process HTTPS client and OS-encrypted user-supplied keys;
 AI output is an unsaved draft until reviewed and saved locally. See [local-desktop.md](local-desktop.md) for
 installation, data migration, security boundaries and release limitations.
+
+Desktop update checks use a fixed GitHub Releases HTTPS endpoint in the desktop
+process. The UI offers the matching installer after saving a separate workout
+backup; users quit and replace the app manually. Application files and the
+existing data folder have separate locations. Database changes use ordered,
+transactional migrations with a consistent SQLite snapshot before changes.
+The hosted app has no update bridge and retains its existing startup/storage
+behavior. See [desktop-updates.md](desktop-updates.md) for release workflow and
+contributor entry points.

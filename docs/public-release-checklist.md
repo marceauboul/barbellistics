@@ -50,12 +50,14 @@ it does not remove data already stored in Git.
 
 - [ ] Confirm Mac and Windows workflow results; test installations, restart,
   backup recovery and upgrades on clean machines.
-- [ ] Configure publisher signing and Mac notarization; keep keys outside Git.
+- [ ] Explain unsigned-download warnings and test OS-protected credentials across
+  replacement. Publisher signing/notarization is optional future work; any keys
+  must stay outside Git. See [free desktop updates](desktop-updates.md).
 - [ ] Publish reviewed installers, checksums and version-specific release notes
   as a GitHub Release, and add that download link to the README.
-- [ ] Make preview limitations clear. Signed updates, live provider validation,
+- [ ] Make preview limitations clear. Automatic installation, live provider validation,
   email and cross-device sync remain future work. Optional AI requires a user
-  provider key and internet; test protected key storage with signed builds.
+  provider key and internet; test protected key storage with actual release builds.
 
 No GitHub Release existed when this checklist was added. Locally built
 installers and CI artifacts are not the same as a published release page.
