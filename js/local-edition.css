@@ -317,3 +317,11 @@ body.local-edition {
   .local-edition .stats-grid > .stat-card { padding: 12px; }
   .local-edition .stats-grid .stat-card .value { font-size: clamp(18px, 4cqi, 26px); }
 }
+/* Software updates share the native settings surface. */
+.local-update-brand { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+.local-update-brand h3 { margin:0; }
+.local-update-brand p { margin:3px 0 0; }
+.local-update-notes { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; font:inherit; font-size:var(--fs-sm); line-height:1.6; padding:16px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; margin:18px 0; }
+.local-update-instructions { margin:12px 0 16px; padding-left:22px; font-size:var(--fs-sm); line-height:1.7; color:var(--muted); }
+.local-update-instructions li { padding:3px 0; }
+.desktop-update-badge { margin:6px 12px 10px; padding:7px 12px; border:1px solid var(--border); border-radius:8px; background:var(--desktop-selection); color:var(--accent); font:inherit; font-size:var(--fs-sm); cursor:pointer; }

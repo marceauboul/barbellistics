@@ -7,6 +7,7 @@ const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
 const { CredentialVault, LocalAI } = require('./ai.cjs');
 const { ProtectedVault } = require('./credentials.cjs');
 const { WorkoutProviders, credentials, PROVIDERS, HELP } = require('./providers.cjs');
+const { DesktopUpdates } = require('./updates.cjs');
 
 const UI = join(__dirname, 'ui');
 const APP_ICON = app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(UI, 'app-icon.png');
@@ -24,6 +25,7 @@ let rendererReady = false;
 let pendingCommand = null;
 let ai;
 let providers;
+let updates;
 
 function windowState() {
   return { platform: process.platform, appearance: nativeTheme.themeSource,
@@ -48,8 +50,9 @@ function sendCommand(command) {
 function installMenu() {
   const mac = process.platform === 'darwin';
   const settings = { id: 'local-settings', label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: () => sendCommand('settings') };
+  const checkUpdates = { id:'local-updates', label:'Check for Updates…', click:() => sendCommand('updates') };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(mac ? [{ label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, settings,
+    ...(mac ? [{ label: app.name, submenu: [{ role: 'about' }, checkUpdates, { type: 'separator' }, settings,
       { type: 'separator' }, { role: 'services' }, { type: 'separator' },
       { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] }] : []),
     { label: 'File', submenu: [
@@ -72,7 +75,7 @@ function installMenu() {
       ...(!app.isPackaged ? [{ role: 'toggleDevTools' }] : []),
     ] },
     { role: 'windowMenu' },
-    ...(!mac ? [{ label: 'Help', submenu: [{ role: 'about' }] }] : []),
+    ...(!mac ? [{ label: 'Help', submenu: [checkUpdates, { role: 'about' }] }] : []),
   ]));
 }
 
@@ -86,6 +89,14 @@ function register(channel, handler) {
 }
 
 function installHandlers() {
+  register('local:updates:status', () => updates.snapshot());
+  register('local:updates:check', () => updates.check());
+  register('local:updates:download', () => updates.download());
+  register('local:updates:automatic', value => {
+    if(typeof value!=='boolean') throw new Error('Choose whether to check for updates.');
+    store.savePreferences({check_for_updates:value});updates.setAutomatic(value);return updates.snapshot();
+  });
+  register('local:updates:releases', () => updates.openReleases());
   register('local:providers:status', () => providers.status());
   register('local:providers:connect', (name, input) => providers.connect(name, input));
   register('local:providers:prepare', name => providers.prepare(name));
@@ -223,12 +234,21 @@ else {
       join(app.getPath('userData'), 'credentials', `${name}.enc`), safeStorage, process.platform,
       { validate: value => credentials(name, value) })]));
     providers = new WorkoutProviders(vaults, store, url => shell.openExternal(url));
+    updates = new DesktopUpdates({version:app.getVersion(),platform:process.platform,arch:process.arch,development:!app.isPackaged,
+      automatic:store.getPreferences().check_for_updates!==false,
+      backup:version => store.backupForUpdate(version),
+      openExternal:url => shell.openExternal(url),
+    });
+    updates.on('state',state => { if(window && !window.isDestroyed()) window.webContents.send('local:updates:state',state); });
     nativeTheme.themeSource = store.getPreferences().theme || 'system';
     nativeTheme.on('updated', publishWindowState);
     store.automaticBackup();
     installHandlers();
     installMenu();
     await createWindow();
+    const check = () => { if(updates.snapshot().automatic) updates.check(); };
+    // No unsolicited network traffic in source launches or isolated test profiles.
+    if(app.isPackaged && !process.env.BARBELLISTICS_TEST_DATA_DIR) {setTimeout(check,30000).unref();setInterval(check,6*60*60*1000).unref();}
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   }).catch(error => { dialog.showErrorBox('Barbellistics could not start', error.message); app.quit(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
