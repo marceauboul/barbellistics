@@ -7,8 +7,10 @@ const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 let desktop, page, directory;
 const errors = [];
 async function launch() {
+  // Synthetic encrypted fixtures must not trigger the real Mac Keychain on restart.
+  const keychainArgs=process.platform==='darwin' ? ['--use-mock-keychain'] : [];
   desktop = await electron.launch({ timeout:30000,
-    ...(process.env.BARBELLISTICS_TEST_EXECUTABLE ? { executablePath:process.env.BARBELLISTICS_TEST_EXECUTABLE,args:[] } : { args:[root] }),
+    ...(process.env.BARBELLISTICS_TEST_EXECUTABLE ? { executablePath:process.env.BARBELLISTICS_TEST_EXECUTABLE,args:keychainArgs } : { args:[root,...keychainArgs] }),
     env:{ ...process.env,BARBELLISTICS_TEST_DATA_DIR:directory } });
   page = await desktop.firstWindow(); errors.length = 0;
   page.on('pageerror',error => errors.push(error.message));
