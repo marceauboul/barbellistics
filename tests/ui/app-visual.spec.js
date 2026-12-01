@@ -258,4 +258,26 @@ test.describe('main app responsive UI', () => {
     expect(await page.evaluate(() => shouldShowHybridTab())).toBe(true);
   });
 
+  test('duplicate comparison fits the viewport and supports an explicit Combine', async ({page},testInfo) => {
+    const errors=await preparePage(page);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.evaluate(()=>{
+      _usingSampleData=false;
+      workouts=[];strongWorkouts=[];manualWorkouts=[];
+      hevyWorkouts=[{_sourceId:'review-log',date:new Date('2026-01-12T19:30:00Z'),duration:3600,dayName:'Box training with a long descriptive workout title',exercises:[{name:'Kettlebell Swing',sets:[{weight:16,reps:15,unit:'kg'}]}]}];
+      stravaActivities=[{id:17,start_date:'2026-01-12T19:36:08Z',date:new Date('2026-01-12T19:36:08Z'),name:'HIIT recording',sport_type:'HIIT',type:'HIIT',elapsed_time:2837,average_heartrate:110}];
+      buildAllWorkouts();setPeriod(null);switchTab('workouts');
+    });
+    expect(await page.evaluate(()=>allWorkouts.map(w=>({key:BarbellisticsWorkoutModel.recordKey(w),day:w._calendarDay,possible:w._possibleDuplicates,records:w._records})))).toEqual(expect.arrayContaining([expect.objectContaining({possible:expect.arrayContaining([expect.any(Object)])})]));
+    await expect(page.locator('.workout-duplicate-badge')).toHaveCount(2);
+    await page.evaluate(()=>openWorkoutDetail(_wlFiltered.findIndex(w=>w._records.some(r=>r.key==='hevy:review-log'))));
+    await expect(page.getByRole('heading',{name:'Possible duplicate',exact:true})).toBeVisible();
+    await expect.poll(()=>page.locator('.wd-duplicate-review').evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
+    await page.screenshot({path:`test-results/ui-screenshots/${testInfo.project.name}-duplicate-review.png`});
+    await page.getByRole('button',{name:'Combine',exact:true}).click();
+    await expect(page.locator('#workout-category-status')).toContainText('Saved.');
+    expect(await page.evaluate(()=>allWorkouts.length)).toBe(1);
+    expect(errors.filter(text=>!text.includes('demo') && !text.includes('Failed to load resource'))).toEqual([]);
+  });
+
 });

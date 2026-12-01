@@ -4893,7 +4893,7 @@ function _buildWorkoutCard(w, i) {
       </div>
       <div class="workout-center">
         <div class="workout-title">${title}${w._classification?.review ? ' <span class="workout-review">Review category</span>' : ''}</div>
-        <div class="workout-pills">${pillsHtml}</div>
+        <div class="workout-pills">${pillsHtml}${w._possibleDuplicates?.length ? ' <span class="workout-review workout-duplicate-badge">Possible duplicate</span>' : ''}</div>
       </div>
       <div class="workout-stats-col">${statsHtml}</div>
       <span class="workout-chevron" aria-hidden="true">›</span>

@@ -115,11 +115,14 @@ test('newer database schema is refused instead of overwritten', t => {
 
 test('source rules and category decisions survive backup/restore and reject malformed priorities atomically',t=>{
  const {store}=setup(t);
- const rules={version:1,exercisePriority:['hevy','manual','liftosaur','strong','garmin','strava'],metricPriority:['garmin','strava','hevy','strong','liftosaur','manual'],deduplicate:true,typeOverrides:{'hevy:one':'cardio'},keepSeparate:['strava:one'],links:[['hevy:one','garmin:one']]};
+ const rules={version:1,exercisePriority:['hevy','manual','liftosaur','strong','garmin','strava'],metricPriority:['garmin','strava','hevy','strong','liftosaur','manual'],deduplicate:true,typeOverrides:{'hevy:one':'cardio'},keepSeparate:['strava:one'],links:[['hevy:one','garmin:one']],separatePairs:[['hevy:two','garmin:two']],approximateSources:['hevy'],timingOverrides:{'hevy:one':'recorded','manual:one':'approximate'}};
  store.savePreferences({workout_source_preferences:rules});const backup=store.exportData();store.restore(parseBackup(JSON.stringify(backup)),'replace');assert.deepEqual(store.getPreferences().workout_source_preferences,rules);
  assert.throws(()=>store.savePreferences({workout_source_preferences:{exercisePriority:['hevy']}}),/priority/);
  assert.throws(()=>store.savePreferences({workout_source_preferences:{typeOverrides:{'hevy:one':'invalid'}}}),/override/);
  assert.throws(()=>store.savePreferences({workout_source_preferences:{links:[['fake:key','hevy:one']]}}),/linked/);
+ assert.throws(()=>store.savePreferences({workout_source_preferences:{separatePairs:[['hevy:one','hevy:one']]}}),/separate/);
+ assert.throws(()=>store.savePreferences({workout_source_preferences:{timingOverrides:{'hevy:one':'maybe'}}}),/timing/);
+ assert.throws(()=>store.savePreferences({workout_source_preferences:{approximateSources:['fake']}}),/timing/);
  assert.deepEqual(store.getPreferences().workout_source_preferences,rules);
 });
 
