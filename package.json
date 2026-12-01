@@ -46,6 +46,9 @@
     ],
     "mac": {
       "icon": "public/logo-hd.png",
+      "identity": "-",
+      "entitlements": "desktop/entitlements.mac.plist",
+      "entitlementsInherit": "desktop/entitlements.mac.plist",
       "category": "public.app-category.healthcare-fitness",
       "target": [
         "dmg",

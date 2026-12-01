@@ -106,8 +106,8 @@ Node.js, Docker and development tools are not needed to install it.
 
 | Computer | File to choose |
 | --- | --- |
-| Mac with Apple silicon | `Barbellistics-Local-0.2.0-mac-arm64.dmg` |
-| Mac with an Intel processor | `Barbellistics-Local-0.2.0-mac-x64.dmg` |
+| Mac with Apple silicon, macOS 13+ | `Barbellistics-Local-0.2.0-mac-arm64.dmg` |
+| Mac with an Intel processor, macOS 13+ | `Barbellistics-Local-0.2.0-mac-x64.dmg` |
 | Windows on an Intel/AMD PC (64-bit) | `Barbellistics-Local-0.2.0-win-x64.exe` |
 
 On Mac, Apple menu → About This Mac shows a **Chip** for Apple silicon or a
@@ -124,6 +124,8 @@ quit first and replace the app; the separate library folder stays in place.
 ### First-launch help
 
 These builds have no verified publisher certificate and are not Apple-notarized.
+Mac bundles use a free ad-hoc signature to keep their code/resources internally
+consistent; it does not establish a trusted publisher identity.
 Operating systems can block them or ask for additional confirmation. Only proceed
 if you trust the official download from `marceauboul/barbellistics`.
 
@@ -150,7 +152,10 @@ Never attach your workout database, backup, API key or credential files.
 ### Preview checks and future releases
 
 Mac and Windows builds run the local and desktop tests before packaging. The
-release includes `SHA256SUMS` for checking file integrity. Automated tests and
+Mac workflow verifies both application bundles' signatures before upload. It
+retains hardened runtime with the JIT and library-validation entitlements needed
+by this ad-hoc Electron build, without camera/location permissions.
+The release includes `SHA256SUMS` for checking file integrity. Automated tests and
 synthetic-profile checks do not replace testing every OS version, managed-device
 policy or real provider/Keychain setup. These downloads have no Apple notarization
 or paid publisher signing.
