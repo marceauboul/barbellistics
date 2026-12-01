@@ -97,3 +97,6 @@ The hosted edition stores user data in Supabase and calls external services thro
 
 [MIT](LICENSE). Contributions are made under the same license. See the
 [contributing guide](CONTRIBUTING.md) for the workflow and expectations.
+
+Workout classification, duplicate handling, source priorities and contributor
+entry points are explained in [Workout source of truth](docs/workout-source-of-truth.md).

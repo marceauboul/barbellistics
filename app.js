@@ -212,6 +212,7 @@ let _prefs = {
   mrv: 20,
   workout_goal_monthly: 20,
   workout_goal_weekly: 4,
+  workout_source_preferences: {},
 };
 
 // ── In-memory credentials (loaded from Supabase on init) ────
@@ -299,6 +300,7 @@ async function loadPreferencesFromCloud() {
     if (data.mrv != null) _prefs.mrv = data.mrv;
     if (data.workout_goal_monthly != null) _prefs.workout_goal_monthly = data.workout_goal_monthly;
     if (data.workout_goal_weekly != null) _prefs.workout_goal_weekly = data.workout_goal_weekly;
+    if (data.workout_source_preferences) _prefs.workout_source_preferences = window.BarbellisticsWorkoutModel.preferences(data.workout_source_preferences);
   }
   if (_local) _localPreferencesLoaded = true;
 }
@@ -1446,29 +1448,11 @@ function chartOpts(extra = {}) {
 // ─────────────────────────────────────────────────────────────
 const STRAVA_API = 'https://www.strava.com/api/v3';
 
-// Strava activity type → workout classification
-const STRAVA_CARDIO_TYPES = new Set([
-  'Run','VirtualRun','Ride','VirtualRide','Swim','Walk','Hike',
-  'Rowing','Kayaking','Canoeing','Snowboard','AlpineSki','NordicSki',
-  'BackcountrySki','Soccer','Tennis','Golf','Surfing','Skateboard',
-  'Basketball','Football','Baseball','Cricket','Badminton','Volleyball',
-  'RollerSki','Windsurf','Kitesurf','Velomobile','StandUpPaddling','Handcycle',
-  'EBikeRide','EMountainBikeRide','Sail','IceSkate','InlineSkate','TableTennis',
-  'Pickleball','Squash','Racquetball','WaterSport','Snowshoe','RockClimbing',
-  // Gym activities that are not true HIIT
-  'Elliptical','StairStepper','Yoga','Pilates','Stretching','CoreAndAbs','Dance',
-]);
-const STRAVA_HIIT_TYPES = new Set([
-  // True high-intensity / CrossFit-style activities only
-  'Workout','CrossFit','HIIT','HighIntensityIntervalTraining',
-  'Boxing','Kickboxing','MartialArts',
-]);
+// The shared model owns activity categories; charts use the same HIIT types.
+const STRAVA_HIIT_TYPES = new Set(window.BarbellisticsWorkoutModel.HIIT_TYPES);
 
 function classifyStravaActivity(type) {
-  if (type === 'WeightTraining') return 'weightlifting';
-  if (STRAVA_HIIT_TYPES.has(type)) return 'hiit';
-  if (STRAVA_CARDIO_TYPES.has(type)) return 'cardio';
-  return 'cardio'; // unknown defaults to cardio
+  return window.BarbellisticsWorkoutModel.activityType(type);
 }
 
 // Icon for activity type
@@ -1478,10 +1462,8 @@ function activityIcon(type) {
 
 // ─────────────────────────────────────────────────────────────
 // BUILD UNIFIED WORKOUT LIST
-// Strategy: group all sources by calendar day → one entry per day.
-// Priority for lifting data: Liftosaur > Hevy.
-// Strava enriches the day's lifting entry (best duration match).
-// Multiple pure-Strava activities on the same day stay separate.
+// Build one derived entry per confidently matched session. A shared day alone
+// never merges records. Exercise and activity-metric priorities are independent.
 // ─────────────────────────────────────────────────────────────
 function buildAllWorkouts() {
   // ARCH RISK: This function defines the canonical workout shape used by every
@@ -1489,156 +1471,12 @@ function buildAllWorkouts() {
   // Strava push behavior even when those screens are not touched directly.
   invalidateRenderCache();
 
-  const dayKey = d => localDateStr(d);
-
-  // 1. Normalize all sources
-  const liftosaurWs = workouts.map(w => ({ ...w, source: 'liftosaur', workoutType: 'weightlifting' }));
-  const hevyWs      = hevyWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })); // source already 'hevy'
-  const strongWs    = strongWorkouts.map(w => ({ ...w, workoutType: 'weightlifting' })); // source already 'strong'
-  const stravaWs    = stravaActivities.map(a => ({
-    date: new Date(a.start_date),
-    source: 'strava',
-    stravaId: a.id,
-    stravaType: a.sport_type || a.type,
-    name: a.name,
-    dayName: a.name,
-    program: null,
-    week: null, dayInWeek: null,
-    workoutType: classifyStravaActivity(a.sport_type || a.type),
-    duration: a.elapsed_time || null,
-    movingTime: a.moving_time || null,
-    distance: a.distance || null,
-    avgHeartRate: a.average_heartrate || null,
-    maxHeartRate: a.max_heartrate || null,
-    calories: a.calories || null,
-    avgSpeed: a.average_speed || null,
-    elevationGain: a.total_elevation_gain || null,
-    note: a.description || null,
-    exercises: a.exercises || [],
-    _aiParsed: a._aiParsed || false,
-    stravaData: a,
-  }));
-
-  // 2. Group lifting workouts by day (bucket: liftosaur | hevy | strong)
-  const liftByDay = {};
-  const emptyBucket = () => ({ liftosaur: [], hevy: [], strong: [] });
-  for (const w of liftosaurWs) {
-    const k = dayKey(w.date);
-    (liftByDay[k] = liftByDay[k] || emptyBucket()).liftosaur.push(w);
-  }
-  for (const w of hevyWs) {
-    const k = dayKey(w.date);
-    if (!liftByDay[k]) liftByDay[k] = emptyBucket();
-    liftByDay[k].hevy.push(w);
-  }
-  for (const w of strongWs) {
-    const k = dayKey(w.date);
-    if (!liftByDay[k]) liftByDay[k] = emptyBucket();
-    liftByDay[k].strong.push(w);
-  }
-
-  // 3. Group Strava by day
-  const stravaByDay = {};
-  for (const sw of stravaWs) {
-    const k = dayKey(sw.date);
-    (stravaByDay[k] = stravaByDay[k] || []).push(sw);
-  }
-
-  const usedStravaIds = new Set();
-  const merged = [];
-
-  // 4. For each day that has lifting data, create one merged entry
-  for (const [dk, buckets] of Object.entries(liftByDay)) {
-    // Liftosaur takes priority for exercise data; fall back to Hevy, then Strong
-    const primarySource = buckets.liftosaur.length > 0 ? 'liftosaur'
-                        : buckets.hevy.length > 0 ? 'hevy' : 'strong';
-    const primaryEntries = buckets[primarySource];
-    const base = primaryEntries[0]; // first entry is the base object
-
-    // Combine exercises: all entries from the winning source (e.g. AM+PM sessions)
-    const exercises = primaryEntries.flatMap(w => w.exercises || []);
-
-    // Track all contributing sources for display/filter
-    const srcSet = new Set([primarySource]);
-    if (primarySource === 'liftosaur' && buckets.hevy.length > 0) srcSet.add('hevy');
-    if (primarySource !== 'strong' && buckets.strong.length > 0) srcSet.add('strong');
-
-    // Pick best Strava match for this day (closest duration to base lifting session)
-    const stravaPool = stravaByDay[dk] || [];
-    const stravaMatch = _pickBestStrava(stravaPool.filter(sw => !usedStravaIds.has(sw.stravaId)), base.duration);
-    if (stravaMatch) {
-      usedStravaIds.add(stravaMatch.stravaId);
-      srcSet.add('strava');
-    }
-
-    // Carry hevyId from Hevy bucket even if Liftosaur is primary
-    const hevyEntry = buckets.hevy[0];
-    merged.push({
-      ...base,
-      // Strava's HIIT/CrossFit type is the authoritative modality signal for
-      // a merged session. Keep the lifting exercises, but classify the
-      // canonical workout as HIIT so filters, calendars, and effort scoring
-      // do not count CrossFit as weightlifting.
-      workoutType: stravaMatch?.workoutType === 'hiit' ? 'hiit' : base.workoutType,
-      exercises,
-      source: primarySource,
-      _sources: [...srcSet],
-      isMerged: srcSet.size > 1,
-      ...(hevyEntry && hevyEntry.hevyId ? { hevyId: hevyEntry.hevyId } : {}),
-      ...(stravaMatch ? {
-        stravaId:      stravaMatch.stravaId,
-        stravaType:    stravaMatch.stravaType,
-        avgHeartRate:  stravaMatch.avgHeartRate,
-        maxHeartRate:  stravaMatch.maxHeartRate,
-        calories:      stravaMatch.calories,
-        distance:      stravaMatch.distance,
-        elevationGain: stravaMatch.elevationGain,
-        duration:      base.duration || stravaMatch.duration,
-        stravaData:    stravaMatch.stravaData,
-      } : {}),
-    });
-
-    // Any extra Strava activities on the same day (e.g. morning run + evening ride)
-    // remain as separate entries since they are distinct cardio sessions
-    for (const sw of stravaPool) {
-      if (!usedStravaIds.has(sw.stravaId)) {
-        usedStravaIds.add(sw.stravaId);
-        merged.push({ ...sw, _sources: ['strava'] });
-      }
-    }
-  }
-
-  // 5. Add pure-Strava days (no lifting that day)
-  for (const sw of stravaWs) {
-    if (!usedStravaIds.has(sw.stravaId)) merged.push({ ...sw, _sources: ['strava'] });
-  }
-
-  // 6. Add manual workouts — always stand alone, never merged
-  for (const mw of manualWorkouts) {
-    const date = mw.date instanceof Date ? mw.date : new Date(mw.date);
-    merged.push({
-      ...mw,
-      date,
-      source: 'manual',
-      _sources: ['manual'],
-      _aiParsed: mw._aiParsed ?? true,
-    });
-  }
-
-  const localMerged = _local ? window.BarbellisticsLocalIntegrations.merge(merged) : merged;
-  allWorkouts = localMerged.sort((a, b) => a.date - b.date);
+  allWorkouts = window.BarbellisticsWorkoutModel.build({
+    liftosaur:workouts, hevy:hevyWorkouts, strong:strongWorkouts,
+    strava:stravaActivities, manual:manualWorkouts,
+    garmin:_local ? window.BarbellisticsLocalIntegrations.rows() : [],
+  }, _prefs.workout_source_preferences);
   computeEffortScores(allWorkouts);
-}
-
-// Pick the Strava activity whose duration is closest to refDuration.
-// If no refDuration, pick the longest (most data-rich).
-function _pickBestStrava(pool, refDuration) {
-  if (!pool.length) return null;
-  if (pool.length === 1) return pool[0];
-  if (!refDuration) return pool.reduce((a, b) => (a.duration || 0) >= (b.duration || 0) ? a : b);
-  return pool.reduce((a, b) =>
-    Math.abs((a.duration || 0) - refDuration) <= Math.abs((b.duration || 0) - refDuration) ? a : b
-  );
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1833,14 +1671,14 @@ function getFilteredWorkouts() {
   return _fwCache;
 }
 
-// Returns only Liftosaur (weightlifting) workouts for strength-focused tabs
+// The canonical projection contains only resistance exercises in this field.
 function getFilteredLiftWorkouts() {
   return getFilteredWorkouts().filter(w => w.exercises && w.exercises.length > 0);
 }
 
 // Returns cardio + HIIT workouts
 function getFilteredCardioWorkouts() {
-  return getFilteredWorkouts().filter(w => (w.source === 'strava' || (_local && w.source === 'garmin')) && !w.isMerged);
+  return getFilteredWorkouts().filter(w => ['cardio','hiit'].includes(w.workoutType));
 }
 
 function updatePeriodInfo() {
@@ -2585,12 +2423,15 @@ function parseHevyWorkouts(rawWorkouts) {
     const exercises = (hw.exercises || []).map(ex => {
       const name  = parseHevyExerciseName(ex.title);
       const equip = parseHevyEquipment(ex.title);
-      const allSets = (ex.sets || []);
+      const allSets = (ex.sets || []).map(set => ({ ...set, set_type:set.set_type ?? set.type }));
       const workSets = allSets.filter(s => s.set_type !== 'warmup').map(s => ({
         reps:   s.reps   || 0,
         amrap:  s.set_type === 'failure',
         weight: s.weight_kg != null ? s.weight_kg : 0,
         unit:   'kg',
+        distance: Number.isFinite(s.distance_meters) ? s.distance_meters : null,
+        duration: Number.isFinite(s.duration_seconds) ? s.duration_seconds : null,
+        customMetric: Number.isFinite(s.custom_metric) ? s.custom_metric : null,
         rpe:    s.rpe    != null ? s.rpe : null,
       }));
       const warmupSets = allSets.filter(s => s.set_type === 'warmup').map(s => ({
@@ -2598,11 +2439,16 @@ function parseHevyWorkouts(rawWorkouts) {
         amrap:  false,
         weight: s.weight_kg != null ? s.weight_kg : 0,
         unit:   'kg',
+        distance: Number.isFinite(s.distance_meters) ? s.distance_meters : null,
+        duration: Number.isFinite(s.duration_seconds) ? s.duration_seconds : null,
+        customMetric: Number.isFinite(s.custom_metric) ? s.custom_metric : null,
         rpe:    null,
       }));
       const mg = getMuscleGroup(name, equip);
       return {
         name, equipment: equip,
+        exerciseTemplateId:ex.exercise_template_id || null,
+        exerciseType:ex.exerciseType || ex.exercise_type || null,
         muscleGroup: mg.primary,
         secondaryMuscleGroups: mg.secondaryGroups,
         note:        ex.notes || null,
@@ -2618,6 +2464,7 @@ function parseHevyWorkouts(rawWorkouts) {
       duration:  (startMs && endMs) ? Math.round((endMs - startMs) / 1000) : null,
       note:      hw.description || null,
       source:    'hevy',
+      timePrecision:startMs ? 'instant' : 'day',
       hevyId:    hw.id || null,
       _sourceId: hw.id?.toString() || null,
       exercises,
@@ -2737,7 +2584,10 @@ function parseStrongCSV(csvText, unit) {
       if (!exerciseMap[exRaw]) { exerciseMap[exRaw] = { sets: [], notes: [] }; exerciseOrder.push(exRaw); }
       const w = parseFloat(col['Weight'] >= 0 ? r[col['Weight']] : 0) || 0;
       const reps = parseInt(col['Reps'] >= 0 ? r[col['Reps']] : 0) || 0;
-      exerciseMap[exRaw].sets.push({ reps, weight: w, unit, rpe: null, amrap: false });
+      exerciseMap[exRaw].sets.push({ reps, weight: w, unit, rpe: null, amrap: false,
+        duration:col['Seconds'] >= 0 ? parseFloat(r[col['Seconds']]) || null : null,
+        distanceValue:col['Distance'] >= 0 ? parseFloat(r[col['Distance']]) || null : null,
+        distanceUnit:'unknown' });
       const note = col['Notes'] >= 0 ? (r[col['Notes']] || '').trim() : '';
       if (note) exerciseMap[exRaw].notes.push(note);
     }
@@ -2767,6 +2617,7 @@ function parseStrongCSV(csvText, unit) {
       duration,
       note: null,
       source: 'strong',
+      timePrecision:/\d{1,2}:\d{2}/.test(first[col['Date']]) ? 'instant' : 'day',
       _sourceId: 'strong-' + (wno || date.toISOString()),
       exercises,
     };
@@ -4976,8 +4827,12 @@ function _pillColor(group) {
   return `style="background:${c.bg};border-color:${c.border};color:${c.color}"`;
 }
 
+function isActivityOnlyWorkout(w) {
+  return !(w.exercises || []).length && (w.workoutType !== 'weightlifting' || ['strava','garmin'].includes(w.source));
+}
+
 function _buildWorkoutCard(w, i) {
-  const isStrava = (w.source === 'strava' || (_local && w.source === 'garmin')) && !w.isMerged;
+  const isStrava = isActivityOnlyWorkout(w);
   const vol = workoutVolume(w);
   const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
   const muscles = _workoutMuscles(w);
@@ -5027,7 +4882,7 @@ function _buildWorkoutCard(w, i) {
         <div class="workout-date-sub">${day} · ${year}</div>
       </div>
       <div class="workout-center">
-        <div class="workout-title">${title}</div>
+        <div class="workout-title">${title}${w._classification?.review ? ' <span class="workout-review">Review category</span>' : ''}</div>
         <div class="workout-pills">${pillsHtml}</div>
       </div>
       <div class="workout-stats-col">${statsHtml}</div>
@@ -5320,11 +5175,11 @@ function openWorkoutDetail(i, opts) {
   _fillWdNavPreview('prev', _wlFiltered[i - 1]);
   _fillWdNavPreview('next', _wlFiltered[i + 1]);
 
-  const isStrava = (w.source === 'strava' || (_local && w.source === 'garmin')) && !w.isMerged;
+  const isStrava = isActivityOnlyWorkout(w);
   const hasExercises = (w.exercises || []).length > 0;
-  // Pure Strava without exercises → Strava view (+ whiteboard capture for HIIT)
-  // Strava with AI-parsed exercises → lifting view (full exercise detail)
-  const newContent = (isStrava && !hasExercises) ? _buildWDStrava(w, i) : _buildWDLifting(w, i);
+  // Any source without resistance sets uses the activity view. Sessions with
+  // resistance sets keep the full lifting detail view, including mixed HIIT.
+  const newContent = (window.BarbellisticsWorkoutSources?.detail(w, i) || '') + ((isStrava && !hasExercises) ? _buildWDStrava(w, i) : _buildWDLifting(w, i));
   const contentEl = document.getElementById('wd-content');
 
   overlay.classList.add('open');
@@ -5412,14 +5267,14 @@ async function deleteWorkoutDetail() {
   if (!w) return;
 
   // Collect every (source, source_id) row that composes this entry.
-  const targets = [];
+  const targets = (w._records || []).filter(r => r.sourceId).map(r => ({source:r.source, sourceId:r.sourceId}));
   const liftSourceId = w._sourceId || (w.id != null ? String(w.id) : null);
-  if (w.source && w.source !== 'strava' && liftSourceId) {
+  if (!w._records && w.source && w.source !== 'strava' && liftSourceId) {
     targets.push({ source: w.source, sourceId: liftSourceId });
   }
-  if (_local && w.garminId != null && w.source !== 'garmin') targets.push({ source: 'garmin', sourceId: String(w.garminId) });
-  if (w.stravaId != null) targets.push({ source: 'strava', sourceId: String(w.stravaId) });
-  if (w.hevyId != null && w.source !== 'hevy') targets.push({ source: 'hevy', sourceId: String(w.hevyId) });
+  if (!w._records && _local && w.garminId != null && w.source !== 'garmin') targets.push({ source: 'garmin', sourceId: String(w.garminId) });
+  if (!w._records && w.stravaId != null) targets.push({ source: 'strava', sourceId: String(w.stravaId) });
+  if (!w._records && w.hevyId != null && w.source !== 'hevy') targets.push({ source: 'hevy', sourceId: String(w.hevyId) });
 
   if (!targets.length) {
     alert('This workout has no stored identifier and cannot be deleted automatically.');
@@ -5834,7 +5689,7 @@ function _buildWDStrava(w, idx) {
 
   // Whiteboard capture: any Strava activity without lifting data is eligible
   // (we only render this view when hasExercises == false, so we always show it here)
-  const whiteboardHtml = _buildWhiteboardSection(w, idx);
+  const whiteboardHtml = w.stravaId != null ? _buildWhiteboardSection(w, idx) : '';
 
   const effortHtml = _buildEffortCard(w);
   return heroHtml + effortHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + whiteboardHtml + footerHtml;
@@ -8435,16 +8290,10 @@ function isRunLike(t)  { return ['Run','VirtualRun','TrailRun'].includes(t); }
 function isRideLike(t) { return ['Ride','VirtualRide','EBikeRide','MountainBikeRide','GravelRide'].includes(t); }
 
 // ── Filtering ─────────────────────────────────────────────────
-// Adapt known local cardio fields for the existing activity charts. Missing
-// heart rate, calories and elevation stay absent; no source records are changed.
+// All activity charts use the same canonical sessions as the workout list.
+// Missing measurements stay absent; raw provider records are never counted twice.
 function getAnalyticsActivities() {
-  if (!_local) return stravaActivities;
-  return [...stravaActivities, ...window.BarbellisticsLocalIntegrations.activities(), ...manualWorkouts.filter(w => ['cardio', 'hiit'].includes(w.workoutType)).map(w => ({
-    id: w._sourceId, name: w.name, start_date: w.date,
-    type: w.workoutType === 'hiit' ? 'HighIntensityIntervalTraining' : 'Cardio',
-    sport_type: w.workoutType === 'hiit' ? 'HighIntensityIntervalTraining' : 'Cardio',
-    moving_time: w.duration || 0, elapsed_time: w.duration || 0, distance: w.distance || 0,
-  }))];
+  return allWorkouts.map(window.BarbellisticsWorkoutModel.toActivity);
 }
 
 function getFilteredStravaActivities() {
@@ -10952,6 +10801,7 @@ async function refreshStravaActivities() {
 // showStravaError defined earlier (line ~5337)
 
 function _initSettingsUI() {
+  window.BarbellisticsWorkoutSources?.render();
   applyHiitLabel();
   applyBodyweightDisplay();
   apply1RMFormulaSetting();

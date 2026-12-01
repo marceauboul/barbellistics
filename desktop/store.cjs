@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
 function plainObject(value) {
@@ -32,6 +32,19 @@ function preferences(input) {
   for (const [key, value] of Object.entries(input)) {
     if (!PREFS.has(key)) continue; // Cloud IDs, credentials, sync and billing are never restored.
     if (value !== null) {
+      if (key === 'workout_source_preferences') {
+        if (!plainObject(value)) throw new Error('Invalid workout source preferences.');
+        if (Object.keys(value).some(k=>!['version','exercisePriority','metricPriority','deduplicate','typeOverrides','keepSeparate','links'].includes(k))) throw new Error('Unsupported workout source preference field.');
+        if (value.version !== undefined && value.version !== 1) throw new Error('Unsupported workout source preference version.');
+        if (JSON.stringify(value).length > 1500000) throw new Error('Too many workout source decisions.');
+        const sources = [...SOURCES];
+        for (const field of ['exercisePriority','metricPriority']) if (value[field] != null &&
+          (!Array.isArray(value[field]) || value[field].length !== sources.length || new Set(value[field]).size !== sources.length || value[field].some(s => !SOURCES.has(s)))) throw new Error('Invalid source priority.');
+        if (value.links != null && (!Array.isArray(value.links) || value.links.length>10000 || value.links.some(pair => !Array.isArray(pair) || pair.length!==2 || pair.some(k => typeof k!=='string' || !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k))))) throw new Error('Invalid linked recordings.');
+        if (value.deduplicate != null && typeof value.deduplicate !== 'boolean') throw new Error('Invalid duplicate setting.');
+        if (value.typeOverrides != null && (!plainObject(value.typeOverrides) || Object.keys(value.typeOverrides).length > 10000 || Object.entries(value.typeOverrides).some(([k,v]) => !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k) || !['weightlifting','cardio','hiit'].includes(v)))) throw new Error('Invalid category override.');
+        if (value.keepSeparate != null && (!Array.isArray(value.keepSeparate) || value.keepSeparate.length > 10000 || value.keepSeparate.some(k => typeof k !== 'string' || !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k)))) throw new Error('Invalid duplicate decision.');
+      }
       if (['bodyweight', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly'].includes(key)
           && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100000)) {
         throw new Error(`Invalid preference: ${key}.`);
@@ -63,7 +76,7 @@ function workoutRow(source, raw) {
       if (!Array.isArray(ex.sets) || ex.sets.length > 1000) throw new Error('Invalid exercise sets.');
       for (const set of ex.sets) {
         if (!plainObject(set)) throw new Error('Invalid exercise set.');
-        for (const key of ['weight', 'reps', 'rpe']) {
+        for (const key of ['weight', 'reps', 'rpe', 'distance', 'duration', 'distanceValue', 'customMetric']) {
           if (set[key] != null && (typeof set[key] !== 'number' || !Number.isFinite(set[key]) || set[key] < 0)) throw new Error(`Invalid set ${key}.`);
         }
       }

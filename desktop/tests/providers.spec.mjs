@@ -100,8 +100,8 @@ test('Garmin activities display and survive restart; Strava OAuth sync deduplica
   await desktop.close();desktop = null;await launch();
   expect(await page.evaluate(() => allWorkouts[0].source)).toBe('garmin');
   await connect('strava');await sync('strava');
-  expect(await page.evaluate(() => ({ count:allWorkouts.length,sources:allWorkouts[0]._sources,cardio:getAnalyticsActivities().length })))
-    .toEqual({ count:1,sources:['strava','garmin'],cardio:1 });
+  expect(await page.evaluate(() => ({ count:allWorkouts.length,sources:[...allWorkouts[0]._sources].sort(),cardio:getAnalyticsActivities().length })))
+    .toEqual({ count:1,sources:['garmin','strava'],cardio:1 });
   await page.getByRole('button',{ name:'All Workouts',exact:true }).click();await expect(page.locator('#src-btn-garmin')).toBeVisible();await page.locator('#src-btn-garmin').click();
   expect(await page.locator('.workout-item').count()).toBe(1);
   // Removing the combined entry removes both local source rows, never upstream data.

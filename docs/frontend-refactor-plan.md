@@ -42,7 +42,7 @@ Suggested modules:
 | `js/sources/hevy.js` | Parse Hevy API responses and normalize workouts. |
 | `js/sources/strong.js` | Parse Strong CSV exports and normalize workouts. |
 | `js/sources/strava.js` | Strava classification, activity formatting, GPS stripping, Strava-specific helpers. |
-| `js/workout-merge.js` | `buildAllWorkouts()` and `_pickBestStrava()`. |
+| `js/workout-model.js` (implemented) | Pure classification/session matching behind `buildAllWorkouts()`. |
 
 Important note: `buildAllWorkouts()` should be one of the last items in this phase, because many charts depend on its exact output shape.
 

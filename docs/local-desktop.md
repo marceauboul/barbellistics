@@ -237,9 +237,10 @@ Electron's distribution includes its third-party license notices.
 - `desktop/credentials.cjs`: shared OS-protected storage for provider and AI keys.
 - `desktop/providers.cjs` / `strava-oauth.cjs`: fixed provider requests, token
   refresh, paginated sync, cancellation and temporary loopback authorization.
-- `js/local-integrations.js` / `local-provider-data.js`: connection cards and
-  Garmin projection/deduplication. Garmin is held in the local module, preserving
-  the existing shared workout state and hosted merge rules.
+- `js/local-integrations.js`: connection cards and local Garmin record storage.
+- `js/workout-model.js` / `workout-source-settings.js`: shared session matching,
+  exercise-based categories, source priorities and user corrections. See
+  [Workout source of truth](workout-source-of-truth.md).
 - `desktop/ai.cjs` / `ai-schema.cjs`: fixed AI HTTPS operations, input/output
   limits and the hosted extraction contract. No database writes.
 - `js/local-ai.js`: optional key setup and draft review in the manual workout form.

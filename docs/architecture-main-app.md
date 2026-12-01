@@ -1,6 +1,6 @@
 # Barbellistics Main App Architecture
 
-Current as of 2026-05-02. This document covers the logged-in Barbellistics app only: `app.html`, `app.css`, `app.js`, Supabase migrations, and Supabase Edge Functions. It intentionally ignores marketing pages and WOD mini pages.
+Updated 2026-11-30. This document covers the logged-in Barbellistics app only: `app.html`, `app.css`, `app.js`, Supabase migrations, and Supabase Edge Functions. It intentionally ignores marketing pages and WOD mini pages.
 
 ## Plain-English Summary
 
@@ -80,16 +80,15 @@ Manual workouts are saved as `source = 'manual'`. Whiteboard parsing is handled 
 
 Then it creates `allWorkouts`.
 
-Rules:
+The derived list now uses `js/workout-model.js` for classification and session
+matching across lifting apps, Strava, manual records and local Garmin activities.
+It does not merge by calendar day or classify an app's entire history as lifting.
+Source-priority settings choose exercise details and individual activity metrics
+independently; ambiguous records stay separate. Lists and activity charts use the
+same canonical sessions. Raw imports stay in their source arrays and storage.
 
-- Lifting sources are grouped by local calendar day.
-- Liftosaur wins over Hevy, Hevy wins over Strong for exercise details.
-- Extra sessions from the winning source on the same day are combined.
-- Strava activities on the same day can enrich the lifting entry.
-- Extra Strava activities stay as separate cardio/HIIT entries.
-- Manual workouts always remain standalone.
-
-This is convenient for analytics, but it is also one of the highest-risk coupling points in the app because many tabs assume the merged workout shape.
+See [Workout source of truth](workout-source-of-truth.md) for exact matching
+thresholds, defaults, manual corrections, provenance and hosted deployment needs.
 
 ## Edge Functions
 
