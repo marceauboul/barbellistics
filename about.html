@@ -2,11 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-T2GRKSDF');</script>
+
 <!-- End Google Tag Manager -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,6 +18,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <style>
 /* ── THEME VARIABLES ── */
 :root {
+  color-scheme: light;
   --bg: #f4f6fb;
   --surface: #ffffff;
   --surface2: #eef1f8;
@@ -178,12 +175,13 @@ a:hover { text-decoration: underline; }
   .about-section { padding: 60px 20px; }
   .about-cta { padding: 60px 20px; }
 }
+
+:root { --fs-base: 1rem; --fs-md: 1rem; --fs-lg: 1.0625rem; --fs-xl: 1.125rem; }
 </style>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T2GRKSDF"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
 <!-- End Google Tag Manager (noscript) -->
 
 <!-- ═══ NAV ═══ -->
@@ -191,8 +189,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <a href="/" class="nav-logo">Barbellistics</a>
   <div class="nav-links">
     <a href="/#features" class="nav-link-text">Features</a>
-    <a href="/#pricing" class="nav-link-text">Pricing</a>
-    <a href="/" class="nav-cta">Get Started</a>
+    <a href="/#connections" class="nav-link-text">Connectors</a>
+    <a href="https://github.com/marceauboul/barbellistics" class="nav-cta">GitHub</a>
   </div>
 </nav>
 
@@ -207,8 +205,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <h2>The gap we saw</h2>
   <p>If you do endurance sports, you're spoiled for choice. Platforms like <strong>TrainingPeaks, Garmin Connect, intervals.icu, and Strava</strong> offer incredible deep analytics, periodization tools, and long-term trend tracking.</p>
   <p>And if you lift? There are <strong>great apps to log workouts, build programs, and follow routines</strong>. Hevy, Strong, Liftosaur, and JEFIT all do their job well.</p>
-  <p>But here's the thing: <strong>none of them truly turn your lifting data into meaningful analytics.</strong> No weekly volume trends across muscle groups. No estimated 1RM tracking over time. No strength standards. No effort scoring that lets you compare a heavy squat day to a high-rep accessory session.</p>
-  <p>And if you're a <strong>hybrid athlete</strong> who both lifts and runs, bikes, or does CrossFit? There is nothing out there that combines your cardio and lifting into one view and tells you whether your training is balanced.</p>
+  <p>But here's the thing: <strong>I still wanted a different view of my lifting data.</strong> No weekly volume trends across muscle groups. No estimated 1RM tracking over time. No strength standards. No effort scoring that lets you compare a heavy squat day to a high-rep accessory session.</p>
+  <p>And if you're a <strong>hybrid athlete</strong> who both lifts and runs, bikes, or does CrossFit? I wanted a single view of my cardio and lifting, with a clearer picture of the work I was doing across both.</p>
 
   <div class="gap-grid">
     <div class="gap-card">
@@ -223,8 +221,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
     <div class="gap-card">
       <div class="gap-icon hybrid"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dd6b20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></div>
-      <h3>Hybrid training? Nothing</h3>
-      <p>No platform combines your lifting and cardio data into one dashboard with unified analytics and balance tracking.</p>
+      <h3>Hybrid training, together</h3>
+      <p>Lifting and cardio deserve to be seen together, with a view of your training mix over time.</p>
     </div>
     <div class="gap-card">
       <div class="gap-icon analytics"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
@@ -279,9 +277,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <!-- ═══ CTA ═══ -->
 <section class="about-cta">
-  <h2>Ready to see your data?</h2>
-  <p>Connect your lifting app, connect Strava, and get the analytics dashboard your training deserves.</p>
-  <a href="/" class="btn-primary">Get Started Free</a>
+  <h2>Built for my training. Open for yours.</h2>
+  <p>Explore the open source desktop app for Mac and Windows. Bring together your lifting history, Strava activities, and Garmin activity summaries.</p>
+  <a href="https://github.com/marceauboul/barbellistics" class="btn-primary">Explore on GitHub</a>
 </section>
 
 <!-- ═══ FOOTER ═══ -->
@@ -290,7 +288,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <a href="/">Home</a>
     <a href="security.html">Privacy</a>
     <a href="terms-conditions.html">Terms</a>
-    <a href="wods/">WOD Analytics</a>
+    <a href="https://github.com/marceauboul/barbellistics">GitHub</a>
+    <a href="/hosted.html#auth">Hosted app</a>
     <a href="mailto:support@barbellistics.com">Contact</a>
   </div>
   <span>&copy; 2026 Barbellistics. All rights reserved.</span>

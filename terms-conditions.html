@@ -16,6 +16,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root {
+  color-scheme: light;
   --bg: #f4f6fb;
   --surface: #ffffff;
   --surface2: #eef1f8;
@@ -156,9 +157,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <a href="/" class="nav-logo">Barbellistics</a>
   <div class="nav-links">
     <a href="/#features">Features</a>
-    <a href="/#pricing">Pricing</a>
+    <a href="/hosted.html#pricing">Pricing</a>
     <a href="/about.html">About</a>
-    <a href="/#auth" class="nav-cta">Get Started</a>
+    <a href="/hosted.html#auth" class="nav-cta">Hosted app</a>
   </div>
 </nav>
 
@@ -166,7 +167,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div class="hero">
   <div class="hero-tag">Terms &amp; Conditions</div>
   <h1>The rules of the road.</h1>
-  <p>What you agree to when you use Barbellistics. Written in plain English, not legalese.</p>
+  <p>These terms apply to the Barbellistics-hosted service. The repository and any license supplied with it govern use of its source code.</p>
   <p class="last-updated">Last updated: April 5, 2026</p>
 </div>
 
@@ -238,7 +239,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p>Barbellistics offers a free tier that includes core features such as the Overview dashboard, Workout history, PR tracking, and Volume and Frequency analysis. No credit card is required.</p>
 
       <h3>Pro subscription</h3>
-      <p>The Pro plan unlocks additional features including Progress tracking, Cardio analytics, and Comparison tools. Pro is available as a monthly or yearly subscription. Current pricing is displayed on our <a href="/#pricing">pricing page</a>.</p>
+      <p>The Pro plan unlocks additional features including Progress tracking, Cardio analytics, and Comparison tools. Pro is available as a monthly or yearly subscription. Current pricing is displayed on our <a href="/hosted.html#pricing">pricing page</a>.</p>
 
       <h3>Billing</h3>
       <p>All payments are processed by <strong>Stripe</strong>. By subscribing, you authorize Stripe to charge your payment method on a recurring basis at the start of each billing period. Barbellistics never sees or stores your credit card details.</p>
@@ -255,7 +256,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <h2>Intellectual property</h2>
 
       <h3>Our property</h3>
-      <p>The Barbellistics service, including its design, code, branding, analytics algorithms, and documentation, is owned by Barbellistics and protected by intellectual property laws. You may not copy, modify, distribute, or create derivative works based on our service without prior written permission.</p>
+      <p>The Barbellistics name, branding, service, and related materials are protected by intellectual property laws. Rights to use, modify, and distribute source code are subject to the license supplied with the relevant repository. These hosted-service terms do not replace that license.</p>
 
       <h3>Your data</h3>
       <p><strong>You own your fitness data.</strong> Barbellistics does not claim any ownership over the workout data you import from your connected apps. We use your data solely to provide you with the analytics service. You can export or delete your data at any time from Settings.</p>
@@ -345,9 +346,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="footer-col">
       <h4>Product</h4>
       <a href="/#features">Features</a>
-      <a href="/#pricing">Pricing</a>
-      <a href="/#compare">Compare</a>
-      <a href="/#auth">Get Started</a>
+      <a href="/hosted.html#pricing">Pricing</a>
+      <a href="/#features">Compare</a>
+      <a href="/hosted.html#auth">Hosted app</a>
     </div>
     <div class="footer-col">
       <h4>Company</h4>
@@ -364,11 +365,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </footer>
 
 <script>
-// Theme
-(function() {
-  var saved = localStorage.getItem('theme');
-  if (saved) document.documentElement.setAttribute('data-theme', saved);
-})();
+// Public website pages always use the light theme.
 
 // Sidebar active highlight on scroll
 (function() {

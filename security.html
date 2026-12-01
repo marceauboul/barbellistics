@@ -16,6 +16,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root {
+  color-scheme: light;
   --bg: #f4f6fb;
   --surface: #ffffff;
   --surface2: #eef1f8;
@@ -185,9 +186,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <a href="/" class="nav-logo">Barbellistics</a>
   <div class="nav-links">
     <a href="/#features">Features</a>
-    <a href="/#pricing">Pricing</a>
+    <a href="/hosted.html#pricing">Pricing</a>
     <a href="/about.html">About</a>
-    <a href="/#auth" class="nav-cta">Get Started</a>
+    <a href="/hosted.html#auth" class="nav-cta">Hosted app</a>
   </div>
 </nav>
 
@@ -195,7 +196,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div class="hero">
   <div class="hero-tag">Privacy, Data &amp; Security</div>
   <h1>Your data works for you,<br>not for us.</h1>
-  <p>A plain-English explanation of what we collect, how we protect it, and the controls you have over it.</p>
+  <p>This policy describes the Barbellistics-hosted service. Barbellistics Local stores its training library on your computer; connected providers receive the information needed to sync. If you run your own copy, your configuration and service providers determine how data is handled.</p>
   <p class="last-updated">Last updated: April 4, 2026</p>
 </div>
 
@@ -207,7 +208,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="tldr-card">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
       <strong>Your data, your eyes only</strong>
-      <span>Database-level row security means your workouts are physically inaccessible to any other user, even in the event of a bug.</span>
+      <span>The hosted service uses database row-level security to restrict access to your workouts.</span>
     </div>
 
     <div class="tldr-card">
@@ -364,7 +365,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p>All communication between your device and our servers uses <strong>HTTPS (TLS 1.2+)</strong>. Your data is encrypted end-to-end in transit. Cloudflare handles TLS termination at the edge, ensuring every request is protected.</p>
 
       <h3>Row-Level Security (RLS)</h3>
-      <p>Every table in our database has <strong>Row-Level Security</strong> enforced by the database engine itself (PostgreSQL via Supabase). This is not a software check — it's enforced at the database level. Even if our application code had a bug that tried to read another user's data, the database would block it. Your rows are physically inaccessible to other users.</p>
+      <p>Every table in our database has <strong>Row-Level Security</strong> enforced by the database engine itself (PostgreSQL via Supabase). This is not a software check — it's enforced at the database level. These policies are intended to restrict access to each user’s own rows; security also depends on correct configuration and operation.</p>
 
       <h3>Encrypted credential storage</h3>
       <p>API keys (Hevy, Liftosaur) and OAuth tokens (Strava) are stored in a <code>service_secrets</code> table using <strong>pgcrypto</strong> (PostgreSQL's native encryption extension). The encryption key is stored as an environment variable in Supabase, separate from the data. Your credentials are never stored in plaintext and never sent to your browser.</p>
@@ -561,9 +562,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="footer-col">
       <h4>Product</h4>
       <a href="/#features">Features</a>
-      <a href="/#pricing">Pricing</a>
-      <a href="/#compare">Compare</a>
-      <a href="/#auth">Get Started</a>
+      <a href="/hosted.html#pricing">Pricing</a>
+      <a href="/#features">Compare</a>
+      <a href="/hosted.html#auth">Hosted app</a>
     </div>
     <div class="footer-col">
       <h4>Company</h4>
@@ -580,11 +581,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </footer>
 
 <script>
-// Theme
-(function() {
-  var saved = localStorage.getItem('theme');
-  if (saved) document.documentElement.setAttribute('data-theme', saved);
-})();
+// Public website pages always use the light theme.
 
 // Sidebar active highlight on scroll
 (function() {
