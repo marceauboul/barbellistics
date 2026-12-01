@@ -166,12 +166,7 @@ body.local-edition {
 .local-edition .stat-card { padding: 17px 18px; border: 1px solid var(--border); border-radius: 11px; box-shadow: var(--shadow); }
 .local-edition .stat-card .label { font-size: 11px; text-transform: none; letter-spacing: 0; font-weight: 500; margin-bottom: 10px; }
 .local-edition .stat-card .value { font-size: 26px; font-weight: 600; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
-.local-edition #stats-grid :is(.stat-card.green,.stat-card.blue,.stat-card.purple) .value { color: var(--text); }
 .local-edition .stat-card .sub { font-size: 10px; line-height: 1.5; margin-top: 5px; }
-.local-edition #stats-grid .stat-card:first-child { background: linear-gradient(110deg, var(--surface), color-mix(in srgb, var(--accent) 5%, var(--surface))); }
-.local-edition #stats-grid .stat-card:nth-child(n+5) { padding: 12px 17px; }
-.local-edition #stats-grid .stat-card:nth-child(n+5) .label { margin-bottom: 5px; font-size: 10px; }
-.local-edition #stats-grid .stat-card:nth-child(n+5) .value { font-size: 18px; letter-spacing: -.4px; }
 .local-edition .chart-card, .local-edition .cal-outer { border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 20px; }
 .local-edition .charts-row { gap: 16px; margin-bottom: 18px; }
 .local-edition .chart-card h3, .local-edition .cal-outer h3 { font-size: 12px; font-weight: 600; letter-spacing: -.1px; }
@@ -191,12 +186,18 @@ body.local-edition {
 .local-edition .workout-card { border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); margin-bottom: 9px; overflow: hidden; }
 .local-edition .workout-header { padding: 16px 18px; }
 .local-edition .log-workout-btn { background: #d66a2b; border-color: transparent; border-radius: 7px; box-shadow: var(--shadow); }
-.local-edition #workouts-stats { --metric-gap: 0px; row-gap: 20px; padding: 15px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
-.local-edition #workouts-stats .stat-card { background: none; border: 0; border-right: 1px solid var(--border); border-radius: 0; padding: 0 15px; box-shadow: none; min-width: 0; }
-.local-edition #workouts-stats .stat-card:last-child { border-right: 0; }
-.local-edition #workouts-stats .label { font-size: 10px; margin-bottom: 8px; }
-.local-edition #workouts-stats .value { font-size: 19px; }
-.local-edition #workouts-stats .sub { font-size: 9px; }
+.local-edition #workouts-stats { --metric-gap: 12px; }
+.local-edition .wk-filter-row { gap: 7px; }
+.local-edition .wk-filter-row .search-wrap { flex: 1 1 135px; min-width: 135px; }
+.local-edition .wk-filter-row .segmented-item { padding-inline: 7px; }
+.local-edition #workout-review-filter {
+  height: 30px; min-width: 0; max-width: 145px; padding: 4px 24px 4px 10px;
+  border: 1px solid var(--border); border-radius: 7px; background: var(--desktop-control);
+  color: var(--text); font-size: 11px; font-weight: 500;
+}
+@media (min-width: 1161px) {
+  .local-edition .wk-filter-row { flex-wrap: nowrap; }
+}
 .local-edition .segmented { background: var(--surface2); border: 0; border-radius: 7px; padding: 3px; }
 .local-edition .segmented-item { padding: 5px 9px; font-size: 11px; font-weight: 500; border-radius: 5px; }
 .local-edition .segmented-item.active { background: var(--desktop-control); color: var(--text) !important; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
@@ -329,9 +330,6 @@ body.local-edition {
 @media(max-width:1100px) { .local-provider-grid { grid-template-columns:1fr; } }
 
 /* Match metric density and separators to the panel rather than window width. */
-@container metric-cards (max-width: 999px) {
-  .local-edition #workouts-stats .stat-card:nth-child(3) { border-right: 0; }
-}
 @container metric-cards (max-width: 599px) {
   .local-edition .stats-grid > .stat-card { padding: 12px; }
   .local-edition .stats-grid .stat-card .value { font-size: clamp(18px, 4cqi, 26px); }

@@ -21,6 +21,21 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     });
     expect(new Set(overview.metrics).size).toBe(1);
     expect(overview.next).toContain('cal-outer');
+    const overviewStyle = await page.locator('#stats-grid .stat-card').first().evaluate(el => {
+      const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
+    });
+    await page.evaluate(() => switchTab('workouts'));
+    const workoutStyle = await page.locator('#workouts-stats .stat-card').first().evaluate(el => {
+      const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
+    });
+    expect(workoutStyle).toEqual(overviewStyle);
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 1080 });
+      const positions = await page.evaluate(() => ['#workout-review-filter', '.search-field', '.sort-group'].map(selector => document.querySelector(selector).getBoundingClientRect()));
+      expect(Math.max(...positions.map(rect => rect.top)) - Math.min(...positions.map(rect => rect.top))).toBeLessThan(8);
+      expect(positions[1].width).toBeGreaterThanOrEqual(130);
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await page.evaluate(() => switchTab('comparison'));
     await expect(page.locator('#cmp-period-section .cmp-section-title')).toBeHidden();
     const tall = await page.locator('#cmpRaceChart').evaluate(el => el.parentElement.clientHeight);
