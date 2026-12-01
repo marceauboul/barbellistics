@@ -4657,6 +4657,7 @@ function renderWorkoutsList(fw) {
   _sortField = 'date';
   _sortDesc = true;
   document.getElementById('workout-search').value = '';
+  document.getElementById('workout-review-filter').value = 'all';
   _renderSearchTags();
   // Reset type segment
   document.querySelectorAll('#type-segment .segmented-item').forEach((b, i) => b.classList.toggle('active', i === 0));
@@ -4739,7 +4740,11 @@ function toggleSortDir() {
 
 function filterWorkoutsList() {
   const q = document.getElementById('workout-search').value.trim().toLowerCase();
+  const reviewFilter = document.getElementById('workout-review-filter').value;
   let filtered = _workoutsListFW;
+
+  if (reviewFilter === 'duplicate') filtered = filtered.filter(w => w._possibleDuplicates?.length);
+  if (reviewFilter === 'category') filtered = filtered.filter(w => w._classification?.review);
 
   // Type filter
   if (activeWorkoutTypeFilter !== 'all') {
@@ -8938,61 +8943,36 @@ function _stdLevelInfo(val, std) {
 }
 
 function _stdBarHTML(std, curVal, prevVal) {
-  const maxVal = std.p100 != null ? Math.max(std.p100 * 1.05, (curVal || 0) * 1.05, (prevVal || 0) * 1.05) : Math.max(std.p75 * 1.35, (curVal || 0) * 1.1, (prevVal || 0) * 1.1);
-  const z1H = (std.p25 / maxVal * 100).toFixed(1);
-  const z2H = ((std.p50 - std.p25) / maxVal * 100).toFixed(1);
-  const z3H = ((std.p75 - std.p50) / maxVal * 100).toFixed(1);
-  const z4H = (std.p100 != null ? ((std.p100 - std.p75) / maxVal * 100) : ((maxVal - std.p75) / maxVal * 100)).toFixed(1);
-  const z123 = (parseFloat(z1H) + parseFloat(z2H) + parseFloat(z3H)).toFixed(1);
-  const beyondH = std.p100 != null ? Math.max(0, 100 - parseFloat(z123) - parseFloat(z4H)).toFixed(1) : '0';
-
-  let markers = '';
-  if (prevVal != null) {
-    const prevBot = Math.min(100, Math.max(0, prevVal / maxVal * 100)).toFixed(1);
-    markers += `<div class="std-card-marker std-card-marker-prev" style="bottom:${prevBot}%;transform:translateY(50%)"></div>`;
-  }
-  if (curVal != null) {
-    const curBot = Math.min(100, Math.max(0, curVal / maxVal * 100)).toFixed(1);
-    markers += `<div class="std-card-marker std-card-marker-current" style="bottom:${curBot}%;transform:translateY(50%)"></div>`;
-  }
-
-  // Tick labels: show P25, P75, and P100 (skip P50 to keep it clean)
-  const ticks = [
-    { val: std.p25, pct: (std.p25 / maxVal * 100).toFixed(1) },
-    { val: std.p75, pct: (std.p75 / maxVal * 100).toFixed(1) },
+  // Show each reference level explicitly; the scale also accommodates lifts above it.
+  const maxVal = Math.max(std.p100 || std.p75 * 1.35, curVal || 0, prevVal || 0, 1);
+  const position = value => Math.min(100, Math.max(0, value / maxVal * 100)).toFixed(1);
+  const levels = [
+    { label: 'Novice', value: std.p25 },
+    { label: 'Intermediate', value: std.p50 },
+    { label: 'Advanced', value: std.p75 },
+    ...(std.p100 != null ? [{ label: 'Elite', value: std.p100 }] : []),
   ];
-  if (std.p100 != null) {
-    const p100Pct = (std.p100 / maxVal * 100).toFixed(1);
-    if (parseFloat(p100Pct) - parseFloat(ticks[ticks.length - 1].pct) >= 8) {
-      ticks.push({ val: std.p100, pct: p100Pct });
-    }
-  }
-  const filteredTicks = ticks;
-
-  const ticksHTML = filteredTicks.map(t =>
-    `<span class="std-bar-tick" style="bottom:${t.pct}%">${t.val}</span>`
-  ).join('');
-
-  return `<div class="std-card-bar-wrap">
-    <div class="std-card-bar-inner">
-      <div class="std-card-zone std-card-zone-below" style="bottom:0;height:${z1H}%"></div>
-      <div class="std-card-zone std-card-zone-p25" style="bottom:${z1H}%;height:${z2H}%"></div>
-      <div class="std-card-zone std-card-zone-p50" style="bottom:${(parseFloat(z1H)+parseFloat(z2H)).toFixed(1)}%;height:${z3H}%"></div>
-      <div class="std-card-zone std-card-zone-p75" style="bottom:${z123}%;height:${z4H}%"></div>
-      ${parseFloat(beyondH) > 0 ? `<div class="std-card-zone std-card-zone-beyond" style="bottom:${(parseFloat(z123)+parseFloat(z4H)).toFixed(1)}%;height:${beyondH}%"></div>` : ''}
-    </div>
-    ${markers}
-    <div class="std-bar-ticks">${ticksHTML}</div>
+  const next = curVal == null ? null : levels.find(level => curVal < level.value);
+  const summary = curVal == null ? 'No lift recorded for this period' : next
+    ? `${next.value - curVal} ${dispUnit()} to ${next.label} (${next.value} ${dispUnit()})`
+    : 'Highest reference level reached';
+  const marker = curVal == null ? '' : `<span class="std-scale-marker" style="left:${position(curVal)}%" aria-hidden="true"></span>`;
+  const thresholds = levels.map(level => `<span class="std-scale-tick" style="left:${position(level.value)}%" aria-hidden="true"></span>`).join('');
+  const referenceText = levels.map(level => `${level.label} ${level.value}`).join(' · ');
+  return `<div class="std-scale" aria-label="${escapeHtml(summary)}. Reference levels: ${escapeHtml(referenceText)} ${escapeHtml(dispUnit())}">
+    <div class="std-scale-track"><span class="std-scale-fill" style="width:${position(curVal || 0)}%"></span>${thresholds}${marker}</div>
+    <div class="std-scale-summary">${escapeHtml(summary)}</div>
+    <div class="std-scale-reference">${escapeHtml(referenceText)} <span>${escapeHtml(dispUnit())}</span></div>
   </div>`;
 }
 
 function _stdDeltaHTML(curVal, prevVal, unit) {
   if (curVal == null || prevVal == null) return '';
   const diff = curVal - prevVal;
-  if (diff === 0) return `<div class="std-card-delta flat">— 0</div>`;
+  if (diff === 0) return `<div class="std-card-delta flat">No change from previous period</div>`;
   const arrow = diff > 0 ? '▲' : '▼';
   const cls = diff > 0 ? 'up' : 'down';
-  return `<div class="std-card-delta ${cls}">${arrow} ${Math.abs(diff)} ${unit}</div>`;
+  return `<div class="std-card-delta ${cls}">${arrow} ${Math.abs(diff)} ${unit} vs previous period</div>`;
 }
 
 function setStdMetric(metric, btn) {
@@ -9107,10 +9087,10 @@ function renderStrengthStandards(fw) {
         }
         html += `<div class="std-card std-card-total${big3Current == null ? ' std-card-empty' : ''}">
           <div class="std-card-name" style="font-size:var(--fs-base);font-weight:var(--fw-bold)">Big 3 Total</div>
-          ${totalBarHTML}
-          ${big3Current != null ? `<div class="std-card-value">${big3Current} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">Need S/B/D data</div>'}
-          ${totalDelta}
+          ${big3Current != null ? `<div class="std-card-value">${big3Current} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">Need squat, bench and deadlift data</div>'}
           <span class="std-card-pct" style="${totalLevel.style}">${totalLevel.label}</span>
+          ${totalBarHTML}
+          ${totalDelta}
           <div class="std-total-clubs">${clubHTML}</div>
         </div>`;
       }
@@ -9140,10 +9120,10 @@ function renderStrengthStandards(fw) {
 
     html += `<div class="${cardClass}">
       <div class="std-card-name">${displayName}</div>
-      ${barHTML}
       ${hasData ? `<div class="std-card-value">${curVal} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">No data</div>'}
-      ${deltaHTML}
       <span class="std-card-pct" style="${level.style}">${level.label}</span>
+      ${barHTML}
+      ${deltaHTML}
     </div>`;
   }
 

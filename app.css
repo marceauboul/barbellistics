@@ -1110,45 +1110,32 @@ input, select, textarea { font-size: var(--fs-xl); }
 .std-config-row select { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-base); }
 .std-info { font-size: var(--fs-sm); color: var(--muted); margin-bottom: 16px; line-height: var(--lh-normal); }
 
-/* Strength Standards: fixed column card grid */
-.std-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-.std-card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; position: relative; }
-.std-card.std-card-empty { opacity: 0.45; }
-.std-card.std-card-big3 { border-color: var(--accent); border-width: 2px; }
-.std-card.std-card-total { border-color: var(--accent); border-width: 2px; background: linear-gradient(180deg, var(--surface) 0%, rgba(221,107,32,0.05) 100%); grid-column: span 1; }
-.std-card-name { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text); line-height: var(--lh-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+/* Strength Standards: readable results and reference levels */
+.std-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.std-card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; position: relative; }
+.std-card.std-card-empty { background: var(--surface); }
+.std-card.std-card-big3, .std-card.std-card-total { border-color: var(--accent); }
+.std-card.std-card-total { background: linear-gradient(180deg, var(--surface) 0%, rgba(221,107,32,.05) 100%); }
+.std-card-name { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text); line-height: var(--lh-snug); width: 100%; min-height: 2.5em; }
 .std-card-note { font-size: var(--fs-2xs); color: var(--muted); font-weight: var(--fw-normal); }
-.std-card-bar-wrap { position: relative; width: 24px; height: 140px; border-radius: 12px; overflow: visible; background: var(--surface2); margin-right: 24px; }
-.std-card-bar-inner { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; }
-.std-card-zone { position: absolute; left: 0; width: 100%; }
-.std-card-zone-below { background: #e2e8f0; }
-[data-theme="dark"] .std-card-zone-below { background: #334155; }
-.std-card-zone-p25 { background: #f6ad55; }
-.std-card-zone-p50 { background: #60a5fa; }
-.std-card-zone-p75 { background: #3b82f6; }
-.std-card-zone-beyond { background: #1d4ed8; }
-/* Tick labels showing weight at each zone boundary */
-.std-bar-ticks { position: absolute; top: 0; bottom: 0; left: 100%; width: 0; }
-.std-bar-tick { position: absolute; left: 6px; font-size: var(--fs-2xs); font-weight: var(--fw-semibold); color: var(--muted); white-space: nowrap; transform: translateY(50%); line-height: 1; pointer-events: none; }
-/* Current period marker — pulsing */
-.std-card-marker { position: absolute; left: -4px; width: 32px; height: 3px; border-radius: 2px; z-index: 6; }
-.std-card-marker-current { background: var(--accent); animation: std-pulse 1.8s ease-in-out infinite; box-shadow: 0 0 6px var(--accent); }
-/* Previous period marker */
-.std-card-marker-prev { background: var(--muted); opacity: 0.5; height: 2px; left: -2px; width: 28px; z-index: 5; }
-@keyframes std-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 4px var(--accent); } 50% { opacity: 0.5; box-shadow: 0 0 10px var(--accent), 0 0 20px rgba(221,107,32,0.3); } }
-/* Progression/regression delta */
-.std-card-delta { font-size: var(--fs-sm); font-weight: var(--fw-semibold); display: flex; align-items: center; gap: 2px; }
+.std-card-value { font-size: var(--fs-2xl); font-weight: var(--fw-bold); color: var(--text); line-height: 1.1; }
+.std-card-unit { font-size: var(--fs-sm); color: var(--muted); font-weight: var(--fw-normal); }
+.std-card-pct { font-size: var(--fs-xs); font-weight: var(--fw-semibold); padding: 3px 8px; border-radius: 6px; }
+.std-card-nodata { font-size: var(--fs-base); color: var(--muted); }
+.std-scale { width: 100%; margin-top: 8px; }
+.std-scale-track { height: 9px; border-radius: 8px; position: relative; background: var(--surface2); }
+.std-scale-fill { display: block; height: 100%; border-radius: 8px; background: var(--accent); }
+.std-scale-tick { position: absolute; top: -3px; height: 15px; width: 2px; background: var(--muted); opacity: .55; transform: translateX(-50%); }
+.std-scale-marker { position: absolute; top: 50%; width: 14px; height: 14px; border: 3px solid var(--accent); background: var(--surface); border-radius: 50%; transform: translate(-50%, -50%); }
+.std-scale-summary { margin-top: 12px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
+.std-scale-reference { margin-top: 5px; font-size: var(--fs-2xs); line-height: 1.5; color: var(--muted); }
+.std-card-delta { font-size: var(--fs-sm); font-weight: var(--fw-semibold); margin-top: auto; }
 .std-card-delta.up { color: #16a34a; }
 .std-card-delta.down { color: #dc2626; }
 .std-card-delta.flat { color: var(--muted); }
-.std-card-value { font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--text); }
-.std-card-unit { font-size: var(--fs-sm); color: var(--muted); font-weight: var(--fw-normal); }
-.std-card-pct { font-size: var(--fs-xs); font-weight: var(--fw-semibold); padding: 2px 7px; border-radius: 6px; }
-.std-card-nodata { font-size: var(--fs-sm); color: var(--muted); font-style: italic; }
-/* Big 3 Total club badges */
-.std-total-club { font-size: var(--fs-xs); font-weight: var(--fw-bold); padding: 3px 10px; border-radius: 10px; margin-top: 2px; }
-.std-total-clubs { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-.std-total-next { font-size: var(--fs-2xs); color: var(--muted); margin-top: 2px; }
+.std-total-club { font-size: var(--fs-xs); font-weight: var(--fw-bold); padding: 3px 10px; border-radius: 10px; }
+.std-total-clubs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.std-total-next { font-size: var(--fs-xs); color: var(--muted); }
 
 .std-prompt { text-align: center; padding: 30px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: var(--fs-base); }
 
@@ -1158,18 +1145,11 @@ input, select, textarea { font-size: var(--fs-xl); }
   .cmp-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
   .cmp-summary-card { padding: 10px 12px; }
   .cmp-summary-value { font-size: var(--fs-2xl); }
-  .std-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .std-card-bar-wrap { height: 120px; }
 }
 @media (max-width: 480px) {
   .cmp-summary-grid { grid-template-columns: repeat(2, 1fr); }
   .cmp-summary-value { font-size: var(--fs-xl); }
-  .std-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .std-card { padding: 8px 6px; }
-  .std-card-bar-wrap { height: 100px; margin-right: 20px; }
-  .std-card-name { font-size: var(--fs-xs); }
-  .std-card-value { font-size: var(--fs-base); }
-  .std-bar-tick { font-size: var(--fs-2xs); left: 4px; }
+  .std-grid { grid-template-columns: 1fr; }
 }
 
 /* ═══════════════════════════════════════════════════════════════

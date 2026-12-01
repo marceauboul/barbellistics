@@ -24,6 +24,23 @@ async function saved(){await expect(page.locator('#workout-category-status')).to
 test.beforeEach(async()=>{directory=await mkdtemp(join(tmpdir(),'barbellistics-duplicate-review-'));await launch();await fixtures();});
 test.afterEach(async()=>{if(app)await app.close();await rm(directory,{recursive:true,force:true});});
 
+test('review filters use the existing flags and work with search',async()=>{
+ await expect(page.locator('#desktop-new-workout')).toBeVisible();
+ await expect(page.locator('#log-workout-btn')).toBeHidden();
+ await page.evaluate(()=>{_workoutsListFW[0]._classification={..._workoutsListFW[0]._classification,review:true};_workoutsListFW[1]._classification={..._workoutsListFW[1]._classification,review:false};});
+ await page.getByLabel('Review filter').selectOption('duplicate');
+ await expect(page.locator('.workout-item')).toHaveCount(2);
+ await page.locator('#workout-search').fill('Box training');
+ await expect(page.locator('.workout-item')).toHaveCount(1);
+ await page.locator('#workout-search').fill('');
+ await page.getByLabel('Review filter').selectOption('category');
+ await expect(page.locator('.workout-item')).toHaveCount(1);
+ await expect(page.locator('.workout-item .workout-title .workout-review')).toHaveText('Review category');
+ await page.getByLabel('Review filter').selectOption('all');
+ await expect(page.locator('.workout-item')).toHaveCount(2);
+ expect(errors).toEqual([]);
+});
+
 test('compare, combine and undo persist correctly without rewriting any imported recordings',async({},info)=>{
  await expect(page.locator('.workout-duplicate-badge')).toHaveCount(2);
  const before=await page.evaluate(async()=>JSON.stringify(await Promise.all(['hevy','garmin','strava'].map(s=>barbellisticsLocal.loadWorkouts(s)))));

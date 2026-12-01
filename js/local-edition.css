@@ -224,6 +224,8 @@ body.local-edition {
 .local-edition .settings-sidebar-item.active { background: var(--surface); color: var(--text); padding-left: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px var(--border); }
 .local-edition .settings-sidebar-item .sidebar-icon svg { width: 14px; height: 14px; }
 .local-edition .settings-content { max-width: 880px; }
+.local-edition .settings-content { max-width: none; }
+.local-edition .settings-page-heading, .local-edition .cmp-section-title, #desktop-toolbar-title { display: none; }
 .local-edition .settings-section, .local-edition .settings-save-bar { padding: 23px; border-radius: 11px; box-shadow: var(--shadow); }
 .local-edition .settings-section h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
 .local-edition .local-note { font-size: 12px; line-height: 1.7; }
@@ -248,6 +250,18 @@ body.local-edition {
 .local-edition .local-form > .local-note { margin: 0; font-size: 11px; }
 .local-edition .local-form .local-tools { padding: 15px 0; margin: 0; justify-content: flex-end; border-top: 1px solid var(--border); }
 .local-edition .wd-overlay { top: 64px; left: var(--desktop-sidebar-width); border-left: 1px solid var(--border); }
+.local-edition :is(.wd-header-inner, .wd-navigation, .wd-content) { max-width: none; }
+.local-edition .cmp-period-right > div:last-child { min-height: max(403px, calc(100vh - 290px)); }
+@container metric-cards (min-width: 1250px) {
+  .local-edition #stats-grid > .stat-card { --metric-columns: 7; }
+}
+@media (min-width: 1161px) {
+  .local-edition #hybrid-section .chart-wrap { height: clamp(240px, calc(100vh - 360px), 720px); }
+  .local-edition :is(#cardio-content, #crossfit-content) .chart-wrap { height: clamp(215px, calc((100vh - 340px) / 2), 520px); }
+}
+@media (max-width: 900px) {
+  .local-edition .cmp-period-right > div:last-child { min-height: 280px; }
+}
 .local-edition :is(.wd-overlay,.log-overlay):not(.open) { visibility: hidden; }
 #desktop-notice { position: fixed; right: 24px; bottom: 24px; z-index: 1300; max-width: min(380px, calc(100vw - 48px)); padding: 14px 18px; font-size: 12px; line-height: 1.6; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 40px rgba(0,0,0,.15); }
 .local-edition #desktop-notice.local-error { color: var(--red); }
@@ -330,3 +344,4 @@ body.local-edition {
 .local-update-instructions { margin:12px 0 16px; padding-left:22px; font-size:var(--fs-sm); line-height:1.7; color:var(--muted); }
 .local-update-instructions li { padding:3px 0; }
 .desktop-update-badge { margin:6px 12px 10px; padding:7px 12px; border:1px solid var(--border); border-radius:8px; background:var(--desktop-selection); color:var(--accent); font:inherit; font-size:var(--fs-sm); cursor:pointer; }
+.local-app #log-workout-btn { display: none; }

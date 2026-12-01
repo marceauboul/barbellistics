@@ -510,6 +510,11 @@
         <button class="segmented-item src-strong" id="src-btn-strong" onclick="setWorkoutSourceFilter('strong',this)">Strong</button>
         <button class="segmented-item src-manual" id="src-btn-manual" onclick="setWorkoutSourceFilter('manual',this)" style="display:none">Logged</button>
       </span>
+      <select id="workout-review-filter" aria-label="Review filter" onchange="filterWorkoutsList()">
+        <option value="all">Review: All</option>
+        <option value="duplicate">Possible duplicates</option>
+        <option value="category">Review category</option>
+      </select>
       <div class="search-wrap">
         <div class="search-field" id="search-field" onclick="document.getElementById('workout-search').focus()">
           <span class="search-ico" aria-hidden="true">

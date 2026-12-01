@@ -26,17 +26,17 @@
   };
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
   const navigation = [
-    ['overview', 'Overview', 'Your training, at a glance.'],
-    ['workouts', 'All Workouts', 'Every session has a place here.'],
-    ['volume', 'Volume & Frequency', 'Find the rhythm in your training.'],
-    ['prs', 'Personal Records', 'The milestones you worked for.'],
-    ['progress', 'Strength Progress', 'A little stronger, over time.'],
-    ['standards', 'Strength Standards', 'Put your lifts in context for your profile.'],
+    ['overview', 'Overview', 'Training summary for the selected period.'],
+    ['workouts', 'All Workouts', 'Browse and review your workouts.'],
+    ['volume', 'Volume & Frequency', 'Training volume and frequency.'],
+    ['prs', 'Personal Records', 'Your best recorded lifts.'],
+    ['progress', 'Strength Progress', 'Track your lifts over time.'],
+    ['standards', 'Strength Standards', 'Compare your lifts with reference standards.'],
     ['crossfit', 'CrossFit / HIIT', 'Follow your conditioning sessions over time.'],
     ['endurance', 'Endurance', 'Distance, time and running pace in one place.'],
     ['cardio', 'Hybrid Balance', 'See how strength and conditioning fit together.'],
     ['comparison', 'Period vs Period', 'See what changed between training blocks.'],
-    ['settings', 'Settings', 'Make Barbellistics feel like yours.'],
+    ['settings', 'Settings', 'Manage connections, preferences and data.'],
   ];
   const button = (label, action, primary = false) => {
     const el = document.createElement('button');
@@ -259,19 +259,17 @@
     const heading = document.createElement('div'); heading.className = 'desktop-page-heading';
     heading.innerHTML = '<div><h1 id="desktop-page-title">Overview</h1><p id="desktop-page-subtitle">Your training, at a glance.</p></div><span class="desktop-offline-label"><span></span>Everything, on your computer</span>';
     document.getElementById('dashboard').prepend(heading);
-    const calendar = document.querySelector('#tab-overview > .cal-outer');
-    document.querySelector('#tab-overview > .charts-row').after(calendar);
     document.querySelector('.landing-hero').insertAdjacentHTML('afterbegin', '<img class="desktop-welcome-icon" src="icon.svg" alt="" width="80" height="80"><div class="desktop-welcome-eyebrow">WELCOME TO BARBELLISTICS</div>');
-    document.querySelector('.landing-logo').textContent = 'Your training.\nBeautifully in view.';
-    document.querySelector('.landing-tagline').textContent = 'Every workout. One personal library.';
-    document.querySelector('.landing-sub').textContent = 'Bring your history together, discover your progress, and make room for your next personal best. All on your computer.';
-    document.querySelector('.landing-hint').innerHTML = `${icon('shield')}<span>Yours to keep. Free to use. Built to work offline.</span>`;
+    document.querySelector('.landing-logo').textContent = 'Your training library';
+    document.querySelector('.landing-tagline').textContent = 'Workouts and analytics on your computer.';
+    document.querySelector('.landing-sub').textContent = 'Import your workouts or start with sample data.';
+    document.querySelector('.landing-hint').innerHTML = `${icon('shield')}<span>Free to use. Works offline.</span>`;
     const sample = document.getElementById('sample-data-banner');
-    sample.querySelector('span').textContent = 'A look around, with sample workouts.';
+    sample.querySelector('span').textContent = 'You are viewing sample workouts.';
     sample.querySelector('a').textContent = 'Import your history';
     const returnButton = button('Return to my data', () => window.location.reload()); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
     const appearance = document.createElement('section'); appearance.className = 'settings-section desktop-appearance-section';
-    appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Feel at home, day or night.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
+    appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Choose a color theme.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
     appearance.querySelector('select').addEventListener('change', async event => {
       try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); }
       catch (error) { showError(error); }
