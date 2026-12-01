@@ -145,3 +145,68 @@ test('the stricter cardio start window applies regardless of which source starts
   assert.equal(list.length,2);
  }
 });
+
+const reviewInput = () => ({hevy:[lifting('logged',{date:'2026-01-12T19:30:00Z',duration:3600,dayName:'Box training'})],
+ garmin:[run(7,{start_date:'2026-01-12T19:36:08Z',elapsed_time:2837,type:'HIIT',sport_type:'HIIT',distance:0,average_heartrate:110})],
+ strava:[run(17,{start_date:'2026-01-12T19:36:08Z',elapsed_time:2837,type:'HIIT',sport_type:'HIIT',distance:0})]});
+
+test('a 60-minute manual log and overlapping 48-minute device recording are suggested, never automatically combined',()=>{
+ const input=reviewInput(),before=JSON.stringify(input),list=model.build(input);
+ assert.equal(list.length,2);assert.deepEqual(list.map(w=>w._possibleDuplicates.length),[1,1]);
+ assert.match(list[0]._possibleDuplicates[0].reasons.join(' '),/6 minutes.*Durations differ/);
+ const next=model.decide({},list[0],list[1],'combine'),[merged]=model.build(input,next);
+ assert.equal(merged._records.length,3);assert.equal(merged.duration,2837);assert.equal(merged.avgHeartRate,110);assert.equal(merged.exercises.length,1);assert.equal(merged.workoutType,'hiit');assert.equal(merged._matchMethod,'user');
+ assert.equal(merged._possibleDuplicates.length,0);assert.equal(JSON.stringify(input),before);
+ const undone=model.decide(next,merged,null,'undoCombine');assert.equal(model.build(input,undone).length,2);
+});
+test('approximate timing opts out of automatic matching and yields to recorded timing despite source priority',()=>{
+ const input={hevy:[hevyRun()],garmin:[run(7,{start_date:'2026-01-12T10:00:20Z',elapsed_time:1810})]};
+ const prefs={approximateSources:['hevy'],metricPriority:['hevy']};
+ const list=model.build(input,prefs);assert.equal(list.length,2);assert.equal(list[0]._possibleDuplicates.length,1);
+ const [w]=model.build(input,model.decide(prefs,list[0],list[1],'combine'));
+ assert.equal(w.date.toISOString(),'2026-01-12T10:00:20.000Z');assert.equal(w.duration,1810);assert.equal(w._fieldSources.duration,'garmin');
+ assert.equal(model.build(input,{...prefs,timingOverrides:{'hevy:h1':'recorded'}}).length,1);
+ assert.equal(model.build(input,{timingOverrides:{'garmin:7':'approximate'}}).length,2);
+});
+test('a date-only import with compatible sport can be reviewed but cannot become precise through an override',()=>{
+ const input={hevy:[hevyRun({timePrecision:'day'})],garmin:[run(7)]};
+ const list=model.build(input,{timingOverrides:{'hevy:h1':'recorded'}});assert.equal(list.length,2);assert.equal(list[0]._possibleDuplicates.length,1);
+});
+test('pair-specific keep-separate decisions survive resync, block automatic matches, and can be undone',()=>{
+ const input=reviewInput(),list=model.build(input);
+ const prefs=model.decide({},list[0],list[1],'separate');
+ assert.equal(prefs.separatePairs.length,2);assert.deepEqual(model.build(input,prefs).map(w=>w._possibleDuplicates.length),[0,0]);
+ const closer=reviewInput();closer.hevy[0].date='2026-01-12T19:36:08Z';closer.hevy[0].duration=2837;
+ assert.equal(model.build(closer,prefs).length,2);
+ const reversed=model.decide(prefs,list[0],list[1],'undoSeparate');assert.equal(model.build(closer,reversed).length,1);
+ const combined=model.decide(prefs,list[0],list[1],'combine');assert.equal(combined.separatePairs.length,0);assert.equal(model.build(input,combined).length,1);
+});
+test('rejecting one candidate does not suppress a different plausible session or collapse ambiguous same-sport sessions',()=>{
+ const input={hevy:[hevyRun({date:'2026-01-12T00:00:00Z',timePrecision:'day'})],garmin:[run(7),run(8,{start_date:'2026-01-12T18:00:00Z'})]};
+ const list=model.build(input),logged=list.find(w=>w.source==='hevy');assert.equal(logged._possibleDuplicates.length,2);assert.equal(list.length,3);
+ const prefs=model.decide({},logged,list.find(w=>w.garminId===7),'separate');
+ const remaining=model.build(input,prefs).find(w=>w.source==='hevy');assert.equal(remaining._possibleDuplicates.length,1);assert.equal(remaining._possibleDuplicates[0].key,'garmin:8');
+});
+test('swim, ride and run legs, multisport parents, and sequential reliable sessions never become duplicate suggestions',()=>{
+ for(const sport of ['Swim','Ride','Triathlon','Multisport']) {
+  const list=model.build({garmin:[run(7)],strava:[run(17,{type:sport,sport_type:sport})]});
+  assert.equal(list.length,2);assert.ok(list.every(w=>w._possibleDuplicates.length===0),sport);
+ }
+ const sequential=model.build({garmin:[run(7)],strava:[run(17,{start_date:'2026-01-12T10:31:00Z'})]});assert.ok(sequential.every(w=>w._possibleDuplicates.length===0));
+ const parent=model.build({garmin:[run(7,{type:'Triathlon',sport_type:'Triathlon'})],strava:[run(17,{type:'Workout',sport_type:'Workout'})]});assert.equal(parent.length,2);assert.ok(parent.every(w=>!w._possibleDuplicates.length));
+});
+test('incompatible distance, exercises, types, sources and explicit separation are not suggested',()=>{
+ for(const input of [
+  {hevy:[hevyRun({duration:2400})],garmin:[run(7,{distance:15000})]},
+  {hevy:[lifting('h1',{duration:2400})],strong:[lifting('s1',{exercises:[resistance('Squat')]})]},
+  {hevy:[lifting('h1',{duration:2400})],garmin:[run(7)]},
+  {garmin:[run(7),run(8)]}
+ ])assert.ok(model.build(input).every(w=>!w._possibleDuplicates.length));
+ assert.ok(model.build(reviewInput(),{keepSeparate:['hevy:logged']}).every(w=>!w._possibleDuplicates.length));
+ assert.ok(model.build(reviewInput(),{deduplicate:false}).every(w=>!w._possibleDuplicates.length));
+});
+test('timing preferences normalize old settings and reject unsupported source/key/value combinations',()=>{
+ const prefs=model.preferences({approximateSources:['hevy','fake','hevy'],timingOverrides:{'hevy:h1':'approximate','garmin:7':'recorded','fake:x':'recorded','hevy:h2':'yes'},separatePairs:[['hevy:h1','garmin:7'],['garmin:7','hevy:h1'],['fake:x','hevy:h1']]});
+ assert.deepEqual(prefs.approximateSources,['hevy']);assert.deepEqual(prefs.timingOverrides,{'hevy:h1':'approximate','garmin:7':'recorded'});assert.equal(prefs.separatePairs.length,1);
+ assert.deepEqual(model.preferences().approximateSources,['manual']);
+});

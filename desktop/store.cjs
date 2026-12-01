@@ -35,13 +35,16 @@ function preferences(input) {
     if (value !== null) {
       if (key === 'workout_source_preferences') {
         if (!plainObject(value)) throw new Error('Invalid workout source preferences.');
-        if (Object.keys(value).some(k=>!['version','exercisePriority','metricPriority','deduplicate','typeOverrides','keepSeparate','links'].includes(k))) throw new Error('Unsupported workout source preference field.');
+        if (Object.keys(value).some(k=>!['version','exercisePriority','metricPriority','deduplicate','typeOverrides','keepSeparate','links','separatePairs','timingOverrides','approximateSources'].includes(k))) throw new Error('Unsupported workout source preference field.');
         if (value.version !== undefined && value.version !== 1) throw new Error('Unsupported workout source preference version.');
         if (JSON.stringify(value).length > 1500000) throw new Error('Too many workout source decisions.');
         const sources = [...SOURCES];
         for (const field of ['exercisePriority','metricPriority']) if (value[field] != null &&
           (!Array.isArray(value[field]) || value[field].length !== sources.length || new Set(value[field]).size !== sources.length || value[field].some(s => !SOURCES.has(s)))) throw new Error('Invalid source priority.');
         if (value.links != null && (!Array.isArray(value.links) || value.links.length>10000 || value.links.some(pair => !Array.isArray(pair) || pair.length!==2 || pair.some(k => typeof k!=='string' || !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k))))) throw new Error('Invalid linked recordings.');
+        if (value.separatePairs != null && (!Array.isArray(value.separatePairs) || value.separatePairs.length>10000 || value.separatePairs.some(pair => !Array.isArray(pair) || pair.length!==2 || pair[0]===pair[1] || pair.some(k => typeof k!=='string' || !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k))))) throw new Error('Invalid separate recordings.');
+        if (value.approximateSources != null && (!Array.isArray(value.approximateSources) || value.approximateSources.length>sources.length || new Set(value.approximateSources).size!==value.approximateSources.length || value.approximateSources.some(s=>!SOURCES.has(s)))) throw new Error('Invalid timing source.');
+        if (value.timingOverrides != null && (!plainObject(value.timingOverrides) || Object.keys(value.timingOverrides).length>10000 || Object.entries(value.timingOverrides).some(([k,v])=>!/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k) || !['recorded','approximate'].includes(v)))) throw new Error('Invalid timing override.');
         if (value.deduplicate != null && typeof value.deduplicate !== 'boolean') throw new Error('Invalid duplicate setting.');
         if (value.typeOverrides != null && (!plainObject(value.typeOverrides) || Object.keys(value.typeOverrides).length > 10000 || Object.entries(value.typeOverrides).some(([k,v]) => !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k) || !['weightlifting','cardio','hiit'].includes(v)))) throw new Error('Invalid category override.');
         if (value.keepSeparate != null && (!Array.isArray(value.keepSeparate) || value.keepSeparate.length > 10000 || value.keepSeparate.some(k => typeof k !== 'string' || !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k)))) throw new Error('Invalid duplicate decision.');
