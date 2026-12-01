@@ -1,10 +1,9 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import vm from 'node:vm';
 import http from 'node:http';
 import https from 'node:https';
 import { EventEmitter } from 'node:events';
@@ -29,10 +28,6 @@ function service(transport, initial = {}) {
   const vaults = Object.fromEntries(['hevy','liftosaur','strava','garmin'].map(name => [name, vault(initial[name])]));
   return { service:new WorkoutProviders(vaults, store, async () => {}, transport), store, vaults };
 }
-function dataHelpers() {
-  const context = { window:{} }; vm.runInNewContext(readFileSync(new URL('../../js/local-provider-data.js', import.meta.url), 'utf8'), context);
-  return context.window.BarbellisticsProviderData;
-}
 test('Garmin uses UTC, documented units and a location-free activity allowlist', () => {
   const mapped = garminActivity({ ...GARMIN, startLatitude:45, startLongitude:2, ownerDisplayName:'private' });
   assert.equal(mapped.start_date, '2026-11-29T10:00:00.000Z'); assert.equal(mapped.type,'Run');
@@ -42,18 +37,6 @@ test('Garmin uses UTC, documented units and a location-free activity allowlist',
   assert.equal(garminActivity({ ...GARMIN, activityType:{ typeKey:'future_sport' } }).type,'Other');
   const stripped = activity({ ...RAW, map:{ summary_polyline:'private' }, start_latlng:[1,2], description:'private note' });
   assert.equal(stripped.map,undefined); assert.equal(stripped.start_latlng,undefined); assert.equal(stripped.description,undefined);
-});
-test('Garmin/Strava deduplication is one-to-one and requires close timestamps, duration, sport and distance', () => {
-  const helper = dataHelpers(), garmin = garminActivity(GARMIN), strava = activity(RAW);
-  assert.equal(helper.uniqueGarmin([garmin],[strava]).length,0);
-  assert.equal(helper.uniqueGarmin([garmin,garmin],[strava]).length,1);
-  for (const patch of [{ start_date:'2026-11-29T18:00:00Z' },{ type:'Ride', sport_type:'Ride' },{ elapsed_time:3000 },{ distance:8000 }]) {
-    assert.equal(helper.uniqueGarmin([garmin],[{ ...strava, ...patch }]).length,1);
-  }
-  const merged = helper.mergeGarmin([{ source:'strava',stravaId:17,stravaData:strava,_sources:['strava'] }],[garmin],() => 'cardio');
-  assert.equal(merged.length,1); assert.equal(merged[0].garminId,77); assert.deepEqual([...merged[0]._sources],['strava','garmin']);
-  const standalone = helper.mergeGarmin([], [garmin], () => 'cardio')[0];
-  assert.equal(standalone.source,'garmin'); assert.equal(standalone.stravaId,undefined); assert.equal(standalone.avgHeartRate,144);
 });
 test('Hevy traverses all pages and commits the complete batch atomically by source ID', async () => {
   const calls = [];

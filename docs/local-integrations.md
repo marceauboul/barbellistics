@@ -156,7 +156,8 @@ that do not recognize the Garmin source cannot restore those backups.
 - `desktop/credentials.cjs`: shared OS-protected storage, also used by Claude.
 - `desktop/main.cjs` / `preload.cjs`: explicit trusted-window IPC operations.
 - `js/local-integrations.js`: local connection cards and existing parser reuse.
-- `js/local-provider-data.js`: pure Garmin projection and conservative deduplication.
+- `js/workout-model.js`: shared classification, session matching and canonical activity projection.
+- `js/workout-source-settings.js`: source priorities, category corrections and explicit recording links.
 - `desktop/tests/providers.test.mjs` / `providers.spec.mjs`: synthetic-provider
   protocol, failure, authorization, persistence and desktop UI coverage.
 
@@ -166,3 +167,7 @@ account. Before a public release, verify each connection with consenting test
 accounts, including a revoked key, private Strava activity, regional Garmin
 account and a history large enough to exercise multiple pages. Never commit
 credentials, real workout exports or personal screenshots as fixtures.
+
+Classification and duplicate handling across all sources are documented in
+[Workout source of truth](workout-source-of-truth.md). Those rules supersede the
+initial preview's Garmin/Strava-only duplicate handling described above.

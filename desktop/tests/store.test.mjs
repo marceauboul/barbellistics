@@ -112,3 +112,17 @@ test('newer database schema is refused instead of overwritten', t => {
   store.db.exec('PRAGMA user_version=99'); store.close();
   assert.throws(() => new LocalStore(file), /newer Barbellistics/);
 });
+
+test('source rules and category decisions survive backup/restore and reject malformed priorities atomically',t=>{
+ const {store}=setup(t);
+ const rules={version:1,exercisePriority:['hevy','manual','liftosaur','strong','garmin','strava'],metricPriority:['garmin','strava','hevy','strong','liftosaur','manual'],deduplicate:true,typeOverrides:{'hevy:one':'cardio'},keepSeparate:['strava:one'],links:[['hevy:one','garmin:one']]};
+ store.savePreferences({workout_source_preferences:rules});const backup=store.exportData();store.restore(parseBackup(JSON.stringify(backup)),'replace');assert.deepEqual(store.getPreferences().workout_source_preferences,rules);
+ assert.throws(()=>store.savePreferences({workout_source_preferences:{exercisePriority:['hevy']}}),/priority/);
+ assert.throws(()=>store.savePreferences({workout_source_preferences:{typeOverrides:{'hevy:one':'invalid'}}}),/override/);
+ assert.throws(()=>store.savePreferences({workout_source_preferences:{links:[['fake:key','hevy:one']]}}),/linked/);
+ assert.deepEqual(store.getPreferences().workout_source_preferences,rules);
+});
+
+test('nested workout rules cannot smuggle credentials through a restored preference',t=>{
+ const {store}=setup(t);assert.throws(()=>store.savePreferences({workout_source_preferences:{api_key:'synthetic-do-not-restore'}}),/Unsupported/);assert.deepEqual(store.getPreferences(),{});
+});

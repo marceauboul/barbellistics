@@ -6,12 +6,9 @@
   let garmin = [];
   const generations = new Map();
   const busy = new Set();
-  const data = window.BarbellisticsProviderData;
   async function load() { garmin = hydrateSavedWorkouts(await bridge.loadWorkouts('garmin')); }
   function rows() { return _usingSampleData ? [] : garmin; }
   function remove(id) { garmin = garmin.filter(row => String(row.id) !== String(id)); }
-  function merge(workouts) { return data.mergeGarmin(workouts, rows(), classifyStravaActivity); }
-  function activities() { return data.uniqueGarmin(rows(), stravaActivities); }
   function updateSourceFilters(workouts) {
     const row = document.getElementById('source-filter-inline');
     const present = new Set(workouts.flatMap(w => w._sources || [w.source]));
@@ -86,10 +83,7 @@
       if (!current()) { await bridge.cancelProvider(name); return; }
       let workouts;
       if (name === 'hevy') {
-        // Hevy's current REST schema calls this field `type`; keep the shared
-        // parser's historical input contract, including proper warm-up exclusion.
-        workouts = parseHevyWorkouts(records.map(record => ({ ...record, exercises:(record.exercises || []).map(ex => ({ ...ex,
-          sets:(ex.sets || []).map(set => ({ ...set, set_type:set.type ?? set.set_type })) })) })));
+        workouts = parseHevyWorkouts(records);
       } else if (name === 'liftosaur') {
         workouts = records.map(record => {
           const parsed = parseLiftoHistory(record.text);
@@ -153,5 +147,5 @@
     document.getElementById('settings-sources').prepend(section);
     refreshStatus().catch(window.BarbellisticsLocalUI.showError);
   }
-  window.BarbellisticsLocalIntegrations = { setup, load, rows, remove, merge, activities, refreshStatus, updateSourceFilters };
+  window.BarbellisticsLocalIntegrations = { setup, load, rows, remove, refreshStatus, updateSourceFilters };
 })();

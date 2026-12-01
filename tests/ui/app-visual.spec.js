@@ -142,10 +142,20 @@ test.describe('main app responsive UI', () => {
     }
   });
 
-  test('classifies a generic Strava Workout as HIIT', async ({ page }) => {
+  test('keeps an unspecified Strava Workout out of HIIT', async ({ page }) => {
     await preparePage(page);
 
     const classification = await page.evaluate(() => window.classifyStravaActivity('Workout'));
-    expect(classification).toBe('hiit');
+    expect(classification).toBe('cardio');
   });
+  test('source priorities remain usable in responsive Settings', async ({ page }) => {
+    await preparePage(page);
+    await page.evaluate(() => { switchTab('settings'); switchSettingsTab('preferences'); });
+    await expect(page.locator('#workout-source-settings')).toBeVisible();
+    await page.getByRole('button', { name: 'Move Hevy up in exercise details', exact: true }).click();
+    await expect(page.locator('#workout-source-status')).toContainText('Saved.');
+    expect(await page.evaluate(() => _prefs.workout_source_preferences.exercisePriority.indexOf('hevy'))).toBeLessThan(await page.evaluate(() => _prefs.workout_source_preferences.exercisePriority.indexOf('liftosaur')));
+    expect(await page.locator('#workout-source-settings').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  });
+
 });
