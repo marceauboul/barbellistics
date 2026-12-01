@@ -747,19 +747,20 @@
 
   <!-- SETTINGS TAB -->
   <div class="tab-content" id="tab-settings">
+    <div class="settings-page-heading"><h2>Settings</h2><p>Connect your training, make it yours, and manage your account.</p></div>
     <div class="settings-body">
-      <nav class="settings-sidebar">
-        <button class="settings-sidebar-item active" onclick="switchSettingsTab('sources')">
-          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> Data Sources
+      <nav class="settings-sidebar" aria-label="Settings sections">
+        <button class="settings-sidebar-item active" type="button" data-section="sources" aria-controls="settings-sources" aria-current="page" onclick="switchSettingsTab('sources')">
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="settings-nav-copy"><span>Connections</span><small>Apps, imports &amp; sync</small></span>
         </button>
-        <button class="settings-sidebar-item" onclick="switchSettingsTab('preferences')">
-          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Preferences
+        <button class="settings-sidebar-item" type="button" data-section="preferences" aria-controls="settings-preferences" onclick="switchSettingsTab('preferences')">
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="settings-nav-copy"><span>Preferences</span><small>Profile, training &amp; display</small></span>
         </button>
-        <button class="settings-sidebar-item" onclick="switchSettingsTab('data')">
-          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Data Management
+        <button class="settings-sidebar-item" type="button" data-section="data" aria-controls="settings-data" onclick="switchSettingsTab('data')">
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="settings-nav-copy"><span>Data &amp; privacy</span><small>Export &amp; manage workouts</small></span>
         </button>
-        <button class="settings-sidebar-item" onclick="switchSettingsTab('subscription')">
-          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span> Subscription
+        <button class="settings-sidebar-item" type="button" data-section="subscription" aria-controls="settings-subscription" onclick="switchSettingsTab('subscription')">
+          <span class="sidebar-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span><span class="settings-nav-copy"><span>Account &amp; plan</span><small>Sign-in, billing &amp; account</small></span>
         </button>
         <div class="settings-sidebar-feedback">
           <a href="#" class="settings-feedback-link" onclick="this.href=_buildFeedbackHref()" target="_blank" rel="noopener noreferrer">
@@ -772,11 +773,12 @@
 
         <!-- ── DATA SOURCES TAB ── -->
         <div class="settings-tab-content settings-tab-sources active" id="settings-sources">
+          <div class="settings-section-heading"><h3>Connections</h3><p>See what is connected, what last synced, and what needs attention.</p></div>
 
           <!-- Summary strip -->
           <div class="sources-summary">
             <div class="sources-summary-head">
-              <span class="sources-summary-title">Your data sources</span>
+              <span class="sources-summary-title">Connection overview</span>
               <span class="sources-summary-stat" id="sources-summary-stat">—</span>
             </div>
             <div class="sources-summary-grid" id="sources-summary-grid">
@@ -785,14 +787,14 @@
                 <span class="source-chip-count" id="chip-liftosaur-count">Not connected</span>
                 <span class="source-chip-dot"></span>
               </button>
-              <button type="button" class="source-chip" id="chip-strava" style="--source-color:var(--strava)" onclick="document.getElementById('strava-box').scrollIntoView({behavior:'smooth',block:'start'})">
-                <span class="source-chip-name">Strava</span>
-                <span class="source-chip-count" id="chip-strava-count">Not connected</span>
-                <span class="source-chip-dot"></span>
-              </button>
               <button type="button" class="source-chip" id="chip-hevy" style="--source-color:var(--hevy)" onclick="document.getElementById('hevy-box').scrollIntoView({behavior:'smooth',block:'start'})">
                 <span class="source-chip-name">Hevy</span>
                 <span class="source-chip-count" id="chip-hevy-count">Not connected</span>
+                <span class="source-chip-dot"></span>
+              </button>
+              <button type="button" class="source-chip" id="chip-strava" style="--source-color:var(--strava)" onclick="document.getElementById('strava-box').scrollIntoView({behavior:'smooth',block:'start'})">
+                <span class="source-chip-name">Strava</span>
+                <span class="source-chip-count" id="chip-strava-count">Not connected</span>
                 <span class="source-chip-dot"></span>
               </button>
               <button type="button" class="source-chip" id="chip-strong" style="--source-color:var(--strong)" onclick="document.getElementById('strong-box').scrollIntoView({behavior:'smooth',block:'start'})">
@@ -806,13 +808,14 @@
           <!-- Liftosaur API -->
           <div class="settings-section source-card" id="liftosaur-box" style="--source-color:var(--accent)">
             <div class="source-card-head">
-              <h3 style="color:var(--accent)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>Liftosaur API</h3>
-              <span class="source-status-pill" id="liftosaur-status-pill">Not connected</span>
+              <h3 style="color:var(--accent)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>Liftosaur</h3>
+              <span class="source-status-pill" id="liftosaur-status-pill" role="status" aria-live="polite">Not connected</span>
             </div>
+            <p class="source-health-detail" id="liftosaur-health-detail">Connect this app to start syncing.</p>
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect with your <strong>Liftosaur API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
             <div id="liftosaur-auth-form">
               <div class="api-key-row">
-                <input type="password" id="api-key-input" placeholder="lftsk_…" autocomplete="off" />
+                <input type="password" id="api-key-input" aria-label="Liftosaur API key" placeholder="lftsk_…" autocomplete="off" />
                 <button class="btn btn-primary" onclick="connectAPI()">Connect</button>
               </div>
               <div class="api-hint">Liftosaur → <strong>Settings → API Keys → Create API Key</strong>. <a href="https://www.liftosaur.com/doc/api" target="_blank">Docs ↗</a></div>
@@ -832,25 +835,34 @@
                   <span id="liftosaur-last-sync">Never synced</span>
                 </div>
               </div>
+              <div class="saved-api-key">
+                <div><span class="saved-key-label">API key</span><span class="saved-key-dots" aria-label="API key saved">••••••••••••</span></div>
+                <button type="button" class="btn btn-secondary" id="liftosaur-change-key-btn" aria-expanded="false" aria-controls="liftosaur-change-key" onclick="toggleChangeKey('liftosaur')">Change key</button>
+              </div>
               <div id="liftosaur-change-key" style="display:none;margin-bottom:8px">
                 <div class="api-key-row">
-                  <input type="password" id="liftosaur-new-key-input" placeholder="New API key (lftsk_…)" autocomplete="off" />
-                  <button class="btn btn-primary" style="font-size:var(--fs-base);padding:5px 10px" onclick="connectAPI()">Save</button>
+                  <input type="password" id="liftosaur-new-key-input" aria-label="New Liftosaur API key" placeholder="New API key (lftsk_…)" autocomplete="off" />
+                  <button class="btn btn-primary" style="font-size:var(--fs-base);padding:5px 10px" onclick="connectAPI()">Save &amp; sync</button>
+                  <button type="button" class="btn btn-secondary" onclick="toggleChangeKey('liftosaur')">Cancel</button>
                 </div>
               </div>
               <div class="conn-actions">
-                <button class="btn btn-secondary" onclick="syncLiftosaur()">↻ Sync new</button>
-                <button class="btn btn-secondary" onclick="syncLiftosaur(true)">⟳ Full re-sync</button>
-                <button class="btn btn-secondary" onclick="toggleChangeKey('liftosaur')">Change key</button>
-                <button class="btn btn-secondary" onclick="disconnectLiftosaur()">Disconnect</button>
-                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteLiftosaurData()">Delete synced data</button>
+                <button type="button" class="btn btn-primary" onclick="syncLiftosaur()">↻ Sync now</button>
+                <details class="source-advanced">
+                  <summary>More options</summary>
+                  <div class="conn-actions">
+                    <button type="button" class="btn btn-secondary" onclick="syncLiftosaur(true)">Full re-sync</button>
+                    <button type="button" class="btn btn-secondary" onclick="disconnectLiftosaur()">Disconnect</button>
+                    <button type="button" class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteLiftosaurData()">Delete synced data</button>
+                  </div>
+                </details>
               </div>
               <label class="toggle-row">
                 <span class="toggle-label-group">
-                  <span class="toggle-label">Auto-reload on open</span>
+                  <span class="toggle-label">Sync when app opens</span>
                   <span class="toggle-label-sub">Fetch new workouts each time you open the app</span>
                 </span>
-                <button type="button" class="toggle-switch" id="liftosaur-auto-toggle" role="switch" aria-checked="true" onclick="toggleAutoReload('liftosaur')"></button>
+                <button type="button" class="toggle-switch" aria-label="Liftosaur sync on open" id="liftosaur-auto-toggle" role="switch" aria-checked="true" onclick="toggleAutoReload('liftosaur')"></button>
               </label>
               <!-- Legacy hidden buttons kept for back-compat JS selectors -->
               <span style="display:none" id="liftosaur-auto-yes"></span><span style="display:none" id="liftosaur-auto-no"></span>
@@ -878,12 +890,81 @@
             </details>
           </div>
 
+          <!-- Hevy -->
+          <div class="settings-section source-card" id="hevy-box" style="--source-color:var(--hevy)">
+            <div class="source-card-head">
+              <h3 style="color:var(--hevy)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Hevy</h3>
+              <span class="source-status-pill" id="hevy-status-pill" role="status" aria-live="polite">Not connected</span>
+            </div>
+            <p class="source-health-detail" id="hevy-health-detail">Connect this app to start syncing.</p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
+            <div id="hevy-auth-form">
+              <div class="api-key-row">
+                <input type="password" id="hevy-key-input" aria-label="Hevy API key" placeholder="Hevy API key" autocomplete="off" />
+                <button class="btn btn-primary" style="background:var(--hevy)" onclick="connectHevy()">Connect</button>
+              </div>
+              <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
+              <div id="hevy-orphan-data" class="orphan-data-notice" style="display:none">
+                <span>Your <strong id="hevy-orphan-count">0</strong> imported Hevy workouts are still saved. Reconnect above to resume syncing.</span>
+                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Delete synced data</button>
+              </div>
+            </div>
+            <div id="hevy-connected-state" style="display:none">
+              <div class="source-stats">
+                <div class="source-stat" id="hevy-connected-info">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>
+                  <span><strong>0</strong> workouts</span>
+                </div>
+                <div class="source-stat source-stat-muted">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span id="hevy-last-sync">Never synced</span>
+                </div>
+              </div>
+              <div class="saved-api-key">
+                <div><span class="saved-key-label">API key</span><span class="saved-key-dots" aria-label="API key saved">••••••••••••</span></div>
+                <button type="button" class="btn btn-secondary" id="hevy-change-key-btn" aria-expanded="false" aria-controls="hevy-change-key" onclick="toggleChangeKey('hevy')">Change key</button>
+              </div>
+              <div id="hevy-change-key" style="display:none;margin-bottom:8px">
+                <div class="api-key-row">
+                  <input type="password" id="hevy-new-key-input" aria-label="New Hevy API key" placeholder="New Hevy API key" autocomplete="off" />
+                  <button class="btn btn-primary" style="font-size:var(--fs-base);padding:5px 10px;background:var(--hevy)" onclick="connectHevy()">Save &amp; sync</button>
+                  <button type="button" class="btn btn-secondary" onclick="toggleChangeKey('hevy')">Cancel</button>
+                </div>
+              </div>
+              <div class="conn-actions">
+                <button type="button" class="btn btn-primary" onclick="syncHevy()">↻ Sync now</button>
+                <details class="source-advanced">
+                  <summary>More options</summary>
+                  <div class="conn-actions">
+                    <button type="button" class="btn btn-secondary" onclick="syncHevy(true)">Full re-sync</button>
+                    <button type="button" class="btn btn-secondary" onclick="disconnectHevy()">Disconnect</button>
+                    <button type="button" class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Delete synced data</button>
+                  </div>
+                </details>
+              </div>
+              <label class="toggle-row">
+                <span class="toggle-label-group">
+                  <span class="toggle-label">Sync when app opens</span>
+                  <span class="toggle-label-sub">Fetch new workouts each time you open the app</span>
+                </span>
+                <button type="button" class="toggle-switch" aria-label="Hevy sync on open" id="hevy-auto-toggle" role="switch" aria-checked="false" onclick="toggleAutoReload('hevy')"></button>
+              </label>
+              <span style="display:none" id="hevy-auto-yes"></span><span style="display:none" id="hevy-auto-no"></span>
+            </div>
+            <div class="fetch-progress" id="hevy-progress">
+              <div class="bar-bg"><div class="bar-fill" id="hevy-bar" style="background:var(--hevy)"></div></div>
+              <div class="status" id="hevy-status">Syncing…</div>
+            </div>
+            <div class="api-error" id="hevy-error"></div>
+          </div>
+
           <!-- Strava -->
           <div class="settings-section source-card" id="strava-box" style="--source-color:var(--strava)">
             <div class="source-card-head">
               <h3 style="color:var(--strava)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Strava</h3>
-              <span class="source-status-pill" id="strava-status-pill">Not connected</span>
+              <span class="source-status-pill" id="strava-status-pill" role="status" aria-live="polite">Not connected</span>
             </div>
+            <p class="source-health-detail" id="strava-health-detail">Connect this app to start syncing.</p>
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect to <strong>Strava</strong> to import your cardio activities, including <strong>splits, heart rate, power</strong>, and <strong>best efforts</strong>. No GPS data is stored.</p>
             <div id="strava-auth-form">
               <button class="btn-connect-strava" onclick="connectStrava()" aria-label="Connect with Strava">
@@ -914,17 +995,22 @@
                 </div>
               </div>
               <div class="conn-actions">
-                <button class="btn btn-secondary" onclick="syncStravaActivities()">↻ Sync new</button>
-                <button class="btn btn-secondary" onclick="syncStravaActivities(true)">⟳ Full re-sync</button>
-                <button class="btn btn-secondary" onclick="disconnectStrava()">Disconnect</button>
-                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteStravaData()">Delete synced data</button>
+                <button type="button" class="btn btn-primary" onclick="syncStravaActivities()">↻ Sync now</button>
+                <details class="source-advanced">
+                  <summary>More options</summary>
+                  <div class="conn-actions">
+                    <button type="button" class="btn btn-secondary" onclick="syncStravaActivities(true)">Full re-sync</button>
+                    <button type="button" class="btn btn-secondary" onclick="disconnectStrava()">Disconnect</button>
+                    <button type="button" class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteStravaData()">Delete synced data</button>
+                  </div>
+                </details>
               </div>
               <label class="toggle-row">
                 <span class="toggle-label-group">
-                  <span class="toggle-label">Auto-reload on open</span>
+                  <span class="toggle-label">Sync when app opens</span>
                   <span class="toggle-label-sub">Strava has strict rate limits — keep off unless you sync rarely</span>
                 </span>
-                <button type="button" class="toggle-switch" data-color="strava" id="strava-auto-toggle" role="switch" aria-checked="false" onclick="toggleAutoReload('strava')"></button>
+                <button type="button" class="toggle-switch" data-color="strava" aria-label="Strava sync on open" id="strava-auto-toggle" role="switch" aria-checked="false" onclick="toggleAutoReload('strava')"></button>
               </label>
               <span style="display:none" id="strava-auto-yes"></span><span style="display:none" id="strava-auto-no"></span>
               <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
@@ -935,7 +1021,7 @@
                     <span class="toggle-label">Auto-push new workouts</span>
                     <span class="toggle-label-sub">Recent workouts (last 7 days) pushed to Strava on load</span>
                   </span>
-                  <button type="button" class="toggle-switch" data-color="strava" id="strava-autopush-toggle" role="switch" aria-checked="false" onclick="toggleStravaAutoPush()"></button>
+                  <button type="button" class="toggle-switch" data-color="strava" aria-label="Auto-push lifting notes to Strava" id="strava-autopush-toggle" role="switch" aria-checked="false" onclick="toggleStravaAutoPush()"></button>
                 </label>
                 <span style="display:none" id="strava-autopush-yes"></span><span style="display:none" id="strava-autopush-no"></span>
               </div>
@@ -951,70 +1037,13 @@
             </div>
           </div>
 
-          <!-- Hevy -->
-          <div class="settings-section source-card" id="hevy-box" style="--source-color:var(--hevy)">
-            <div class="source-card-head">
-              <h3 style="color:var(--hevy)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Hevy</h3>
-              <span class="source-status-pill" id="hevy-status-pill">Not connected</span>
-            </div>
-            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Connect with your <strong>Hevy API key</strong> to import and sync your complete <strong>weightlifting history</strong>.</p>
-            <div id="hevy-auth-form">
-              <div class="api-key-row">
-                <input type="password" id="hevy-key-input" placeholder="Hevy API key" autocomplete="off" />
-                <button class="btn btn-primary" style="background:var(--hevy)" onclick="connectHevy()">Connect</button>
-              </div>
-              <div class="api-hint">Hevy → Profile → Settings → <strong>API Key</strong>. <a href="https://api.hevyapp.com/docs" target="_blank">Docs ↗</a></div>
-              <div id="hevy-orphan-data" class="orphan-data-notice" style="display:none">
-                <span>Your <strong id="hevy-orphan-count">0</strong> imported Hevy workouts are still saved. Reconnect above to resume syncing.</span>
-                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Delete synced data</button>
-              </div>
-            </div>
-            <div id="hevy-connected-state" style="display:none">
-              <div class="source-stats">
-                <div class="source-stat" id="hevy-connected-info">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-6"/></svg>
-                  <span><strong>0</strong> workouts</span>
-                </div>
-                <div class="source-stat source-stat-muted">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  <span id="hevy-last-sync">Never synced</span>
-                </div>
-              </div>
-              <div id="hevy-change-key" style="display:none;margin-bottom:8px">
-                <div class="api-key-row">
-                  <input type="password" id="hevy-new-key-input" placeholder="New Hevy API key" autocomplete="off" />
-                  <button class="btn btn-primary" style="font-size:var(--fs-base);padding:5px 10px;background:var(--hevy)" onclick="connectHevy()">Save</button>
-                </div>
-              </div>
-              <div class="conn-actions">
-                <button class="btn btn-secondary" onclick="syncHevy()">↻ Sync new</button>
-                <button class="btn btn-secondary" onclick="syncHevy(true)">⟳ Full re-sync</button>
-                <button class="btn btn-secondary" onclick="toggleChangeKey('hevy')">Change key</button>
-                <button class="btn btn-secondary" onclick="disconnectHevy()">Disconnect</button>
-                <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" onclick="deleteHevyData()">Delete synced data</button>
-              </div>
-              <label class="toggle-row">
-                <span class="toggle-label-group">
-                  <span class="toggle-label">Auto-reload on open</span>
-                  <span class="toggle-label-sub">Fetch new workouts each time you open the app</span>
-                </span>
-                <button type="button" class="toggle-switch" id="hevy-auto-toggle" role="switch" aria-checked="false" onclick="toggleAutoReload('hevy')"></button>
-              </label>
-              <span style="display:none" id="hevy-auto-yes"></span><span style="display:none" id="hevy-auto-no"></span>
-            </div>
-            <div class="fetch-progress" id="hevy-progress">
-              <div class="bar-bg"><div class="bar-fill" id="hevy-bar" style="background:var(--hevy)"></div></div>
-              <div class="status" id="hevy-status">Syncing…</div>
-            </div>
-            <div class="api-error" id="hevy-error"></div>
-          </div>
-
           <!-- Strong -->
           <div class="settings-section source-card" id="strong-box" style="--source-color:var(--strong)">
             <div class="source-card-head">
               <h3 style="color:var(--strong)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6 5v14"/><path d="M18 5v14"/><path d="M6 12h12"/><path d="M3 8h3v8H3z"/><path d="M18 8h3v8h-3z"/></svg>Strong</h3>
-              <span class="source-status-pill" id="strong-status-pill">Not connected</span>
+              <span class="source-status-pill" id="strong-status-pill" role="status" aria-live="polite">Not connected</span>
             </div>
+            <p class="source-health-detail" id="strong-health-detail">Import a CSV file to add your workouts.</p>
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Import your <strong>Strong</strong> workout history from a <strong>CSV export</strong>. Strong → Settings → Export Workout Data.</p>
             <div id="strong-import-form">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
@@ -1050,19 +1079,11 @@
 
         <!-- ── PREFERENCES TAB ── -->
         <div class="settings-tab-content" id="settings-preferences">
-
-          <!-- Account -->
-          <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account</h3>
-            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
-              You are logged in as <strong id="settings-user-email"></strong>
-            </p>
-            <button class="btn btn-secondary" style="font-weight:var(--fw-semibold)" onclick="handleLogout()">Log Out</button>
-          </div>
+          <div class="settings-section-heading"><h3>Preferences</h3><p>Set up your profile, training targets, and how your dashboard looks.</p></div>
 
           <!-- Body & Units (consolidated section) -->
           <div class="settings-section" id="settings-body-units">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Body &amp; Units</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile &amp; units</h3>
 
             <!-- Weight Unit -->
             <div class="settings-field">
@@ -1119,6 +1140,10 @@
               </label>
             </div>
 
+          </div>
+
+          <div class="settings-section">
+            <h3>Training targets</h3>
             <!-- Volume Guidelines (MEV / MRV) -->
             <div class="settings-field">
               <div class="settings-field-label">Volume Guidelines</div>
@@ -1160,20 +1185,6 @@
             </div>
           </div>
 
-          <!-- HIIT label -->
-          <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>High-Intensity Label</h3>
-            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:4px;line-height:var(--lh-normal)">
-              Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
-            </p>
-            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
-            </p>
-            <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
-              style="max-width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
-              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
-          </div>
-
           <!-- 1RM Formula -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M2 20h20"/><path d="M2 20L9 4l5 8 4-4 4 12"/></svg>1RM Estimation Formula</h3>
@@ -1193,6 +1204,21 @@
             </select>
           </div>
 
+          <div class="settings-group-label">Dashboard display</div>
+          <!-- HIIT label -->
+          <div class="settings-section">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>High-Intensity Label</h3>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:4px;line-height:var(--lh-normal)">
+              Customize the <strong>high-intensity category name</strong> to match your training style. Defaults to <em>Crossfit</em>.
+            </p>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
+            </p>
+            <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
+              style="max-width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+              onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
+          </div>
+
           <!-- Conditioning Tabs -->
           <div class="settings-section">
             <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M12 2v20"/><rect x="2" y="8" width="3" height="8" rx="1"/><rect x="19" y="8" width="3" height="8" rx="1"/></svg>Conditioning Tabs</h3>
@@ -1210,16 +1236,30 @@
           <!-- Save bar -->
           <div class="settings-save-bar" id="prefs-save-bar">
             <button class="btn btn-primary" onclick="saveAllPreferences()">Save Preferences</button>
-            <span class="settings-saved-msg" id="prefs-saved-msg"></span>
+            <span class="settings-saved-msg" id="prefs-saved-msg" role="status"></span>
           </div>
 
         </div>
 
         <!-- ── DATA MANAGEMENT TAB ── -->
         <div class="settings-tab-content" id="settings-data">
+          <div class="settings-section-heading"><h3>Data &amp; privacy</h3><p>Download your data or manage the workout history stored in Barbellistics.</p></div>
+
+          <!-- Export / GDPR data download -->
+          <div class="settings-section">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export My Data</h3>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
+              Download a copy of <strong>all your data</strong> stored in Barbellistics — preferences, connected services, workouts, and subscription status. The file is a structured <strong>JSON</strong> file you can open in any text editor.
+            </p>
+            <button class="btn btn-secondary" id="export-data-btn" onclick="downloadAllUserData()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download All My Data (JSON)
+            </button>
+            <div id="export-status" style="font-size:var(--fs-base);color:var(--muted);margin-top:8px;display:none"></div>
+          </div>
 
           <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Cloud Data</h3>
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Manage workout history</h3>
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">Your workout data is stored securely in the <strong>cloud</strong>. Clear data by source below — this only removes it from Barbellistics, not from Strava, Hevy, or Liftosaur.</p>
 
             <div id="data-source-list" style="margin-bottom:14px">
@@ -1258,31 +1298,20 @@
             <button id="clear-demo-data-btn" class="btn btn-primary" style="display:none" onclick="clearDemoAndConnect()">Clear demo data &amp; connect yours &rarr;</button>
           </div>
 
-          <!-- Export / GDPR data download -->
-          <div class="settings-section">
-            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export My Data</h3>
-            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
-              Download a copy of <strong>all your data</strong> stored in Barbellistics — preferences, connected services, workouts, and subscription status. The file is a structured <strong>JSON</strong> file you can open in any text editor.
-            </p>
-            <button class="btn btn-secondary" id="export-data-btn" onclick="downloadAllUserData()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Download All My Data (JSON)
-            </button>
-            <div id="export-status" style="font-size:var(--fs-base);color:var(--muted);margin-top:8px;display:none"></div>
-          </div>
-
-          <div class="settings-section" style="border-top:2px solid var(--red)">
-            <h3 style="color:var(--red)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Danger Zone</h3>
-            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
-              <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
-            </p>
-            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:var(--fw-semibold)" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
-          </div>
-
         </div>
 
         <!-- ── SUBSCRIPTION TAB ── -->
         <div class="settings-tab-content settings-tab-single" id="settings-subscription">
+          <div class="settings-section-heading"><h3>Account &amp; plan</h3><p>Manage your sign-in, subscription, and account.</p></div>
+
+          <!-- Account -->
+          <div class="settings-section">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account</h3>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
+              You are logged in as <strong id="settings-user-email"></strong>
+            </p>
+            <button class="btn btn-secondary" style="font-weight:var(--fw-semibold)" onclick="handleLogout()">Log Out</button>
+          </div>
 
           <!-- Status banner (active/trialing) -->
           <div id="subscription-active" class="sub-status-banner sub-status-active" style="display:none">
@@ -1388,6 +1417,14 @@
               </div>
             </div>
 
+          </div>
+
+          <div class="settings-section" style="border-top:2px solid var(--red)">
+            <h3 style="color:var(--red)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Delete account</h3>
+            <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
+              <strong>Permanently delete</strong> your Barbellistics account and all associated data — workout history, preferences, and connected services. This action <strong>cannot be undone</strong>.
+            </p>
+            <button class="btn btn-secondary" style="color:var(--red);border-color:var(--red);font-weight:var(--fw-semibold)" onclick="showDeleteAccountModal()">Delete Account &amp; All Data</button>
           </div>
 
         </div>

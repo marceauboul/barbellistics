@@ -6,6 +6,7 @@
   let garmin = [];
   const generations = new Map();
   const busy = new Set();
+  const operations = new Map();
   async function load() { garmin = hydrateSavedWorkouts(await bridge.loadWorkouts('garmin')); }
   function rows() { return _usingSampleData ? [] : garmin; }
   function remove(id) { garmin = garmin.filter(row => String(row.id) !== String(id)); }
@@ -33,12 +34,23 @@
     for (const state of statuses) {
       const card = document.getElementById(`local-provider-${state.provider}`);
       if (!card) continue;
-      const active = busy.has(state.provider) || state.busy;
-      card.querySelector('[data-status]').textContent = state.connected ? 'Connected' : 'Not connected';
-      card.querySelector('[data-status]').classList.toggle('connected', state.connected);
+      const active = busy.has(state.provider) || !!state.busy;
+      const badge = card.querySelector('[data-status]');
+      badge.textContent = active ? (operations.get(state.provider) === 'connecting' ? 'Connecting…' : 'Syncing…')
+        : state.error ? 'Needs attention' : state.connected ? (state.lastSync ? 'Synced' : 'Connected · not synced') : 'Not connected';
+      badge.dataset.state = active ? 'syncing' : state.error ? 'error' : state.connected ? (state.lastSync ? 'synced' : 'saved') : 'disconnected';
+      badge.classList.toggle('connected', state.connected && !!state.lastSync && !state.error && !active);
+      card.setAttribute('aria-busy', String(active));
+      // Indicate that protected storage contains a key without reading it back.
+      card.querySelectorAll('input[type="password"]').forEach(field => {
+        field.placeholder = state.connected ? '••••••••••••' : 'Enter your key';
+        field.disabled = active || _usingSampleData;
+      });
+      card.querySelector('[data-saved-key]').hidden = !state.connected;
       card.querySelector('[data-sync]').disabled = !state.connected || active || _usingSampleData;
       card.querySelector('[data-connect]').disabled = active || _usingSampleData;
       card.querySelector('[data-disconnect]').hidden = !state.connected;
+      card.querySelector('[data-disconnect]').disabled = active;
       card.querySelector('[data-cancel]').hidden = !active;
       card.querySelector('[data-last-sync]').textContent = state.lastSync ? `Last successful sync: ${new Date(state.lastSync).toLocaleString()}` : 'Not synced yet';
       if (state.error) message(state.provider, state.error, true);
@@ -51,10 +63,11 @@
     button.onclick = () => Promise.resolve().then(handler).catch(window.BarbellisticsLocalUI.showError);
     return button;
   }
-  async function run(name, operation) {
+  async function run(name, operation, kind = 'connecting') {
     if (busy.has(name)) return;
     if (_usingSampleData) { message(name, 'Return to your data before connecting or syncing.', true); return; }
-    busy.add(name); const generation = (generations.get(name) || 0) + 1; generations.set(name, generation);
+    busy.add(name); operations.set(name, kind);
+    const generation = (generations.get(name) || 0) + 1; generations.set(name, generation);
     let polling = false;
     const poll = setInterval(async () => {
       if (polling) return; polling = true;
@@ -65,7 +78,7 @@
       message(name, 'Connecting…'); await refreshStatus();
       await operation(() => generations.get(name) === generation && !_usingSampleData);
     } catch (error) { await bridge.cancelProvider(name).catch(() => {}); message(name, error.message, true); }
-    finally { busy.delete(name); clearInterval(poll); await refreshStatus().catch(window.BarbellisticsLocalUI.showError); }
+    finally { busy.delete(name); operations.delete(name); clearInterval(poll); await refreshStatus().catch(window.BarbellisticsLocalUI.showError); }
   }
   async function connect(name) {
     const card = document.getElementById(`local-provider-${name}`);
@@ -95,7 +108,7 @@
       const result = await bridge.commitProviderSync(name, ticket, workouts);
       await window.BarbellisticsLocalUI.reloadSavedData();
       message(name, result.warning || `Synced ${result.count.toLocaleString()} workout${result.count === 1 ? '' : 's'}. Matching source IDs were updated.`);
-    });
+    }, 'syncing');
   }
   async function cancel(name) {
     generations.set(name, (generations.get(name) || 0) + 1);
@@ -117,7 +130,7 @@
     };
     for (const [name, label] of Object.entries(names)) {
       const card = document.createElement('article'); card.id = `local-provider-${name}`; card.className = 'local-provider-card';
-      card.innerHTML = `<div class="local-provider-heading"><h4>${label}</h4><span data-status>Not connected</span></div><p class="local-note"></p><form class="local-provider-form" autocomplete="off"><div class="local-form"></div><div class="local-tools"></div></form><p data-last-sync class="local-note">Not synced yet</p><p id="local-${name}-message" class="local-provider-message" role="status" aria-live="polite"></p>`;
+      card.innerHTML = `<div class="local-provider-heading"><h4>${label}</h4><span data-status class="source-status-pill" role="status">Not connected</span></div><p class="local-note"></p><p data-saved-key class="local-note" hidden>Key saved securely. Enter a new key below only to replace it.</p><form class="local-provider-form" autocomplete="off"><div class="local-form"></div><div class="local-tools"></div></form><p data-last-sync class="local-note">Not synced yet</p><p id="local-${name}-message" class="local-provider-message" role="status" aria-live="polite"></p>`;
       card.querySelector('p').textContent = descriptions[name];
       const fields = name === 'strava' ? [['clientId','Client ID','text'],['clientSecret','Client Secret','password']] : [['key','Personal API key','password']];
       for (const [key, title, type] of fields) {

@@ -16,6 +16,8 @@
     configuration = await bridge.getAIStatus();
     const label = document.getElementById('local-ai-connection');
     if (label) label.textContent = configuration.configured ? `${configuration.modelLabel} · Key saved on this computer` : 'Not connected · AI is optional';
+    const keyField = document.getElementById('local-ai-key');
+    if (keyField) keyField.placeholder = configuration.configured ? '••••••••••••' : 'sk-ant-…';
     for (const id of ['local-ai-test', 'local-ai-remove']) document.getElementById(id).disabled = !configuration.configured;
     return configuration;
   }
@@ -24,6 +26,8 @@
     _validSettingsSections.add('ai');
     const tab = button('AI', () => {}); tab.className = 'settings-sidebar-item';
     tab.setAttribute('onclick', "switchSettingsTab('ai')");
+    tab.dataset.section = 'ai';
+    tab.setAttribute('aria-controls', 'settings-ai');
     document.querySelector('.settings-sidebar').append(tab);
     const content = document.createElement('div'); content.id = 'settings-ai'; content.className = 'settings-tab-content';
     content.innerHTML = `<section class="settings-section local-ai-settings"><h3>Connect Claude</h3>

@@ -276,7 +276,7 @@
       try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); }
       catch (error) { showError(error); }
     });
-    document.getElementById('settings-preferences').prepend(appearance);
+    document.querySelector('#settings-preferences .settings-section-heading').after(appearance);
     const notice = document.createElement('div'); notice.id = 'desktop-notice'; notice.hidden = true; notice.setAttribute('aria-live', 'polite'); document.body.append(notice);
     if (typeof Chart !== 'undefined') {
       Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -304,8 +304,8 @@
       button('Import my history', showSources, true), button('Log a workout', openWorkout), button('Try sample data', loadSampleData));
     const account = document.getElementById('settings-user-email').closest('.settings-section');
     account.innerHTML = '<h3>Local profile</h3><p class="local-note">Workouts and preferences are saved on this computer. No account or subscription is required.</p>';
-    const data = document.getElementById('settings-data');
-    data.querySelector('.settings-section > p').textContent = 'Workouts are stored on this computer. Clearing data here does not affect the original source.';
+    document.querySelector('#settings-preferences .settings-section-heading').after(account);
+    document.getElementById('data-source-list').closest('.settings-section').querySelector('p').textContent = 'Workouts are stored on this computer. Clearing data here does not affect the original source.';
     const localList = document.createElement('div'); localList.id = 'local-data-list'; localList.className = 'local-note';
     document.getElementById('data-source-list').after(localList);
     const exportSection = document.getElementById('export-data-btn').closest('.settings-section');
