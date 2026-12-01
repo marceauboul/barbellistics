@@ -8,6 +8,16 @@
   const names = { manual:'Manual', liftosaur:'Liftosaur', hevy:'Hevy', strong:'Strong', garmin:'Garmin', strava:'Strava' };
   const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
   const finite = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  const validKey = key => typeof key === 'string' && /^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(key);
+  const pairKey = (a,b) => JSON.stringify([a,b].sort());
+  function pairs(input) {
+    const unique = new Map();
+    for (const pair of Array.isArray(input) ? input : []) {
+      if (Array.isArray(pair) && pair.length===2 && pair[0]!==pair[1] && pair.every(validKey)) unique.set(pairKey(...pair),pair);
+      if (unique.size===10000) break;
+    }
+    return [...unique.values()];
+  }
   function order(input, fallback) {
     return [...new Set([...(Array.isArray(input) ? input.filter(s => fallback.includes(s)) : []), ...fallback])];
   }
@@ -17,9 +27,14 @@
     for (const [key, value] of Object.entries(input.typeOverrides || {}).slice(0,10000)) {
       if (/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(key) && TYPES.includes(value)) typeOverrides[key] = value;
     }
+    const timingOverrides = {};
+    for (const [key,value] of Object.entries(input.timingOverrides || {}).slice(0,10000)) {
+      if (validKey(key) && ['recorded','approximate'].includes(value)) timingOverrides[key]=value;
+    }
     return { version:1, exercisePriority:order(input.exercisePriority,SOURCES), metricPriority:order(input.metricPriority,METRICS),
-      deduplicate:input.deduplicate !== false, typeOverrides,
-      links:(Array.isArray(input.links) ? input.links : []).filter(pair => Array.isArray(pair) && pair.length===2 && pair[0]!==pair[1] && pair.every(k => typeof k==='string' && /^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k))).slice(0,10000),
+      deduplicate:input.deduplicate !== false, typeOverrides, timingOverrides,
+      approximateSources:[...new Set((Array.isArray(input.approximateSources) ? input.approximateSources : ['manual']).filter(s=>SOURCES.includes(s)))],
+      links:pairs(input.links), separatePairs:pairs(input.separatePairs),
       keepSeparate:[...new Set((Array.isArray(input.keepSeparate) ? input.keepSeparate : []).filter(k => typeof k === 'string' && /^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(k)))].slice(0,10000) };
   }
   function recordKey(w) {
@@ -32,6 +47,7 @@
   }
   function sport(value = '') {
     const n = String(value).toLowerCase().replace(/[_-]/g,' ');
+    if (/triathlon|duathlon|multisport/.test(n)) return 'multi:event';
     if (/\b(run|running|virtualrun|trailrun|treadmill|jogging)\b/.test(n)) return 'run';
     if (/\b(ride|virtualride|ebikeride|mountainbikeride|gravelride|cycling|bike|biking|spinning)\b/.test(n)) return 'ride';
     if (/\b(rowing|rower|ski ?erg|skiing)\b/.test(n)) return 'row';
@@ -87,7 +103,10 @@
       calories:w.calories ?? null, averageWatts:w.average_watts ?? null, note:w.note ?? w.description ?? null, avgSpeed:w.average_speed ?? null, elevationGain:w.total_elevation_gain ?? null,
     });
     row.timePrecision = w.timePrecision || (activity && w.start_date ? 'instant' : source==='manual' || (row.date.getHours()===0 && row.date.getMinutes()===0 && row.date.getSeconds()===0) || (row.date.getUTCHours()===0 && row.date.getUTCMinutes()===0 && row.date.getUTCSeconds()===0) ? 'day' : 'instant');
+    // Midnight UTC is a common date-only encoding, not the previous local day.
+    row._calendarDay=row.timePrecision==='day' && row.date.getUTCHours()===0 && row.date.getUTCMinutes()===0 && row.date.getUTCSeconds()===0 ? row.date.toISOString().slice(0,10) : localDay(row.date);
     row._recordKey = recordKey(row);
+    row._timing = prefs.timingOverrides[row._recordKey] || (prefs.approximateSources.includes(source) || row.timePrecision==='day' ? 'approximate' : 'recorded');
     row._classification = classify(row);
     const override = prefs.typeOverrides[row._recordKey];
     if (override) row._classification = { ...row._classification, type:override, reason:'Your saved category override.', overridden:true, review:false };
@@ -105,28 +124,55 @@
     }
     return row;
   }
-  function match(a, b) {
+  function compatible(a, b) {
     if (a.source === b.source) return false;
-    // Date-only imports cannot establish that two sessions are the same.
-    if (a.timePrecision === 'day' || b.timePrecision === 'day') return false;
-    const at = a.date.getTime(), bt = b.date.getTime(), delta = Math.abs(at-bt)/1000;
-    if (delta > 300 || !positive(a.duration) || !positive(b.duration)) return false;
     if (a._sport && b._sport && a._sport !== b._sport) return false;
     if ((a._sport?.startsWith('multi:') || b._sport?.startsWith('multi:')) && a._sport!==b._sport) return false;
     if ((a.workoutType !== 'cardio' && a._classification.strength.length && b._sport) || (b.workoutType !== 'cardio' && b._classification.strength.length && a._sport)) return false;
     if (a.workoutType === 'cardio' && b.workoutType === 'weightlifting' || b.workoutType === 'cardio' && a.workoutType === 'weightlifting') return false;
-    const longest = Math.max(a.duration,b.duration), shortest = Math.min(a.duration,b.duration);
-    if (Math.abs(a.duration-b.duration) > Math.max(90,longest*0.15)) return false;
-    const overlap = Math.max(0, Math.min(at+a.duration*1000,bt+b.duration*1000)-Math.max(at,bt))/1000;
-    if (overlap/shortest < 0.85) return false;
-    if ((a.workoutType === 'cardio' || b.workoutType === 'cardio') && delta > 120) return false;
-    if (positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance) > Math.max(100,Math.max(a.distance,b.distance)*0.05)) return false;
     if (a._classification.strength.length && b._classification.strength.length) {
       const an = new Set(a._classification.strength.map(ex => String(ex.name || ex.title || '').toLowerCase().replace(/[^a-z0-9]/g,'')));
       const bn = b._classification.strength.map(ex => String(ex.name || ex.title || '').toLowerCase().replace(/[^a-z0-9]/g,''));
       if (!bn.some(n => an.has(n))) return false;
     }
     return true;
+  }
+  function match(a, b) {
+    if (!compatible(a,b)) return false;
+    // A precise-looking, manually entered clock is not evidence of identity.
+    if (a.timePrecision==='day' || b.timePrecision==='day' || a._timing==='approximate' || b._timing==='approximate') return false;
+    const at=a.date.getTime(), bt=b.date.getTime(), delta=Math.abs(at-bt)/1000;
+    if (delta>300 || !positive(a.duration) || !positive(b.duration)) return false;
+    const longest=Math.max(a.duration,b.duration), shortest=Math.min(a.duration,b.duration);
+    if (Math.abs(a.duration-b.duration)>Math.max(90,longest*0.15)) return false;
+    const overlap=Math.max(0,Math.min(at+a.duration*1000,bt+b.duration*1000)-Math.max(at,bt))/1000;
+    if (overlap/shortest<0.85) return false;
+    if ((a.workoutType==='cardio' || b.workoutType==='cardio') && delta>120) return false;
+    if (positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance)>Math.max(100,Math.max(a.distance,b.distance)*0.05)) return false;
+    return true;
+  }
+  const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  // These wider rules only offer a comparison. They NEVER combine recordings.
+  function reviewMatch(a,b) {
+    if (!compatible(a,b) || a._calendarDay!==b._calendarDay || !positive(a.duration) || !positive(b.duration)) return null;
+    if (Math.abs(a.duration-b.duration)>Math.max(300,Math.max(a.duration,b.duration)*0.35)) return null;
+    if (positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance)>Math.max(200,Math.max(a.distance,b.distance)*0.15)) return null;
+    const approximate=a._timing==='approximate' || b._timing==='approximate' || a.timePrecision==='day' || b.timePrecision==='day';
+    const reasons=[];
+    if (approximate) {
+      const sportEvidence=a._sport && a._sport===b._sport;
+      const strengthEvidence=a._classification.strength.length && b._classification.strength.length;
+      const hiitEvidence=(a.workoutType==='hiit' && (b.workoutType==='hiit' || b._classification.strength.length)) || (b.workoutType==='hiit' && a._classification.strength.length);
+      if (!sportEvidence && !strengthEvidence && !hiitEvidence) return null;
+      reasons.push('Timing is marked approximate; compare the session details.');
+    } else {
+      const at=a.date.getTime(),bt=b.date.getTime();
+      const overlap=Math.max(0,Math.min(at+a.duration*1000,bt+b.duration*1000)-Math.max(at,bt))/1000;
+      if (Math.abs(at-bt)>20*60000 || overlap/Math.min(a.duration,b.duration)<0.5) return null;
+      reasons.push(`Start times are ${Math.round(Math.abs(at-bt)/60000)} minutes apart and the recordings overlap.`);
+    }
+    if (Math.abs(a.duration-b.duration)>90) reasons.push('Durations differ; one recording may include extra time.');
+    return reasons;
   }
   function canonical(members, prefs) {
     const rank = (row, list) => list.indexOf(row.source);
@@ -139,10 +185,12 @@
     const categoryRecord = exerciseRecord._classification.review ? details.find(w => !w._classification.review) || exerciseRecord : exerciseRecord;
     const classification = overrides[0]?._classification || explicitHiit?._classification || categoryRecord._classification;
     const sources = [...new Set(members.map(w => w.source))];
-    const clock=metrics.find(w=>w.timePrecision==='instant') || metrics[0];
+    const timedMetrics=[...metrics.filter(w=>w._timing==='recorded' && w.timePrecision==='instant'),...metrics.filter(w=>w._timing!=='recorded' || w.timePrecision!=='instant')];
+    const clock=timedMetrics.find(w=>w.timePrecision==='instant') || timedMetrics[0];
     const fields = {date:clock.date}, fieldSources = {date:clock.source};
     for (const key of ['duration','movingTime','distance','avgHeartRate','maxHeartRate','calories','averageWatts','avgSpeed','elevationGain']) {
-      const winner = metrics.find(w => finite(w[key]) && (w[key]>0 || ['distance','elevationGain'].includes(key)));
+      const ordered=['duration','movingTime'].includes(key) ? timedMetrics : metrics;
+      const winner = ordered.find(w => finite(w[key]) && (w[key]>0 || ['distance','elevationGain'].includes(key)));
       fields[key] = winner ? winner[key] : null; if (winner) fieldSources[key] = winner.source;
     }
     let stravaType = metrics.find(w => sport(w.stravaType))?.stravaType || exerciseRecord._sport;
@@ -155,7 +203,9 @@
       cardioExercises:exerciseRecord._classification.cardio,
       _sources:sources, isMerged:members.length>1,
       _matchMethod:members.userLinked ? 'user' : members.length>1 ? 'automatic' : 'single',
-      _records:members.map(w => ({ source:w.source, sourceId:String(w._sourceId ?? w.id ?? ''), key:w._recordKey })),
+      _calendarDay:clock._calendarDay,
+      _records:members.map(w => ({ source:w.source, sourceId:String(w._sourceId ?? w.id ?? ''), key:w._recordKey,
+        date:w.date.toISOString(), calendarDay:w._calendarDay, duration:w.duration ?? null, timing:w._timing, timePrecision:w.timePrecision })),
       _classification:{ type:classification.type, reason:classification.reason, review:!!classification.review, overridden:!!classification.overridden },
       _fieldSources:{ exercises:exerciseRecord.source, ...fieldSources },
     };
@@ -169,7 +219,7 @@
     const originalActivity=members.find(w=>w.source==='strava') || members.find(w=>w.source==='garmin');
     result.stravaData = { ...(originalActivity || {}), ...toActivity(result), id:result.stravaId ?? result.garminId ?? recordKey(result) };
     delete result.stravaData._classification;delete result.stravaData._sport;delete result.stravaData._recordKey;
-    delete result._recordKey; delete result._sport;
+    delete result._recordKey; delete result._sport; delete result._timing;
     return result;
   }
   function toActivity(w) {
@@ -188,7 +238,8 @@
       const row = normalize(raw,source,prefs); if (row) seen.set(row._recordKey,row);
     }
     const rows = [...seen.values()].sort((a,b) => a.date-b.date || a._recordKey.localeCompare(b._recordKey));
-    const excluded = new Set(prefs.keepSeparate), links = new Map(), windowRows = [];
+    const excluded = new Set(prefs.keepSeparate), separated=new Set(prefs.separatePairs.map(pair=>pairKey(...pair))), links = new Map(), windowRows = [];
+    const blocked=(a,b)=>excluded.has(a._recordKey) || excluded.has(b._recordKey) || separated.has(pairKey(a._recordKey,b._recordKey));
     function addLink(a,b) {
       if (!links.has(a._recordKey)) links.set(a._recordKey,new Map());
       const map = links.get(a._recordKey); if (!map.has(b.source)) map.set(b.source,[]);
@@ -197,7 +248,7 @@
     if (prefs.deduplicate) for (const row of rows) {
       while (windowRows.length && row.date-windowRows[0].date>300000) windowRows.shift();
       if (excluded.has(row._recordKey) || row.timePrecision === 'day') continue;
-      for (const other of windowRows) if (match(row,other)) { addLink(row,other);addLink(other,row); }
+      for (const other of windowRows) if (!blocked(row,other) && match(row,other)) { addLink(row,other);addLink(other,row); }
       windowRows.push(row);
     }
     function unambiguous(a,b) {
@@ -214,12 +265,47 @@
     const byKey = new Map(groups.flatMap(group => group.map(w => [w._recordKey,group])));
     if (prefs.deduplicate) for (const [left,right] of prefs.links) {
       const a=byKey.get(left), b=byKey.get(right);
-      if (!a || !b || [...a,...b].some(w => excluded.has(w._recordKey)) || a.some(w => b.some(other => other.source===w.source))) continue;
+      if (!a || !b) continue;
       if(a===b){a.userLinked=true;continue;}
+      if (a.some(w=>b.some(other=>blocked(w,other) || other.source===w.source))) continue;
       a.userLinked=true;a.push(...b);groups.splice(groups.indexOf(b),1);for(const w of b)byKey.set(w._recordKey,a);
     }
-    return groups.map(group => canonical(group,prefs)).sort((a,b) => a.date-b.date || recordKey(a).localeCompare(recordKey(b)));
+    const result=groups.map(group=>canonical(group,prefs));
+    result.forEach(w=>w._possibleDuplicates=[]);
+    if (prefs.deduplicate) {
+      const days=new Map();
+      result.forEach((w,i)=>{const day=w._calendarDay;if(!days.has(day))days.set(day,[]);days.get(day).push(i);});
+      for (const indices of days.values()) for(let left=0;left<indices.length;left++) for(let right=left+1;right<indices.length;right++) {
+        const ai=indices[left],bi=indices[right],a=groups[ai],b=groups[bi];
+        if (a.some(x=>b.some(y=>blocked(x,y) || x.source===y.source))) continue;
+        const reasons=[];let plausible=true;
+        for (const x of a) for (const y of b) {const evidence=reviewMatch(x,y);if(!evidence)plausible=false;else reasons.push(...evidence);}
+        if (!plausible) continue;
+        result[ai]._possibleDuplicates.push({key:recordKey(result[bi]),reasons:[...new Set(reasons)]});
+        result[bi]._possibleDuplicates.push({key:recordKey(result[ai]),reasons:[...new Set(reasons)]});
+      }
+    }
+    return result.sort((a,b) => a.date-b.date || recordKey(a).localeCompare(recordKey(b)));
   }
-  const api = { SOURCES, METRICS, TYPES, HIIT_TYPES:[...HIIT], names, preferences, recordKey, activityType, cardioExercise, strengthExercise, classify, match, build, toActivity };
+  function decide(options,workout,target,action) {
+    const next=preferences(options), a=new Set(workout._records.map(r=>r.key)), b=new Set(target?._records.map(r=>r.key) || []);
+    const across=pair=>a.has(pair[0]) && b.has(pair[1]) || a.has(pair[1]) && b.has(pair[0]);
+    if (action==='combine') {
+      if (!next.deduplicate || !target || workout._sources.some(s=>target._sources.includes(s))) throw new Error('Choose recordings from different sources.');
+      if(next.links.length===10000 && !next.links.some(pair=>pairKey(...pair)===pairKey(recordKey(workout),recordKey(target))))throw new Error('Too many saved links. Undo an old combine first.');
+      next.links=pairs([...next.links,[recordKey(workout),recordKey(target)]]);
+      next.separatePairs=next.separatePairs.filter(pair=>!across(pair));
+      next.keepSeparate=next.keepSeparate.filter(key=>!a.has(key) && !b.has(key));
+    } else if (action==='separate') {
+      const additions=[...a].flatMap(left=>[...b].map(right=>[left,right]));
+      if(next.separatePairs.length+additions.length>10000)throw new Error('Too many saved decisions. Undo an old decision first.');
+      next.separatePairs=pairs([...next.separatePairs,...additions]);
+      next.links=next.links.filter(pair=>!across(pair));
+    } else if (action==='undoSeparate') next.separatePairs=next.separatePairs.filter(pair=>!across(pair));
+    else if (action==='undoCombine') next.links=next.links.filter(pair=>!pair.every(key=>a.has(key)));
+    else throw new Error('Unknown duplicate decision.');
+    return next;
+  }
+  const api = { SOURCES, METRICS, TYPES, HIIT_TYPES:[...HIIT], names, preferences, recordKey, activityType, cardioExercise, strengthExercise, classify, match, build, toActivity, decide };
   (typeof window === 'undefined' ? globalThis : window).BarbellisticsWorkoutModel = api;
 })();
