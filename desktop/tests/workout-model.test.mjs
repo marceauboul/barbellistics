@@ -133,3 +133,15 @@ test('activity priority selects a precise canonical start time and its provenanc
  const [w]=model.build(input);assert.equal(w.date.toISOString(),'2026-01-12T10:00:10.000Z');assert.equal(w._fieldSources.date,'garmin');
  assert.equal(model.build(input,{metricPriority:['strava']})[0].date.toISOString(),'2026-01-12T10:00:20.000Z');
 });
+
+test('a compatible explicit sport resolves a generic label from another source',()=>{
+ const [w]=model.build({garmin:[run(7,{type:'Workout',sport_type:'Workout'})],strava:[run(17)]});
+ assert.equal(w._records.length,2);assert.equal(w.workoutType,'cardio');assert.equal(w.stravaType,'Run');assert.equal(w._classification.review,false);assert.match(w._classification.reason,/Run/);
+});
+
+test('the stricter cardio start window applies regardless of which source starts later',()=>{
+ for(const [cardioStart,hiitStart] of [[stamp,'2026-01-12T10:03:00Z'],['2026-01-12T10:03:00Z',stamp]]) {
+  const list=model.build({garmin:[run(7,{start_date:cardioStart,type:'Workout',sport_type:'Workout'})],strava:[run(17,{start_date:hiitStart,type:'HIIT',sport_type:'HIIT'})]});
+  assert.equal(list.length,2);
+ }
+});

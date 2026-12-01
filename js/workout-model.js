@@ -119,7 +119,7 @@
     if (Math.abs(a.duration-b.duration) > Math.max(90,longest*0.15)) return false;
     const overlap = Math.max(0, Math.min(at+a.duration*1000,bt+b.duration*1000)-Math.max(at,bt))/1000;
     if (overlap/shortest < 0.85) return false;
-    if (a.workoutType === 'cardio' && delta > 120) return false;
+    if ((a.workoutType === 'cardio' || b.workoutType === 'cardio') && delta > 120) return false;
     if (positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance) > Math.max(100,Math.max(a.distance,b.distance)*0.05)) return false;
     if (a._classification.strength.length && b._classification.strength.length) {
       const an = new Set(a._classification.strength.map(ex => String(ex.name || ex.title || '').toLowerCase().replace(/[^a-z0-9]/g,'')));
@@ -136,7 +136,8 @@
     const primary = members.some(w => w.exercises.length) ? exerciseRecord : metrics[0];
     const overrides = details.filter(w => w._classification.overridden);
     const explicitHiit = members.find(w => w.workoutType === 'hiit');
-    const classification = overrides[0]?._classification || explicitHiit?._classification || exerciseRecord._classification;
+    const categoryRecord = exerciseRecord._classification.review ? details.find(w => !w._classification.review) || exerciseRecord : exerciseRecord;
+    const classification = overrides[0]?._classification || explicitHiit?._classification || categoryRecord._classification;
     const sources = [...new Set(members.map(w => w.source))];
     const clock=metrics.find(w=>w.timePrecision==='instant') || metrics[0];
     const fields = {date:clock.date}, fieldSources = {date:clock.source};
