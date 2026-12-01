@@ -99,28 +99,70 @@ network or secret access. Keep the structured exercise/set contract and review s
 
 ## Installing a preview
 
-The app currently provides **unsigned preview installers**, not a published stable
-release. Windows/macOS can show security warnings for these downloads.
-Do not tell users to disable their computer's security settings.
+Download version 0.2.0 from the [official release page](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.0)
+or use the [direct downloads in the README](../README.md#download-and-install).
+The app is a free **unsigned desktop preview**. A GitHub account, terminal,
+Node.js, Docker and development tools are not needed to install it.
 
-The `Local desktop app` GitHub Actions check builds Mac and Windows installers.
-Open the successful workflow run and download the matching preview artifact:
+| Computer | File to choose |
+| --- | --- |
+| Mac with Apple silicon | `Barbellistics-Local-0.2.0-mac-arm64.dmg` |
+| Mac with an Intel processor | `Barbellistics-Local-0.2.0-mac-x64.dmg` |
+| Windows on an Intel/AMD PC (64-bit) | `Barbellistics-Local-0.2.0-win-x64.exe` |
 
-- Mac with Apple silicon: the `mac-arm64.dmg` file.
-- Mac with an Intel processor: the `mac-x64.dmg` file.
-- Windows on an Intel/AMD PC: the `win-x64.exe` installer.
+On Mac, Apple menu → About This Mac shows a **Chip** for Apple silicon or a
+**Processor** identifying Intel. The ZIP archives on the release page contain
+the Mac app as an alternative to the disk image. GitHub's automatically added
+**Source code** downloads contain development files, not an installer.
 
 Open the Mac disk image and drag the app to Applications. On Windows, run the
 installer. Open **Barbellistics Local** and choose **Import my history**, **Log a
 workout**, or **Try sample data**. The installed app includes its runtime and
-charts; users do not install development tools.
+charts; users do not install development tools. For an existing installation,
+quit first and replace the app; the separate library folder stays in place.
+
+### First-launch help
+
+These builds have no verified publisher certificate and are not Apple-notarized.
+Operating systems can block them or ask for additional confirmation. Only proceed
+if you trust the official download from `marceauboul/barbellistics`.
+
+**Mac:** Try to open Barbellistics Local from Applications. For an unidentified
+developer or cannot-verify alert, open **System Settings → Privacy & Security**
+and look for **Open Anyway** for Barbellistics Local. Confirm the app name and
+open it if you choose to trust this download. This creates an exception for this
+app. See [Apple's first-launch guidance](https://support.apple.com/en-us/102445).
+Do not disable Gatekeeper or run terminal commands to remove security checks.
+If macOS reports malware or a damaged app, stop and report the exact message;
+do not treat that as the same warning.
+
+**Windows:** Run the downloaded installer. SmartScreen may call it an unrecognized
+app with an unknown publisher. If the normal warning offers **More info → Run
+anyway**, review the file and proceed only if you trust this official download.
+Managed PCs or Windows 11 Smart App Control can block unsigned apps without an
+exception; this preview may not install under those restrictions. Keep Defender
+and Smart App Control enabled. See [Microsoft's unsigned-app guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
+If installation fails, [open an issue](https://github.com/marceauboul/barbellistics/issues/new/choose)
+with your OS version, Mac chip/PC architecture, download filename and exact error.
+Never attach your workout database, backup, API key or credential files.
+
+### Preview checks and future releases
+
+Mac and Windows builds run the local and desktop tests before packaging. The
+release includes `SHA256SUMS` for checking file integrity. Automated tests and
+synthetic-profile checks do not replace testing every OS version, managed-device
+policy or real provider/Keychain setup. These downloads have no Apple notarization
+or paid publisher signing.
 
 The free release workflow tests and builds the installers, then attaches them to
 a draft GitHub Release for review. Test installation/replacement on clean
 machines before publishing it. Signing/notarization is an optional future
 improvement; the chosen free flow uses update notifications and manual app
 replacement. A GitHub Release is the download page for a numbered app version.
-Public releases do not require users to compile the source. See
+Public releases do not require users to compile the source. Contributors can
+also download development artifacts from successful `Local desktop app` workflow
+runs; ordinary users should use the public release downloads above. See
 [desktop updates](desktop-updates.md) for user instructions, data protections,
 and the maintainer's draft-release workflow. Publishing a desktop release does
 not deploy the website, change subscriptions or remove the hosted service.
