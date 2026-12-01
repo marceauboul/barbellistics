@@ -514,16 +514,18 @@ details.import-details .drop-zone { margin-top: 10px; }
 .stat-card.purple .value { color: var(--purple); }
 
 /* Chart cards */
-.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-.charts-row.thirds { grid-template-columns: 1fr 1fr 1fr; }
+/* Track widths follow the panel, not a canvas's previous pixel width. */
+.charts-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.charts-row.thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .chart-card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); position: relative; }
 .chart-card h3 { font-size: var(--fs-md); font-weight: var(--fw-bold); margin-bottom: 14px; color: var(--text); }
-.chart-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.chart-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .chart-hdr h3 { margin-bottom: 0; }
 .metric-toggle { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 2px; gap: 0; flex-shrink: 0; }
 .mtog { padding: 3px 10px; border-radius: 16px; border: none; background: transparent; color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; transition: all .15s; }
 .mtog.active { background: var(--accent); color: #fff; }
-.chart-wrap { position: relative; height: 240px; }
+.chart-wrap { position: relative; min-width: 0; width: 100%; height: 240px; }
+.chart-wrap > canvas { max-width: 100%; }
 .chart-wrap.tall { height: 300px; }
 
 /* ── CALENDAR (full-width, monthly grid) ── */
@@ -1030,7 +1032,7 @@ input, select, textarea { font-size: var(--fs-xl); }
 .cmp-no-data { text-align: center; padding: 40px 20px; color: var(--muted); font-size: var(--fs-md); }
 
 /* Period section: narrow tiles + wide chart on desktop */
-.cmp-period-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: stretch; }
+.cmp-period-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .cmp-period-left { display: flex; flex-direction: column; gap: 6px; }
 .cmp-period-right { min-width: 0; display: flex; flex-direction: column; }
 .cmp-period-right > div:last-child { flex: 1; min-height: 403px; }
@@ -1218,8 +1220,8 @@ input, select, textarea { font-size: var(--fs-xl); }
 }
 
 /* Side-by-side layout for radar + volume on desktop */
-.wd-charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-.wd-charts-row > .wd-section { margin-bottom: 0; }
+.wd-charts-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.wd-charts-row > .wd-section { min-width: 0; margin-bottom: 0; }
 
 /* Radar chart */
 .wd-radar-wrap { position: relative; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
