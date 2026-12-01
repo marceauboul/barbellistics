@@ -171,8 +171,9 @@ body.local-edition {
 .local-edition .charts-row { gap: 16px; margin-bottom: 18px; }
 .local-edition .chart-card h3, .local-edition .cal-outer h3 { font-size: 12px; font-weight: 600; letter-spacing: -.1px; }
 .local-edition .chart-info-btn { opacity: .4; }
-.local-edition .chart-wrap { height: 215px; }
-.local-edition .chart-wrap.tall { height: 270px; }
+.local-edition .chart-wrap, .local-edition .chart-wrap.tall {
+  height: clamp(240px, calc(100vh - 410px), 600px);
+}
 .local-edition .cal-outer { margin-bottom: 18px; }
 .local-edition .metric-toggle, .local-edition .period-pills { background: var(--surface2); border: 0; border-radius: 6px; padding: 2px; }
 .local-edition .mtog { font-size: 10px; padding: 4px 10px; font-weight: 500; border-radius: 4px; }
@@ -252,16 +253,15 @@ body.local-edition {
 .local-edition .local-form .local-tools { padding: 15px 0; margin: 0; justify-content: flex-end; border-top: 1px solid var(--border); }
 .local-edition .wd-overlay { top: 64px; left: var(--desktop-sidebar-width); border-left: 1px solid var(--border); }
 .local-edition :is(.wd-header-inner, .wd-navigation, .wd-content) { max-width: none; }
-.local-edition .cmp-period-right > div:last-child { min-height: max(403px, calc(100vh - 290px)); }
+.local-edition .cmp-period-right > div:last-child {
+  flex: none; height: clamp(340px, calc(100vh - 290px), 720px); min-height: 0;
+}
+.local-edition .wd-recording-canvas { height: clamp(240px, calc(100vh - 410px), 600px); }
 @container metric-cards (min-width: 1250px) {
   .local-edition #stats-grid > .stat-card { --metric-columns: 7; }
 }
-@media (min-width: 1161px) {
-  .local-edition #hybrid-section .chart-wrap { height: clamp(240px, calc(100vh - 360px), 720px); }
-  .local-edition :is(#cardio-content, #crossfit-content) .chart-wrap { height: clamp(215px, calc((100vh - 340px) / 2), 520px); }
-}
 @media (max-width: 900px) {
-  .local-edition .cmp-period-right > div:last-child { min-height: 280px; }
+  .local-edition .cmp-period-right > div:last-child { height: clamp(280px, calc(100vh - 290px), 720px); }
 }
 .local-edition :is(.wd-overlay,.log-overlay):not(.open) { visibility: hidden; }
 #desktop-notice { position: fixed; right: 24px; bottom: 24px; z-index: 1300; max-width: min(380px, calc(100vw - 48px)); padding: 14px 18px; font-size: 12px; line-height: 1.6; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 40px rgba(0,0,0,.15); }

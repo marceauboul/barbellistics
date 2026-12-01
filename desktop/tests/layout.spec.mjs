@@ -107,6 +107,24 @@ test('all desktop pages keep real charts inside the panel through resizing and z
   expect(errors).toEqual([]);
 });
 
+test('chart height grows with the window and stays within its limits', async () => {
+  for (const tab of ['overview', 'volume', 'progress', 'crossfit', 'endurance', 'cardio']) {
+    await resize(1440, 680);
+    await page.locator(`[data-desktop-nav="${tab}"]`).click();
+    const chart = page.locator(`#tab-${tab} .chart-wrap:visible`).first();
+    const small = await chart.evaluate(el => el.getBoundingClientRect().height);
+    await resize(1440, 1100);
+    await expect.poll(() => chart.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(small);
+    const large = await chart.evaluate(el => el.getBoundingClientRect().height);
+    expect(small).toBeGreaterThanOrEqual(240);
+    expect(large).toBeLessThanOrEqual(600);
+    await expectFittingCharts(`${tab} after height change`);
+  }
+  await page.locator('[data-desktop-nav="comparison"]').click();
+  const comparison = page.locator('#cmpRaceChart').locator('..');
+  expect(await comparison.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(720);
+});
+
 test('keyboard focus remains fully visible within the scrolling sidebar', async ({}, info) => {
   await resize(780, 680);
   await page.locator('[data-desktop-nav="overview"]').focus();
