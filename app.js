@@ -5166,6 +5166,7 @@ function openWorkoutDetail(i, opts) {
   opts = opts || {};
   const w = _wlFiltered[i];
   if (!w) return;
+  window.BarbellisticsWorkoutActivity?.stop();
   const wasOpen = _wdCurrentIdx != null;
   _wdCurrentIdx = i;
 
@@ -5199,6 +5200,7 @@ function openWorkoutDetail(i, opts) {
   const applyContent = () => {
     if (_wdRadarChart) { try { _wdRadarChart.destroy(); } catch (_) {} _wdRadarChart = null; }
     contentEl.innerHTML = newContent;
+    window.BarbellisticsWorkoutActivity?.mount(w);
     overlay.scrollTop = 0;
     if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
       requestAnimationFrame(() => _renderWDRadar(w));
@@ -5258,6 +5260,7 @@ function navWorkoutDetail(dir) {
 }
 
 function closeWorkoutDetail(opts) {
+  window.BarbellisticsWorkoutActivity?.stop();
   const overlay = document.getElementById('wd-overlay');
   overlay.classList.remove('open');
   document.body.style.overflow = '';
@@ -5670,7 +5673,7 @@ function _buildWDLifting(w, idx) {
   }
 
   const effortHtml = _buildEffortCard(w);
-  return heroHtml + effortHtml + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml + reparseHtml;
+  return heroHtml + effortHtml + (window.BarbellisticsWorkoutActivity?.section(w) || '') + muscleSummary + chartsRowHtml + intensityHtml + footerHtml + pushLinkHtml + reparseHtml;
 }
 
 function _buildWDStrava(w, idx) {
@@ -5703,7 +5706,7 @@ function _buildWDStrava(w, idx) {
   const whiteboardHtml = w.stravaId != null ? _buildWhiteboardSection(w, idx) : '';
 
   const effortHtml = _buildEffortCard(w);
-  return heroHtml + effortHtml + typeBadge + `<div class="wd-section">${stravaBody}</div>` + whiteboardHtml + footerHtml;
+  return heroHtml + effortHtml + (window.BarbellisticsWorkoutActivity?.section(w) || '') + typeBadge + `<div class="wd-section">${stravaBody}</div>` + whiteboardHtml + footerHtml;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -7838,6 +7841,7 @@ function stripGPS(act) {
 async function rateAwareFetch(url, token, statusEl, maxRetries = 3) {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+    window.BarbellisticsWorkoutActivity?.observeResponse(r);
     if (r.status !== 429) return r;
     if (attempt === maxRetries) return r;
     // Strava sends X-Retry-After (seconds until window resets)
@@ -10889,6 +10893,7 @@ async function fetchStravaActivities(accessToken) {
     while (page <= MAX_PAGES) {
       const url = `${STRAVA_API}/athlete/activities?per_page=200&page=${page}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+      window.BarbellisticsWorkoutActivity?.observeResponse(res);
       if (!res.ok) { showStravaError(friendlySyncError('Strava', res.status)); return; }
       const batch = await res.json();
       if (!batch.length) break;

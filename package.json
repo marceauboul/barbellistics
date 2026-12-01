@@ -1,6 +1,6 @@
 {
   "name": "barbellistics",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Private, offline workout analytics for your desktop",
   "author": "Barbellistics contributors",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "desktop:start": "npm run desktop:prepare && electron .",
     "desktop:pack": "npm run desktop:prepare && electron-builder --dir",
     "desktop:dist": "npm run desktop:prepare && electron-builder",
-    "test:local": "node --test desktop/tests/store.test.mjs desktop/tests/ai.test.mjs desktop/tests/providers.test.mjs desktop/tests/workout-model.test.mjs desktop/tests/updates.test.mjs desktop/tests/migrations.test.mjs",
+    "test:local": "node --test desktop/tests/store.test.mjs desktop/tests/ai.test.mjs desktop/tests/providers.test.mjs desktop/tests/activity-details.test.mjs desktop/tests/workout-model.test.mjs desktop/tests/updates.test.mjs desktop/tests/migrations.test.mjs",
     "test:desktop": "npm run desktop:prepare && playwright test --config desktop/playwright.config.mjs",
     "install:ui-browsers": "playwright install chromium",
     "test:ui": "playwright test",

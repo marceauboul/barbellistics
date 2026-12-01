@@ -1,4 +1,4 @@
-const CACHE = 'barbellistics-v69';
+const CACHE = 'barbellistics-v70';
 const STATIC = [
   '/',
   '/index.html',
@@ -10,6 +10,8 @@ const STATIC = [
   '/app.css',
   '/app.js',
   '/js/workout-model.js',
+  '/js/workout-activity-data.js',
+  '/js/workout-activity.js',
   '/js/workout-source-settings.js',
   '/js/local-edition.js',
   '/js/local-ai.js',
@@ -46,6 +48,10 @@ self.addEventListener('fetch', e => {
 
   // Skip non-http(s) schemes (e.g. chrome-extension://)
   if (!url.startsWith('http')) return;
+  // Private API responses use the account-scoped recording cache, never the
+  // shared PWA cache. Issue authenticated Strava requests directly.
+  const requestUrl = new URL(url);
+  if (requestUrl.hostname === 'www.strava.com' && requestUrl.pathname.startsWith('/api/')) return;
 
   // Network-first for HTML pages and API calls (always serve fresh)
   if (url.includes('liftosaur.com/api') || url.includes('supabase.co') ||

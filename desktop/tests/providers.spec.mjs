@@ -44,7 +44,9 @@ async function launch() {
         if (state.hang) return;
         setImmediate(() => {
           const res = new PassThrough(); res.statusCode = state.status; callback(res);
-          const value = target.pathname.includes('personal-api-key/token') ? 'synthetic.jwt.token'
+          const value = target.pathname.endsWith('/17/streams') ? {time:{data:[0,10,20,30]},heartrate:{data:[120,140,160,150]},watts:{data:[100,140,200,170]},latlng:{data:[[45,2]]}}
+            : target.pathname === '/api/v3/activities/17' ? {id:17,device_name:'Garmin Forerunner',average_heartrate:144,max_heartrate:160,calories:333,laps:[{distance:1000,moving_time:360,average_speed:2.8,average_heartrate:144}]}
+            : target.pathname.includes('personal-api-key/token') ? 'synthetic.jwt.token'
             : target.pathname === '/oauth/token' ? { access_token:'synthetic-access-token',refresh_token:'synthetic-refresh-token',expires_at:Date.now()/1000+3600,athlete:{ id:42 } }
             : target.host.includes('hevy') ? state.hevy : target.host.includes('liftosaur') ? state.liftosaur : target.host.includes('garmin') ? state.garmin : state.strava;
           res.end(typeof value === 'string' ? value : JSON.stringify(value));
@@ -132,5 +134,26 @@ test('failed sync and cancellation preserve history; narrow provider bridge and 
   await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(780,680));
   expect(await page.locator('#local-connections').evaluate(el => el.scrollWidth <= el.clientWidth+1)).toBe(true);
   expect(await page.evaluate(() => Object.keys(barbellisticsLocal).some(key => /get.*key|decrypt|request|fetch/i.test(key)))).toBe(false);
+  expect(errors).toEqual([]);
+});
+test('desktop workout recording uses the protected bridge and remains cached across restart', async ({},info) => {
+  await connect('strava');await sync('strava');
+  const open = async () => {
+    await page.getByRole('button',{name:'All Workouts',exact:true}).click();
+    await page.locator('.workout-item').first().locator('.workout-header').click();
+  };
+  await open();
+  await expect(page.locator('.wd-recording-status')).toContainText('Saved recording');
+  await page.getByLabel('Your maximum heart rate').fill('190');
+  await expect(page.locator('.wd-zone-row')).toHaveCount(5);
+  await page.getByRole('button',{name:'Load splits & extra stats'}).click();
+  await expect(page.locator('[data-recording-summary]')).toContainText('Garmin Forerunner');
+  const requests=await desktop.evaluate(()=>globalThis.__providersTest.requests.filter(row=>row.path.startsWith('/api/v3/activities/')));
+  expect(requests.map(row=>row.path)).toEqual(['/api/v3/activities/17/streams','/api/v3/activities/17']);
+  await page.screenshot({path:info.outputPath('desktop-workout-recording.png'),fullPage:true});
+  await desktop.close();desktop=null;await launch();await open();
+  await expect(page.locator('.wd-recording-status')).toContainText('Saved recording');
+  await expect(page.locator('[data-recording-summary]')).toContainText('Garmin Forerunner');
+  expect(await desktop.evaluate(()=>globalThis.__providersTest.requests.length)).toBe(0);
   expect(errors).toEqual([]);
 });

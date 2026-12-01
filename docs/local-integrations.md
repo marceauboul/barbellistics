@@ -61,8 +61,12 @@ It requires more setup than the other connections; no coding is needed.
    when you sync; rotated refresh tokens are saved before downloading activities.
 
 Only `activity:read_all` is requested. This integration does not upload, edit,
-delete or push exercise descriptions to Strava. It reads activity summaries,
-not GPS routes, splits, segments, photographs or private location coordinates.
+delete or push exercise descriptions to Strava. Normal sync reads activity
+summaries. Opening a workout can separately load its sample recording; an
+explicit button loads splits, laps and extra stats. Details are cached locally
+and guarded by Strava quota limits. GPS routes, segments, photographs and
+private location coordinates are not imported. See [Workout heart-rate
+recordings](workout-recording.md) for request counts, caching and zone estimates.
 The browser callback briefly opens an OS-assigned port bound to `127.0.0.1`,
 with an unpredictable callback path and state. It closes on completion,
 cancellation or after three minutes. There is no persistent local web server.

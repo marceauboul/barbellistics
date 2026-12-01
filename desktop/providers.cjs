@@ -3,6 +3,7 @@
 const https = require('node:https');
 const { randomUUID } = require('node:crypto');
 const { authorizeStrava } = require('./strava-oauth.cjs');
+const stravaDetails = require('./strava-details.cjs');
 const PROVIDERS = ['hevy', 'liftosaur', 'strava', 'garmin'];
 const HELP = {
   hevy: 'https://developers.hevy.com/api-key', liftosaur: 'https://www.liftosaur.com/doc/api',
@@ -27,6 +28,7 @@ function credentials(name, input) {
     if (input.accessToken) result.accessToken = secret(input.accessToken, 'Strava access token');
     if (Number.isFinite(input.expiresAt)) result.expiresAt = input.expiresAt;
     if (input.athleteId != null) result.athleteId = String(input.athleteId).slice(0,100);
+    if (input.readBudget && typeof input.readBudget === 'object') result.readBudget = input.readBudget;
   } else {
     result.key = secret(input.key);
     if (name === 'liftosaur' && !result.key.startsWith('lftsk_')) throw new Error('Paste a Liftosaur key starting with lftsk_.');
@@ -34,7 +36,7 @@ function credentials(name, input) {
   }
   return result;
 }
-function request(url, { headers = {}, method = 'GET', body, text = false, signal } = {}) {
+function request(url, { headers = {}, method = 'GET', body, text = false, signal, onResponse } = {}) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) { reject(canceled()); return; }
     let done = false, timer, req;
@@ -45,6 +47,7 @@ function request(url, { headers = {}, method = 'GET', body, text = false, signal
     const abort = () => { finish(canceled()); req?.destroy(); };
     req = https.request(url, { method, headers: { Accept: text ? '*/*' : 'application/json', 'User-Agent': 'Barbellistics-Local', ...headers,
       ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) } : {}) } }, response => {
+      onResponse?.(response.statusCode, response.headers);
       response.on('error', () => finish(new Error('Provider response was interrupted. Try again.')));
       response.on('aborted', () => finish(new Error('Provider response was interrupted. Try again.')));
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -53,7 +56,8 @@ function request(url, { headers = {}, method = 'GET', body, text = false, signal
         const message = status === 429 ? 'Provider rate limit reached. Wait before syncing again; your saved history is unchanged.'
           : [401,403].includes(status) ? 'Provider denied access. Check your key, subscription or authorization, then reconnect.'
           : `Provider request failed (HTTP ${status}). Try again later.`;
-        finish(new Error(message)); return;
+        const error = new Error(message); error.status = status;
+        finish(error); return;
       }
       let size = 0; const chunks = [];
       response.on('data', chunk => {
@@ -146,16 +150,54 @@ class WorkoutProviders {
     if (!Number.isFinite(result.expires_at)) throw new Error('Strava did not return a valid token expiry.');
     return { accessToken: secret(result.access_token, 'Strava access token'), refreshToken: secret(result.refresh_token, 'Strava refresh token'), expiresAt: result.expires_at };
   }
+  async stravaToken(saved, signal, test = false) {
+    if (!saved.accessToken || saved.expiresAt < Date.now() / 1000 + 60) {
+      const result = await this.request('https://www.strava.com/oauth/token', { method:'POST', signal,
+        body:new URLSearchParams({ client_id:saved.clientId, client_secret:saved.clientSecret, refresh_token:saved.refreshToken, grant_type:'refresh_token' }).toString() });
+      Object.assign(saved, this.tokens(result));
+      if (!test) await this.vaults.strava.save(saved, signal);
+    }
+    return saved.accessToken;
+  }
+  async stravaRead(url, saved, signal, { detail = false, test = false } = {}) {
+    const now = Date.now(), state = saved.readBudget || {};
+    const until = Math.max(state.readUntil || 0, detail ? state.detailsUntil || 0 : 0);
+    if (until > now) throw new Error(`Strava API budget paused until ${new Date(until).toLocaleString()}. Saved workout details remain available.`);
+    // A second, conservative ceiling protects sync even when headers are absent.
+    const quarter = Math.floor(now / 900000), day = Math.floor(now / 86400000);
+    if (detail && ((state.quarter === quarter && state.quarterCount >= 20) || (state.day === day && state.dayCount >= 100))) throw new Error('Strava detail request budget reached. Wait for the next limit window; saved details remain available.');
+    const token = await this.stravaToken(saved, signal, test);
+    saved.readBudget = { ...state, quarter, day,
+      quarterCount:(state.quarter === quarter ? state.quarterCount || 0 : 0) + (detail ? 1 : 0),
+      dayCount:(state.day === day ? state.dayCount || 0 : 0) + (detail ? 1 : 0) };
+    try {
+      return await this.request(url, { headers:{ Authorization:`Bearer ${token}` }, signal,
+        onResponse:(status, headers) => { Object.assign(saved.readBudget, stravaDetails.budget(headers, status)); } });
+    } finally {
+      if (!test && !signal.aborted) await this.vaults.strava.save(saved, signal);
+    }
+  }
+  async activityDetails(id, kind) {
+    if (!/^\d{1,20}$/.test(String(id)) || !['streams','summary'].includes(kind)) throw new Error('Choose a saved Strava workout.');
+    // No arbitrary IDs or URLs can be requested by the renderer.
+    if (!this.store.loadWorkouts('strava').some(row => String(row._sourceId ?? row.id) === String(id))) throw new Error('This Strava workout is no longer saved.');
+    if (this.pending.get('strava')?.expires > Date.now()) throw new Error('Strava sync is finishing. Try loading the recording again after sync completes.');
+    return this.operation('strava', async signal => {
+      const saved = await this.vaults.strava.read();
+      const path = kind === 'streams' ? `/streams?keys=${stravaDetails.STREAM_KEYS.join(',')}&key_by_type=true` : '';
+      try {
+        const result = await this.stravaRead(`https://www.strava.com/api/v3/activities/${id}${path}`, saved, signal, { detail:true });
+        return stravaDetails.sanitize(kind, result, id);
+      } catch (error) {
+        if (error.status === 404 && kind === 'streams') return {};
+        throw error;
+      }
+    });
+  }
   async fetch(name, saved, signal, test = false) {
     let headers, base;
     if (name === 'strava') {
-      if (!saved.accessToken || saved.expiresAt < Date.now() / 1000 + 60) {
-        const result = await this.request('https://www.strava.com/oauth/token', { method:'POST', signal,
-          body:new URLSearchParams({ client_id:saved.clientId, client_secret:saved.clientSecret, refresh_token:saved.refreshToken, grant_type:'refresh_token' }).toString() });
-        Object.assign(saved, this.tokens(result));
-        // Persist a rotated refresh token before any activity request can fail.
-        if (!test) await this.vaults[name].save(saved, signal);
-      }
+      await this.stravaToken(saved, signal, test);
       base = 'https://www.strava.com/api/v3/athlete/activities'; headers = { Authorization: `Bearer ${saved.accessToken}` };
     } else if (name === 'garmin') {
       base = `https://personal.connectapi.garmin.${saved.region === 'china' ? 'cn' : 'com'}`;
@@ -169,7 +211,8 @@ class WorkoutProviders {
       if (signal.aborted) throw canceled();
       const query = name === 'hevy' ? { page, pageSize:10 } : name === 'strava' ? { page, per_page:200 }
         : name === 'garmin' ? { start:records.length, limit:99 } : { limit:200, ...(cursor != null ? { cursor } : {}) };
-      const result = await this.request(`${base}?${new URLSearchParams(query)}`, { headers, signal });
+      const url = `${base}?${new URLSearchParams(query)}`;
+      const result = name === 'strava' ? await this.stravaRead(url, saved, signal, { test }) : await this.request(url, { headers, signal });
       const rows = name === 'hevy' ? result.workouts : name === 'liftosaur' ? result.data?.records : result;
       if (!Array.isArray(rows)) throw new Error('Provider returned an unexpected workout list. No workouts were imported.');
       if (test) return [];

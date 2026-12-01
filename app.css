@@ -1226,6 +1226,40 @@ input, select, textarea { font-size: var(--fs-xl); }
 /* Section cards */
 .wd-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
 .wd-section-title { font-size: var(--fs-base); font-weight: var(--fw-bold); color: var(--muted); text-transform: uppercase; letter-spacing: var(--ls-wide); padding: 14px 16px 0; }
+.wd-recording { padding: 20px; }
+.wd-recording h3, .wd-recording h4 { margin: 0; color: var(--text); }
+.wd-recording h3 { font-size: 17px; }
+.wd-recording h4 { font-size: 14px; }
+.wd-recording-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.wd-recording-source { border: 1px solid var(--border); border-radius: 6px; padding: 4px 7px; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.wd-recording-note, .wd-recording-status, .wd-recording-empty { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 8px 0 12px; overflow-wrap: anywhere; }
+.wd-recording-status { font-size: 11px; }
+.wd-recording-empty { padding: 20px 0; }
+.wd-recording-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.wd-recording-tabs button { padding: 7px 11px; font-size: 12px; }
+.wd-recording-tabs button.selected { border-color: var(--accent); color: var(--accent); background: var(--surface2); }
+.wd-recording-canvas { height: 260px; position: relative; min-width: 0; }
+.wd-zone-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.wd-zone-heading label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.wd-zone-heading input { width: 78px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+.wd-zone-row { display: grid; grid-template-columns: 100px minmax(20px, 1fr) 85px; align-items: center; gap: 10px; margin: 12px 0; font-size: 12px; color: var(--text); }
+.wd-zone-row small { font-size: 10px; color: var(--muted); margin-left: 4px; }
+.wd-zone-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.wd-zone-track { height: 9px; border-radius: 10px; background: var(--border); overflow: hidden; }
+.wd-zone-track > div { height: 100%; border-radius: inherit; }
+.wd-recording-load { margin-top: 16px; }
+.wd-recording-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 16px; margin: 18px 0; }
+.wd-recording-stats span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+.wd-recording-stats strong { font-size: 20px; color: var(--text); }
+.wd-recording-stats small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.wd-recording [data-recording-summary]:not(:empty) { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.wd-recording-splits summary { padding: 12px 0; cursor: pointer; color: var(--text); font-size: 13px; font-weight: 600; }
+@media (max-width: 480px) {
+  .wd-recording { padding: 16px 12px; }
+  .wd-recording-canvas { height: 220px; }
+  .wd-zone-row { grid-template-columns: 91px minmax(16px, 1fr) 75px; gap: 6px; font-size: 11px; }
+  .wd-zone-row small { margin-left: 2px; }
+}
 
 /* Effort card — prominent score + factor breakdown */
 .wd-effort-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
