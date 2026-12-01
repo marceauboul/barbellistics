@@ -57,7 +57,7 @@ build may ask for Keychain permission again; reconnect a provider if the operati
 system cannot unlock an old credential. Portable backups intentionally exclude
 credentials, so moving to a different computer requires entering them again.
 
-Version 0.2.0 keeps database schema 1. Future schema changes must append an ordered
+Versions 0.2.0 and 0.2.1 keep database schema 1. Future schema changes must append an ordered
 migration in `desktop/migrations.cjs`. Before changing an existing database, the
 app takes a consistent SQLite snapshot under `migration-backups/`, including
 committed WAL data. A failed backup blocks migration; a failed migration rolls
@@ -72,7 +72,7 @@ release.** A GitHub Release is a numbered download page; installed apps only see
 published, stable releases. No release credentials need to be added to the repo.
 
 1. Make the changes and version bump in a PR. Use a new stable version such as
-   `0.2.0` in `package.json` and `package-lock.json` (`npm version 0.2.0
+   `0.2.2` in `package.json` and `package-lock.json` (`npm version 0.2.2
    --no-git-tag-version`). Merge after the normal checks pass.
 2. In GitHub, open **Actions → Prepare desktop release → Run workflow**, select
    `main`, and run it. This manually triggered workflow freezes one source commit,
