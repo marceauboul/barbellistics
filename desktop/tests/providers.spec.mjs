@@ -67,7 +67,7 @@ async function connect(name) {
   await sources();
   if (name === 'strava') { await card(name).locator('[data-credential="clientId"]').fill('123'); await card(name).locator('[data-credential="clientSecret"]').fill('synthetic-client-secret'); }
   else await card(name).locator('[data-credential="key"]').fill(name === 'liftosaur' ? 'lftsk_synthetic_desktop_key' : `synthetic-${name}-desktop-key`);
-  await card(name).locator('[data-connect]').click(); await expect(card(name).locator('[data-status]')).toHaveText('Connected');
+  await card(name).locator('[data-connect]').click(); await expect(card(name).locator('[data-status]')).toHaveText('Connected · not synced');
   await expect(card(name).locator('[data-sync]')).toBeEnabled();
 }
 async function sync(name) { await sources(); await card(name).locator('[data-sync]').click(); await expect(card(name).locator('.local-provider-message')).toContainText('Synced 1 workout.'); }
@@ -85,7 +85,10 @@ test('Hevy and Liftosaur sync through the real bridge, preserve warm-ups and uni
   await page.screenshot({ path:info.outputPath('connected-apps.png'),fullPage:true });
   const encrypted = await readFile(join(directory,'credentials','hevy.enc'));expect(encrypted.includes(Buffer.from('synthetic-hevy-desktop-key'))).toBe(false);
   await desktop.close();desktop = null;await launch();await sources();
-  await expect(card('hevy').locator('[data-status]')).toHaveText('Connected');await expect(card('hevy').locator('[data-last-sync]')).toContainText('Last successful sync');
+  await expect(card('hevy').locator('[data-status]')).toHaveText('Synced');
+  await expect(card('hevy').locator('input[type="password"]')).toHaveAttribute('placeholder','••••••••••••');
+  await expect(card('hevy').locator('input[type="password"]')).toHaveValue('');
+  await expect(card('hevy').locator('[data-last-sync]')).toContainText('Last successful sync');
   await card('hevy').locator('[data-disconnect]').click();await expect(card('hevy').locator('[data-status]')).toHaveText('Not connected');
   expect(await page.evaluate(() => hevyWorkouts.length)).toBe(1);
   expect(await page.evaluate(async () => JSON.stringify(await barbellisticsLocal.getProviderStatus()).includes('synthetic-'))).toBe(false);

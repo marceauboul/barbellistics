@@ -359,6 +359,7 @@ async function deleteCredentialFromCloud(service) {
   // immediately without waiting on a stale cooldown.
   delete _dbLastSync[service];
   localStorage.removeItem('barbellistics_last_sync_' + service);
+  delete _sourceSyncState[service];
 }
 
 async function syncWorkoutsToCloud(source, workoutList) {
@@ -7406,14 +7407,65 @@ async function deleteStravaData() {
 }
 
 // ─── Data Sources UI helpers ──────────────────────────────────
+// Only records work attempted in this browser session. A saved key alone is
+// not proof that an API request has succeeded.
+const _sourceSyncState = {};
+
+function _setSourceSyncState(source, status, message = '') {
+  _sourceSyncState[source] = { status, message };
+  _updateSourceSummary();
+}
+
+function _getSourceStatus(source) {
+  const count = ({ liftosaur: workouts, hevy: hevyWorkouts, strava: stravaActivities, strong: strongWorkouts })[source].length;
+  const creds = _creds[source];
+  const connected = source === 'strava'
+    ? !!(creds && (creds.connected || creds.access_token || creds.expires_at || creds.athlete))
+    : !!creds?.connected;
+  const runtime = _sourceSyncState[source];
+  let state, label, detail;
+  if (runtime?.status === 'syncing') {
+    state = 'syncing'; label = 'Syncing…'; detail = 'Fetching your latest data. You can keep using the app.';
+  } else if (runtime?.status === 'error') {
+    state = 'error'; label = 'Needs attention'; detail = runtime.message;
+  } else if (_usingSampleData && count && !connected) {
+    state = 'demo'; label = 'Demo data'; detail = 'Sample workouts only. Connect your own app to start syncing.';
+  } else if (!connected && count) {
+    if (source === 'strong') {
+      state = 'imported'; label = 'File imported'; detail = 'Imported from a file. Upload a new export to update this history.';
+    } else {
+      state = 'stored'; label = 'Saved data · not connected'; detail = 'Saved workouts are available. Connect this app to sync new workouts.';
+    }
+  } else if (!connected) {
+    state = 'disconnected'; label = source === 'strong' ? 'No file imported' : 'Not connected';
+    detail = source === 'strong' ? 'CSV import only. Strong does not sync automatically.' : 'Connect this app to start syncing.';
+  } else if (getLastSync(source)) {
+    state = 'synced'; label = 'Synced';
+    detail = count ? 'Your last sync succeeded. Sync now to check for new workouts.' : 'Your last sync succeeded. No workouts are currently loaded.';
+  } else {
+    state = 'saved'; label = source === 'strava' ? 'Connected · not synced' : 'Key saved · not synced';
+    detail = 'Connection saved. Run Sync now to check it and import your workouts.';
+  }
+  return { connected, count, state, label, detail };
+}
+
 function _setSourceCardState(source, connected) {
+  const status = _getSourceStatus(source);
   const card = document.getElementById(source + '-box');
-  if (card) card.classList.toggle('connected', !!connected);
+  if (card) {
+    card.classList.toggle('connected', !!connected);
+    card.setAttribute('aria-busy', String(status.state === 'syncing'));
+    // Prevent duplicate requests and credential changes while a sync is active.
+    card.querySelectorAll('button').forEach(button => { button.disabled = status.state === 'syncing'; });
+  }
   const pill = document.getElementById(source + '-status-pill');
   if (pill) {
-    pill.classList.toggle('connected', !!connected);
-    pill.textContent = connected ? 'Connected' : 'Not connected';
+    pill.classList.toggle('connected', status.state === 'synced' || status.state === 'imported');
+    pill.dataset.state = status.state;
+    pill.textContent = status.label;
   }
+  const detail = document.getElementById(source + '-health-detail');
+  if (detail) detail.textContent = status.detail;
 }
 function _setSourceStatChip(id, svgPath, html) {
   const el = document.getElementById(id);
@@ -7427,30 +7479,27 @@ const _SRC_STAT_SVG = {
   strava: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
 };
 function _updateSourceSummary() {
-  const liftConn = !!_creds.liftosaur?.connected;
-  const stravaCreds = _creds.strava;
-  const stravaConn = !!(stravaCreds && (stravaCreds.access_token || stravaCreds.expires_at || stravaCreds.athlete));
-  const hevyConn = !!_creds.hevy?.connected;
-  const strongConn = strongWorkouts.length > 0;
-  const liftN = workouts.length, stravaN = stravaActivities.length, hevyN = hevyWorkouts.length, strongN = strongWorkouts.length;
-  const setChip = (src, conn, label) => {
-    const chip = document.getElementById('chip-' + src);
-    if (chip) chip.classList.toggle('connected', conn);
-    const cnt = document.getElementById('chip-' + src + '-count');
-    if (cnt) cnt.textContent = conn ? label : 'Not connected';
-  };
-  const plur = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-  setChip('liftosaur', liftConn, liftN ? plur(liftN, 'workout', 'workouts') : 'API key saved');
-  setChip('strava',    stravaConn, stravaN ? plur(stravaN, 'activity', 'activities') : 'Linked');
-  setChip('hevy',      hevyConn, hevyN ? plur(hevyN, 'workout', 'workouts') : 'API key saved');
-  setChip('strong',    strongConn, plur(strongN, 'workout', 'workouts'));
-  const connCount = [liftConn, stravaConn, hevyConn, strongConn].filter(Boolean).length;
-  const totalN = liftN + stravaN + hevyN + strongN;
+  const statuses = ['liftosaur', 'hevy', 'strava', 'strong'].map(source => {
+    const status = _getSourceStatus(source);
+    _setSourceCardState(source, status.connected || status.state === 'imported');
+    const chip = document.getElementById('chip-' + source);
+    if (chip) {
+      chip.classList.toggle('connected', status.state === 'synced' || status.state === 'imported');
+      chip.dataset.state = status.state;
+    }
+    const count = document.getElementById('chip-' + source + '-count');
+    if (count) count.textContent = status.label;
+    updateLastSyncUI(source);
+    return status;
+  });
+  const connCount = statuses.filter(s => s.connected).length;
+  const syncing = statuses.filter(s => s.state === 'syncing').length;
+  const errors = statuses.filter(s => s.state === 'error').length;
+  const imports = statuses.filter(s => s.state === 'imported').length;
   const stat = document.getElementById('sources-summary-stat');
   if (stat) {
-    stat.innerHTML = connCount
-      ? `<strong>${connCount}</strong> connected · <strong>${totalN.toLocaleString()}</strong> total`
-      : '<span class="source-stat-muted">None connected yet</span>';
+    stat.textContent = `${connCount} connected` + (imports ? ` · ${imports} file import${imports === 1 ? '' : 's'}` : '')
+      + (syncing ? ` · ${syncing} syncing` : '') + (errors ? ` · ${errors} need attention` : '');
   }
 }
 
@@ -7459,7 +7508,7 @@ async function updateStravaConnectUI() {
   const authForm = document.getElementById('strava-auth-form');
   const connState = document.getElementById('strava-connected-state');
   if (!authForm) return;
-  const connected = creds && (creds.access_token || creds.expires_at || creds.athlete);
+  const connected = creds && (creds.connected || creds.access_token || creds.expires_at || creds.athlete);
   if (connected) {
     const name = creds.athlete ? `${creds.athlete.firstname} ${creds.athlete.lastname}` : 'Connected';
     const count = stravaActivities.length;
@@ -7479,6 +7528,7 @@ async function updateStravaConnectUI() {
 }
 
 function showStravaError(msg) {
+  _setSourceSyncState('strava', 'error', msg);
   const el = document.getElementById('strava-error');
   if (!el) return;
   el.textContent = msg; el.style.display = 'block';
@@ -7489,6 +7539,7 @@ function showStravaError(msg) {
 // HEVY INTEGRATION
 // ─────────────────────────────────────────────────────────────
 function showHevyError(msg) {
+  _setSourceSyncState('hevy', 'error', msg);
   const el = document.getElementById('hevy-error');
   if (!el) return;
   el.textContent = msg; el.style.display = 'block';
@@ -7502,7 +7553,7 @@ async function updateHevyUI() {
   if (connected) {
     const n = hevyWorkouts.length;
     _setSourceStatChip('hevy-connected-info', _SRC_STAT_SVG.bar,
-      n ? `<strong>${n.toLocaleString()}</strong> workout${n !== 1 ? 's' : ''}` : 'API key saved');
+      `<strong>${n.toLocaleString()}</strong> workout${n !== 1 ? 's' : ''}`);
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
@@ -7519,7 +7570,16 @@ async function updateHevyUI() {
 function toggleChangeKey(service) {
   const el = document.getElementById(service + '-change-key');
   if (!el) return;
-  el.style.display = el.style.display === 'none' ? '' : 'none';
+  const open = el.style.display === 'none';
+  el.style.display = open ? '' : 'none';
+  const button = document.getElementById(service + '-change-key-btn');
+  if (button) button.setAttribute('aria-expanded', String(open));
+  const input = document.getElementById(service + '-new-key-input');
+  if (open) input?.focus();
+  else {
+    if (input) input.value = '';
+    button?.focus();
+  }
 }
 
 function updateLiftosaurSettingsUI() {
@@ -7530,7 +7590,7 @@ function updateLiftosaurSettingsUI() {
   if (connected) {
     const n = workouts.length;
     _setSourceStatChip('liftosaur-connected-info', _SRC_STAT_SVG.bar,
-      n ? `<strong>${n.toLocaleString()}</strong> workout${n !== 1 ? 's' : ''}` : 'API key saved');
+      `<strong>${n.toLocaleString()}</strong> workout${n !== 1 ? 's' : ''}`);
     authForm.style.display  = 'none';
     connState.style.display = '';
   } else {
@@ -7585,8 +7645,11 @@ async function deleteLiftosaurData() {
 }
 
 async function connectHevy(fullResync = false) {
+  if (_sourceSyncState.hevy?.status === 'syncing') return;
   const newKey = (document.getElementById('hevy-key-input')?.value || '').trim()
     || (document.getElementById('hevy-new-key-input')?.value || '').trim();
+  if (!newKey && !_creds.hevy?.connected) { showHevyError('Please enter your Hevy API key.'); return; }
+  _setSourceSyncState('hevy', 'syncing');
   if (newKey) {
     // Store new API key encrypted via edge function. Use a fresh session token
     // and raw fetch so we can see real HTTP status and surface errors.
@@ -7618,6 +7681,8 @@ async function connectHevy(fullResync = false) {
     const inp1 = document.getElementById('hevy-key-input'); if (inp1) inp1.value = '';
     const inp2 = document.getElementById('hevy-new-key-input'); if (inp2) inp2.value = '';
     const ck = document.getElementById('hevy-change-key'); if (ck) ck.style.display = 'none';
+    document.getElementById('hevy-change-key-btn')?.setAttribute('aria-expanded', 'false');
+    updateHevyUI();
   }
   if (!_creds.hevy?.connected) { showHevyError('Please enter your Hevy API key.'); return; }
 
@@ -7673,7 +7738,8 @@ async function connectHevy(fullResync = false) {
     } while (page <= pageCount);
 
     if (!allRaw.length && !hevyWorkouts.length) {
-      showHevyError('No workouts found on this Hevy account.');
+      setLastSync('hevy');
+      await updateHevyUI();
       if (progress) progress.style.display = 'none';
       updateActivityBar('hevy', 'Hevy — no workouts found', 100);
       hideActivityBar('hevy', 2000);
@@ -7909,6 +7975,7 @@ function _applyAutoPushBtns() {
   if (toggle) {
     toggle.classList.toggle('on', on);
     toggle.setAttribute('aria-checked', on ? 'true' : 'false');
+    _updateToggleStateLabel(toggle, on);
   }
 }
 
@@ -8140,7 +8207,8 @@ function getStravaPeriodDays() { return null; } // always load all history
 let _stravaIsSyncing = false;
 
 async function syncStravaActivities(forceFullResync = false) {
-  if (_stravaIsSyncing) return; // prevent concurrent syncs
+  if (_stravaIsSyncing || _sourceSyncState.strava?.status === 'syncing') return;
+  _setSourceSyncState('strava', 'syncing');
 
   const token = await getValidStravaToken();
   if (!token) { showStravaError('Not connected to Strava.'); return; }
@@ -8209,6 +8277,7 @@ async function syncStravaActivities(forceFullResync = false) {
     }
 
     if (!summaries.length) {
+      setLastSync('strava');
       statusEl.textContent = 'No activities found.';
       updateActivityBar('strava-sync', 'Strava — no activities found', 100);
       setTimeout(() => { progress.style.display = 'none'; }, 2000);
@@ -9673,8 +9742,11 @@ async function initApp() {
 }
 
 async function connectAPI() {
+  if (_sourceSyncState.liftosaur?.status === 'syncing') return;
   const newKey = (document.getElementById('api-key-input')?.value || '').trim()
     || (document.getElementById('liftosaur-new-key-input')?.value || '').trim();
+  if (!newKey && !_creds.liftosaur?.connected) { showApiError('Please enter your API key.'); return; }
+  _setSourceSyncState('liftosaur', 'syncing');
   if (newKey) {
     // Store new API key encrypted via edge function. Use a fresh session token
     // and raw fetch so we can see real HTTP status and surface errors.
@@ -9706,6 +9778,8 @@ async function connectAPI() {
     const inp1 = document.getElementById('api-key-input'); if (inp1) inp1.value = '';
     const inp2 = document.getElementById('liftosaur-new-key-input'); if (inp2) inp2.value = '';
     const ck = document.getElementById('liftosaur-change-key'); if (ck) ck.style.display = 'none';
+    document.getElementById('liftosaur-change-key-btn')?.setAttribute('aria-expanded', 'false');
+    updateLiftosaurSettingsUI();
   }
   if (!_creds.liftosaur?.connected) { showApiError('Please enter your API key.'); return; }
 
@@ -9760,28 +9834,30 @@ async function connectAPI() {
 
     } while (cursor && page < MAX_PAGES);
 
-    if (!allText.length) { showApiError('No workout history found on this account.'); progress.style.display = 'none'; hideActivityBar('liftosaur'); return; }
+    if (!allText.length) {
+      setLastSync('liftosaur');
+      updateLiftosaurSettingsUI();
+      progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
+    }
 
     bar.style.width = '100%';
     status.textContent = `Loaded ${allText.length} workouts. Analyzing…`;
     updateActivityBar('liftosaur', `Liftosaur — loaded ${allText.length} workouts`, 100);
     _creds.liftosaur = { connected: true };
 
-    setTimeout(async () => {
-      const combined = allText.join('\n\n');
-      workouts = parseLiftoHistory(combined);
-      if (!workouts.length) {
-        showApiError(`Fetched ${allText.length} records but couldn't read them. The Liftosaur export format may have changed — try the file export fallback below.`);
-        progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
-      }
-      await syncWorkoutsToCloud('liftosaur', workouts);
-      setLastSync('liftosaur');
-      showDashboard();
-      updateLiftosaurSettingsUI();
-      progress.style.display = 'none';
-      updateActivityBar('liftosaur', `Liftosaur — ${workouts.length} workouts synced`, 100);
-      hideActivityBar('liftosaur', 2000);
-    }, 300);
+    const combined = allText.join('\n\n');
+    workouts = parseLiftoHistory(combined);
+    if (!workouts.length) {
+      showApiError(`Fetched ${allText.length} records but couldn't read them. The Liftosaur export format may have changed — try the file export fallback below.`);
+      progress.style.display = 'none'; hideActivityBar('liftosaur'); return;
+    }
+    await syncWorkoutsToCloud('liftosaur', workouts);
+    setLastSync('liftosaur');
+    showDashboard();
+    updateLiftosaurSettingsUI();
+    progress.style.display = 'none';
+    updateActivityBar('liftosaur', `Liftosaur — ${workouts.length} workouts synced`, 100);
+    hideActivityBar('liftosaur', 2000);
 
   } catch (e) {
     showApiError('Could not reach Liftosaur. Check your internet connection and try again.\n\nYou can also use the file export fallback below.');
@@ -9792,6 +9868,7 @@ async function connectAPI() {
 }
 
 function showApiError(msg) {
+  _setSourceSyncState('liftosaur', 'error', msg);
   const el = document.getElementById('api-error');
   el.textContent = msg; el.style.display = 'block';
 }
@@ -9822,6 +9899,8 @@ function setLastSync(source) {
   _dbLastSync[source] = now;
   localStorage.setItem('barbellistics_last_sync_' + source, now.toString());
   updateLastSyncUI(source);
+  delete _sourceSyncState[source];
+  _updateSourceSummary();
   // Fire-and-forget DB write; if it fails (offline / transient), localStorage
   // still guards against local double-sync until the next successful write.
   if (_sbSession) {
@@ -9840,12 +9919,13 @@ function updateLastSyncUI(source) {
   const el = document.getElementById(source + '-last-sync');
   if (!el) return;
   const ts = getLastSync(source);
+  el.title = ts ? new Date(ts).toLocaleString() : '';
   if (!ts) {
     const hasData = (source === 'strava' && stravaActivities.length) ||
                     (source === 'hevy' && hevyWorkouts.length) ||
                     (source === 'liftosaur' && workouts.length) ||
                     (source === 'strong' && strongWorkouts.length);
-    el.textContent = hasData ? 'Previously synced' : 'Never synced';
+    el.textContent = hasData ? (_usingSampleData ? 'Demo data · no sync' : 'Sync time unavailable') : 'Never synced';
     return;
   }
   const ago = Date.now() - ts;
@@ -9857,6 +9937,20 @@ function updateLastSyncUI(source) {
 }
 
 // ─── Auto-reload preferences ──────────────────────────────────
+function _updateToggleStateLabel(toggle, on) {
+  let control = toggle.closest('.toggle-control');
+  if (!control) {
+    control = document.createElement('span');
+    control.className = 'toggle-control';
+    toggle.before(control);
+    const label = document.createElement('span');
+    label.className = 'toggle-state-label';
+    label.setAttribute('aria-hidden', 'true');
+    control.append(label, toggle);
+  }
+  control.querySelector('.toggle-state-label').textContent = on ? 'On' : 'Off';
+}
+
 // Liftosaur + Hevy default on: looser API limits, users expect their latest
 // logged workout to appear. Strava defaults off because its shared-quota rate
 // limit (100 req / 15 min) makes opt-out the safer default.
@@ -9879,6 +9973,7 @@ function _applyAutoReloadBtns(source, value) {
   if (toggle) {
     toggle.classList.toggle('on', value === true);
     toggle.setAttribute('aria-checked', value === true ? 'true' : 'false');
+    _updateToggleStateLabel(toggle, value === true);
   }
 }
 
@@ -10808,6 +10903,7 @@ function _initSettingsUI() {
   applyHybridTabSetting();
   updateDataSection();
   refreshAllAutoReloadBtns();
+  _updateSourceSummary();
   document.querySelectorAll('#unit-toggle .unit-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === dispUnit()));
   if (!_strongUnit) setStrongUnit(dispUnit());
   // Profile fields
@@ -10942,12 +11038,19 @@ async function saveAllPreferences() {
 const _validSettingsSections = new Set(['sources', 'preferences', 'data', 'subscription']);
 function switchSettingsTab(section, pushState = true) {
   if (!_validSettingsSections.has(section)) section = 'sources';
-  document.querySelectorAll('.settings-sidebar-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.settings-sidebar-item').forEach(b => {
+    b.classList.remove('active');
+    b.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.settings-tab-content').forEach(t => t.classList.remove('active'));
-  const btn = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
-  if (btn) { btn.classList.add('active'); btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+  const btn = document.querySelector(`.settings-sidebar-item[data-section="${section}"]`);
+  if (btn) {
+    btn.classList.add('active');
+    btn.setAttribute('aria-current', 'page');
+  }
   const content = document.getElementById(`settings-${section}`);
   if (content) content.classList.add('active');
+  if (pushState) document.querySelector('.settings-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (pushState) {
     const url = new URL(window.location.href);
     url.searchParams.set('tab', 'settings');
