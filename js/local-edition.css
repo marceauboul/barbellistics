@@ -305,6 +305,8 @@ body.local-edition {
 .local-provider-heading h4 { margin:0; font-size:17px; }
 .local-provider-heading [data-status] { color:var(--muted); font-size:12px; white-space:nowrap; }
 .local-provider-heading .connected { color:var(--accent); }
+.local-provider-heading [data-status][data-state="error"] { color:var(--red); }
+.local-provider-heading [data-status][data-state="syncing"] { color:var(--accent); }
 .local-provider-form { margin-top:16px; }
 .local-provider-form .local-tools { margin-top:14px; }
 .local-provider-form input { width:100%; }
