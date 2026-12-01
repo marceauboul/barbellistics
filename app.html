@@ -1450,29 +1450,31 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
       </button>
     </div>
+    <nav class="wd-navigation" aria-label="Workout navigation">
+      <button class="wd-nav-btn wd-nav-prev" id="wd-nav-prev" onclick="navWorkoutDetail(-1)" title="Previous (newer)" aria-label="Previous workout">
+        <svg class="wd-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <div class="wd-nav-preview">
+          <div class="wd-nav-preview-label">Previous</div>
+          <div class="wd-nav-preview-title" id="wd-nav-prev-title"></div>
+          <div class="wd-nav-preview-meta">
+            <span class="wd-nav-preview-date" id="wd-nav-prev-date"></span>
+            <span class="wd-nav-preview-effort" id="wd-nav-prev-effort"></span>
+          </div>
+        </div>
+      </button>
+      <button class="wd-nav-btn wd-nav-next" id="wd-nav-next" onclick="navWorkoutDetail(1)" title="Next (older)" aria-label="Next workout">
+        <div class="wd-nav-preview">
+          <div class="wd-nav-preview-label">Next</div>
+          <div class="wd-nav-preview-title" id="wd-nav-next-title"></div>
+          <div class="wd-nav-preview-meta">
+            <span class="wd-nav-preview-date" id="wd-nav-next-date"></span>
+            <span class="wd-nav-preview-effort" id="wd-nav-next-effort"></span>
+          </div>
+        </div>
+        <svg class="wd-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </nav>
   </div>
-  <button class="wd-nav-btn wd-nav-prev" id="wd-nav-prev" onclick="navWorkoutDetail(-1)" title="Previous (newer)">
-    <svg class="wd-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-    <div class="wd-nav-preview">
-      <div class="wd-nav-preview-label">Previous</div>
-      <div class="wd-nav-preview-title" id="wd-nav-prev-title"></div>
-      <div class="wd-nav-preview-meta">
-        <span class="wd-nav-preview-date" id="wd-nav-prev-date"></span>
-        <span class="wd-nav-preview-effort" id="wd-nav-prev-effort"></span>
-      </div>
-    </div>
-  </button>
-  <button class="wd-nav-btn wd-nav-next" id="wd-nav-next" onclick="navWorkoutDetail(1)" title="Next (older)">
-    <div class="wd-nav-preview">
-      <div class="wd-nav-preview-label">Next</div>
-      <div class="wd-nav-preview-title" id="wd-nav-next-title"></div>
-      <div class="wd-nav-preview-meta">
-        <span class="wd-nav-preview-date" id="wd-nav-next-date"></span>
-        <span class="wd-nav-preview-effort" id="wd-nav-next-effort"></span>
-      </div>
-    </div>
-    <svg class="wd-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-  </button>
   <div class="wd-content" id="wd-content"></div>
 </div>
 

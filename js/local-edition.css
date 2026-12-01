@@ -159,8 +159,7 @@ body.local-edition {
 .desktop-page-heading p { font-size: 12px; color: var(--muted); margin-top: 7px; line-height: 1.5; }
 .desktop-offline-label { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; }
 .desktop-offline-label > span { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
-.local-edition .stats-grid { gap: 12px; margin-bottom: 20px; }
-.local-edition #stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.local-edition .stats-grid { --metric-gap: 12px; margin-bottom: 20px; }
 .local-edition .stat-card { padding: 17px 18px; border: 1px solid var(--border); border-radius: 11px; box-shadow: var(--shadow); }
 .local-edition .stat-card .label { font-size: 11px; text-transform: none; letter-spacing: 0; font-weight: 500; margin-bottom: 10px; }
 .local-edition .stat-card .value { font-size: 26px; font-weight: 600; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
@@ -170,7 +169,6 @@ body.local-edition {
 .local-edition #stats-grid .stat-card:nth-child(n+5) { padding: 12px 17px; }
 .local-edition #stats-grid .stat-card:nth-child(n+5) .label { margin-bottom: 5px; font-size: 10px; }
 .local-edition #stats-grid .stat-card:nth-child(n+5) .value { font-size: 18px; letter-spacing: -.4px; }
-.local-edition #stats-grid .stat-card:last-child { grid-column: span 2; }
 .local-edition .chart-card, .local-edition .cal-outer { border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 20px; }
 .local-edition .charts-row { gap: 16px; margin-bottom: 18px; }
 .local-edition .chart-card h3, .local-edition .cal-outer h3 { font-size: 12px; font-weight: 600; letter-spacing: -.1px; }
@@ -190,7 +188,7 @@ body.local-edition {
 .local-edition .workout-card { border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); margin-bottom: 9px; overflow: hidden; }
 .local-edition .workout-header { padding: 16px 18px; }
 .local-edition .log-workout-btn { background: #d66a2b; border-color: transparent; border-radius: 7px; box-shadow: var(--shadow); }
-.local-edition #workouts-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 15px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.local-edition #workouts-stats { --metric-gap: 0px; row-gap: 20px; padding: 15px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .local-edition #workouts-stats .stat-card { background: none; border: 0; border-right: 1px solid var(--border); border-radius: 0; padding: 0 15px; box-shadow: none; min-width: 0; }
 .local-edition #workouts-stats .stat-card:last-child { border-right: 0; }
 .local-edition #workouts-stats .label { font-size: 10px; margin-bottom: 8px; }
@@ -259,9 +257,6 @@ body.local-edition {
   .local-edition #dashboard { padding: 25px 22px 32px; }
   .desktop-offline-label { display: none; }
   .local-edition .charts-row, .local-edition .charts-row.thirds { grid-template-columns: 1fr; }
-  .local-edition #stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .local-edition #workouts-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }
-  .local-edition #workouts-stats .stat-card:nth-child(3) { border-right: 0; }
   .local-edition #app-header { padding-right: 17px; gap: 10px; }
   .local-edition .header-right { gap: 6px; }
   .local-edition #desktop-new-workout { padding: 8px; }
@@ -313,3 +308,12 @@ body.local-edition {
 .local-provider-message { min-height:1.5em; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
 .local-provider-message.local-error { color:var(--danger,#d14a45); }
 @media(max-width:1100px) { .local-provider-grid { grid-template-columns:1fr; } }
+
+/* Match metric density and separators to the panel rather than window width. */
+@container metric-cards (max-width: 999px) {
+  .local-edition #workouts-stats .stat-card:nth-child(3) { border-right: 0; }
+}
+@container metric-cards (max-width: 599px) {
+  .local-edition .stats-grid > .stat-card { padding: 12px; }
+  .local-edition .stats-grid .stat-card .value { font-size: clamp(18px, 4cqi, 26px); }
+}

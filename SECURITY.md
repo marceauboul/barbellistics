@@ -48,13 +48,13 @@ Graph reports remain public; caches and local machine settings are regenerated.
 Import tests use synthetic fixtures and never open a personal Downloads export.
 
 The **Public repository safety** workflow also runs pinned, checksum-verified
-Gitleaks against the published file tree. Its only project allowlist is the exact
-existing Supabase **anon** client token, which is intentionally public browser
+Gitleaks against the published file tree and fetched Git history. Its only
+project allowlist is the exact existing Supabase **anon** client token, which is intentionally public browser
 configuration. It does not allow service-role tokens or private provider keys.
 See [Supabase's API-key guidance](https://supabase.com/docs/guides/api/api-keys).
 
-These checks prevent new file-tree leaks. They do not erase old commits, cached
-PR views, downloaded artifacts, forks or existing clones. Audit all public refs
+These checks detect new file-tree leaks and secrets reintroduced through old
+history. They do not erase old commits, cached PR views, downloaded artifacts, forks or existing clones. Audit all public refs
 separately before claiming that historical exposure has been removed. Rewriting
 Git history does not modify users' workout databases, but requires coordinating
 existing developer clones and worktrees to prevent reintroducing old commits.
