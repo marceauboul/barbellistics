@@ -1,16 +1,16 @@
 # Graph Report - barbellistics-workout-heart-rate  (2026-12-01)
 
 ## Corpus Check
-- 62 files · ~654,479 words
+- 62 files · ~654,511 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 6528 nodes · 19441 edges · 259 communities detected
+- 6528 nodes · 19441 edges · 257 communities detected
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 381 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3115b5de`
+- Built from commit: `591a9462`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,9 +27,9 @@
 - [[_COMMUNITY_Community 9|Community 9]]
 - [[_COMMUNITY_Community 10|Community 10]]
 - [[_COMMUNITY_Community 11|Community 11]]
+- [[_COMMUNITY_Community 12|Community 12]]
 - [[_COMMUNITY_Community 13|Community 13]]
 - [[_COMMUNITY_Community 14|Community 14]]
-- [[_COMMUNITY_Community 15|Community 15]]
 - [[_COMMUNITY_Community 16|Community 16]]
 - [[_COMMUNITY_Community 17|Community 17]]
 - [[_COMMUNITY_Community 18|Community 18]]
@@ -219,15 +219,15 @@
 - [[_COMMUNITY_Community 202|Community 202]]
 - [[_COMMUNITY_Community 203|Community 203]]
 - [[_COMMUNITY_Community 204|Community 204]]
-- [[_COMMUNITY_Community 205|Community 205]]
-- [[_COMMUNITY_Community 207|Community 207]]
+- [[_COMMUNITY_Community 206|Community 206]]
+- [[_COMMUNITY_Community 209|Community 209]]
 - [[_COMMUNITY_Community 210|Community 210]]
 - [[_COMMUNITY_Community 211|Community 211]]
 - [[_COMMUNITY_Community 212|Community 212]]
 - [[_COMMUNITY_Community 213|Community 213]]
 - [[_COMMUNITY_Community 214|Community 214]]
-- [[_COMMUNITY_Community 215|Community 215]]
-- [[_COMMUNITY_Community 217|Community 217]]
+- [[_COMMUNITY_Community 216|Community 216]]
+- [[_COMMUNITY_Community 218|Community 218]]
 - [[_COMMUNITY_Community 219|Community 219]]
 - [[_COMMUNITY_Community 220|Community 220]]
 - [[_COMMUNITY_Community 221|Community 221]]
@@ -251,8 +251,8 @@
 - [[_COMMUNITY_Community 239|Community 239]]
 - [[_COMMUNITY_Community 240|Community 240]]
 - [[_COMMUNITY_Community 241|Community 241]]
-- [[_COMMUNITY_Community 242|Community 242]]
 - [[_COMMUNITY_Community 243|Community 243]]
+- [[_COMMUNITY_Community 244|Community 244]]
 - [[_COMMUNITY_Community 245|Community 245]]
 - [[_COMMUNITY_Community 246|Community 246]]
 - [[_COMMUNITY_Community 247|Community 247]]
@@ -269,11 +269,9 @@
 - [[_COMMUNITY_Community 258|Community 258]]
 - [[_COMMUNITY_Community 259|Community 259]]
 - [[_COMMUNITY_Community 260|Community 260]]
-- [[_COMMUNITY_Community 261|Community 261]]
 - [[_COMMUNITY_Community 262|Community 262]]
-- [[_COMMUNITY_Community 264|Community 264]]
-- [[_COMMUNITY_Community 276|Community 276]]
-- [[_COMMUNITY_Community 277|Community 277]]
+- [[_COMMUNITY_Community 274|Community 274]]
+- [[_COMMUNITY_Community 275|Community 275]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `saveWorkout()` - 87 edges
@@ -288,10 +286,10 @@
 10. `getFilteredWorkouts()` - 32 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Low-Risk Helper Modules` --conceptually_related_to--> `upsertChart`  [AMBIGUOUS]
-  docs/frontend-refactor-plan.md → app.js
 - `Effort Scoring` --conceptually_related_to--> `buildAllWorkouts`  [INFERRED]
   README.md → app.js
+- `Low-Risk Helper Modules` --conceptually_related_to--> `upsertChart`  [AMBIGUOUS]
+  docs/frontend-refactor-plan.md → app.js
 - `Mobile PWA Polish Session` --conceptually_related_to--> `Service Worker Cache`  [INFERRED]
   docs/session-log.md → sw.js
 - `WOD Analytics Redirect` --conceptually_related_to--> `Marketing Site`  [AMBIGUOUS]
@@ -310,7 +308,7 @@
 - **Hero WODs Collection** — badger_wod_page, dt_wod_page, michael_wod_page, murph_wod_page, nate_wod_page [EXTRACTED 1.00]
 - **WOD Chart Rendering Pipeline** — wod_common_init_wod_page, wod_common_compute_analytics, wod_common_render_all_charts, wod_common_render_gauge, wod_common_render_timeline, wod_common_get_exercise_volume, wod_common_chartjs [EXTRACTED 1.00]
 
-## Communities (278 total, 14 thin omitted)
+## Communities (276 total, 14 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.0
@@ -318,187 +316,187 @@ Nodes (92): _buildStravaBody(), isRunLike(), parseCSVRows(), parseHevyExerciseNa
 
 ### Community 1 - "Community 1"
 Cohesion: 0.03
-Nodes (125): afterDraw(), _appendWorkoutPage(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), armsPPLCategory(), _attachToWorkout(), _buildFeedbackHref() (+117 more)
+Nodes (90): _appendWorkoutPage(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), _buildFeedbackHref(), _buildStravaBody(), _buildWhiteboardSection(), clearDemoAndConnect() (+82 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.03
-Nodes (124): afterDraw(), _appendWorkoutPage(), _applyMuscleMetric(), _applyWeeklyVolMetric(), armsPPLCategory(), _attachToWorkout(), _buildFeedbackHref(), _buildStravaBody() (+116 more)
+Nodes (126): afterDraw(), _appendWorkoutPage(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), armsPPLCategory(), _attachToWorkout(), _buildComboList() (+118 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.03
-Nodes (82): _appendWorkoutPage(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), _buildFeedbackHref(), _buildStravaBody(), _buildWhiteboardSection(), _clearWorkoutHash() (+74 more)
+Nodes (115): afterDraw(), _appendWorkoutPage(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), armsPPLCategory(), _buildComboList(), _buildFeedbackHref() (+107 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.05
 Nodes (87): _clearWorkoutHash(), closeLogWorkout(), closeWorkoutDetail(), switchSettingsTab(), _clearWorkoutHash(), closeLogWorkout(), closeWorkoutDetail(), switchSettingsTab() (+79 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.07
-Nodes (62): applyCustomRange(), applyHiitLabel(), applyTheme(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData() (+54 more)
+Cohesion: 0.08
+Nodes (67): _animateGoalBars(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), chartOpts(), computeCumulativeMetrics(), cv(), destroyChart() (+59 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.1
-Nodes (56): _animateGoalBars(), chartOpts(), computeCumulativeMetrics(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey() (+48 more)
+Cohesion: 0.08
+Nodes (64): _animateGoalBars(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), chartOpts(), computeCumulativeMetrics(), cv(), destroyChart() (+56 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.07
-Nodes (54): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+46 more)
+Cohesion: 0.09
+Nodes (60): _animateGoalBars(), chartOpts(), computeCumulativeMetrics(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey() (+52 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.08
-Nodes (52): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData() (+44 more)
+Cohesion: 0.09
+Nodes (60): _animateGoalBars(), chartOpts(), computeCumulativeMetrics(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey() (+52 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.1
-Nodes (52): _animateGoalBars(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys(), generateWeekKeys() (+44 more)
+Cohesion: 0.07
+Nodes (57): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard() (+49 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.09
-Nodes (52): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+44 more)
+Cohesion: 0.07
+Nodes (56): activityIcon(), applyBodyweightDisplay(), applyHiitLabel(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard() (+48 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.08
-Nodes (52): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+44 more)
+Nodes (56): applyCustomRange(), applyHiitLabel(), buildAllWorkouts(), clearAllCloudData(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+48 more)
+
+### Community 12 - "Community 12"
+Cohesion: 0.07
+Nodes (54): activityIcon(), applyBodyweightDisplay(), applyHiitLabel(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard() (+46 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.08
-Nodes (49): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+41 more)
+Nodes (52): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+44 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.11
-Nodes (49): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+41 more)
-
-### Community 15 - "Community 15"
-Cohesion: 0.12
-Nodes (49): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+41 more)
+Cohesion: 0.09
+Nodes (52): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+44 more)
 
 ### Community 16 - "Community 16"
 Cohesion: 0.09
-Nodes (48): _applyAutoReloadBtns(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+40 more)
+Nodes (51): applyCustomRange(), applyTheme(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData() (+43 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.11
-Nodes (48): _animateGoalBars(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys(), generateWeekKeys() (+40 more)
+Cohesion: 0.12
+Nodes (49): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+41 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.11
-Nodes (47): _animateGoalBars(), _applyTopExMetric(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+39 more)
+Cohesion: 0.09
+Nodes (48): _applyAutoReloadBtns(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+40 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.12
-Nodes (46): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+38 more)
+Cohesion: 0.09
+Nodes (48): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+40 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.06
-Nodes (46): autoPushNewToStrava(), connectAPI(), connectHevy(), connectStrava(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+38 more)
+Cohesion: 0.12
+Nodes (47): _animateGoalBars(), _applyTopExMetric(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+39 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.08
-Nodes (45): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+37 more)
+Cohesion: 0.09
+Nodes (47): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+39 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.07
-Nodes (45): autoPushNewToStrava(), clearAllSampleData(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError() (+37 more)
+Cohesion: 0.09
+Nodes (47): activityIcon(), ageBandFromAge(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+39 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.06
-Nodes (45): apply1RMFormulaSetting(), applyHybridTabSetting(), applyTheme(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities() (+37 more)
+Cohesion: 0.08
+Nodes (46): activityIcon(), apply1RMFormulaSetting(), applyBodyweightDisplay(), applyHiitLabel(), applyHybridTabSetting(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting() (+38 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.12
-Nodes (44): _animateGoalBars(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), chartOpts(), cv(), destroyChart(), effectiveSetWeight() (+36 more)
+Cohesion: 0.07
+Nodes (46): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), friendlySyncError(), _gabEnsureEl(), _gabRender() (+38 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.06
-Nodes (44): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), _buildComboList(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab() (+36 more)
+Cohesion: 0.13
+Nodes (45): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+37 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.07
-Nodes (44): autoPushNewToStrava(), clearAllSampleData(), clearDemoAndConnect(), connectAPI(), connectHevy(), connectStrava(), consumeStravaOAuthState(), dismissActivityBar() (+36 more)
+Cohesion: 0.13
+Nodes (45): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+37 more)
 
 ### Community 27 - "Community 27"
+Cohesion: 0.1
+Nodes (45): applyTheme(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+37 more)
+
+### Community 28 - "Community 28"
+Cohesion: 0.09
+Nodes (44): activityIcon(), applyBodyweightDisplay(), applyHiitLabel(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard() (+36 more)
+
+### Community 29 - "Community 29"
+Cohesion: 0.07
+Nodes (44): autoPushNewToStrava(), clearAllSampleData(), clearDemoAndConnect(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), friendlySyncError() (+36 more)
+
+### Community 30 - "Community 30"
+Cohesion: 0.09
+Nodes (44): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+36 more)
+
+### Community 31 - "Community 31"
+Cohesion: 0.07
+Nodes (44): _applyAutoPushBtns(), autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError() (+36 more)
+
+### Community 32 - "Community 32"
+Cohesion: 0.07
+Nodes (44): autoPushNewToStrava(), clearAllSampleData(), connectAPI(), connectHevy(), connectStrava(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError() (+36 more)
+
+### Community 33 - "Community 33"
 Cohesion: 0.07
 Nodes (43): _applyAutoPushBtns(), autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava() (+35 more)
 
-### Community 28 - "Community 28"
+### Community 34 - "Community 34"
+Cohesion: 0.06
+Nodes (43): _applyMuscleMetric(), _applyWeeklyVolMetric(), _buildComboList(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), fmtDate(), _getActiveTab() (+35 more)
+
+### Community 35 - "Community 35"
 Cohesion: 0.11
-Nodes (43): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData() (+35 more)
+Nodes (43): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+35 more)
 
-### Community 29 - "Community 29"
-Cohesion: 0.11
-Nodes (43): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData() (+35 more)
+### Community 36 - "Community 36"
+Cohesion: 0.13
+Nodes (42): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+34 more)
 
-### Community 30 - "Community 30"
-Cohesion: 0.11
-Nodes (43): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHiitLabel(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect() (+35 more)
-
-### Community 31 - "Community 31"
-Cohesion: 0.11
-Nodes (42): applyTheme(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+34 more)
-
-### Community 32 - "Community 32"
-Cohesion: 0.14
-Nodes (41): _animateGoalBars(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys(), generateWeekKeys() (+33 more)
-
-### Community 33 - "Community 33"
+### Community 37 - "Community 37"
 Cohesion: 0.14
 Nodes (41): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+33 more)
 
-### Community 34 - "Community 34"
+### Community 38 - "Community 38"
 Cohesion: 0.05
 Nodes (41): _appendWorkoutPage(), _attachToWorkout(), _clearWorkoutHash(), closeLogWorkout(), closeWorkoutDetail(), _collectWbExercises(), _defaultManualName(), _fillWdNavPreview() (+33 more)
 
-### Community 35 - "Community 35"
-Cohesion: 0.06
-Nodes (41): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), _buildComboList(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab() (+33 more)
-
-### Community 36 - "Community 36"
-Cohesion: 0.14
-Nodes (41): _animateGoalBars(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys(), generateWeekKeys() (+33 more)
-
-### Community 37 - "Community 37"
-Cohesion: 0.1
-Nodes (40): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+32 more)
-
-### Community 38 - "Community 38"
-Cohesion: 0.07
-Nodes (40): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab(), getFilteredCardioWorkouts() (+32 more)
-
 ### Community 39 - "Community 39"
-Cohesion: 0.15
-Nodes (40): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+32 more)
+Cohesion: 0.13
+Nodes (41): buildAllWorkouts(), clearAllCloudData(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData(), deleteCredentialFromCloud(), deleteHevyData() (+33 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.15
-Nodes (39): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+31 more)
+Cohesion: 0.07
+Nodes (40): _collectWbExercises(), connectAPI(), connectHevy(), _defaultManualName(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+32 more)
 
 ### Community 41 - "Community 41"
-Cohesion: 0.08
-Nodes (39): ageBandFromAge(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), calc1RM(), computeCumulativeMetrics(), filterPRs(), findWeightClass() (+31 more)
+Cohesion: 0.12
+Nodes (40): _applyAutoReloadBtns(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+32 more)
 
 ### Community 42 - "Community 42"
+Cohesion: 0.14
+Nodes (40): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+32 more)
+
+### Community 43 - "Community 43"
+Cohesion: 0.12
+Nodes (40): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), buildAllWorkouts(), clearAllCloudData(), clearHevyData(), clearLiftosaurData(), clearStravaData() (+32 more)
+
+### Community 44 - "Community 44"
+Cohesion: 0.07
+Nodes (39): _applyAutoPushBtns(), autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), friendlySyncError(), _gabEnsureEl() (+31 more)
+
+### Community 45 - "Community 45"
 Cohesion: 0.15
 Nodes (39): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+31 more)
 
-### Community 43 - "Community 43"
-Cohesion: 0.11
-Nodes (38): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+30 more)
-
-### Community 44 - "Community 44"
-Cohesion: 0.11
-Nodes (38): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+30 more)
-
-### Community 45 - "Community 45"
-Cohesion: 0.08
-Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+30 more)
-
 ### Community 46 - "Community 46"
-Cohesion: 0.06
-Nodes (38): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), isPremium(), liftoExerciseName() (+30 more)
+Cohesion: 0.11
+Nodes (39): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), calc1RM() (+31 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.06
-Nodes (38): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), isPremium(), liftoExerciseName() (+30 more)
+Cohesion: 0.08
+Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+30 more)
 
 ### Community 48 - "Community 48"
 Cohesion: 0.06
@@ -513,432 +511,432 @@ Cohesion: 0.06
 Nodes (38): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), isPremium(), liftoExerciseName() (+30 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.08
-Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+30 more)
+Cohesion: 0.06
+Nodes (38): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), isPremium(), liftoExerciseName() (+30 more)
 
 ### Community 52 - "Community 52"
-Cohesion: 0.08
-Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+30 more)
+Cohesion: 0.06
+Nodes (38): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), isPremium(), liftoExerciseName() (+30 more)
 
 ### Community 53 - "Community 53"
 Cohesion: 0.07
-Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), connectStrava(), consumeStravaOAuthState(), dismissActivityBar(), friendlySyncError(), _gabEnsureEl() (+30 more)
+Nodes (38): _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab(), getFilteredLiftWorkouts(), getMuscleGroup(), gotoMonth(), gotoWeek() (+30 more)
 
 ### Community 54 - "Community 54"
-Cohesion: 0.11
-Nodes (38): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), calc1RM() (+30 more)
+Cohesion: 0.07
+Nodes (38): ageBandFromAge(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers() (+30 more)
 
 ### Community 55 - "Community 55"
 Cohesion: 0.08
-Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+30 more)
+Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava(), friendlySyncError(), _gabEnsureEl() (+30 more)
 
 ### Community 56 - "Community 56"
+Cohesion: 0.12
+Nodes (38): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), calc1RM() (+30 more)
+
+### Community 57 - "Community 57"
 Cohesion: 0.08
 Nodes (38): autoPushNewToStrava(), connectAPI(), connectHevy(), connectStrava(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+30 more)
 
-### Community 57 - "Community 57"
-Cohesion: 0.15
-Nodes (37): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+29 more)
-
 ### Community 58 - "Community 58"
-Cohesion: 0.11
-Nodes (37): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+29 more)
+Cohesion: 0.14
+Nodes (37): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+29 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.11
 Nodes (37): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+29 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.14
-Nodes (37): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+29 more)
+Cohesion: 0.16
+Nodes (37): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+29 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.12
-Nodes (36): activityIcon(), applyBodyweightDisplay(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter() (+28 more)
+Cohesion: 0.16
+Nodes (37): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+29 more)
 
 ### Community 62 - "Community 62"
-Cohesion: 0.13
-Nodes (36): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), calc1RM() (+28 more)
+Cohesion: 0.06
+Nodes (37): apply1RMFormulaSetting(), applyHybridTabSetting(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab(), getFilteredLiftWorkouts(), gotoMonth() (+29 more)
 
 ### Community 63 - "Community 63"
-Cohesion: 0.07
-Nodes (36): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHiitLabel(), applyHybridTabSetting(), dismissProTeaser(), _getActiveTab(), getAutoReloadPrefs() (+28 more)
+Cohesion: 0.16
+Nodes (37): _animateGoalBars(), chartOpts(), cv(), destroyChart(), effectiveSetWeight(), fmtMonthLabel(), _fwKey(), generateMonthKeys() (+29 more)
 
 ### Community 64 - "Community 64"
-Cohesion: 0.11
-Nodes (36): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), getFilteredCardioWorkouts(), getFilteredLiftWorkouts() (+28 more)
+Cohesion: 0.08
+Nodes (37): _applyAutoPushBtns(), autoPushNewToStrava(), clearAllSampleData(), connectAPI(), connectHevy(), dismissActivityBar(), friendlySyncError(), _gabEnsureEl() (+29 more)
 
 ### Community 65 - "Community 65"
+Cohesion: 0.08
+Nodes (37): ageBandFromAge(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers() (+29 more)
+
+### Community 66 - "Community 66"
 Cohesion: 0.12
 Nodes (36): Annie WOD Analysis Page, Badger Mark Carter Memorial Story, Badger WOD Analysis Page, Cindy WOD Analysis Page, Diane WOD Analysis Page, DT Timothy Davis Memorial Story, DT WOD Analysis Page, Elizabeth WOD Analysis Page (+28 more)
 
-### Community 66 - "Community 66"
-Cohesion: 0.15
-Nodes (35): buildAllWorkouts(), clearAllCloudData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData(), deleteCredentialFromCloud() (+27 more)
-
 ### Community 67 - "Community 67"
-Cohesion: 0.08
-Nodes (35): ageBandFromAge(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers() (+27 more)
+Cohesion: 0.11
+Nodes (35): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData() (+27 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.13
-Nodes (35): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+27 more)
+Cohesion: 0.09
+Nodes (35): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava(), friendlySyncError() (+27 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.14
-Nodes (34): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+26 more)
+Cohesion: 0.09
+Nodes (35): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava(), friendlySyncError() (+27 more)
 
 ### Community 70 - "Community 70"
-Cohesion: 0.14
-Nodes (34): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+26 more)
+Cohesion: 0.07
+Nodes (35): _attachToWorkout(), closeLogWorkout(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _fillWdNavPreview(), _getActiveTab(), getFilteredLiftWorkouts() (+27 more)
 
 ### Community 71 - "Community 71"
-Cohesion: 0.07
-Nodes (34): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), consumeStravaOAuthState(), dismissProTeaser(), getAutoReloadPrefs(), getLastSync() (+26 more)
+Cohesion: 0.08
+Nodes (35): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), friendlySyncError(), _gabEnsureEl(), _gabRender() (+27 more)
 
 ### Community 72 - "Community 72"
-Cohesion: 0.06
-Nodes (34): _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON() (+26 more)
+Cohesion: 0.12
+Nodes (35): activityIcon(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), calc1RM(), computeEffortScores() (+27 more)
 
 ### Community 73 - "Community 73"
 Cohesion: 0.07
 Nodes (34): _buildFeedbackHref(), _buildWhiteboardSection(), dismissProTeaser(), _getActiveTab(), _getAttachCandidates(), gotoMonth(), gotoWeek(), gotoWorkout() (+26 more)
 
 ### Community 74 - "Community 74"
-Cohesion: 0.09
-Nodes (34): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+26 more)
+Cohesion: 0.06
+Nodes (34): _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON() (+26 more)
 
 ### Community 75 - "Community 75"
-Cohesion: 0.09
-Nodes (34): autoPushNewToStrava(), connectAPI(), connectHevy(), consumeStravaOAuthState(), dismissActivityBar(), fetchStravaActivities(), friendlySyncError(), _gabEnsureEl() (+26 more)
+Cohesion: 0.08
+Nodes (34): ageBandFromAge(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers() (+26 more)
 
 ### Community 76 - "Community 76"
-Cohesion: 0.17
-Nodes (34): _animateGoalBars(), chartOpts(), cv(), destroyChart(), fmtMonthLabel(), _fwKey(), generateMonthKeys(), generateWeekKeys() (+26 more)
+Cohesion: 0.07
+Nodes (33): apply1RMFormulaSetting(), applyHybridTabSetting(), _buildFeedbackHref(), consumeStravaOAuthState(), dismissProTeaser(), _getActiveTab(), getLastSync(), gotoMonth() (+25 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.09
-Nodes (33): autoPushNewToStrava(), connectAPI(), connectHevy(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava(), friendlySyncError(), _gabEnsureEl() (+25 more)
+Cohesion: 0.12
+Nodes (33): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData() (+25 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.09
-Nodes (33): autoPushNewToStrava(), connectAPI(), connectHevy(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava(), friendlySyncError(), _gabEnsureEl() (+25 more)
-
-### Community 79 - "Community 79"
-Cohesion: 0.08
-Nodes (33): _buildComboList(), _collectWbExercises(), dismissProTeaser(), _getActiveTab(), getExerciseList(), getFilteredLiftWorkouts(), gotoMonth(), gotoStrengthProgress() (+25 more)
-
-### Community 80 - "Community 80"
 Cohesion: 0.07
 Nodes (33): _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON() (+25 more)
 
+### Community 79 - "Community 79"
+Cohesion: 0.1
+Nodes (33): ageBandFromAge(), applyBodyweightDisplay(), dispUnit(), filterPRs(), findWeightClass(), formatWorkoutForStrava(), getAdjustedStandards(), _getAgeMultipliers() (+25 more)
+
+### Community 80 - "Community 80"
+Cohesion: 0.09
+Nodes (33): autoPushNewToStrava(), connectAPI(), connectHevy(), dismissActivityBar(), fetchStravaActivities(), formatWorkoutForStrava(), friendlySyncError(), _gabEnsureEl() (+25 more)
+
 ### Community 81 - "Community 81"
 Cohesion: 0.08
-Nodes (33): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), _buildComboList(), _collectWbExercises(), _defaultManualName(), getExerciseList(), getFilteredCardioWorkouts() (+25 more)
+Nodes (33): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHiitLabel(), applyHybridTabSetting(), applyTheme(), getAutoReloadPrefs(), initApp() (+25 more)
 
 ### Community 82 - "Community 82"
-Cohesion: 0.07
-Nodes (32): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), _buildFeedbackHref(), consumeStravaOAuthState(), getAutoReloadPrefs(), getLastSync() (+24 more)
-
-### Community 83 - "Community 83"
-Cohesion: 0.07
-Nodes (32): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), applyTheme(), dismissProTeaser(), _getActiveTab(), getAutoReloadPrefs() (+24 more)
-
-### Community 84 - "Community 84"
 Cohesion: 0.16
 Nodes (32): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+24 more)
 
+### Community 83 - "Community 83"
+Cohesion: 0.16
+Nodes (32): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+24 more)
+
+### Community 84 - "Community 84"
+Cohesion: 0.07
+Nodes (32): _buildComboList(), _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab(), getExerciseHistory(), getExerciseList(), getFilteredExerciseHistory() (+24 more)
+
 ### Community 85 - "Community 85"
-Cohesion: 0.14
-Nodes (32): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), computeEffortScores() (+24 more)
+Cohesion: 0.09
+Nodes (32): ageBandFromAge(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers() (+24 more)
 
 ### Community 86 - "Community 86"
-Cohesion: 0.08
-Nodes (32): _attachToWorkout(), closeLogWorkout(), _collectWbExercises(), _defaultManualName(), _fillWdNavPreview(), getFilteredLiftWorkouts(), getMuscleGroup(), guessGroup() (+24 more)
+Cohesion: 0.12
+Nodes (31): applyCustomRange(), applyHiitLabel(), _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate() (+23 more)
 
 ### Community 87 - "Community 87"
-Cohesion: 0.14
-Nodes (32): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), computeEffortScores() (+24 more)
+Cohesion: 0.08
+Nodes (31): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), _buildFeedbackHref(), consumeStravaOAuthState(), getAutoReloadPrefs(), getLastSync() (+23 more)
 
 ### Community 88 - "Community 88"
-Cohesion: 0.09
-Nodes (31): _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab(), getFilteredLiftWorkouts(), gotoMonth(), gotoWeek(), gotoWorkout() (+23 more)
+Cohesion: 0.11
+Nodes (31): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHiitLabel(), applyHybridTabSetting(), consumeStravaOAuthState(), getAutoReloadPrefs(), getLastSync(), handleStravaCallback() (+23 more)
 
 ### Community 89 - "Community 89"
+Cohesion: 0.18
+Nodes (31): buildAllWorkouts(), clearAllCloudData(), clearAllSampleData(), clearDemoAndConnect(), clearHevyData(), clearLiftosaurData(), clearStravaData(), clearStrongData() (+23 more)
+
+### Community 90 - "Community 90"
+Cohesion: 0.08
+Nodes (30): _buildComboList(), _collectWbExercises(), dismissProTeaser(), _getActiveTab(), getExerciseList(), getFilteredLiftWorkouts(), gotoMonth(), gotoWeek() (+22 more)
+
+### Community 91 - "Community 91"
 Cohesion: 0.07
 Nodes (30): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), getMuscleGroup(), guessGroup(), _handleWbFiles(), isPremium(), loadSubscriptionStatus() (+22 more)
 
-### Community 90 - "Community 90"
-Cohesion: 0.13
-Nodes (30): _applyAutoPushBtns(), applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), getHiitLabel() (+22 more)
-
-### Community 91 - "Community 91"
-Cohesion: 0.15
-Nodes (30): activityIcon(), applyBodyweightDisplay(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), computeEffortScores() (+22 more)
-
 ### Community 92 - "Community 92"
 Cohesion: 0.08
-Nodes (29): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), _buildFeedbackHref(), getAutoReloadPrefs(), getLastSync(), initApp() (+21 more)
+Nodes (30): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyBodyweightDisplay(), applyHiitLabel(), applyHybridTabSetting(), applyTheme(), getAutoReloadPrefs() (+22 more)
 
 ### Community 93 - "Community 93"
+Cohesion: 0.11
+Nodes (29): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), getAutoReloadPrefs(), getLastSync(), initApp(), initAppForCurrentSession(), _initSettingsUI() (+21 more)
+
+### Community 94 - "Community 94"
+Cohesion: 0.13
+Nodes (29): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts() (+21 more)
+
+### Community 95 - "Community 95"
 Cohesion: 0.09
 Nodes (29): _attachToWorkout(), _buildComboList(), closeLogWorkout(), _collectWbExercises(), _defaultManualName(), _fillWdNavPreview(), getExerciseList(), getFilteredLiftWorkouts() (+21 more)
 
-### Community 94 - "Community 94"
-Cohesion: 0.15
-Nodes (28): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), getHiitLabel(), invalidateRenderCache() (+20 more)
-
-### Community 95 - "Community 95"
-Cohesion: 0.16
-Nodes (23): activityType(), build(), canonical(), cardioExercise(), classify(), compatible(), decide(), localDay() (+15 more)
-
 ### Community 96 - "Community 96"
-Cohesion: 0.15
-Nodes (27): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), _getActiveTab(), invalidateRenderCache(), refreshAllCharts() (+19 more)
+Cohesion: 0.13
+Nodes (29): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts() (+21 more)
 
 ### Community 97 - "Community 97"
-Cohesion: 0.1
-Nodes (27): ageBandFromAge(), calc1RM(), computeCumulativeMetrics(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs() (+19 more)
+Cohesion: 0.14
+Nodes (28): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), _getActiveTab(), invalidateRenderCache() (+20 more)
 
 ### Community 98 - "Community 98"
-Cohesion: 0.15
-Nodes (27): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts() (+19 more)
+Cohesion: 0.1
+Nodes (28): ageBandFromAge(), calc1RM(), computeCumulativeMetrics(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs() (+20 more)
 
 ### Community 99 - "Community 99"
-Cohesion: 0.13
-Nodes (27): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), getAutoReloadPrefs(), initApp(), initAppForCurrentSession(), _initSettingsUI() (+19 more)
+Cohesion: 0.09
+Nodes (28): _collectWbExercises(), _defaultManualName(), dismissProTeaser(), _getActiveTab(), gotoMonth(), gotoWeek(), gotoWorkout(), hydrateSavedWorkouts() (+20 more)
 
 ### Community 100 - "Community 100"
-Cohesion: 0.15
-Nodes (27): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts() (+19 more)
+Cohesion: 0.09
+Nodes (27): _applyAutoPushBtns(), _applyAutoReloadBtns(), applyTheme(), autoPushNewToStrava(), formatWorkoutForStrava(), getAutoReloadPrefs(), _getPushedIds(), getValidStravaToken() (+19 more)
 
 ### Community 101 - "Community 101"
 Cohesion: 0.16
-Nodes (26): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), getHiitLabel(), invalidateRenderCache() (+18 more)
+Nodes (23): activityType(), build(), canonical(), cardioExercise(), classify(), compatible(), decide(), localDay() (+15 more)
 
 ### Community 102 - "Community 102"
-Cohesion: 0.1
-Nodes (26): _collectWbExercises(), _defaultManualName(), getFilteredLiftWorkouts(), getMuscleGroup(), guessGroup(), hydrateSavedWorkouts(), _initExerciseCombo(), loadData() (+18 more)
+Cohesion: 0.13
+Nodes (27): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), getAutoReloadPrefs(), initApp(), initAppForCurrentSession(), _initSettingsUI() (+19 more)
 
 ### Community 103 - "Community 103"
-Cohesion: 0.12
-Nodes (26): _applyAutoReloadBtns(), applyCustomRange(), applyHiitLabel(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), getAutoReloadPrefs(), invalidateRenderCache() (+18 more)
+Cohesion: 0.13
+Nodes (27): activityIcon(), _attachToWorkout(), _buildEffortCard(), _buildWDLifting(), _buildWDStrava(), _buildWorkoutCard(), _buildWorkoutFooter(), calc1RM() (+19 more)
 
 ### Community 104 - "Community 104"
-Cohesion: 0.12
-Nodes (25): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredCardioWorkouts(), getFilteredHiitActivities(), getFilteredStravaActivities() (+17 more)
+Cohesion: 0.15
+Nodes (27): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts() (+19 more)
 
 ### Community 105 - "Community 105"
-Cohesion: 0.16
-Nodes (25): applyCustomRange(), applyHiitLabel(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts() (+17 more)
+Cohesion: 0.1
+Nodes (26): _attachToWorkout(), closeLogWorkout(), _collectWbExercises(), _defaultManualName(), _fillWdNavPreview(), getFilteredLiftWorkouts(), hydrateSavedWorkouts(), _initExerciseCombo() (+18 more)
 
 ### Community 106 - "Community 106"
+Cohesion: 0.13
+Nodes (26): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), applyTheme(), getAutoReloadPrefs(), initApp(), initAppForCurrentSession(), _initSettingsUI() (+18 more)
+
+### Community 107 - "Community 107"
 Cohesion: 0.11
 Nodes (25): _collectWbExercises(), _defaultManualName(), getFilteredLiftWorkouts(), getMuscleGroup(), guessGroup(), _initExerciseCombo(), loadData(), loadSampleData() (+17 more)
 
-### Community 107 - "Community 107"
-Cohesion: 0.14
-Nodes (25): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHiitLabel(), applyHybridTabSetting(), getAutoReloadPrefs(), initApp(), initAppForCurrentSession(), _initSettingsUI() (+17 more)
-
 ### Community 108 - "Community 108"
-Cohesion: 0.16
-Nodes (25): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts(), save1RMFormula() (+17 more)
-
-### Community 109 - "Community 109"
-Cohesion: 0.16
-Nodes (25): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), refreshAllCharts(), save1RMFormula() (+17 more)
-
-### Community 110 - "Community 110"
 Cohesion: 0.14
 Nodes (25): Subscriptions Table, Anthropic Messages API, Delete Account Edge Function, Hevy API, Connected Services Table, User Preferences Table, Workouts Table, Liftosaur API (+17 more)
 
+### Community 109 - "Community 109"
+Cohesion: 0.17
+Nodes (24): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), invalidateRenderCache(), refreshAllCharts(), save1RMFormula(), saveAllPreferences() (+16 more)
+
+### Community 110 - "Community 110"
+Cohesion: 0.09
+Nodes (24): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), _handleWbFiles(), isPremium(), loadSubscriptionStatus(), openLogWorkout(), _parseForNewWorkout() (+16 more)
+
 ### Community 111 - "Community 111"
-Cohesion: 0.12
-Nodes (24): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredCardioWorkouts(), getFilteredHiitActivities(), getFilteredStravaActivities() (+16 more)
+Cohesion: 0.09
+Nodes (24): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), _handleWbFiles(), isPremium(), loadSubscriptionStatus(), openLogWorkout(), _parseForNewWorkout() (+16 more)
 
 ### Community 112 - "Community 112"
-Cohesion: 0.09
-Nodes (24): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), _handleWbFiles(), isPremium(), loadSubscriptionStatus(), openLogWorkout(), _parseForNewWorkout() (+16 more)
+Cohesion: 0.11
+Nodes (24): _buildComboList(), _collectWbExercises(), _defaultManualName(), getExerciseList(), getFilteredLiftWorkouts(), hydrateSavedWorkouts(), _initExerciseCombo(), loadData() (+16 more)
 
 ### Community 113 - "Community 113"
-Cohesion: 0.09
-Nodes (24): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), _handleWbFiles(), isPremium(), loadSubscriptionStatus(), openLogWorkout(), _parseForNewWorkout() (+16 more)
+Cohesion: 0.17
+Nodes (24): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), invalidateRenderCache(), refreshAllCharts(), save1RMFormula(), saveAllPreferences() (+16 more)
 
 ### Community 114 - "Community 114"
-Cohesion: 0.13
-Nodes (24): applyCustomRange(), applyHiitLabel(), closePeriodMore(), _closePeriodMoreOutside(), invalidateRenderCache(), renderCalendar(), save1RMFormula(), saveAllPreferences() (+16 more)
+Cohesion: 0.17
+Nodes (24): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), invalidateRenderCache(), refreshAllCharts(), save1RMFormula(), saveAllPreferences() (+16 more)
 
 ### Community 115 - "Community 115"
 Cohesion: 0.09
 Nodes (23): _buildFeedbackHref(), _buildWhiteboardSection(), _getAttachCandidates(), _handleWbFiles(), isPremium(), loadSubscriptionStatus(), openLogWorkout(), _parseForNewWorkout() (+15 more)
 
 ### Community 116 - "Community 116"
-Cohesion: 0.11
-Nodes (23): _buildComboList(), _collectWbExercises(), _defaultManualName(), _getActiveTab(), getExerciseList(), getFilteredLiftWorkouts(), hydrateSavedWorkouts(), _initExerciseCombo() (+15 more)
+Cohesion: 0.15
+Nodes (23): apply1RMFormulaSetting(), _applyAutoReloadBtns(), applyHybridTabSetting(), getAutoReloadPrefs(), initApp(), initAppForCurrentSession(), _initSettingsUI(), loadCredentialsFromCloud() (+15 more)
 
 ### Community 117 - "Community 117"
-Cohesion: 0.13
-Nodes (23): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), save1RMFormula(), saveAllPreferences() (+15 more)
+Cohesion: 0.11
+Nodes (23): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHybridTabSetting(), getAutoReloadPrefs(), getLastSync(), initApp(), initAppForCurrentSession() (+15 more)
 
 ### Community 118 - "Community 118"
-Cohesion: 0.12
-Nodes (22): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+14 more)
-
-### Community 119 - "Community 119"
 Cohesion: 0.18
 Nodes (18): budgetState(), cached(), db(), draw(), esc(), fetchDetails(), load(), mount() (+10 more)
 
+### Community 119 - "Community 119"
+Cohesion: 0.12
+Nodes (22): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+14 more)
+
 ### Community 120 - "Community 120"
-Cohesion: 0.12
-Nodes (22): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+14 more)
-
-### Community 121 - "Community 121"
-Cohesion: 0.12
-Nodes (22): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+14 more)
-
-### Community 122 - "Community 122"
-Cohesion: 0.12
-Nodes (22): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+14 more)
-
-### Community 123 - "Community 123"
 Cohesion: 0.13
 Nodes (22): Two Column Analysis Card Layout, Barbellistics Analytics Dashboard, Workout Date Timeline, 16+ Endurance Rep Range, 7-10 Hypertrophy Rep Range, Light Theme Top Navigation, Period Filter Control, 1-3 Power Rep Range (+14 more)
 
-### Community 124 - "Community 124"
+### Community 121 - "Community 121"
 Cohesion: 0.12
 Nodes (22): All-Time Strength Records Panel, Average E1RM Change +116.7 Percent Metric, Barbellistics Header, Bench Press Declining Record Row, Deadlift Record Row, Exercise Record Rows, 57 Exercises Tracked Metric, Front Squat Declining Record Row (+14 more)
 
-### Community 125 - "Community 125"
-Cohesion: 0.11
-Nodes (21): ageBandFromAge(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getPreviousPeriodRange(), _getStrengthStandards(), _populateCmpFilters() (+13 more)
+### Community 122 - "Community 122"
+Cohesion: 0.2
+Nodes (21): applyCustomRange(), applyTheme(), closePeriodMore(), _closePeriodMoreOutside(), invalidateRenderCache(), refreshAllCharts(), save1RMFormula(), saveAllPreferences() (+13 more)
 
-### Community 126 - "Community 126"
-Cohesion: 0.12
-Nodes (21): _attachToWorkout(), closeLogWorkout(), _collectWbExercises(), _defaultManualName(), _fillWdNavPreview(), getFilteredLiftWorkouts(), _initExerciseCombo(), loadData() (+13 more)
-
-### Community 127 - "Community 127"
-Cohesion: 0.11
-Nodes (21): _buildComboList(), dismissProTeaser(), _getActiveTab(), _getExAllSets(), getExerciseHistory(), getExerciseList(), getFilteredExerciseHistory(), gotoMonth() (+13 more)
-
-### Community 128 - "Community 128"
-Cohesion: 0.14
-Nodes (21): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), computeCumulativeMetrics(), getFilteredCardioWorkouts(), getFilteredWorkouts(), getPeriodRange(), getPeriodStart() (+13 more)
-
-### Community 129 - "Community 129"
-Cohesion: 0.14
-Nodes (20): computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart(), getPreviousPeriodRange(), _populateCmpFilters() (+12 more)
-
-### Community 130 - "Community 130"
+### Community 123 - "Community 123"
 Cohesion: 0.13
 Nodes (20): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+12 more)
 
-### Community 131 - "Community 131"
-Cohesion: 0.11
-Nodes (20): _appendWorkoutPage(), _attachToWorkout(), _clearWorkoutHash(), closeWorkoutDetail(), _fillWdNavPreview(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions() (+12 more)
-
-### Community 132 - "Community 132"
-Cohesion: 0.14
-Nodes (20): _buildComboList(), _collectWbExercises(), _defaultManualName(), getExerciseList(), getFilteredLiftWorkouts(), hydrateSavedWorkouts(), _initExerciseCombo(), loadData() (+12 more)
-
-### Community 133 - "Community 133"
+### Community 124 - "Community 124"
 Cohesion: 0.12
 Nodes (20): ageBandFromAge(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getPreviousPeriodRange(), _getStrengthStandards(), renderCmpRaceChart() (+12 more)
 
-### Community 134 - "Community 134"
-Cohesion: 0.13
-Nodes (20): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+12 more)
+### Community 125 - "Community 125"
+Cohesion: 0.11
+Nodes (20): _appendWorkoutPage(), _attachToWorkout(), _clearWorkoutHash(), closeWorkoutDetail(), _fillWdNavPreview(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions() (+12 more)
 
-### Community 135 - "Community 135"
-Cohesion: 0.13
-Nodes (20): ageBandFromAge(), calc1RM(), filterPRs(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getAllPRs(), getAllTrueMaxes() (+12 more)
+### Community 126 - "Community 126"
+Cohesion: 0.14
+Nodes (20): computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart(), getPreviousPeriodRange(), _populateCmpFilters() (+12 more)
 
-### Community 136 - "Community 136"
+### Community 127 - "Community 127"
 Cohesion: 0.18
 Nodes (18): addCell(), addClientIdentityCell(), checkAccess(), currentSession(), formatDate(), load(), matchesFilter(), open() (+10 more)
 
-### Community 137 - "Community 137"
-Cohesion: 0.16
-Nodes (19): computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart(), getPreviousPeriodRange(), _populateCmpFilters() (+11 more)
+### Community 128 - "Community 128"
+Cohesion: 0.13
+Nodes (19): ageBandFromAge(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getPreviousPeriodRange(), _getStrengthStandards(), _populateCmpFilters() (+11 more)
 
-### Community 138 - "Community 138"
+### Community 129 - "Community 129"
 Cohesion: 0.28
 Nodes (16): hydrateSavedWorkouts(), action(), activities(), cancel(), connect(), disconnect(), load(), merge() (+8 more)
 
-### Community 139 - "Community 139"
+### Community 130 - "Community 130"
+Cohesion: 0.12
+Nodes (18): _applyAutoPushBtns(), _applyAutoReloadBtns(), applyTheme(), getAutoReloadPrefs(), isStravaAutoPush(), save1RMFormula(), saveBodyweight(), saveHybridTabPref() (+10 more)
+
+### Community 131 - "Community 131"
 Cohesion: 0.13
-Nodes (18): ageBandFromAge(), computeCumulativeMetrics(), findWeightClass(), getAdjustedStandards(), _getAgeMultipliers(), getPreviousPeriodRange(), _getStrengthStandards(), renderCmpSummaryCards() (+10 more)
+Nodes (18): _attachToWorkout(), closeLogWorkout(), _collectWbExercises(), _defaultManualName(), _fillWdNavPreview(), loadData(), loadSampleData(), loadSampleData_LEGACY() (+10 more)
 
-### Community 140 - "Community 140"
-Cohesion: 0.16
-Nodes (18): computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart(), getPreviousPeriodRange(), _populateCmpFilters() (+10 more)
-
-### Community 141 - "Community 141"
-Cohesion: 0.16
-Nodes (18): computeCumulativeMetrics(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart(), getPreviousPeriodRange(), _populateCmpFilters(), renderCardioCharts() (+10 more)
-
-### Community 142 - "Community 142"
+### Community 132 - "Community 132"
 Cohesion: 0.16
 Nodes (18): Barbellistics Analytics Dashboard, Core Category Small Share, Workout Density Efficiency Explanation, Legs Share 18 Percent, Monthly Volume By Muscle Group Chart, More Period Dropdown, Multi Card Chart Layout, Muscle Balance Health Explanation (+10 more)
 
-### Community 143 - "Community 143"
+### Community 133 - "Community 133"
 Cohesion: 0.2
 Nodes (18): Average Duration 51 Minutes Per Session, Average Effort 57, Average 4.2 Activities Per Week, Barbellistics Fitness Analytics App, Calendar Color Legend For Lifting Cardio Crossfit Mixed, Card Based Analytics Layout, Monthly Volume Chart In Pounds Lifted, Overview Tab (+10 more)
 
-### Community 144 - "Community 144"
+### Community 134 - "Community 134"
+Cohesion: 0.18
+Nodes (17): computeCumulativeMetrics(), getAnalyticsActivities(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart(), getPreviousPeriodRange(), renderCardioStats() (+9 more)
+
+### Community 135 - "Community 135"
 Cohesion: 0.19
 Nodes (17): Back Squat Standard 375 lb Intermediate, Barbell Row Standard 241 lb Intermediate, Bench Press Standard 278 lb Intermediate, Exercise Standards Card Grid, Deadlift Standard 465 lb Intermediate, Front Squat Standard 305 lb Intermediate, Hip Thrust Standard 327 lb Novice, Incline Bench Press Standard 240 lb Intermediate (+9 more)
 
-### Community 145 - "Community 145"
+### Community 136 - "Community 136"
 Cohesion: 0.21
 Nodes (11): readFile(), readFile(), readFile(), readFile(), readFile(), readFile(), assertUnusedTag(), checksums() (+3 more)
 
-### Community 146 - "Community 146"
+### Community 137 - "Community 137"
+Cohesion: 0.17
+Nodes (16): computeCumulativeMetrics(), getAnalyticsActivities(), getExerciseHistory(), getFilteredExerciseHistory(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart() (+8 more)
+
+### Community 138 - "Community 138"
+Cohesion: 0.23
+Nodes (16): applyCustomRange(), applyHiitLabel(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), getHiitLabel(), invalidateRenderCache(), renderStats() (+8 more)
+
+### Community 139 - "Community 139"
 Cohesion: 0.2
 Nodes (16): 1RM Estimation Formula, Alternative 1RM Formulas, Bodyweight Exercise Multipliers, Bodyweight Input, Bodyweight Volume, Card-Based Settings Layout, Crossfit Label Value, Epley Formula (+8 more)
 
-### Community 147 - "Community 147"
+### Community 140 - "Community 140"
+Cohesion: 0.19
+Nodes (15): computeCumulativeMetrics(), getAnalyticsActivities(), getExerciseHistory(), getFilteredExerciseHistory(), getFilteredHiitActivities(), getFilteredStravaActivities(), getPeriodRange(), getPeriodStart() (+7 more)
+
+### Community 141 - "Community 141"
 Cohesion: 0.16
 Nodes (15): Analytics Navigation Tabs, Barbellistics Brand Header, Cardio Dominant Training Split, Cardio Sessions Metric, CrossFit HIIT Sessions Metric, Hybrid Training View, Modality Color System, Overall Summary Cards (+7 more)
 
-### Community 148 - "Community 148"
+### Community 142 - "Community 142"
 Cohesion: 0.17
 Nodes (15): Auto Reload On Open Setting, Data Management Tab, Data Sources Tab, Hevy API Integration, Liftosaur API Integration, Liftosaur Connected Status With 200 Workouts Synced, Top Period Navigation With 1 Year Selected, Preferences Tab (+7 more)
 
-### Community 149 - "Community 149"
+### Community 143 - "Community 143"
 Cohesion: 0.15
 Nodes (14): _appendWorkoutPage(), _clearWorkoutHash(), closeWorkoutDetail(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags() (+6 more)
 
-### Community 150 - "Community 150"
+### Community 144 - "Community 144"
 Cohesion: 0.15
 Nodes (14): _appendWorkoutPage(), _clearWorkoutHash(), closeWorkoutDetail(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags() (+6 more)
 
-### Community 151 - "Community 151"
+### Community 145 - "Community 145"
 Cohesion: 0.15
 Nodes (14): _appendWorkoutPage(), _clearWorkoutHash(), closeWorkoutDetail(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags() (+6 more)
 
-### Community 152 - "Community 152"
-Cohesion: 0.14
-Nodes (14): apply1RMFormulaSetting(), applyHybridTabSetting(), dismissProTeaser(), _getActiveTab(), gotoMonth(), gotoWeek(), gotoWorkout(), _initSettingsUI() (+6 more)
-
-### Community 153 - "Community 153"
-Cohesion: 0.16
-Nodes (14): apply1RMFormulaSetting(), _applyAutoPushBtns(), _applyAutoReloadBtns(), applyHiitLabel(), applyHybridTabSetting(), getAutoReloadPrefs(), _initSettingsUI(), isStravaAutoPush() (+6 more)
-
-### Community 154 - "Community 154"
-Cohesion: 0.19
-Nodes (14): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), getFilteredCardioWorkouts(), getFilteredLiftWorkouts(), getFilteredWorkouts(), _initExerciseCombo(), renderCalendar() (+6 more)
-
-### Community 155 - "Community 155"
+### Community 146 - "Community 146"
 Cohesion: 0.15
-Nodes (14): loadWorkoutsFromCloud, Supabase Browser Client, syncStravaActivities, syncWorkoutsToCloud, Browser Backend Secret Boundary, Supabase Data Model, Scalability and Data Layer Plan, Security Non-Negotiables (+6 more)
+Nodes (14): dismissProTeaser(), _getActiveTab(), gotoMonth(), gotoStrengthProgress(), gotoWeek(), gotoWorkout(), selectExercise(), showProTeaser() (+6 more)
 
-### Community 156 - "Community 156"
+### Community 147 - "Community 147"
 Cohesion: 0.25
 Nodes (14): Body Part Filter Chips, Cumulative Volume Comparison Chart, Current Period Line, Duration Metric Card, Effort Metric Card, Exercise Dropdown Filter, Period vs Period Dashboard, Previous Period Line (+6 more)
 
-### Community 157 - "Community 157"
+### Community 148 - "Community 148"
 Cohesion: 0.21
 Nodes (14): Workout Activity List, All Workouts Tab, Barbellistics Fitness Analytics Dashboard, Cardio Workout Row, Search And Activity Filters, Performance Score Ring, Period Selector, List Workouts Screenshot (+6 more)
+
+### Community 149 - "Community 149"
+Cohesion: 0.18
+Nodes (13): clearAllSampleData(), clearDemoAndConnect(), dismissProTeaser(), _getActiveTab(), gotoMonth(), gotoWeek(), gotoWorkout(), showProTeaser() (+5 more)
+
+### Community 150 - "Community 150"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 151 - "Community 151"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 152 - "Community 152"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 153 - "Community 153"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 154 - "Community 154"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 155 - "Community 155"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 156 - "Community 156"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+
+### Community 157 - "Community 157"
+Cohesion: 0.18
+Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
 
 ### Community 158 - "Community 158"
 Cohesion: 0.18
@@ -950,211 +948,211 @@ Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel()
 
 ### Community 160 - "Community 160"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 161 - "Community 161"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 162 - "Community 162"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 163 - "Community 163"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 164 - "Community 164"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 165 - "Community 165"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 166 - "Community 166"
 Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
 
 ### Community 167 - "Community 167"
-Cohesion: 0.18
-Nodes (12): checkAccess(), currentSession(), formatDate(), load(), periodLabel(), renderDashboard(), renderRows(), request() (+4 more)
+Cohesion: 0.32
+Nodes (12): applyCustomRange(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), setPeriod(), setPeriodFromMore(), setPeriodFromSelect() (+4 more)
 
 ### Community 168 - "Community 168"
 Cohesion: 0.32
 Nodes (12): applyCustomRange(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), setPeriod(), setPeriodFromMore(), setPeriodFromSelect() (+4 more)
 
 ### Community 169 - "Community 169"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
+Cohesion: 0.32
+Nodes (12): applyCustomRange(), closePeriodMore(), _closePeriodMoreOutside(), fmtDate(), invalidateRenderCache(), setPeriod(), setPeriodFromMore(), setPeriodFromSelect() (+4 more)
 
 ### Community 170 - "Community 170"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
-
-### Community 171 - "Community 171"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
-
-### Community 172 - "Community 172"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
-
-### Community 173 - "Community 173"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
-
-### Community 174 - "Community 174"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
-
-### Community 175 - "Community 175"
-Cohesion: 0.18
-Nodes (12): _appendWorkoutPage(), filterWorkoutsList(), handleSearchKey(), hideSearchSuggestions(), _renderFilteredWorkouts(), _renderSearchTags(), _restoreWorkoutFromHash(), setWorkoutSort() (+4 more)
-
-### Community 176 - "Community 176"
 Cohesion: 0.24
 Nodes (12): Barbellistics header with fitness analytics tagline and period controls, Squat estimated 1RM chart shows fluctuating strength history from late 2022 to late 2025 with peaks near 375 lb and several sharp low outliers in 2025, Dashboard design uses light background, white rounded cards, muted blue-gray labels, and orange active accents, Estimated 1RM metric selected for charting strength progress in pounds, Exercise selector set to Squat (50x) with quick filter chips for Pull Up, Squat, Bench Press, Push Up, and Bent Over Row, Progress navigation tabs with Strength Progress selected, Period segmented control with This week selected and options through 1 year plus More, Barbellistics progress tab screenshot showing strength analytics (+4 more)
 
-### Community 177 - "Community 177"
+### Community 171 - "Community 171"
 Cohesion: 0.23
 Nodes (12): All Workouts Tab, Barbellistics Analytics App, Exercise Breakdown Table, Expanded Workout Detail Card, High Effort Score, Liftosaur Data Source, Period Selector, Workout Details Screenshot (+4 more)
 
-### Community 178 - "Community 178"
-Cohesion: 0.24
-Nodes (11): Logged-In App Shell, Chart.js and Supabase Browser Assets, Workout Detail Overlay, initApp, showDashboard, upsertChart, Robots Indexing Policy, Mobile PWA Polish Session (+3 more)
+### Community 172 - "Community 172"
+Cohesion: 0.18
+Nodes (11): allWorkouts Canonical List, buildAllWorkouts, Workout Merge Model, Workout Merge and Classification Notes, Source Parser and Normalizer Modules, Small State Container, Persist Viewer IndexedDB Cache, Persist to Liftosaur Export (+3 more)
 
-### Community 179 - "Community 179"
+### Community 173 - "Community 173"
 Cohesion: 0.4
 Nodes (8): button(), cancel(), message(), mountWorkout(), photo(), refresh(), rowsFor(), setup()
 
-### Community 180 - "Community 180"
+### Community 174 - "Community 174"
 Cohesion: 0.22
 Nodes (10): liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON(), liftoTitleCase(), parseExerciseLine(), parseHeader(), parseLiftoHistory(), parseLiftosaurExport() (+2 more)
 
-### Community 181 - "Community 181"
-Cohesion: 0.31
-Nodes (10): calc1RM(), filterPRs(), getAllPRs(), getAllTrueMaxes(), getExerciseHistory(), getFilteredExerciseHistory(), renderPRRows(), renderPRStats() (+2 more)
-
-### Community 182 - "Community 182"
-Cohesion: 0.29
-Nodes (10): _applyAutoPushBtns(), autoPushNewToStrava(), _getPushedIds(), getValidStravaToken(), isStravaAutoPush(), _pushWorkoutsToStrava(), pushWorkoutToStrava(), _savePushedIds() (+2 more)
-
-### Community 183 - "Community 183"
+### Community 175 - "Community 175"
 Cohesion: 0.24
 Nodes (10): _buildComboList(), _getExAllSets(), getExerciseHistory(), getExerciseList(), getFilteredExerciseHistory(), gotoStrengthProgress(), populateProgressSelect(), renderProgressChart() (+2 more)
 
-### Community 184 - "Community 184"
+### Community 176 - "Community 176"
 Cohesion: 0.24
 Nodes (10): _buildComboList(), _getExAllSets(), getExerciseHistory(), getExerciseList(), getFilteredExerciseHistory(), gotoStrengthProgress(), populateProgressSelect(), renderProgressChart() (+2 more)
 
-### Community 185 - "Community 185"
+### Community 177 - "Community 177"
+Cohesion: 0.2
+Nodes (10): Account Deletion Flow, downloadAllUserData, Security Non-Negotiables, Google Tag Manager on Marketing Pages, Privacy Page Redirects to Security Page, Export and Delete Data Controls, Privacy Data and Security Policy, Marketing Tracking Boundary (+2 more)
+
+### Community 178 - "Community 178"
 Cohesion: 0.53
 Nodes (7): computeAnalytics(), escapeHtml(), getExerciseVolume(), initWodPage(), renderAllCharts(), renderGauge(), renderTimeline()
 
-### Community 186 - "Community 186"
+### Community 179 - "Community 179"
+Cohesion: 0.22
+Nodes (9): dismissProTeaser(), gotoMonth(), gotoWeek(), gotoWorkout(), showProTeaser(), switchTab(), switchTabFromMore(), syncMobBar() (+1 more)
+
+### Community 180 - "Community 180"
 Cohesion: 0.42
 Nodes (7): anonymousClientLabel(), clientDisplayName(), clientEmail(), corsHeaders(), jsonResponse(), listAllSubscriptions(), listAllUsers()
 
-### Community 187 - "Community 187"
+### Community 181 - "Community 181"
 Cohesion: 0.39
 Nodes (9): Racked Barbell, Bench Press Setup, Black And White Gritty Photography Style, Alora Griffiths Powerlifters Web Image, Power Rack Uprights, Powerlifting Athlete, Strength Built Through Ritual Text, Strength Training Context (+1 more)
 
-### Community 188 - "Community 188"
+### Community 182 - "Community 182"
 Cohesion: 0.28
 Nodes (9): Barbellistics Analytics Dashboard, Overview Tab, Period Filter Set To 1 Year, Dark Mode Screenshot, Overview Summary Metrics, Dark Theme Toggle, Training Split Visualization, Training Type Legend (+1 more)
 
-### Community 189 - "Community 189"
+### Community 183 - "Community 183"
 Cohesion: 0.54
 Nodes (5): card(), connect(), launch(), sources(), sync()
 
-### Community 190 - "Community 190"
+### Community 184 - "Community 184"
 Cohesion: 0.25
-Nodes (8): Workout Merge Model, Main App Runtime Flow, Evergreen Main App Memory, Workout Merge and Classification Notes, Persist Viewer IndexedDB Cache, Persist to Liftosaur Export, Persist PDF Viewer, Multi-Source Import
+Nodes (8): apply1RMFormulaSetting(), applyHiitLabel(), applyHybridTabSetting(), _initSettingsUI(), renderCalendar(), saveHiitLabel(), setCalFilter(), setStrongUnit()
 
-### Community 191 - "Community 191"
-Cohesion: 0.25
-Nodes (8): Strength Analytics Gap, Athlete Data UX Principles, Google Tag Manager on Marketing Pages, Marketing Site, Supabase Auth Redirect to App, Privacy-First Fitness Analytics App, Marketing Tracking Boundary, WOD Analytics Redirect
+### Community 185 - "Community 185"
+Cohesion: 0.29
+Nodes (8): _buildComboList(), getExerciseHistory(), getExerciseList(), getFilteredExerciseHistory(), gotoStrengthProgress(), populateProgressSelect(), renderProgressChart(), selectExercise()
 
-### Community 192 - "Community 192"
+### Community 186 - "Community 186"
+Cohesion: 0.32
+Nodes (8): Logged-In App Shell, Workout Detail Overlay, initApp, Robots Indexing Policy, Mobile PWA Polish Session, Cache-First Static Asset Strategy, Network-First HTML and API Strategy, Service Worker Cache
+
+### Community 187 - "Community 187"
 Cohesion: 0.29
 Nodes (8): Indoor Weightlifting Competition Setting, Founder2 Image, Olympic Weightlifting, Overhead Barbell Lift, Selective Color Sports Photography Style, Spectators Watching Athlete, Supra Bumper Plates, Weightlifter Holding Barbell Overhead
 
-### Community 193 - "Community 193"
+### Community 188 - "Community 188"
 Cohesion: 0.48
 Nodes (5): dataHelpers(), localGet(), mockHTTP(), service(), vault()
 
-### Community 194 - "Community 194"
+### Community 189 - "Community 189"
 Cohesion: 0.52
 Nodes (6): aerobic(), hevyRun(), lifting(), resistance(), reviewInput(), run()
 
-### Community 195 - "Community 195"
+### Community 190 - "Community 190"
 Cohesion: 0.52
 Nodes (5): bearerToken(), ensureContactProperties(), getCorsHeaders(), isServiceRoleRequest(), jsonResponse()
 
-### Community 196 - "Community 196"
+### Community 191 - "Community 191"
 Cohesion: 0.29
 Nodes (7): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), setMuscleMetric(), setTopExMetric(), setWeeklyVolMetric(), syncAllMetricToggles()
 
-### Community 197 - "Community 197"
+### Community 192 - "Community 192"
+Cohesion: 0.38
+Nodes (7): getAnalyticsActivities(), getFilteredHiitActivities(), getFilteredStravaActivities(), renderCardioStats(), renderCardioTab(), renderCrossfitSection(), renderCrossfitStats()
+
+### Community 193 - "Community 193"
+Cohesion: 0.29
+Nodes (7): _applyMuscleMetric(), _applyTopExMetric(), _applyWeeklyVolMetric(), setMuscleMetric(), setTopExMetric(), setWeeklyVolMetric(), syncAllMetricToggles()
+
+### Community 194 - "Community 194"
 Cohesion: 0.29
 Nodes (7): Supabase Deployment and Edge Function Rules, Strava OAuth Flow, Stripe Checkout Flow, Supabase Edge Functions, OAuth CSRF Fix Recommendation, Pricing Plan Selection, Subscription Terms
 
-### Community 198 - "Community 198"
+### Community 195 - "Community 195"
 Cohesion: 0.38
 Nodes (7): Air Bike Workout, Black and White Documentary Fitness Style, CrossFit Gym Environment, Focused Athlete Exercising, Corey Young CrossFit Web Image, Intense Training Brand Mood, Observing Fitness Community
 
-### Community 199 - "Community 199"
+### Community 196 - "Community 196"
 Cohesion: 0.52
 Nodes (7): Barbell Back Squat Position, Bodybuilding Training Theme, Dark Gym Environment, Sven Mieke Bodybuilding Web Screenshot, Monochrome Fitness Photography, Loaded Weight Plate, Woman Strength Athlete
 
-### Community 201 - "Community 201"
+### Community 198 - "Community 198"
 Cohesion: 0.6
 Nodes (4): connect(), launch(), settings(), workout()
 
-### Community 202 - "Community 202"
+### Community 199 - "Community 199"
 Cohesion: 0.53
 Nodes (4): detectMediaType(), getCorsHeaders(), isPremiumSubscription(), jsonError()
 
-### Community 203 - "Community 203"
+### Community 200 - "Community 200"
 Cohesion: 0.6
 Nodes (4): canonical(), mergeGarmin(), sameActivity(), uniqueGarmin()
 
-### Community 204 - "Community 204"
+### Community 201 - "Community 201"
 Cohesion: 0.33
-Nodes (6): Main App Scope, Required Main App Checks, Vanilla JavaScript Rule, Safe Change Strategy, Local Validation Checklist, Low-Risk Helper Modules
+Nodes (6): Vanilla JavaScript Rule, Chart.js and Supabase Browser Assets, showDashboard, upsertChart, Safe Change Strategy, Low-Risk Helper Modules
 
-### Community 205 - "Community 205"
+### Community 202 - "Community 202"
+Cohesion: 0.33
+Nodes (6): loadWorkoutsFromCloud, syncWorkoutsToCloud, Supabase Data Model, Scalability and Data Layer Plan, Supabase and Edge Function Client Modules, Row-Level Security
+
+### Community 203 - "Community 203"
+Cohesion: 0.33
+Nodes (6): Strength Analytics Gap, Athlete Data UX Principles, Marketing Site, Supabase Auth Redirect to App, Privacy-First Fitness Analytics App, WOD Analytics Redirect
+
+### Community 204 - "Community 204"
 Cohesion: 0.47
 Nodes (6): Bodyweight Conditioning, Dark Athletic Web Visual, Marked Grid Floor Layout, Group Workout, Monochrome Training Photo, Alexandre Ricart Hybrid Web Screenshot
 
-### Community 207 - "Community 207"
+### Community 206 - "Community 206"
 Cohesion: 0.6
 Nodes (3): cloudBackup(), setup(), workout()
 
-### Community 210 - "Community 210"
+### Community 209 - "Community 209"
 Cohesion: 0.6
 Nodes (3): mockHTTPS(), response(), vault()
+
+### Community 211 - "Community 211"
+Cohesion: 0.5
+Nodes (5): liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON(), liftoTitleCase(), parseLiftosaurJSON()
 
 ### Community 212 - "Community 212"
 Cohesion: 0.5
 Nodes (5): liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON(), liftoTitleCase(), parseLiftosaurJSON()
 
 ### Community 213 - "Community 213"
-Cohesion: 0.5
-Nodes (5): liftoExerciseName(), liftoMuscleFromMeta(), liftoSetsFromJSON(), liftoTitleCase(), parseLiftosaurJSON()
+Cohesion: 0.4
+Nodes (5): Main App Scope, Required Main App Checks, Main App Runtime Flow, Evergreen Main App Memory, Local Validation Checklist
 
 ### Community 214 - "Community 214"
 Cohesion: 0.4
-Nodes (5): allWorkouts Canonical List, buildAllWorkouts, Source Parser and Normalizer Modules, Small State Container, Effort Scoring
+Nodes (5): Supabase Browser Client, syncStravaActivities, Browser Backend Secret Boundary, Encrypted Credential Storage, Strava Branding and Deauthorization Session
 
-### Community 215 - "Community 215"
-Cohesion: 0.4
-Nodes (5): Account Deletion Flow, downloadAllUserData, Export and Delete Data Controls, GDPR Data Export Session, User Owns Fitness Data
-
-### Community 220 - "Community 220"
+### Community 219 - "Community 219"
 Cohesion: 0.67
 Nodes (4): _applyAutoPushBtns(), isStravaAutoPush(), setStravaAutoPush(), toggleStravaAutoPush()
+
+### Community 220 - "Community 220"
+Cohesion: 0.5
+Nodes (4): executeAccountDeletion(), hideAppLoading(), hideDeleteAccountModal(), showAuthSection()
 
 ### Community 221 - "Community 221"
 Cohesion: 0.5
@@ -1200,11 +1198,11 @@ Nodes (4): executeAccountDeletion(), hideAppLoading(), hideDeleteAccountModal(),
 Cohesion: 0.5
 Nodes (4): executeAccountDeletion(), hideAppLoading(), hideDeleteAccountModal(), showAuthSection()
 
-### Community 232 - "Community 232"
-Cohesion: 0.5
-Nodes (4): executeAccountDeletion(), hideAppLoading(), hideDeleteAccountModal(), showAuthSection()
+### Community 234 - "Community 234"
+Cohesion: 0.67
+Nodes (4): _applyAutoPushBtns(), isStravaAutoPush(), setStravaAutoPush(), toggleStravaAutoPush()
 
-### Community 233 - "Community 233"
+### Community 235 - "Community 235"
 Cohesion: 0.67
 Nodes (4): _applyAutoPushBtns(), isStravaAutoPush(), setStravaAutoPush(), toggleStravaAutoPush()
 
@@ -1213,28 +1211,28 @@ Cohesion: 0.67
 Nodes (4): _applyAutoPushBtns(), isStravaAutoPush(), setStravaAutoPush(), toggleStravaAutoPush()
 
 ### Community 237 - "Community 237"
-Cohesion: 0.67
-Nodes (4): _applyAutoPushBtns(), isStravaAutoPush(), setStravaAutoPush(), toggleStravaAutoPush()
-
-### Community 238 - "Community 238"
-Cohesion: 0.67
-Nodes (4): _applyAutoPushBtns(), isStravaAutoPush(), setStravaAutoPush(), toggleStravaAutoPush()
-
-### Community 239 - "Community 239"
 Cohesion: 0.5
 Nodes (4): Hyrox localStorage State, Cindy's Hyrox Mini App, Hyrox PLAN Constant, Hyrox YouTube Video Lookup
 
-### Community 240 - "Community 240"
+### Community 238 - "Community 238"
 Cohesion: 0.67
 Nodes (4): Barbell, Barbell App Icon, Orange Rounded Square Background, Weight Plates
 
-### Community 241 - "Community 241"
+### Community 239 - "Community 239"
 Cohesion: 0.67
 Nodes (4): Logo HD Image, Orange Rounded Square App Icon, Strength Training Branding, White Barbell Icon
 
-### Community 248 - "Community 248"
+### Community 246 - "Community 246"
+Cohesion: 0.67
+Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
+
+### Community 247 - "Community 247"
 Cohesion: 0.67
 Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
+
+### Community 248 - "Community 248"
+Cohesion: 0.67
+Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
 
 ### Community 249 - "Community 249"
 Cohesion: 0.67
@@ -1242,7 +1240,7 @@ Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 250 - "Community 250"
 Cohesion: 0.67
-Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
+Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 251 - "Community 251"
 Cohesion: 0.67
@@ -1250,7 +1248,7 @@ Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 252 - "Community 252"
 Cohesion: 0.67
-Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
+Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
 
 ### Community 253 - "Community 253"
 Cohesion: 0.67
@@ -1258,7 +1256,7 @@ Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 254 - "Community 254"
 Cohesion: 0.67
-Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
+Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 255 - "Community 255"
 Cohesion: 0.67
@@ -1266,7 +1264,7 @@ Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 256 - "Community 256"
 Cohesion: 0.67
-Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
+Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 257 - "Community 257"
 Cohesion: 0.67
@@ -1274,21 +1272,13 @@ Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 258 - "Community 258"
 Cohesion: 0.67
-Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
+Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
 
 ### Community 259 - "Community 259"
 Cohesion: 0.67
-Nodes (3): _buildComboList(), getExerciseList(), populateProgressSelect()
+Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
 
 ### Community 260 - "Community 260"
-Cohesion: 0.67
-Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
-
-### Community 261 - "Community 261"
-Cohesion: 0.67
-Nodes (3): connectStrava(), reauthorizeStrava(), saveStravaOAuthState()
-
-### Community 262 - "Community 262"
 Cohesion: 0.67
 Nodes (3): Inline Event Handlers, Inline onclick XSS Risk, Inline Event Handler Removal
 
@@ -1310,11 +1300,11 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `upsertChart` and `Low-Risk Helper Modules`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `saveWorkout()` connect `Community 4` to `Community 1`, `Community 3`, `Community 132`, `Community 5`, `Community 8`, `Community 10`, `Community 16`, `Community 152`, `Community 25`, `Community 31`, `Community 35`, `Community 38`, `Community 46`, `Community 47`, `Community 48`, `Community 49`, `Community 50`, `Community 57`, `Community 60`, `Community 63`, `Community 66`, `Community 68`, `Community 69`, `Community 70`, `Community 71`, `Community 72`, `Community 79`, `Community 80`, `Community 81`, `Community 83`, `Community 84`, `Community 86`, `Community 88`, `Community 93`, `Community 102`, `Community 106`, `Community 116`?**
+- **Why does `saveWorkout()` connect `Community 4` to `Community 1`, `Community 3`, `Community 11`, `Community 16`, `Community 18`, `Community 146`, `Community 27`, `Community 31`, `Community 34`, `Community 35`, `Community 39`, `Community 40`, `Community 41`, `Community 48`, `Community 49`, `Community 50`, `Community 179`, `Community 52`, `Community 53`, `Community 51`, `Community 55`, `Community 58`, `Community 62`, `Community 67`, `Community 70`, `Community 74`, `Community 76`, `Community 77`, `Community 78`, `Community 82`, `Community 83`, `Community 84`, `Community 86`, `Community 90`, `Community 95`, `Community 99`, `Community 105`, `Community 107`, `Community 112`?**
   _High betweenness centrality (0.084) - this node is a cross-community bridge._
-- **Why does `buildAllWorkouts()` connect `Community 10` to `Community 3`, `Community 4`, `Community 26`, `Community 54`, `Community 90`, `Community 93`?**
+- **Why does `buildAllWorkouts()` connect `Community 11` to `Community 64`, `Community 1`, `Community 4`, `Community 95`?**
   _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **Why does `switchTab()` connect `Community 3` to `Community 161`, `Community 4`, `Community 10`, `Community 15`, `Community 26`, `Community 93`, `Community 63`?**
+- **Why does `switchTab()` connect `Community 1` to `Community 4`, `Community 106`, `Community 11`, `Community 17`, `Community 146`, `Community 153`, `Community 95`?**
   _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Are the 84 inferred relationships involving `saveWorkout()` (e.g. with `getMuscleGroup()` and `_defaultManualName()`) actually correct?**
   _`saveWorkout()` has 84 INFERRED edges - model-reasoned connections that need verification._

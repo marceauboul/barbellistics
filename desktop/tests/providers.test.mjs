@@ -74,6 +74,15 @@ test('missing Strava quota headers still enforce the conservative detail ceiling
   for(let i=0;i<20;i++) await s.activityDetails(17,'streams');
   await assert.rejects(s.activityDetails(17,'streams'),/request budget/);assert.equal(calls,20);
 });
+test('opening a recording cannot invalidate a Strava sync waiting to commit', async () => {
+  let calls=0;
+  const {service:s,store}=service(async()=>{calls++;return [RAW];},{strava:{clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600}});
+  store.saveWorkouts('strava',[RAW]);
+  const pending=await s.prepare('strava');
+  await assert.rejects(s.activityDetails(17,'streams'),/sync is finishing/);
+  await s.commit('strava',pending.ticket,pending.records);
+  assert.equal(calls,1);assert.equal(store.loadWorkouts('strava').length,1);
+});
 test('429 detail response is not retried and blocks later detail and sync requests', async () => {
   let calls = 0;
   const { service:s, store } = service(async (_url, options) => {

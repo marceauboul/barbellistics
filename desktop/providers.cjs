@@ -181,6 +181,7 @@ class WorkoutProviders {
     if (!/^\d{1,20}$/.test(String(id)) || !['streams','summary'].includes(kind)) throw new Error('Choose a saved Strava workout.');
     // No arbitrary IDs or URLs can be requested by the renderer.
     if (!this.store.loadWorkouts('strava').some(row => String(row._sourceId ?? row.id) === String(id))) throw new Error('This Strava workout is no longer saved.');
+    if (this.pending.get('strava')?.expires > Date.now()) throw new Error('Strava sync is finishing. Try loading the recording again after sync completes.');
     return this.operation('strava', async signal => {
       const saved = await this.vaults.strava.read();
       const path = kind === 'streams' ? `/streams?keys=${stravaDetails.STREAM_KEYS.join(',')}&key_by_type=true` : '';
