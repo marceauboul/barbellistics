@@ -25,6 +25,9 @@ test('desktop layouts expand and remain usable when the window narrows', async (
       const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
     });
     await page.evaluate(() => switchTab('workouts'));
+    await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
+    await expect(page.locator('#desktop-toolbar-title')).toHaveText('All Workouts');
+    await expect(page.getByText('Everything, on your computer')).toHaveCount(0);
     const workoutStyle = await page.locator('#workouts-stats .stat-card').first().evaluate(el => {
       const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
     });

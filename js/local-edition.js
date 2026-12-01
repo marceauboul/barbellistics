@@ -257,7 +257,7 @@
     newWorkout.setAttribute('aria-label', 'Log a workout'); newWorkout.innerHTML = `${icon('plus')}<span>New workout</span>`;
     header.querySelector('.header-right').append(importButton, newWorkout);
     const heading = document.createElement('div'); heading.className = 'desktop-page-heading';
-    heading.innerHTML = '<div><h1 id="desktop-page-title">Overview</h1><p id="desktop-page-subtitle">Your training, at a glance.</p></div><span class="desktop-offline-label"><span></span>Everything, on your computer</span>';
+    heading.innerHTML = '<div><h1 id="desktop-page-title">Overview</h1><p id="desktop-page-subtitle">Your training, at a glance.</p></div>';
     document.getElementById('dashboard').prepend(heading);
     document.querySelector('.landing-hero').insertAdjacentHTML('afterbegin', '<img class="desktop-welcome-icon" src="icon.svg" alt="" width="80" height="80"><div class="desktop-welcome-eyebrow">WELCOME TO BARBELLISTICS</div>');
     document.querySelector('.landing-logo').textContent = 'Your training library';
