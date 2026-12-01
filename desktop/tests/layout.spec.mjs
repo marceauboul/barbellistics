@@ -25,7 +25,9 @@ test.beforeEach(async () => {
   // still exercised months later; a bounded period also renders Comparison.
   const latestWorkout = await page.evaluate(() => Math.max(...allWorkouts.map(workout => +workout.date)));
   await page.evaluate(() => Object.values(charts).forEach(chart => chart.stop()));
-  await page.clock.install({ time: latestWorkout + 86_400_000 });
+  // Freeze the date only. Chart.js needs real animation frames and timers to
+  // resize after a native window change, including on slower CI machines.
+  await page.clock.setFixedTime(new Date(latestWorkout + 86_400_000));
   await page.evaluate(() => { applyTheme('light'); setPeriod(84); });
   expect(await page.evaluate(() => charts.weeklyVolume.data.datasets.some(dataset => dataset.data.some(value => value > 0)))).toBe(true);
 });
@@ -109,11 +111,13 @@ test('all desktop pages keep real charts inside the panel through resizing and z
 
 test('chart height grows with the window and stays within its limits', async () => {
   for (const tab of ['overview', 'volume', 'progress', 'crossfit', 'endurance', 'cardio']) {
-    await resize(1440, 680);
+    // Emulate the viewport here: hosted Mac runners may have a screen smaller
+    // than the requested window, even though CSS can support larger windows.
+    await page.setViewportSize({ width: 1440, height: 680 });
     await page.locator(`[data-desktop-nav="${tab}"]`).click();
     const chart = page.locator(`#tab-${tab} .chart-wrap:visible`).first();
     const small = await chart.evaluate(el => el.getBoundingClientRect().height);
-    await resize(1440, 1100);
+    await page.setViewportSize({ width: 1440, height: 1100 });
     await expect.poll(() => chart.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(small);
     const large = await chart.evaluate(el => el.getBoundingClientRect().height);
     expect(small).toBeGreaterThanOrEqual(220);
