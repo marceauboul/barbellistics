@@ -1065,7 +1065,7 @@ let _tabDirty    = {};     // tab name → bool; true = needs re-render
 function invalidateRenderCache() {
   _fwCache = null; _fwCacheKey = null;
   _statsCache = {};
-  const tabs = ['overview','progress','prs','volume','cardio','comparison','workouts'];
+  const tabs = ['overview','progress','prs','volume','cardio','crossfit','endurance','comparison','standards','workouts'];
   for (const t of tabs) _tabDirty[t] = true;
 }
 
@@ -1268,15 +1268,21 @@ function shouldShowHybridTab() {
   if (_local) return _prefs.show_hybrid_tab !== false;
   if (_prefs.show_hybrid_tab !== null) return _prefs.show_hybrid_tab;
   const c = _creds.strava;
-  return !!(c && (c.access_token || c.expires_at || c.athlete));
+  return _usingSampleData || allWorkouts.some(w => w.workoutType === 'hiit' || w.workoutType === 'cardio') ||
+    !!(c && (c.connected || c.access_token || c.expires_at || c.athlete));
 }
 
 function updateHybridTabVisibility() {
   const show = shouldShowHybridTab();
-  const tabBtn = document.querySelector('.tab[onclick*="cardio"]');
-  if (tabBtn) tabBtn.style.display = show ? '' : 'none';
-  const mobBtn = document.querySelector('.mob-more-item[data-tab="cardio"]');
-  if (mobBtn) mobBtn.style.display = show ? '' : 'none';
+  for (const name of ['cardio', 'crossfit', 'endurance']) {
+    const tabBtn = document.querySelector(`.tab[onclick="switchTab('${name}')"]`);
+    if (tabBtn) tabBtn.style.display = show ? '' : 'none';
+    const mobBtn = document.querySelector(`.mob-more-item[data-tab="${name}"]`);
+    if (mobBtn) mobBtn.style.display = show ? '' : 'none';
+  }
+  document.querySelectorAll('[data-conditioning-nav]').forEach(group => { group.hidden = !show; });
+  if (!show && ['cardio', 'crossfit', 'endurance'].includes(_getActiveTab())) switchTab('overview');
+  if (_local) window.BarbellisticsLocalUI?.syncNavigation(_getActiveTab());
 }
 
 function saveHybridTabPref(val) {
@@ -1705,16 +1711,20 @@ function _renderForTab(name, fw) {
   if (name === 'volume')    renderVolumeTab(lfw);
   if (name === 'prs')       renderPRTable(lfw);
   if (name === 'workouts')  renderWorkoutsList(fw);
-  if (name === 'cardio')    renderCardioTab();
+  if (name === 'cardio')    renderHybridSection();
+  if (name === 'crossfit')  renderCrossfitSection();
+  if (name === 'endurance') renderCardioTab();
   if (name === 'comparison') renderComparisonTab(fw);
+  if (name === 'standards') renderStrengthStandards(fw);
 }
 
 function refreshAllCharts() {
   invalidateRenderCache();
+  updateHybridTabVisibility();
   const fw = getFilteredWorkouts();
   updatePeriodInfo();
-  if (!fw.length) return;
-  renderStats(fw);                          // always: powers stat cards on every tab
+  if (!fw.length && !['cardio','crossfit','endurance','comparison','standards'].includes(_getActiveTab())) return;
+  if (fw.length) renderStats(fw);           // shared stats; each tab handles its empty state
   const activeTab = _getActiveTab();
   _tabDirty[activeTab] = false;
   _renderForTab(activeTab, fw);
@@ -6782,24 +6792,27 @@ function gotoMonth(monthStr) {
   });
 }
 
-const _validTabs = new Set(['overview','progress','prs','volume','cardio','comparison','workouts','clients','settings']);
+const _validTabs = new Set(['overview','progress','prs','volume','cardio','crossfit','endurance','comparison','standards','workouts','clients','settings']);
+const _premiumTabs = new Set(['progress','cardio','crossfit','endurance','comparison','standards']);
 
 let _prevTab = 'overview';
 let _proTeaserTimer = null;
 
 const _proTeaserCopy = {
   progress:   { title: 'Track your strength<br>over time',       desc: 'See estimated and true 1RM trends, compare lifts, and spot plateaus before they stall your progress.' },
-  cardio:     { title: 'Cardio + lifting<br>in one view',        desc: 'Hybrid training analytics built for CrossFitters and athletes who do more than just lift.' },
+  cardio:     { title: 'Balance your<br>training week',           desc: 'See strength, CrossFit/HIIT and endurance together, with session counts and recorded training time.' },
+  crossfit:   { title: 'Understand your<br>conditioning',         desc: 'Track CrossFit and HIIT frequency, duration, heart rate and effort trends.' },
+  endurance:  { title: 'Follow your<br>endurance progress',        desc: 'Track distance, moving time, elevation and running pace alongside your strength work.' },
+  standards:  { title: 'Put your strength<br>in context',          desc: 'Compare estimated 1RM or logged maxes with reference standards for your profile.' },
   comparison: { title: 'Compare your<br>training blocks',        desc: 'Put any two periods side by side \u2014 volume, frequency, PRs \u2014 and see what actually moved the needle.' },
 };
 
 function switchTab(name, pushState = true) {
-  if (name === 'crossfit') name = 'cardio'; // backward compat
   if (!_validTabs.has(name)) name = 'overview';
   // The Clients tab exists in the static app shell, but it is never navigable
   // until the owner-only API has authenticated this exact signed-in account.
   if (name === 'clients' && !window.BarbellisticsOwner?.hasAccess()) name = 'overview';
-  const isPro = ['progress','cardio','comparison'].includes(name);
+  const isPro = _premiumTabs.has(name);
   // Dismiss teaser overlay when navigating away
   if (!isPro || isPremium()) {
     if (_proTeaserTimer) { clearTimeout(_proTeaserTimer); _proTeaserTimer = null; }
@@ -6810,12 +6823,12 @@ function switchTab(name, pushState = true) {
   // Track previous non-premium tab for "Go back"
   if (!isPro || isPremium()) {
     const cur = _getActiveTab();
-    if (cur && !['progress','cardio','comparison'].includes(cur)) _prevTab = cur;
+    if (cur && !_premiumTabs.has(cur)) _prevTab = cur;
   }
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => { t.classList.remove('active'); t.removeAttribute('aria-current'); });
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   const tabBtn = document.querySelector(`.tab[onclick="switchTab('${name}')"]`);
-  if (tabBtn) tabBtn.classList.add('active');
+  if (tabBtn) { tabBtn.classList.add('active'); tabBtn.setAttribute('aria-current', 'page'); }
   const tabEl = document.getElementById(`tab-${name}`);
   if (tabEl) tabEl.classList.add('active');
   syncMobBar(name);
@@ -6944,6 +6957,7 @@ async function loadData(text) {
 let _autoPushTimer = null;
 function showDashboard() {
   buildAllWorkouts(); // merge Liftosaur + Strava
+  updateHybridTabVisibility();
   syncPeriodSelect(); // sync mobile <select> with activePeriod on initial load
   // Schedule auto-push for net new workouts (debounced so concurrent syncs settle)
   if (_autoPushTimer) clearTimeout(_autoPushTimer);
@@ -8564,9 +8578,6 @@ function renderComparisonTab(fw) {
     // Render race chart
     renderCmpRaceChart();
   }
-
-  // Always render strength standards
-  renderStrengthStandards(fw);
 }
 
 function _populateCmpFilters(ws) {
@@ -9070,6 +9081,7 @@ function renderStrengthStandards(fw) {
 // ── Hybrid Training Overview ───────────────────────────────────
 function renderHybridSection() {
   const fw = getFilteredWorkouts();
+  document.getElementById('hybrid-empty').style.display = fw.length ? 'none' : 'block';
   if (!fw.length) { document.getElementById('hybrid-section').style.display = 'none'; return; }
   document.getElementById('hybrid-section').style.display = 'block';
 
@@ -9083,27 +9095,41 @@ function renderHybridSection() {
   const total = liftCount + hiitCount + cardioCount || 1;
 
   const pct = n => Math.round((n / total) * 100);
+  const duration = w => w.duration || w.movingTime || 0;
+  const recorded = fw.filter(w => duration(w) > 0);
+  const timeFor = type => {
+    const rows = recorded.filter(w => w.workoutType === type);
+    return rows.length ? fmtDuration(rows.reduce((sum, w) => sum + duration(w), 0)) + ' recorded' : 'Duration unavailable';
+  };
+  const trainingDays = new Set(fw.map(w => localDateStr(w.date))).size;
+  document.getElementById('hybrid-data-note').textContent =
+    `Each merged session is counted once. Duration recorded for ${recorded.length} of ${fw.length} sessions. A CrossFit/HIIT session can also include strength work.`;
 
   document.getElementById('hybrid-stats').innerHTML = `
     <div class="stat-card" style="border-color:${BRAND.accent}4d">
       <div class="label">Weightlifting</div>
       <div class="value" style="color:${BRAND.accent}">${liftCount}</div>
-      <div class="sub">${pct(liftCount)}% of sessions</div>
+      <div class="sub">${pct(liftCount)}% of sessions · ${timeFor('weightlifting')}</div>
     </div>
     <div class="stat-card" style="border-color:rgba(124,58,237,.3)">
       <div class="label">CrossFit / HIIT</div>
       <div class="value" style="color:#7c3aed">${hiitCount}</div>
-      <div class="sub">${pct(hiitCount)}% of sessions</div>
+      <div class="sub">${pct(hiitCount)}% of sessions · ${timeFor('hiit')}</div>
     </div>
     <div class="stat-card" style="border-color:rgba(6,182,212,.3)">
       <div class="label">Cardio</div>
       <div class="value" style="color:#06b6d4">${cardioCount}</div>
-      <div class="sub">${pct(cardioCount)}% of sessions</div>
+      <div class="sub">${pct(cardioCount)}% of sessions · ${timeFor('cardio')}</div>
     </div>
     <div class="stat-card blue">
       <div class="label">Total Sessions</div>
       <div class="value">${total}</div>
-      <div class="sub">${liftCount}W / ${hiitCount}C / ${cardioCount}E</div>
+      <div class="sub">Across all training types</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Training Days</div>
+      <div class="value">${trainingDays}</div>
+      <div class="sub">Unique days with a logged session</div>
     </div>
   `;
 
@@ -9169,14 +9195,8 @@ function renderHybridSection() {
 
 // ── Rendering ─────────────────────────────────────────────────
 function renderCardioTab() {
-  // Overall hybrid section
-  renderHybridSection();
-
-  // CrossFit / HIIT section
-  renderCrossfitSection();
-
-  // Endurance section
-  const hasEndurance = getAnalyticsActivities().some(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
+  // Endurance uses the same filtered, merged sessions as the other analytics.
+  const hasEndurance = getFilteredEnduranceActivities().length > 0;
   if (!hasEndurance) {
     document.getElementById('cardio-empty').style.display = 'block';
     document.getElementById('cardio-content').style.display = 'none';
@@ -9207,8 +9227,12 @@ function renderCrossfitSection() {
   renderCrossfitCharts(acts);
 }
 
+function getFilteredEnduranceActivities() {
+  return getFilteredStravaActivities().filter(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
+}
+
 function renderCardioStats() {
-  const acts = getFilteredStravaActivities().filter(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
+  const acts = getFilteredEnduranceActivities();
   const totalDist  = acts.reduce((s, a) => s + (a.distance || 0), 0);
   const totalTime  = acts.reduce((s, a) => s + (a.moving_time || 0), 0);
   const totalElev  = acts.reduce((s, a) => s + (a.total_elevation_gain || 0), 0);
@@ -9246,7 +9270,7 @@ function renderCardioStats() {
 }
 
 function renderCardioCharts() {
-  const acts = getFilteredStravaActivities().filter(a => !STRAVA_HIIT_TYPES.has(a.sport_type || a.type || '') && (a.sport_type || a.type) !== 'WeightTraining');
+  const acts = getFilteredEnduranceActivities();
   const STRAVA_COLOR = '#FC5200';
 
   // Activity type doughnut

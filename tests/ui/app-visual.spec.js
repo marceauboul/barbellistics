@@ -158,4 +158,104 @@ test.describe('main app responsive UI', () => {
     expect(await page.locator('#workout-source-settings').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 
+  async function openAnalytics(page, tab) {
+    if (await page.locator('.tabs').isVisible()) {
+      await page.locator(`.tab[onclick="switchTab('${tab}')"]`).click();
+    } else {
+      await page.locator('.mob-bar-btn[data-tab="_more"]').click();
+      await page.locator(`.mob-more-item[data-tab="${tab}"]`).click();
+      await expect(page.locator('#mob-more')).not.toHaveClass(/open/);
+    }
+    await expect(page.locator(`#tab-${tab}`)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`tab=${tab}`));
+  }
+
+  async function prepareAnalytics(page) {
+    const errors = await preparePage(page);
+    const latest = await page.evaluate(() => Math.max(...allWorkouts.map(w => +w.date)));
+    await page.clock.install({ time: latest + 86400000 });
+    await page.evaluate(() => {
+      _userSubscription = { status: 'active' };
+      _prefs.sex = 'male'; _prefs.age = 35; _prefs.bodyweight = 80;
+      setPeriod(84);
+    });
+    return errors;
+  }
+
+  test('period comparison and standards navigate and refresh independently', async ({ page }) => {
+    const errors = await prepareAnalytics(page);
+    await openAnalytics(page, 'comparison');
+    await expect(page.locator('#cmp-period-content')).toBeVisible();
+    await expect(page.locator('#std-bars-container')).toBeHidden();
+    expect(await page.locator('#cmp-summary-grid .cmp-summary-card').count()).toBeGreaterThan(0);
+
+    await openAnalytics(page, 'standards');
+    await expect(page.locator('#cmp-period-section')).toBeHidden();
+    await expect(page.locator('#std-bars-container .std-card').first()).toBeVisible();
+    await page.getByRole('button', { name: 'True Max', exact: true }).click();
+    expect(await page.evaluate(() => _stdMetric)).toBe('true-max');
+    await page.evaluate(() => setPeriod(null));
+    await expect(page.locator('#std-bars-container .std-card').first()).toBeVisible();
+    expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await openAnalytics(page, 'comparison');
+    await expect(page.locator('#cmp-no-period')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#tab-standards')).toBeVisible();
+    await page.locator('#tab-standards').getByRole('link', { name: 'Edit in Settings' }).click();
+    await expect(page.locator('#settings-preferences')).toBeVisible();
+    expect(errors.filter(text => !text.includes('Failed to load resource'))).toEqual([]);
+  });
+
+  test('conditioning tabs show their own charts and clear stale data for empty periods', async ({ page }, info) => {
+    const errors = await prepareAnalytics(page);
+    for (const [tab, content] of [['crossfit','crossfit-content'], ['endurance','cardio-content'], ['cardio','hybrid-section']]) {
+      await openAnalytics(page, tab);
+      await expect(page.locator(`#${content}`)).toBeVisible();
+      expect(await page.locator(`#tab-${tab} canvas`).count()).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+    await expect(page.locator('#hybrid-data-note')).toContainText('Duration recorded for');
+    const expected = await page.evaluate(() => ({
+      sessions: getFilteredWorkouts().length,
+      days: new Set(getFilteredWorkouts().map(w => localDateStr(w.date))).size,
+      counted: charts.hybridSplit.data.datasets[0].data.reduce((sum, n) => sum + n, 0)
+    }));
+    expect(expected.counted).toBe(expected.sessions);
+    await expect(page.locator('#hybrid-stats .stat-card').filter({ hasText: 'Training Days' }).locator('.value')).toHaveText(String(expected.days));
+    await page.screenshot({ path: `test-results/ui-screenshots/${info.project.name}-hybrid-balance.png`, fullPage: true });
+    await page.clock.setSystemTime('2035-01-01T12:00:00Z');
+    await page.evaluate(() => setPeriod(7));
+    await expect(page.locator('#hybrid-empty')).toBeVisible();
+    await expect(page.locator('#hybrid-section')).toBeHidden();
+    await openAnalytics(page, 'crossfit');
+    await expect(page.locator('#crossfit-empty')).toBeVisible();
+    await expect(page.locator('#crossfit-content')).toBeHidden();
+    await openAnalytics(page, 'endurance');
+    await expect(page.locator('#cardio-empty')).toBeVisible();
+    await expect(page.locator('#cardio-content')).toBeHidden();
+    expect(errors.filter(text => !text.includes('Failed to load resource'))).toEqual([]);
+  });
+
+  test('new analytics keep Pro access and conditioning visibility preferences', async ({ page }) => {
+    await prepareAnalytics(page);
+    await page.evaluate(() => { _userSubscription = null; });
+    for (const tab of ['standards','crossfit','endurance','cardio','comparison']) {
+      await openAnalytics(page, tab);
+      await page.clock.runFor(1300);
+      await expect(page.locator('#pro-teaser-overlay')).toHaveClass(/active/);
+      await page.evaluate(() => dismissProTeaser());
+      await expect(page.locator('#tab-overview')).toBeVisible();
+    }
+    await page.evaluate(() => { _prefs.show_hybrid_tab = false; updateHybridTabVisibility(); });
+    for (const tab of ['cardio','crossfit','endurance']) {
+      await expect(page.locator(`.tab[onclick="switchTab('${tab}')"]`)).toBeHidden();
+      await expect(page.locator(`.mob-more-item[data-tab="${tab}"]`)).toBeHidden();
+    }
+    await page.evaluate(() => {
+      _usingSampleData = false; _creds.strava = null; _prefs.show_hybrid_tab = null;
+      updateHybridTabVisibility();
+    });
+    expect(await page.evaluate(() => shouldShowHybridTab())).toBe(true);
+  });
+
 });
