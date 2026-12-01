@@ -34,7 +34,7 @@
     for (const state of statuses) {
       const card = document.getElementById(`local-provider-${state.provider}`);
       if (!card) continue;
-      const active = busy.has(state.provider) || state.busy;
+      const active = busy.has(state.provider) || !!state.busy;
       const badge = card.querySelector('[data-status]');
       badge.textContent = active ? (operations.get(state.provider) === 'connecting' ? 'Connecting…' : 'Syncing…')
         : state.error ? 'Needs attention' : state.connected ? (state.lastSync ? 'Synced' : 'Connected · not synced') : 'Not connected';

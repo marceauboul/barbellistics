@@ -11043,7 +11043,8 @@ function switchSettingsTab(section, pushState = true) {
     b.removeAttribute('aria-current');
   });
   document.querySelectorAll('.settings-tab-content').forEach(t => t.classList.remove('active'));
-  const btn = document.querySelector(`.settings-sidebar-item[data-section="${section}"]`);
+  const btn = document.querySelector(`.settings-sidebar-item[data-section="${section}"]`)
+    || document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
   if (btn) {
     btn.classList.add('active');
     btn.setAttribute('aria-current', 'page');

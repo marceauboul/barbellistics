@@ -75,12 +75,16 @@ test('desktop connection and AI fields indicate saved keys without receiving a s
     window.barbellisticsLocal = {
       getProviderStatus: async () => window.providerStates,
       getAIStatus: async () => ({ configured: true, modelLabel: 'Claude' }),
+      getUpdateStatus: async () => ({ phase: 'current', version: '0.2.1' }),
+      onUpdateState: () => {},
     };
     window.BarbellisticsLocalUI = { showError: error => { throw error; } };
+    const updateNav = document.createElement('div'); updateNav.id = 'desktop-settings-nav'; document.body.append(updateNav);
   });
   await page.addScriptTag({ url: '/js/local-integrations.js' });
   await page.addScriptTag({ url: '/js/local-ai.js' });
-  await page.evaluate(() => { BarbellisticsLocalIntegrations.setup(); BarbellisticsLocalAI.setup(); });
+  await page.addScriptTag({ url: '/js/local-updates.js' });
+  await page.evaluate(() => { BarbellisticsLocalIntegrations.setup(); BarbellisticsLocalAI.setup(); BarbellisticsLocalUpdates.setup(); });
   const card = page.locator('#local-provider-hevy');
   await expect(card.locator('[data-status]')).toHaveText('Synced');
   await expect(card.locator('input[type="password"]')).toHaveAttribute('placeholder', '••••••••••••');
@@ -96,4 +100,8 @@ test('desktop connection and AI fields indicate saved keys without receiving a s
   await expect(page.locator('.settings-sidebar-item[data-section="ai"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#local-ai-key')).toHaveAttribute('placeholder', '••••••••••••');
   await expect(page.locator('#local-ai-key')).toHaveValue('');
+  const updates = page.locator('.settings-sidebar-item').filter({ hasText: /^Updates$/ });
+  await updates.click();
+  await expect(updates).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#settings-updates')).toBeVisible();
 });
