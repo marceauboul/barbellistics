@@ -6,7 +6,8 @@ import { mkdtempSync,rmSync,readFileSync,readdirSync,writeFileSync,mkdirSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { expectedAssets,validateVersion,checksums } from '../../scripts/desktop-release.mjs';
+import { execFileSync } from 'node:child_process';
+import { expectedAssets,validateVersion,checksums,assertUnusedTag } from '../../scripts/desktop-release.mjs';
 const require=createRequire(import.meta.url);
 const https=require('node:https');
 const {DesktopUpdates,selectRelease,latestRelease,RELEASES}=require('../updates.cjs');
@@ -82,4 +83,12 @@ test('release checks recover from truncated responses and have an absolute 15-se
  t.mock.timers.enable({apis:['setTimeout']});let destroyed=false;
  https.get=()=>{const request=new EventEmitter();request.destroy=()=>{destroyed=true;};return request;};
  const pending=assert.rejects(latestRelease('0.2.0'),/timed out/);t.mock.timers.tick(15000);await pending;assert.equal(destroyed,true);
+});
+test('a fresh version tag is allowed, a reused tag is blocked, and Git errors are not treated as absence',t=>{
+ const folder=mkdtempSync(join(tmpdir(),'barbellistics-release-tags-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ assert.throws(()=>assertUnusedTag('0.2.0',folder));
+ const git=(...args)=>execFileSync('git',['-C',folder,...args],{stdio:'ignore'});
+ git('init','--quiet');assert.doesNotThrow(()=>assertUnusedTag('0.2.0',folder));
+ git('-c','user.name=Release Test','-c','user.email=release-test@example.invalid','-c','commit.gpgsign=false','commit','--allow-empty','-m','Synthetic source');git('tag','v0.2.0');
+ assert.throws(()=>assertUnusedTag('0.2.0',folder),/already exists/);assert.doesNotThrow(()=>assertUnusedTag('0.2.1',folder));
 });

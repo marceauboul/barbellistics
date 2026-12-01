@@ -15,6 +15,13 @@ export function expectedAssets(version) {
   validateVersion(version);
   return ['mac-arm64.dmg','mac-x64.dmg','mac-arm64.zip','mac-x64.zip','win-x64.exe'].map(suffix=>`Barbellistics-Local-${version}-${suffix}`);
 }
+export function assertUnusedTag(version,cwd=process.cwd()) {
+  validateVersion(version);
+  try {
+    execFileSync('git',['show-ref','--verify','--quiet',`refs/tags/v${version}`],{cwd,stdio:'ignore'});
+    throw new Error('That version tag already exists. Increment the app version for a new release.');
+  } catch(error) {if(error.status!==1)throw error;}
+}
 export async function checksums(folder,version) {
   const expected=expectedAssets(version),actual=(await readdir(folder)).filter(name=>name!=='SHA256SUMS');
   if(actual.length!==expected.length || actual.some(name=>!expected.includes(name))) throw new Error('The release must contain exactly the Mac arm64/x64 DMG and ZIP files plus the Windows x64 installer.');
@@ -35,10 +42,7 @@ async function main() {
   if(process.argv[2]!=='draft') throw new Error('Choose validate or draft.');
   if(process.env.GITHUB_REPOSITORY!==repository || !/^[a-f0-9]{40}$/.test(process.env.RELEASE_COMMIT || '')) throw new Error('Official drafts require this repository and an exact source commit.');
   if(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()!==process.env.RELEASE_COMMIT) throw new Error('The checkout does not match the release source commit.');
-  try {
-    execFileSync('git',['show-ref','--verify',`refs/tags/v${version}`],{stdio:'ignore'});
-    throw new Error('That version tag already exists. Increment the app version for a new release.');
-  } catch(error) {if(error.status!==1)throw error;}
+  assertUnusedTag(version);
   const folder=resolve(process.argv[3] || join(root,'dist-desktop'));
   const assets=await checksums(folder,version);
   const notes=join(folder,'release-notes.md');
