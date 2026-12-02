@@ -17,7 +17,7 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
     await page.setViewportSize({ width: 1920, height: 1080 });
     const overview = await page.evaluate(() => {
-      const metrics = [...document.querySelectorAll('#stats-grid > *')].map(el => el.getBoundingClientRect().top);
+      const metrics = [...document.querySelectorAll('#stats-grid > *')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect().top);
       return { metrics, next: document.querySelector('#stats-grid').nextElementSibling.className };
     });
     expect(new Set(overview.metrics).size).toBe(1);
