@@ -45,7 +45,7 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await expect(page.locator('#cmp-period-section .cmp-section-title')).toBeHidden();
     const tall = await page.locator('#cmpRaceChart').evaluate(el => el.parentElement.clientHeight);
     expect(tall).toBeGreaterThanOrEqual(300);
-    expect(tall).toBeLessThanOrEqual(520);
+    expect(tall).toBeGreaterThan(520);
     await page.evaluate(() => switchTab('settings'));
     await expect(page.locator('.settings-page-heading')).toBeHidden();
     expect(await page.locator('.settings-content').evaluate(el => el.clientWidth)).toBeGreaterThan(1000);

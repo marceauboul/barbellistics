@@ -284,8 +284,119 @@
     syncNavigation('welcome');
   }
 
+  // Desktop-only accessibility for shared analytics and workout details.
+  function enhanceDesktopAccessibility() {
+    const labels = {
+      'workout-search': 'Search workouts, exercises, and muscles',
+      'exercise-combo-input': 'Search exercises',
+      'settings-bodyweight': 'Bodyweight',
+      'settings-hiit-label': 'High-intensity category name',
+    };
+    Object.entries(labels).forEach(([id, label]) => document.getElementById(id)?.setAttribute('aria-label', label));
+
+    const detail = document.getElementById('wd-overlay');
+    detail.setAttribute('role', 'dialog');
+    detail.setAttribute('aria-modal', 'true');
+    detail.setAttribute('aria-labelledby', 'wd-title');
+    detail.inert = true;
+    let returnFocus = null;
+    let background = [];
+    new MutationObserver(() => {
+      const open = detail.classList.contains('open');
+      if (open && detail.inert) {
+        returnFocus = document.activeElement;
+        background = [...document.body.children].filter(el => el !== detail).map(el => [el, el.inert]);
+        background.forEach(([el]) => { el.inert = true; });
+        detail.inert = false;
+        detail.querySelector('.wd-back')?.focus();
+      } else if (!open && !detail.inert) {
+        detail.inert = true;
+        background.forEach(([el, wasInert]) => { el.inert = wasInert; });
+        background = [];
+        if (returnFocus?.isConnected && !returnFocus.inert) returnFocus.focus();
+        returnFocus = null;
+      }
+    }).observe(detail, { attributes: true, attributeFilter: ['class'] });
+    detail.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const items = [...detail.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter(el => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+      if (!items.length) { event.preventDefault(); return; }
+      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1).focus(); }
+      else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
+    });
+
+    function enhanceCharts() {
+      // Some shared chart headings are replaced after startup. Reinstall their menus.
+      injectChartMenus();
+      document.querySelectorAll('.chart-info-btn:not(button)').forEach(old => {
+        const control = document.createElement('button');
+        control.type = 'button'; control.className = old.className;
+        control.innerHTML = old.innerHTML;
+        const title = old.closest('.chart-card, .cal-outer')?.querySelector('h3')?.childNodes[0]?.textContent.trim() || 'chart';
+        control.setAttribute('aria-label', `${title} options`);
+        control.setAttribute('aria-expanded', 'false');
+        old.replaceWith(control);
+      });
+      document.querySelectorAll('.chart-card').forEach(card => {
+        const canvas = card.querySelector('canvas');
+        const heading = card.querySelector('h3');
+        if (!canvas || !heading || card.querySelector('.desktop-chart-data')) return;
+        const title = heading.childNodes[0]?.textContent.trim() || 'Chart';
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', `${title} chart`);
+        const details = document.createElement('details');
+        details.className = 'desktop-chart-data';
+        const summary = document.createElement('summary');
+        summary.textContent = 'View chart data';
+        summary.setAttribute('aria-label', `View data for ${title}`);
+        details.append(summary);
+        details.addEventListener('toggle', () => {
+          if (!details.open) return;
+          details.querySelector('.desktop-chart-data-content')?.remove();
+          const content = document.createElement('div'); content.className = 'desktop-chart-data-content';
+          const chart = Chart.getChart(canvas);
+          if (!chart?.data?.datasets?.length) { content.textContent = 'No chart data available for this period.'; details.append(content); return; }
+          const table = document.createElement('table');
+          const caption = document.createElement('caption'); caption.textContent = title; table.append(caption);
+          const head = table.createTHead().insertRow();
+          for (const name of ['Series', 'Category', 'Value']) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = name; head.append(th); }
+          const body = table.createTBody();
+          chart.data.datasets.forEach((series, index) => (series.data || []).forEach((value, i) => {
+            const row = body.insertRow();
+            const category = chart.data.labels?.[i] ?? (typeof value === 'object' && value !== null ? value.x : i + 1);
+            const number = typeof value === 'object' && value !== null ? (value.y ?? value.r ?? JSON.stringify(value)) : value;
+            for (const text of [series.label || `Series ${index + 1}`, category ?? '', number ?? 'No value']) row.insertCell().textContent = String(text);
+          }));
+          if (!body.rows.length) content.textContent = 'No chart data available for this period.';
+          else content.append(table);
+          details.append(content);
+        });
+        card.append(details);
+      });
+    }
+    enhanceCharts();
+    const observer = new MutationObserver(() => enhanceCharts());
+    observer.observe(document.getElementById('dashboard'), { childList: true, subtree: true });
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.chart-info-btn[aria-expanded]').forEach(control => {
+        control.setAttribute('aria-expanded', String(control.nextElementSibling?.classList.contains('show') || false));
+      });
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const open = document.querySelector('.chart-info-tooltip.show');
+      if (!open) return;
+      open.classList.remove('show');
+      const control = open.previousElementSibling;
+      control?.setAttribute('aria-expanded', 'false'); control?.focus();
+      event.preventDefault();
+    });
+  }
+
   function setup() {
     document.body.classList.add('local-edition');
+    enhanceDesktopAccessibility();
     _usingSampleData = false; // Demo never replaces saved data or resumes after restart.
     localStorage.removeItem('barbellistics_sample_data');
     const badge = document.createElement('span'); badge.className = 'local-badge'; badge.textContent = 'LOCAL · FREE';
@@ -334,6 +445,10 @@
     window.BarbellisticsLocalAI.setup();
     window.BarbellisticsLocalIntegrations.setup();
     window.BarbellisticsLocalUpdates.setup();
+    for (const [section, title, subtitle] of [['ai', 'AI', 'Workout parsing'], ['updates', 'Updates', 'App version']]) {
+      const tab = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
+      if (tab) tab.innerHTML = `<span class="settings-nav-copy"><span>${title}</span><small>${subtitle}</small></span>`;
+    }
   }
 
   async function reloadSavedData() {
