@@ -99,16 +99,16 @@ network or secret access. Keep the structured exercise/set contract and review s
 
 ## Installing a preview
 
-Download version 0.2.3 from the [official release page](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.3)
+Download version 0.2.5 from the [official release page](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.5)
 or use the [direct downloads in the README](../README.md#download-and-install).
 The app is a free **unsigned desktop preview**. A GitHub account, terminal,
 Node.js, Docker and development tools are not needed to install it.
 
 | Computer | File to choose |
 | --- | --- |
-| Mac with Apple silicon, macOS 13+ | `Barbellistics-Local-0.2.3-mac-arm64.dmg` |
-| Mac with an Intel processor, macOS 13+ | `Barbellistics-Local-0.2.3-mac-x64.dmg` |
-| Windows on an Intel/AMD PC (64-bit) | `Barbellistics-Local-0.2.3-win-x64.exe` |
+| Mac with Apple silicon, macOS 13+ | `Barbellistics-Local-0.2.5-mac-arm64.dmg` |
+| Mac with an Intel processor, macOS 13+ | `Barbellistics-Local-0.2.5-mac-x64.dmg` |
+| Windows on an Intel/AMD PC (64-bit) | `Barbellistics-Local-0.2.5-win-x64.exe` |
 
 On Mac, Apple menu → About This Mac shows a **Chip** for Apple silicon or a
 **Processor** identifying Intel. The ZIP archives on the release page contain
