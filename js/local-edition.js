@@ -88,7 +88,9 @@
   }
   async function exportBackup() {
     const result = await bridge.exportBackup();
+    window.BarbellisticsLocalSettings?.backupSaved(result);
     status(result.canceled ? 'Backup canceled.' : 'Backup saved. It includes your saved workouts and preferences.');
+    return result;
   }
   async function previewRestore() {
     const preview = await bridge.previewRestore();
@@ -272,8 +274,10 @@
     const appearance = document.createElement('section'); appearance.className = 'settings-section desktop-appearance-section';
     appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Choose a color theme.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
     appearance.querySelector('select').addEventListener('change', async event => {
-      try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); }
-      catch (error) { showError(error); }
+      const indicate = (...args) => window.BarbellisticsLocalSettings?.indicate(...args);
+      indicate('saving', appearance);
+      try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); indicate('saved', appearance); }
+      catch (error) { indicate('error', appearance, "Couldn't save"); showError(error); }
     });
     document.querySelector('#settings-preferences .settings-section-heading').after(appearance);
     const notice = document.createElement('div'); notice.id = 'desktop-notice'; notice.hidden = true; notice.setAttribute('aria-live', 'polite'); document.body.append(notice);
@@ -523,9 +527,8 @@
     document.querySelector('.landing-tagline').textContent = 'Your training. Your data. Your computer.';
     document.querySelector('.landing-ctas').replaceChildren(
       button('Import my history', showSources, true), button('Log a workout', openWorkout), button('Try sample data', loadSampleData));
-    const account = document.getElementById('settings-user-email').closest('.settings-section');
-    account.innerHTML = '<h3>Local profile</h3><p class="local-note">Workouts and preferences are saved on this computer. No account or subscription is required.</p>';
-    document.querySelector('#settings-preferences .settings-section-heading').after(account);
+    // The sidebar already says "Private by default"; no separate account card.
+    document.getElementById('settings-user-email')?.closest('.settings-section')?.remove();
     document.getElementById('data-source-list').closest('.settings-section').querySelector('p').textContent = 'Workouts are stored on this computer. Clearing data here does not affect the original source.';
     const localList = document.createElement('div'); localList.id = 'local-data-list'; localList.className = 'local-note';
     document.getElementById('data-source-list').after(localList);
@@ -558,6 +561,7 @@
     window.BarbellisticsLocalAI.setup();
     window.BarbellisticsLocalIntegrations.setup();
     window.BarbellisticsLocalUpdates.setup();
+    window.BarbellisticsLocalSettings.setup();
     for (const [section, title, subtitle] of [['ai', 'AI', 'Workout parsing'], ['updates', 'Updates', 'App version']]) {
       const tab = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
       if (tab) tab.innerHTML = `<span class="settings-nav-copy"><span>${title}</span><small>${subtitle}</small></span>`;
@@ -660,5 +664,5 @@
     } catch (error) { document.getElementById('local-workout-error').textContent = error.message; }
     finally { save.disabled = false; }
   }
-  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
+  window.BarbellisticsLocalUI = { setup, status, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
 })();

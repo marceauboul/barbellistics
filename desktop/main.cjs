@@ -156,8 +156,11 @@ function installHandlers() {
     const temporary = result.filePath + '.' + randomUUID() + '.tmp';
     writeFileSync(temporary, JSON.stringify(store.exportData(), null, 2), { mode: 0o600 });
     renameSync(temporary, result.filePath);
-    return { canceled: false };
+    // The backup itself succeeded; a status write failure only affects the reminder.
+    try { return { canceled: false, ...store.recordManualBackup() }; }
+    catch (error) { console.error('Could not record backup time:', error); return { canceled: false, lastManualBackupAt: new Date().toISOString() }; }
   });
+  register('local:backup:status', () => store.backupStatus());
   register('local:backup:preview', async () => {
     pendingRestore = null;
     const result = await dialog.showOpenDialog(window, { title: 'Import a Barbellistics export or backup',
