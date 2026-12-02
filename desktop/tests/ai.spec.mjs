@@ -115,6 +115,9 @@ test('AI draft requires review and explicit save, preserving edited sets and mix
   await expect(page.locator('#local-ai-review-list')).toContainText('225 lb');
   await page.screenshot({ path: info.outputPath('ai-draft.png'), fullPage: true });
   await page.locator('#local-ai-use').click();
+  // One card per parsed exercise, with every parsed set as its own row.
+  await expect(page.locator('.local-exercise')).toHaveCount(1);
+  await expect(page.locator('.local-exercise .local-set')).toHaveCount(3);
   expect(await page.evaluate(async () => (await barbellisticsLocal.loadWorkouts('manual')).length)).toBe(0);
   await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(780, 680));
   expect(await page.locator('.local-sheet').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

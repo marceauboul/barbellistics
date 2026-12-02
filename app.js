@@ -5183,6 +5183,7 @@ function openWorkoutDetail(i, opts) {
   const total = _wlFiltered.length;
   const posStr = total > 1 ? ` · <span class="wd-pos">${i + 1} / ${total}</span>` : '';
   document.getElementById('wd-subtitle').innerHTML = escapeHtml(day) + posStr;
+  if (_local) window.BarbellisticsLocalUI?.syncDetailActions(w); // Desktop-only Edit / Repeat header actions.
 
   // Prev/next button enabled state + preview
   const prevBtn = document.getElementById('wd-nav-prev');

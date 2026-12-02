@@ -23,12 +23,29 @@
   padding: 9px; font: inherit; width: 100%; box-sizing: border-box;
 }
 .local-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.local-exercise { display: grid; grid-template-columns: 2fr repeat(4, 1fr) auto; gap: 8px; align-items: end; }
-.local-exercise button { min-height: 38px; }
+.local-exercise { display: grid; gap: 10px; }
+.local-exercise-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 170px) auto; gap: 8px; align-items: end; }
+.local-exercise button { min-height: 32px; }
+/* Set table: number · reps · weight · unit · RPE · remove. Weight gets the widest column. */
+.local-set-head, .local-set { display: grid; grid-template-columns: 28px minmax(60px, 1fr) minmax(110px, 1.5fr) 64px minmax(60px, 1fr) 32px; gap: 8px; align-items: center; }
+.local-set-head { font-size: 11px; color: var(--muted); }
+.local-set-list { display: grid; gap: 6px; }
+.local-set-number { text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.local-set :is(input, select) { min-width: 0; }
+.local-set-remove { width: 32px; height: 32px; min-height: 32px; padding: 0; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+.local-set-remove svg { width: 14px; height: 14px; }
+.local-set-remove:hover:not(:disabled) { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+.local-set-remove:disabled { opacity: .35; cursor: default; }
+.local-add-set { justify-self: start; }
+.local-distance-field { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 6px; }
 .local-form .local-tools { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; }
 .local-sheet { width: min(850px, 95vw); max-height: 92vh; overflow: auto; }
 .local-edition .landing-ctas { flex-wrap: wrap; }
-@media (max-width: 900px) { .local-exercise { grid-template-columns: repeat(4, 1fr); } .local-exercise label:first-child { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  .local-exercise-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .local-exercise-name { grid-column: 1 / -1; }
+  .local-set-head, .local-set { grid-template-columns: 24px minmax(48px, 1fr) minmax(80px, 1.4fr) 58px minmax(44px, .8fr) 32px; gap: 6px; }
+}
 
 /* Desktop materials and typography. Root variables also reach the shared charts. */
 :root.local-app {
@@ -242,8 +259,12 @@ body.local-edition {
 .local-edition .local-form :is(input, select, textarea) { background: var(--bg); border-color: var(--border); padding: 8px 9px; font-size: 12px; color: var(--text); font-weight: 400; }
 .local-edition .local-form textarea { resize: vertical; min-height: 62px; }
 .local-edition .local-exercise { padding: 13px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; gap: 9px; }
-.local-edition .local-exercise input { background: var(--surface); }
-.local-edition .local-exercise button { min-height: 32px; font-size: 10px; padding: 6px 9px; }
+.local-edition .local-exercise :is(input, select) { background: var(--surface); }
+.local-edition .local-exercise .btn { min-height: 32px; font-size: 11px; padding: 6px 11px; }
+.local-edition .local-set-head { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.local-edition .local-set { font-size: 12px; }
+.local-edition .local-set :is(input, select) { padding: 7px 8px; font-variant-numeric: tabular-nums; }
+.local-edition .local-exercise [aria-invalid="true"], .local-edition .local-form [aria-invalid="true"] { border-color: var(--red); }
 .local-edition .local-form > .local-note { margin: 0; font-size: 11px; }
 .local-edition .local-form .local-tools { padding: 15px 0; margin: 0; justify-content: flex-end; border-top: 1px solid var(--border); }
 .local-edition .wd-overlay { top: 64px; left: var(--desktop-sidebar-width); border-left: 1px solid var(--border); }
@@ -337,8 +358,15 @@ body.local-edition {
 .local-ai-photo-list > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .local-ai-photo-list img { width: 100px; height: 76px; object-fit: cover; border: 1px solid var(--border); border-radius: 6px; }
 .local-edition .local-ai-photo-list button { font-size: 10px; padding: 5px 7px; }
-.local-weight-field { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px; }
-.local-edition .local-weight-field :is(input, select) { min-width: 0; padding-left: 6px; padding-right: 4px; }
+.local-edition .local-distance-field :is(input, select) { min-width: 0; }
+/* Edit / Repeat actions in the workout detail header. */
+.local-detail-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.local-detail-action { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--desktop-control, var(--surface2)); color: var(--text); font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
+.local-detail-action svg { width: 14px; height: 14px; }
+.local-detail-action:hover:not(:disabled) { background: var(--surface2); border-color: var(--accent); }
+.local-detail-action:disabled { opacity: .45; cursor: not-allowed; }
+.local-detail-action[hidden] { display: none; }
+@media (max-width: 640px) { .local-detail-action span { display: none; } .local-detail-action { padding: 6px 8px; } }
 /* Provider setup uses the same quiet surfaces and controls as native settings. */
 .local-provider-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:20px 0; }
 .local-provider-card { min-width:0; padding:20px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }

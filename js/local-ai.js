@@ -133,7 +133,7 @@
       <div id="local-ai-review" hidden><h3>Review before using</h3><p id="local-ai-summary"></p>
         <p id="local-ai-confidence"></p><ul id="local-ai-review-list"></ul><p id="local-ai-usage" class="local-note"></p>
         <button type="button" id="local-ai-use" class="btn btn-secondary">Use these exercises</button>
-        <p class="local-note">Exercises are added to the editable rows below. Check weights, units, reps and workout type, then click Save workout. Nothing is saved yet.</p></div>
+        <p class="local-note">Exercises are added to the editable cards below. Check weights, units, reps and workout type, then click Save workout. Nothing is saved yet.</p></div>
       </div>`;
     form.querySelector('#local-exercises').before(capture);
     const view = { form, images: [], parsing: false, loadingPhotos: false, dead: false, result: null, canceled: false }; current = view;
@@ -213,7 +213,8 @@
     use.onclick = () => {
       if (!view.result || use.disabled) return;
       for (const row of form.querySelectorAll('.local-exercise')) if (!row.querySelector('[data-field="name"]').value.trim()) row.remove();
-      for (const row of rowsFor(view.result.exercises)) addExercise(row);
+      // One editable card per exercise, keeping every parsed set (weights, reps, units, RPE).
+      for (const exercise of view.result.exercises) addExercise(exercise);
       form.dataset.aiParsed = 'true'; use.disabled = true;
       feedback.textContent = 'Exercises added below. Review and edit them, then save your workout.';
       form.querySelector('#local-exercises input')?.focus();
