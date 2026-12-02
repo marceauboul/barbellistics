@@ -43,6 +43,16 @@ test('all desktop sections remain usable at two window sizes', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test('session effort can be rated and uses an editable focus', async ({ page }) => {
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.locator('.workout-header').first().click();
+  await page.locator('#local-effort-focus').selectOption('mixed');
+  await page.locator('#local-effort-rating').selectOption('7');
+  await page.getByRole('button', { name:'Save focus and rating' }).click();
+  await expect(page.locator('#wd-content')).toContainText('70 / 100 · Your rating');
+  await expect(page.locator('#local-effort-focus')).toHaveValue('mixed');
+});
+
 test('chart options work with keyboard and expose current data', async ({ page }) => {
   const card = page.locator('#tab-overview .chart-card').filter({ has: page.locator('canvas') }).first();
   const options = card.locator('.chart-info-btn');

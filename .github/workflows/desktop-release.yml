@@ -54,7 +54,7 @@ jobs:
       - run: npm ci
       - run: npm exec -- install-electron --no
       - run: npm run test:local
-      - run: npm run test:desktop
+      - run: npm run test:desktop:native
       - name: Build Mac downloads
         if: runner.os == 'macOS'
         run: npm run desktop:dist -- --mac --arm64 --x64 --publish never

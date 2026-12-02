@@ -262,12 +262,18 @@ Run validation and build installers:
 
 ```bash
 npm run test:local
-npm run test:desktop
+npm run test:desktop          # headless browser checks, with the desktop bridge mocked
+npm run test:desktop:native   # full Electron checks; opens app windows
 npm run desktop:pack
 npm run desktop:dist -- --mac --arm64 --publish never
 # On a Windows build machine:
 npm run desktop:dist -- --win --x64 --publish never
 ```
+
+The default desktop UI checks run headlessly and require Playwright's Chromium
+headless shell (`npx playwright install chromium --only-shell` once). The native
+suite checks Electron, the database bridge, operating-system integration and
+installation behavior; release workflows continue to run that full suite.
 
 AI tests use synthetic credentials, an encryption stand-in and mocked HTTPS
 responses. They exercise the real bridge, validation, review and persistence

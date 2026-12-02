@@ -27,7 +27,7 @@ jobs:
       - run: npm exec -- install-electron --no
       - run: node --check app.js
       - run: npm run test:local
-      - run: npm run test:desktop
+      - run: npm run test:desktop:native
       # Mac previews use free ad-hoc signing, without publisher credentials.
       # Never provide production signing secrets to pull requests.
       - name: Build Mac preview installers
