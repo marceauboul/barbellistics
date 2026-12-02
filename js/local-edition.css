@@ -369,3 +369,66 @@ body.local-edition {
 .local-update-instructions li { padding:3px 0; }
 .desktop-update-badge { margin:6px 12px 10px; padding:7px 12px; border:1px solid var(--border); border-radius:8px; background:var(--desktop-selection); color:var(--accent); font:inherit; font-size:var(--fs-sm); cursor:pointer; }
 .local-app #log-workout-btn { display: none; }
+
+/* Make each desktop view easier to scan without changing its data or layout. */
+.local-edition .desktop-brand span, .local-edition .desktop-local-status span { font-size: 11px; }
+.local-edition .desktop-local-status strong, .local-edition .stat-card .sub { font-size: 11px; }
+.local-edition .desktop-nav-item { font-size: 13px; }
+.local-edition .stat-card .label, .local-edition .chart-card h3, .local-edition .cal-outer h3 { font-size: 12px; }
+.local-edition .chart-card h3, .local-edition .cal-outer h3 { line-height: 1.4; }
+.local-edition .chart-info-btn {
+  padding: 0; border: 0; background: transparent; font: inherit; opacity: .8;
+}
+.local-edition .chart-info-btn:hover, .local-edition .chart-info-btn:focus-visible { opacity: 1; }
+.local-edition .workout-header:focus-visible { outline: 3px solid var(--desktop-focus); outline-offset: -4px; border-radius: 9px; }
+.local-edition .desktop-chart-data { margin-top: 12px; color: var(--muted); font-size: 12px; }
+.local-edition .desktop-chart-data summary { width: fit-content; cursor: pointer; color: var(--text); }
+.local-edition .desktop-chart-data summary:focus-visible { outline: 3px solid var(--desktop-focus); outline-offset: 3px; border-radius: 3px; }
+.local-edition .desktop-chart-data-content { max-height: 260px; overflow: auto; margin-top: 10px; }
+.local-edition .desktop-chart-data table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.local-edition .desktop-chart-data caption { text-align: left; font-weight: 600; padding: 6px 8px; color: var(--text); }
+.local-edition .desktop-chart-data th, .local-edition .desktop-chart-data td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+.local-edition .desktop-chart-data th { color: var(--text); }
+
+/* Desktop overview: show the training trends before the calendar. */
+.local-edition .stat-card { border-radius: 12px; background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--accent) 6%)); }
+.local-edition .stat-card .label { font-weight: 600; }
+.local-edition .chart-card { border-radius: 14px; }
+.local-edition .chart-card h3, .local-edition .cal-outer h3 { font-size: 13px; }
+.local-edition .desktop-chart-data summary {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface2); font-weight: 550;
+}
+.local-edition .desktop-chart-data summary:hover { color: var(--accent); border-color: var(--accent); }
+.local-edition .search-field:focus-within { border-color: var(--desktop-focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--desktop-focus) 25%, transparent); }
+.local-edition .workout-pills :is(.workout-pill, .activity-badge) {
+  box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px;
+  min-height: 20px; padding: 2px 8px; border: 1px solid; border-radius: 20px;
+  font-size: 11px; font-weight: 600; line-height: 1.2;
+}
+.local-edition .workout-pills .activity-badge { border-color: color-mix(in srgb, currentColor 40%, transparent); }
+
+/* Settings sections remain identifiable, including their mouse and keyboard states. */
+.local-edition .settings-sidebar { gap: 8px; padding: 4px; }
+.local-edition .settings-sidebar-item {
+  min-height: 58px; border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); border-radius: 9px; padding: 9px 12px;
+}
+.local-edition .settings-sidebar-item:hover:not(.active) { background: var(--surface); border-color: var(--muted); }
+.local-edition .settings-sidebar-item.active {
+  border: 1px solid var(--accent); background: var(--desktop-selection); color: var(--text);
+  padding-left: 12px; box-shadow: inset 0 -2px 0 var(--accent);
+}
+.local-edition .settings-sidebar-item:focus-visible { outline-offset: -3px; }
+.local-edition .settings-sidebar-item .settings-nav-copy { gap: 3px; }
+.local-edition .settings-sidebar-item .settings-nav-copy > span { font-weight: 600; }
+.local-edition .settings-sidebar-item.active .sidebar-icon { color: var(--accent); }
+
+/* Keep the period selectors above the chart and give the chart the remaining window height. */
+.local-edition .cmp-period-layout { display: flex; flex-direction: column; min-height: max(480px, calc(100vh - 155px)); gap: 14px; }
+.local-edition .cmp-summary-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.local-edition .cmp-summary-card { min-width: 0; padding: 11px; }
+.local-edition .cmp-summary-value { overflow-wrap: anywhere; }
+.local-edition .cmp-period-right { flex: 1; }
+.local-edition .cmp-period-right > div:last-child { flex: 1; height: auto !important; min-height: 320px; }
+@media (max-width: 1100px) { .local-edition .cmp-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

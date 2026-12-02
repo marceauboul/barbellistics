@@ -6,6 +6,7 @@
   const seriesKeys = ['time', 'heartrate', 'velocity_smooth', 'altitude', 'watts', 'cadence', 'moving'];
   const summaryKeys = ['elapsed_time', 'moving_time', 'distance', 'average_heartrate', 'max_heartrate', 'calories', 'average_speed', 'max_speed', 'total_elevation_gain', 'average_watts', 'max_watts', 'weighted_average_watts', 'average_cadence', 'kilojoules'];
   let database, queue = Promise.resolve(), timer, current, chart;
+  const zoneColors = ['#94a3b8','#3b82f6','#10b981','#f59e0b','#ef4444'];
   const esc = value => escapeHtml(String(value));
   const seconds = value => { const rounded = Math.round(value); return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`; };
   function scope() {
@@ -160,8 +161,26 @@
     const [label, unit, color] = labels[key];
     const points = model.chartPoints(data, key).map(point => ({ ...point, y:point.y == null ? null : key === 'velocity_smooth' ? point.y * 3.6 : point.y }));
     const styles = getComputedStyle(document.documentElement);
+    const maxHr = Number(root.querySelector('[data-recording-zones] input')?.value);
+    const useZones = !!_local && key === 'heartrate' && Number.isFinite(maxHr) && maxHr >= 80 && maxHr <= 240;
+    // Color is tied to the y-axis, so a line crossing a boundary changes color
+    // at the actual boundary instead of assigning an entire interval to one zone.
+    const zoneGradient = context => {
+      const { chart: instance } = context;
+      if (!instance.chartArea || !instance.scales.y) return color;
+      const { top, bottom } = instance.chartArea;
+      const gradient = instance.ctx.createLinearGradient(0, top, 0, bottom);
+      gradient.addColorStop(0, zoneColors[4]);
+      [.9, .8, .7, .6].forEach((fraction, index) => {
+        const position = Math.max(0, Math.min(1, (instance.scales.y.getPixelForValue(maxHr * fraction) - top) / (bottom - top)));
+        gradient.addColorStop(position, zoneColors[4 - index]);
+        gradient.addColorStop(position, zoneColors[3 - index]);
+      });
+      gradient.addColorStop(1, zoneColors[0]);
+      return gradient;
+    };
     chart = new Chart(root.querySelector('canvas'), {
-      type:'line', data:{ datasets:[{ label:`${label} (${unit})`, data:points, borderColor:color, backgroundColor:color + '18', fill:true, borderWidth:2, pointRadius:0, pointHitRadius:16, tension:0, spanGaps:false }] },
+      type:'line', data:{ datasets:[{ label:`${label} (${unit})`, data:points, borderColor:useZones ? zoneGradient : color, backgroundColor:color + '18', fill:!useZones, borderWidth:useZones ? 2.5 : 2, pointRadius:0, pointHitRadius:16, tension:0, spanGaps:false }] },
       options:{ responsive:true, maintainAspectRatio:false, animation:false, parsing:false, normalized:true,
         interaction:{ mode:'nearest', axis:'x', intersect:false },
         plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ title:items => `${seconds(items[0].parsed.x * 60)} elapsed`, label:item => `${Math.round(item.parsed.y * 10) / 10} ${unit}` } } },
@@ -175,21 +194,24 @@
     if (!data.series.heartrate?.some(value => value != null)) return;
     let savedMax = '';
     try { savedMax = localStorage.getItem(`barbellistics-max-hr:${owner}`) || ''; } catch {}
-    container.innerHTML = `<div class="wd-zone-heading"><h4>Time in heart-rate zones</h4><label>Max HR <input type="number" min="80" max="240" step="1" inputmode="numeric" placeholder="bpm" aria-label="Your maximum heart rate" value="${/^\d{2,3}$/.test(savedMax) ? savedMax : ''}"></label></div><p class="wd-recording-note">Estimates from your entered maximum HR. Garmin may use different thresholds. We never use this workout’s peak as your maximum.</p><div data-zone-bars></div>`;
+    container.innerHTML = `<div class="wd-zone-heading"><h4>Time in heart-rate zones</h4><label>Max HR <input type="number" min="80" max="240" step="1" inputmode="numeric" placeholder="bpm" aria-label="Your maximum heart rate" value="${/^\d{2,3}$/.test(savedMax) ? savedMax : ''}"></label></div><p class="wd-recording-note">Estimates from your entered maximum HR. ${_local ? 'The graph uses these zone colors. ' : ''}Garmin may use different thresholds. We never use this workout’s peak as your maximum.</p><div data-zone-bars></div>`;
     const input = container.querySelector('input');
     const render = () => {
       const maxHr = Number(input.value), result = model.zones(data, maxHr);
       const bars = container.querySelector('[data-zone-bars]');
       if (!result) { bars.innerHTML = '<p class="wd-recording-note">Enter your known maximum HR (80–240 bpm) to calculate zones.</p>'; return; }
       try { localStorage.setItem(`barbellistics-max-hr:${owner}`, String(maxHr)); } catch {}
-      const colors = ['#94a3b8','#3b82f6','#10b981','#f59e0b','#ef4444'];
       bars.innerHTML = result.seconds.map((duration, i) => {
         const percent = result.covered ? duration / result.covered * 100 : 0;
         const range = i === 0 ? `<${Math.ceil(result.bounds[0])}` : i === 4 ? `≥${Math.ceil(result.bounds[3])}` : `${Math.ceil(result.bounds[i-1])}–${Math.ceil(result.bounds[i])-1}`;
-        return `<div class="wd-zone-row"><span>Z${i+1} <small>${esc(range)} bpm</small></span><div class="wd-zone-track"><div style="width:${percent}%;background:${colors[i]}"></div></div><span>${seconds(duration)} <small>${Math.round(percent)}%</small></span></div>`;
+        return `<div class="wd-zone-row"><span>Z${i+1} <small>${esc(range)} bpm</small></span><div class="wd-zone-track"><div style="width:${percent}%;background:${zoneColors[i]}"></div></div><span>${seconds(duration)} <small>${Math.round(percent)}%</small></span></div>`;
       }).join('') + `<p class="wd-recording-note">${seconds(result.covered)} of valid HR intervals. Missing readings and gaps over 30 seconds are excluded.</p>`;
     };
-    input.addEventListener('input', render); render();
+    input.addEventListener('input', () => {
+      render();
+      if (_local && root.querySelector('[data-series="heartrate"]')?.classList.contains('selected')) draw(root, data, 'heartrate');
+    });
+    render();
   }
   function recordingView(root, entry, owner) {
     const data = model.recording(entry.value), container = root.querySelector('[data-recording-chart]');
@@ -205,7 +227,7 @@
         container.querySelectorAll('[data-series]').forEach(item => { item.classList.toggle('selected', item === button); item.setAttribute('aria-pressed', String(item === button)); });
         draw(root, data, button.dataset.series);
       }));
-      draw(root, data, available[0]); zoneView(root, data, owner);
+      zoneView(root, data, owner); draw(root, data, available[0]);
     }
     root.querySelector('.wd-recording-status').textContent = `Saved recording · ${new Date(entry.savedAt).toLocaleString()} · reopening uses no API requests`;
     const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'btn-outline wd-recording-refresh'; refresh.textContent = 'Refresh recording';
