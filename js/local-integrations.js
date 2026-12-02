@@ -132,6 +132,20 @@
       const card = document.createElement('article'); card.id = `local-provider-${name}`; card.className = 'local-provider-card';
       card.innerHTML = `<div class="local-provider-heading"><h4>${label}</h4><span data-status class="source-status-pill" role="status">Not connected</span></div><p class="local-note"></p><p data-saved-key class="local-note" hidden>Key saved securely. Enter a new key below only to replace it.</p><form class="local-provider-form" autocomplete="off"><div class="local-form"></div><div class="local-tools"></div></form><p data-last-sync class="local-note">Not synced yet</p><p id="local-${name}-message" class="local-provider-message" role="status" aria-live="polite"></p>`;
       card.querySelector('p').textContent = descriptions[name];
+      if (name === 'strava') {
+        // Same OAuth flow; the setup is presented as plain numbered steps.
+        const intro = card.querySelector('p');
+        const tag = document.createElement('span'); tag.className = 'local-provider-tag'; tag.textContent = 'Advanced · about 10 minutes';
+        intro.replaceChildren(tag, 'Strava needs your own free API application. You do this once, with no coding.');
+        const steps = document.createElement('ol'); steps.className = 'local-provider-steps';
+        for (const text of [
+          'Choose Setup help to open Strava’s My API Application page, and sign in.',
+          'Create an application. Any name works, for example “My Barbellistics”. Set Website to https://www.barbellistics.com and Authorization Callback Domain to 127.0.0.1.',
+          'Copy the Client ID and Client Secret from that page into the fields below.',
+          'Choose Connect in browser and approve access. Back here, choose Sync workouts.',
+        ]) { const item = document.createElement('li'); item.textContent = text; steps.append(item); }
+        intro.after(steps);
+      }
       const fields = name === 'strava' ? [['clientId','Client ID','text'],['clientSecret','Client Secret','password']] : [['key','Personal API key','password']];
       for (const [key, title, type] of fields) {
         const field = document.createElement('label'); field.textContent = title;

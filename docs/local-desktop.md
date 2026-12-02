@@ -176,6 +176,19 @@ not deploy the website, change subscriptions or remove the hosted service.
 
 The sidebar keeps your workout library, analytics and settings within reach.
 Use its toolbar button or the View menu to hide it when you want more room.
+Below 1000 pixels of window width it becomes an icon rail; hover an icon for its
+name. With an empty library, views that need workouts are disabled and the
+sidebar explains how to unlock them.
+
+**Import my history** (also ⌘O / Ctrl+O and the toolbar import button) opens a
+short picker: choose where your workouts are now (Strong, Hevy, Liftosaur,
+Strava, Garmin, a Barbellistics export, or logging by hand). Each choice shows
+the easiest path first, usually a file export with plain steps, and offers the
+API connection as an advanced option to keep the history synced.
+
+Sample data is shifted by whole weeks so its newest session is a few days old.
+In sample mode, Strength Standards uses a demo profile (male, 30, 180 lb) and the
+effort history shows demo ratings. Both stay in memory and are never saved.
 Arrow keys move focus between sidebar items; Enter opens the focused view.
 Workout entry is a focused sheet: Tab stays inside it, and Escape closes it.
 Closed sheets and the hosted subscription teaser are hidden from assistive
