@@ -577,9 +577,12 @@ details.import-details .drop-zone { margin-top: 10px; }
 /* ── CALENDAR (full-width, monthly grid) ── */
 .cal-outer { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); position: relative; }
 .cal-outer h3 { font-size: var(--fs-md); font-weight: var(--fw-bold); margin-bottom: 16px; color: var(--text); }
-.cal-scroll { overflow-x: auto; }
+.cal-scroll { overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
 .cal-months { display: flex; gap: 24px; padding-bottom: 8px; }
-.cal-month { flex-shrink: 0; min-width: 200px; }
+.cal-month { flex-shrink: 0; min-width: 200px; scroll-snap-align: start; }
+/* JS sets --cal-month-w so a whole number of months fills the visible width;
+   scrolling then always lands on a month boundary (no partial month at the edge). */
+.cal-scroll.cal-fitted .cal-month { flex: 0 0 var(--cal-month-w); min-width: 0; }
 .cal-month-name { font-size: var(--fs-base); font-weight: var(--fw-bold); color: var(--text); margin-bottom: 8px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .cal-dh { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--muted); text-align: center; padding: 2px 0; }
@@ -640,6 +643,9 @@ tr:hover td { background: var(--surface2); }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: var(--fs-sm); font-weight: var(--fw-bold); }
 .badge-pr { background: rgba(180,83,9,.12); color: var(--yellow); }
 .badge-neg { background: rgba(220,38,38,.1); color: var(--red); }
+/* e1RM estimated from a high-rep set: muted "~" prefix, explained on hover. */
+.e1rm-approx { color: var(--muted); font-weight: var(--fw-normal); cursor: help; margin-right: 1px; }
+.trend-basis { color: var(--muted); font-weight: var(--fw-normal); }
 
 /* Muscle filters */
 .filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -651,6 +657,25 @@ tr:hover td { background: var(--surface2); }
 /* ── WORKOUT LIST ── */
 .wk-header-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .wk-header-row .stats-grid { flex: 1; min-width: 0; margin: 0; }
+/* Compact one-line summary above the workout list (wraps on narrow screens). */
+.wk-summary-strip { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: var(--fs-base); color: var(--muted); line-height: 1.35; }
+.wk-summary-strip:empty { display: none; }
+.wk-sum-item { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; min-width: 0; }
+.wk-sum-val { color: var(--text); font-weight: var(--fw-bold); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.wk-sum-item:first-child .wk-sum-val { color: var(--accent); }
+.wk-sum-sub { font-size: var(--fs-sm); opacity: .85; }
+.wk-sum-top { flex: 0 1 auto; overflow: hidden; }
+.wk-sum-top .wk-sum-val { font-size: var(--fs-base); overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+@media (max-width: 768px) {
+  .wk-summary-strip { padding: 8px 12px; gap: 4px 18px; }
+  .wk-sum-val { font-size: var(--fs-md); }
+}
+@media (max-width: 480px) {
+  /* Two items per row on phones. */
+  .wk-summary-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .wk-sum-item { overflow: hidden; }
+  .wk-sum-top .wk-sum-val { max-width: 110px; }
+}
 /* Workout filter toolbar */
 .wk-filter-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; position: relative; }
 .search-wrap { position: relative; flex: 1 1 260px; min-width: 200px; }
@@ -838,14 +863,23 @@ input, select, textarea { font-size: var(--fs-xl); }
 .unit-btn { padding: 8px 20px; border: none; background: transparent; color: var(--muted); font-size: var(--fs-base); font-weight: var(--fw-bold); cursor: pointer; transition: all .15s; font-family: inherit; }
 .unit-btn.active { background: var(--accent); color: #fff; }
 
-/* ── CALENDAR TYPE COLORS ── */
+/* ── WORKOUT CATEGORY COLORS ──
+   One colour per category, used by the calendar, Training Split, effort and
+   modality charts (JS reads them via categoryColor()). Mixed days use the
+   lifting/cardio split. Never use --strava here: it is reserved for
+   Strava-labelled elements. */
 :root {
-  --cal-cardio-1: #dbeafe; --cal-cardio-2: #60a5fa; --cal-cardio-3: #2563eb;
-  --cal-hiit-1: #f3e8ff; --cal-hiit-2: #c084fc; --cal-hiit-3: #7c3aed;
+  --cat-lifting: #dd6b20; --cat-cardio: #2563eb; --cat-hiit: #7c3aed;
+  --cat-mixed: linear-gradient(135deg, var(--cat-lifting) 50%, var(--cat-cardio) 50%);
+  --cal-cardio-1: #dbeafe; --cal-cardio-2: #60a5fa; --cal-cardio-3: var(--cat-cardio);
+  --cal-hiit-1: #f3e8ff; --cal-hiit-2: #c084fc; --cal-hiit-3: var(--cat-hiit);
+  --cal-workout-3: var(--cat-lifting);
 }
 [data-theme="dark"] {
-  --cal-cardio-1: #1e3a5f; --cal-cardio-2: #1d4ed8; --cal-cardio-3: #60a5fa;
-  --cal-hiit-1: #3b1f5e; --cal-hiit-2: #7c3aed; --cal-hiit-3: #a78bfa;
+  --cat-lifting: #f6ad55; --cat-cardio: #60a5fa; --cat-hiit: #a78bfa;
+  --cal-cardio-1: #1e3a5f; --cal-cardio-2: #1d4ed8; --cal-cardio-3: var(--cat-cardio);
+  --cal-hiit-1: #3b1f5e; --cal-hiit-2: #7c3aed; --cal-hiit-3: var(--cat-hiit);
+  --cal-workout-3: var(--cat-lifting);
 }
 .cal-day.cardio-low { background: var(--cal-cardio-1); color: #1d4ed8; font-weight: var(--fw-semibold); cursor: pointer; }
 .cal-day.cardio-mid { background: var(--cal-cardio-2); color: #fff; font-weight: var(--fw-semibold); cursor: pointer; }
@@ -853,7 +887,7 @@ input, select, textarea { font-size: var(--fs-xl); }
 .cal-day.hiit-low { background: var(--cal-hiit-1); color: #7c3aed; font-weight: var(--fw-semibold); cursor: pointer; }
 .cal-day.hiit-mid { background: var(--cal-hiit-2); color: #fff; font-weight: var(--fw-semibold); cursor: pointer; }
 .cal-day.hiit-hi { background: var(--cal-hiit-3); color: #fff; font-weight: var(--fw-bold); cursor: pointer; }
-.cal-day.mixed { background: linear-gradient(135deg, var(--cal-workout-3) 50%, var(--cal-cardio-3) 50%); color: #fff; font-weight: var(--fw-bold); cursor: pointer; }
+.cal-day.mixed { background: var(--cat-mixed); color: #fff; font-weight: var(--fw-bold); cursor: pointer; }
 /* Weekly calendar view */
 .cal-weekly { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .cal-week-row { display: grid; grid-template-columns: 72px repeat(7, 1fr); gap: 6px; align-items: stretch; }
@@ -875,9 +909,9 @@ input, select, textarea { font-size: var(--fs-xl); }
 .cardio-stat .cs-val { font-size: var(--fs-4xl); font-weight: var(--fw-bold); color: var(--text); }
 .cardio-stat .cs-lbl { font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
 .activity-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: var(--fs-sm); font-weight: var(--fw-bold); }
-.ab-cardio { background: rgba(33,150,243,.12); color: #2196f3; border: 1px solid rgba(33,150,243,.3); }
-.ab-hiit { background: rgba(156,39,176,.12); color: #9c27b0; border: 1px solid rgba(156,39,176,.3); }
-.ab-wl { background: rgba(221,107,32,.12); color: var(--accent); border: 1px solid rgba(221,107,32,.3); }
+.ab-cardio { background: color-mix(in srgb, var(--cat-cardio) 12%, transparent); color: var(--cat-cardio); border: 1px solid color-mix(in srgb, var(--cat-cardio) 30%, transparent); }
+.ab-hiit { background: color-mix(in srgb, var(--cat-hiit) 12%, transparent); color: var(--cat-hiit); border: 1px solid color-mix(in srgb, var(--cat-hiit) 30%, transparent); }
+.ab-wl { background: color-mix(in srgb, var(--cat-lifting) 12%, transparent); color: var(--cat-lifting); border: 1px solid color-mix(in srgb, var(--cat-lifting) 30%, transparent); }
 .hr-zones { display: flex; gap: 4px; height: 24px; border-radius: 6px; overflow: hidden; margin-top: 6px; }
 .hr-zone { flex: 1; display: flex; align-items: center; justify-content: center; font-size: var(--fs-2xs); font-weight: var(--fw-bold); color: #fff; }
 
@@ -1271,6 +1305,29 @@ input, select, textarea { font-size: var(--fs-xl); }
 .wd-effort-formula[open] summary::before { transform: rotate(90deg); }
 .wd-effort-formula-body { font-size: var(--fs-base); color: var(--muted); line-height: 1.55; margin-top: 10px; }
 .wd-effort-formula-body b { color: var(--text); font-weight: var(--fw-bold); }
+/* Compact effort card: one summary line below the workout content that
+   expands to the controls and the explanation. */
+.wd-effort-card.wd-effort-compact { display: block; padding: 0; }
+.wd-effort-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 12px 16px; min-height: 44px; cursor: pointer; list-style: none; user-select: none; border-radius: 12px; }
+.wd-effort-summary::-webkit-details-marker { display: none; }
+.wd-effort-summary:hover { background: var(--surface2); }
+.wd-effort-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wd-effort-summary-label { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--text); }
+.wd-effort-summary-value { font-size: var(--fs-base); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wd-effort-summary-value.is-scored { font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text); }
+.wd-effort-summary-value.eb-low { color: #2196f3; }
+.wd-effort-summary-value.eb-mid { color: var(--accent); }
+.wd-effort-summary-value.eb-hi { color: var(--red); }
+.wd-effort-summary-meta { font-size: var(--fs-sm); color: var(--muted); min-width: 0; }
+.wd-effort-summary-action { margin-left: auto; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--accent); white-space: nowrap; }
+.wd-effort-summary-action::after { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 2px 2px 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+.wd-effort-compact[open] .wd-effort-summary-action::after { transform: translateY(3px) rotate(225deg); }
+.wd-effort-compact[open] .wd-effort-summary { border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; }
+.wd-effort-compact > .wd-effort-body { padding: 14px 16px 16px; }
+.wd-effort-compact .wd-effort-factors { margin-top: 0; }
+.wd-hero-stat .wd-hs-val.eb-low { color: #2196f3; }
+.wd-hero-stat .wd-hs-val.eb-mid { color: var(--accent); }
+.wd-hero-stat .wd-hs-val.eb-hi { color: var(--red); }
 @media (max-width: 600px) {
   .wd-effort-card { padding: 14px 16px; }
   .wd-effort-header { gap: 14px; }

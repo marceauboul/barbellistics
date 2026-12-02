@@ -46,6 +46,7 @@ test('workout focus and confirmed session effort survive restart', async () => {
   await page.getByRole('button', { name:'Save workout', exact:true }).click();
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
   await page.getByRole('button', { name:/Effort rating test/ }).first().click();
+  await page.locator('.wd-effort-summary').click();
   await page.locator('#local-effort-focus').selectOption('mixed');
   await page.locator('#local-effort-rating').selectOption('7');
   await page.getByRole('button', { name:'Save focus and rating' }).click();

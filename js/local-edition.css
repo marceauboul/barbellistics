@@ -483,6 +483,7 @@ body.local-edition {
 .local-effort-fields label { display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); }
 .local-effort-fields select { min-height:36px; padding:5px 8px; border:1px solid var(--border); border-radius:6px; color:var(--text); background:var(--surface); }
 .local-edition .wd-effort-card > .wd-effort-info { grid-column: 1 / -1; }
+<<<<<<< HEAD
 
 /* First-run import picker: a focused sheet, like workout entry. */
 .local-import-sheet { width: min(620px, 92vw); }
@@ -569,3 +570,15 @@ body.local-edition {
 @media (max-width: 1279px) {
   .desktop-offline-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+=======
+/* Compact session effort (detail view): summary line, controls on demand. */
+.local-edition .wd-effort-card.wd-effort-compact { display: block; padding: 0; }
+.local-edition .wd-effort-compact > .wd-effort-info { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px; }
+.local-edition .wd-effort-compact .local-effort-headline { font-size: var(--fs-md); font-weight: 600; }
+.local-edition .wd-effort-compact .wd-effort-formula { margin-top: 0; }
+/* Workout category colours follow the desktop palette (see app.css --cat-*). */
+:root.local-app { --cat-lifting: #d66a2b; --cat-cardio: #3786dc; --cat-hiit: #8b71c5; }
+:root.local-app[data-theme="dark"] { --cat-lifting: #ef9a62; --cat-cardio: #6ba8ed; --cat-hiit: #b19adb; }
+/* All Workouts summary strip: same surface as the desktop metric cards. */
+.local-edition .wk-summary-strip { border-radius: 12px; box-shadow: var(--shadow); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--accent) 6%)); }
+>>>>>>> worktree-agent-a28aa3fc6a0a26cc8
