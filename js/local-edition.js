@@ -469,7 +469,23 @@
       const confirm = result.source === 'estimated' ? `<button type="button" class="btn btn-secondary" id="local-effort-confirm" data-rating="${result.value}" data-focus="${saved.focus}">Confirm ${result.value}/10 estimate</button>` : '';
       const suggestion = saved.rating === null ? helper.noteSuggestion(workout) : null;
       const noteButton = suggestion === null ? '' : `<p>A note mentions session RPE ${suggestion}/10. Check the note before confirming. <button type="button" class="btn btn-secondary" id="local-effort-note" data-rating="${suggestion}">Confirm note rating</button></p>`;
-      return `<div class="wd-effort-card"><div class="wd-effort-info"><strong>Session effort</strong><p class="local-effort-headline">${headline}</p><p>${explanation}</p><div class="local-effort-fields"><label>Workout focus<select id="local-effort-focus">${options}</select></label><label>Your whole-session rating<select id="local-effort-rating">${scores}</select></label><button type="button" class="btn btn-primary" id="local-effort-save">Save focus and rating</button>${confirm}</div>${noteButton}<p class="local-note">${lines.join('<br>')}</p><details class="wd-effort-formula"><summary>How it's calculated</summary><div class="wd-effort-formula-body">Your session rating is multiplied by 10 for the score. Estimates use the median of nearby confirmed ratings for the same focus and activity, using average heart rate for cardio or mixed sessions and recorded set RPE for matching strength exercises. The app requires at least eight rated comparisons and checks predictions against withheld ratings; the check is not a guarantee of accuracy.</div></details><p class="local-note">Heart rate and set ratings are context; the score does not measure recovery or predict injury. Changing a rating overrides the estimate.</p></div></div>`;
+      // Compact by default: one line under the workout content that opens to
+      // the focus/rating controls and the explanation.
+      const scored = result.value !== null;
+      const action = !scored ? 'Rate' : result.source === 'reported' ? 'Edit' : 'Review';
+      const meta = !scored
+        ? (suggestion !== null ? `A note mentions session RPE ${suggestion}/10` : '')
+        : result.source === 'estimated' ? `Similar ratings ${result.range[0]}–${result.range[1]}/10 · not confirmed`
+        : (Number.isFinite(minutes) && minutes > 0 ? `Session load ${Math.round(minutes * result.value)}` : '');
+      const summary = `<summary class="wd-effort-summary"><span class="wd-effort-summary-label">Session effort</span><span class="wd-effort-summary-value${scored ? ' is-scored' : ''}">${scored ? headline : 'Not rated'}</span>${meta ? `<span class="wd-effort-summary-meta">${meta}</span>` : ''}<span class="wd-effort-summary-action">${action}</span></summary>`;
+      return `<details class="wd-effort-card wd-effort-compact" id="local-effort-panel">${summary}<div class="wd-effort-info wd-effort-body">${scored ? '' : `<p class="local-effort-headline">${headline}</p>`}<p>${explanation}</p><div class="local-effort-fields"><label>Workout focus<select id="local-effort-focus">${options}</select></label><label>Your whole-session rating<select id="local-effort-rating">${scores}</select></label><button type="button" class="btn btn-primary" id="local-effort-save">Save focus and rating</button>${confirm}</div>${noteButton}<p class="local-note">${lines.join('<br>')}</p><details class="wd-effort-formula"><summary>How it's calculated</summary><div class="wd-effort-formula-body">Your session rating is multiplied by 10 for the score. Estimates use the median of nearby confirmed ratings for the same focus and activity, using average heart rate for cardio or mixed sessions and recorded set RPE for matching strength exercises. The app requires at least eight rated comparisons and checks predictions against withheld ratings; the check is not a guarantee of accuracy.</div></details><p class="local-note">Heart rate and set ratings are context; the score does not measure recovery or predict injury. Changing a rating overrides the estimate.</p></div></details>`;
+    };
+    _buildEffortHeroStat = function (workout) {
+      if (!workout) return '';
+      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+      const result = window.BarbellisticsLocalEffort.estimate(workout, allWorkouts, annotations);
+      if (result.value === null) return '';
+      return `<div class="wd-hero-stat wd-hero-effort"><div class="wd-hs-val">${result.value * 10}</div><div class="wd-hs-lbl">Effort / 100</div><div class="wd-hs-sub">${result.source === 'reported' ? 'Your rating' : 'Estimated'}</div></div>`;
     };
     document.addEventListener('click', async event => {
       const buttonEl = event.target.closest('#local-effort-save, #local-effort-confirm, #local-effort-note');
@@ -489,7 +505,14 @@
         else { await bridge.savePreferences({ effort_annotations:next }); effortAnnotations = next; }
         invalidateRenderCache();
         renderWorkoutsList(getFilteredWorkouts());
+        // The effort panel sits below the workout content: keep it open and keep
+        // the reader's place instead of jumping back to the top after a save.
+        const overlay = document.getElementById('wd-overlay');
+        const scrollTop = overlay ? overlay.scrollTop : 0;
         openWorkoutDetail(_wdCurrentIdx, { skipHashUpdate:true });
+        const panel = document.getElementById('local-effort-panel');
+        if (panel) panel.open = true;
+        if (overlay) overlay.scrollTop = scrollTop;
         status('Workout focus and effort rating saved.');
       } catch (error) { showError(error); buttonEl.disabled = false; }
     });

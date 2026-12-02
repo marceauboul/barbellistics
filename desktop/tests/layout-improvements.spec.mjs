@@ -22,18 +22,19 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     });
     expect(new Set(overview.metrics).size).toBe(1);
     expect(overview.next).toContain('cal-outer');
-    const overviewStyle = await page.locator('#stats-grid .stat-card').first().evaluate(el => {
-      const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
-    });
+    const surface = el => { const css = getComputedStyle(el); return [css.borderRadius, css.backgroundImage]; };
+    const overviewSurface = await page.locator('#stats-grid .stat-card').first().evaluate(surface);
     await page.evaluate(() => switchTab('workouts'));
     await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
     await expect(page.locator('#desktop-toolbar-title')).toHaveText('All Workouts');
     await expect(page.getByText('Everything, on your computer')).toHaveCount(0);
     await expect(page.locator('#desktop-page-subtitle')).toHaveCount(0);
-    const workoutStyle = await page.locator('#workouts-stats .stat-card').first().evaluate(el => {
-      const css = getComputedStyle(el); return [css.padding, css.borderRadius, css.backgroundColor];
-    });
-    expect(workoutStyle).toEqual(overviewStyle);
+    // All Workouts summarises the period in one compact strip so the list starts high.
+    const strip = page.locator('#workouts-stats');
+    await expect(strip.locator('.wk-sum-item')).toHaveCount(6);
+    await expect(strip).toContainText('top exercise');
+    expect(await strip.evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(90);
+    expect(await strip.evaluate(surface)).toEqual(overviewSurface);
     for (const width of [1440, 1920]) {
       await page.setViewportSize({ width, height: 1080 });
       const positions = await page.evaluate(() => ['#workout-review-filter', '.search-field', '.sort-group'].map(selector => document.querySelector(selector).getBoundingClientRect()));
@@ -83,6 +84,16 @@ test('workout details keep navigation compact and show each recorded set', async
     await expect(page.locator('.wd-intensity-cell .set-chip')).toHaveCount(sets);
     await expect(page.locator('.wd-intensity-cell').first().locator('.wd-set-index').first()).toHaveText('Set 1');
     expect(await page.locator('.wd-header').evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(90);
+    // Workout content comes first; session effort is a compact line that expands.
+    const order = await page.evaluate(() => {
+      const content = document.getElementById('wd-content');
+      const effort = content.querySelector('.wd-effort-card');
+      const sets = content.querySelector('.wd-intensity-grid');
+      return Boolean(effort && sets && (sets.compareDocumentPosition(effort) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+    expect(order).toBe(true);
+    await expect(page.locator('.wd-effort-formula summary')).toBeHidden();
+    await page.locator('.wd-effort-summary').click();
     await expect(page.locator('.wd-effort-formula summary')).toBeVisible();
     await page.screenshot({ path: info.outputPath('workout-summary.png') });
     await page.locator('.wd-intensity-grid').scrollIntoViewIfNeeded();
