@@ -63,7 +63,7 @@ async function launch() {
 }
 async function settings() {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.locator('.settings-sidebar-item').filter({ hasText: /^AI\b/ }).click();
+  await page.getByRole('button', { name: /^AI Workout parsing$/ }).click();
 }
 async function connect() {
   await settings(); await page.locator('#local-ai-key').fill(KEY);
