@@ -10570,6 +10570,25 @@ function loadSampleData_LEGACY() {
 }
 
 // ── New multi-source demo data ────────────────────────────────
+// Demo dates are authored as fixed 2025–26 timestamps. Shift them by a whole
+// number of weeks so the newest session lands in the last few days: weekdays,
+// UTC times and same-day merge pairs are unchanged. Sessions that would fall
+// today or later are dropped, so the newest kept one is at most ~3 days old.
+const SAMPLE_DAY_MS = 86400000;
+const SAMPLE_WEEK_MS = 7 * SAMPLE_DAY_MS;
+function sampleDateShift(newestMs, now = new Date()) {
+  const cutoff = new Date(now);
+  cutoff.setHours(0, 0, 0, 0); // start of today, local time
+  const weeks = Math.ceil((cutoff.getTime() - 3 * SAMPLE_DAY_MS - newestMs) / SAMPLE_WEEK_MS);
+  const offsetMs = weeks * SAMPLE_WEEK_MS;
+  return {
+    weeks,
+    cutoffMs: cutoff.getTime(),
+    shift: value => new Date(new Date(value).getTime() + offsetMs),
+    keep: value => new Date(value).getTime() + offsetMs < cutoff.getTime(),
+  };
+}
+
 function loadSampleData() {
   _usingSampleData = true;
   localStorage.setItem('barbellistics_sample_data', 'true');
@@ -10635,9 +10654,6 @@ function loadSampleData() {
       hEx('Calf Raise', null, [[80+i*2.5,15],[80+i*2.5,15],[80+i*2.5,15]]),
     ])),
   ];
-
-  // Persist Hevy to cloud (demo data — swallow errors)
-  syncWorkoutsToCloud('hevy', hevyWorkouts).catch(err => console.error('demo hevy sync failed:', err));
 
   // ── STRAVA: runs, CrossFit, rides (Sep 2025 – Mar 2026) ────
   // Days marked "merged" share a date with a lifting session → will be merged
@@ -10719,19 +10735,17 @@ function loadSampleData() {
     sAct(168,'CrossFit Thursday','CrossFit','2026-03-19T06:00:00Z',3600,0,172,0,425),
   ];
 
-  // Persist Strava to cloud (demo data — swallow errors)
-  syncWorkoutsToCloud('strava', stravaActivities).catch(err => console.error('demo strava sync failed:', err));
-
   // ── LIFTOSAUR: Custom Sprint 2026 (Dec 15, 2025 – Mar 20, 2026) ──
   // Dec 15-19: same dates as last 3 Hevy sessions → Liftosaur wins (priority merge demo)
   // Some Fri/Mon/Wed also have a Strava activity on the same day → enriched merge
 
   const prog = 'Custom Sprint 2026';
 
-  // Helper: generate one text block
-  const lsBlock = (dateStr, dayName, week, durSec, exercises) => {
+  // Helper: describe one text block; dates are shifted before the text is built.
+  const lsBlock = (dateStr, dayName, week, durSec, exercises) => ({ iso: `${dateStr}T08:00:00Z`, dayName, week, durSec, exercises });
+  const lsText = ({ iso, dayName, week, durSec, exercises }) => {
     const exLines = exercises.map(([n, eq, sets]) => `  ${eq ? n + ', ' + eq : n} / ${sets}`).join('\n');
-    return `${dateStr}T08:00:00Z / program: "${prog}" / dayName: "${dayName}" / week: ${week} / duration: ${durSec}s / exercises: {\n${exLines}\n}`;
+    return `${iso.replace('.000Z', 'Z')} / program: "${prog}" / dayName: "${dayName}" / week: ${week} / duration: ${durSec}s / exercises: {\n${exLines}\n}`;
   };
 
   // Session arrays: [date, week, durSec, ...weights]
@@ -10824,9 +10838,25 @@ function loadSampleData() {
     ])]);
   }
 
+  // Move every source by the same whole-week offset (see sampleDateShift).
+  const newest = Math.max(
+    ...hevyWorkouts.map(w => w.date.getTime()),
+    ...stravaActivities.map(a => Date.parse(a.start_date)),
+    ...sessions.map(([, block]) => Date.parse(block.iso)));
+  const shift = sampleDateShift(newest);
+  hevyWorkouts = hevyWorkouts.filter(w => shift.keep(w.date)).map(w => ({ ...w, date: shift.shift(w.date) }));
+  stravaActivities = stravaActivities.filter(a => shift.keep(a.start_date))
+    .map(a => ({ ...a, start_date: shift.shift(a.start_date).toISOString().replace('.000Z', 'Z') }));
+  const shiftedSessions = sessions.filter(([, block]) => shift.keep(block.iso))
+    .map(([, block]) => ({ ...block, iso: shift.shift(block.iso).toISOString() }));
+
+  // Persist demo data (the desktop edition keeps it in memory; swallow errors)
+  syncWorkoutsToCloud('hevy', hevyWorkouts).catch(err => console.error('demo hevy sync failed:', err));
+  syncWorkoutsToCloud('strava', stravaActivities).catch(err => console.error('demo strava sync failed:', err));
+
   // Sort chronologically
-  sessions.sort((a, b) => a[0].localeCompare(b[0]));
-  const liftText = sessions.map(s => s[1]).join('\n\n');
+  shiftedSessions.sort((a, b) => a.iso.localeCompare(b.iso));
+  const liftText = shiftedSessions.map(lsText).join('\n\n');
 
   document.getElementById('paste-input').value = liftText;
   loadData(liftText);

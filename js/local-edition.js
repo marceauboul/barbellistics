@@ -7,7 +7,13 @@
   let restoreToken = null;
   let noticeTimer;
   let effortAnnotations = {};
+  // Sample mode only. Demo ratings and the demo profile stay in memory: they are
+  // never passed to bridge.savePreferences and disappear when sample mode ends.
   let demoEffortAnnotations = {};
+  let demoEffortCache = { workouts: null, edits: null, merged: {} };
+  const DEMO_PROFILE = { sex: 'male', age: 30, bodyweight: 81.65 }; // 180 lb, stored in kg
+  const LOCKED_HINT = 'Add or import a workout to unlock';
+  const railQuery = window.matchMedia('(max-width: 999px)');
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -65,6 +71,52 @@
   }
   function showError(error) { status(error?.message || String(error), true); }
 
+  // Realistic, deterministic whole-session ratings for the sample library.
+  function buildDemoEffort(list) {
+    const helper = window.BarbellisticsLocalEffort;
+    const sorted = [...list].sort((a, b) => a.date - b.date);
+    const volumes = {};
+    for (const w of sorted) if (w.workoutType === 'weightlifting') (volumes[w.dayName || w.name] ||= []).push(workoutVolume(w));
+    const median = values => { const s = [...values].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+    const out = {};
+    sorted.forEach((w, index) => {
+      if (index % 5 === 4) return; // Leave some sessions unrated, as real logs do.
+      const key = helper.recordKeys(w)[0];
+      if (!key) return;
+      const hr = Number(w.avgHeartRate) || 0;
+      const seconds = Number(w.duration || w.movingTime) || 0;
+      const type = String(w.stravaType || '').toLowerCase();
+      let rating;
+      if (w.workoutType === 'hiit') rating = hr >= 170 ? 9 : hr >= 166 ? 8 : 7;
+      else if (w.workoutType === 'cardio') {
+        if (type.includes('ride')) rating = hr >= 146 ? 6 : 5;
+        else rating = seconds >= 3900 || hr >= 155 ? 7 : hr >= 150 ? 6 : hr >= 147 ? 5 : 4;
+      } else {
+        const name = String(w.dayName || w.name || '');
+        rating = /leg|lower|pull|deadlift/i.test(name) ? 7 : 6;
+        if (workoutVolume(w) > median(volumes[name] || [])) rating++;
+      }
+      out[key] = { focus: 'auto', rating };
+    });
+    return out;
+  }
+  function currentAnnotations() {
+    if (!_usingSampleData) return effortAnnotations;
+    if (demoEffortCache.workouts !== allWorkouts || demoEffortCache.edits !== demoEffortAnnotations) {
+      const generated = demoEffortCache.workouts === allWorkouts ? demoEffortCache.generated : buildDemoEffort(allWorkouts);
+      demoEffortCache = { workouts: allWorkouts, edits: demoEffortAnnotations, generated, merged: { ...generated, ...demoEffortAnnotations } };
+    }
+    return demoEffortCache.merged;
+  }
+
+  function returnToMyData() {
+    // Sample mode is memory-only; a reload restores saved data. Drop the demo's
+    // tab from the URL so the reload opens the library (or Welcome), not Settings.
+    try { history.replaceState(null, '', location.pathname); }
+    catch (error) { console.error('Could not reset the view before returning to saved data:', error); }
+    window.location.reload();
+  }
+
   function showSources() {
     document.getElementById('import-section').style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
@@ -73,12 +125,14 @@
   async function leaveDemo() {
     if (!_usingSampleData) return;
     _usingSampleData = false;
+    demoEffortAnnotations = {};
     localStorage.removeItem('barbellistics_sample_data');
     [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts] =
       await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
     await window.BarbellisticsLocalIntegrations.load();
     buildAllWorkouts();
     document.getElementById('sample-data-banner').style.display = 'none';
+    await window.BarbellisticsLocalIntegrations.refreshStatus();
   }
   async function importFile(kind) {
     await leaveDemo();
@@ -107,6 +161,172 @@
     box.append(text, actions);
     box.scrollIntoView({ block: 'center' });
   }
+  // "Where are your workouts now?" Each source leads with its easiest path and
+  // reuses the existing importers and connection cards; nothing new is parsed here.
+  const importSources = [
+    { id:'strong', name:'Strong', summary:'Export a CSV file', title:'Import from Strong',
+      intro:'Strong exports your whole history as one CSV file.',
+      steps:['In Strong, open Settings (on iPhone: Profile → Settings).',
+        'Choose Export Strong Data (Android: Export Data), then save or send the CSV file to this computer.',
+        'Pick the weight unit used in your export and choose the file below.'],
+      unit:true, action:['Choose Strong CSV…', () => importFile('strong')],
+      help:['Strong export instructions', () => bridge.openProviderHelp('strong')],
+      note:'Strong has no live sync. Import a newer export any time: workouts already imported are updated, not duplicated.' },
+    { id:'hevy', name:'Hevy', summary:'Connect with Hevy Pro', title:'Bring in your Hevy history',
+      intro:'Hevy’s own file export can’t be read yet, so the quickest route is Hevy’s API. It needs Hevy Pro and takes about 2 minutes.',
+      steps:['Choose Connect Hevy below, then Setup help on the Hevy card to open Hevy’s developer page.',
+        'Sign in and create a personal API key.',
+        'Paste the key, choose Save and test key, then Sync workouts.'],
+      action:['Connect Hevy', () => openProviderSetup('hevy')],
+      note:'Used Hevy with the Barbellistics web app? Its export already contains that history: choose Barbellistics export instead.' },
+    { id:'liftosaur', name:'Liftosaur', summary:'Export a history file', title:'Import from Liftosaur',
+      intro:'Liftosaur exports your history as a file you can import in one step.',
+      steps:['In Liftosaur, open Settings and choose Export data.',
+        'Save the downloaded .json file (or the copied history text) to this computer.',
+        'Choose the file below.'],
+      action:['Choose Liftosaur file…', () => importFile('liftosaur')],
+      advanced:['Liftosaur Premium members can connect a personal API key, then download new workouts with one click.', 'Set up Liftosaur sync', 'liftosaur'] },
+    { id:'strava', name:'Strava', summary:'Advanced · about 10 minutes', title:'Connect Strava',
+      intro:'Strava files can’t be imported here. Connecting uses your own free Strava API application: a one-time setup of about 10 minutes, with no coding.',
+      steps:['Choose Set up Strava below to open the Strava card in Settings.',
+        'Follow its numbered steps to create your Strava API application, then paste its Client ID and Client Secret.',
+        'Choose Connect in browser, approve access, then Sync workouts.'],
+      action:['Set up Strava', () => openProviderSetup('strava')] },
+    { id:'garmin', name:'Garmin', summary:'Personal API key · about 5 minutes', title:'Connect Garmin',
+      intro:'Garmin activity files can’t be imported here. Garmin’s official Personal API key brings in your activity summaries.',
+      steps:['Choose Set up Garmin below, then Setup help on the Garmin card to open Garmin Connect’s Personal API page.',
+        'Accept Garmin’s terms and create a key for your own data.',
+        'Paste the key, pick your account region, choose Save and test key, then Sync workouts.'],
+      action:['Set up Garmin', () => openProviderSetup('garmin')] },
+    { id:'barbellistics', name:'Barbellistics export', summary:'Web app export or a local backup', title:'Import a Barbellistics export',
+      intro:'Bring over everything you stored in the Barbellistics web app, from any source.',
+      steps:['On barbellistics.com, open Settings → Data → Export My Data.',
+        'Move the downloaded .json file to this computer.',
+        'Choose the file below. You see what it contains and choose merge or replace before anything changes.'],
+      action:['Choose export file…', () => previewRestore()],
+      note:'This also restores a Barbellistics Local backup. API keys and logins are never included.' },
+    { id:'other', name:'Other', summary:'Log workouts by hand', title:'Log workouts by hand',
+      intro:'No export? Log your sessions directly. A workout takes about a minute to enter.',
+      steps:['Choose Log a workout and add each exercise with its sets, reps and weight.',
+        'Cardio and HIIT can be saved with just a duration.',
+        'Optional: fill a workout from a photo or text with your own Claude API key (Settings → AI).'],
+      action:['Log a workout', () => openWorkout()] },
+  ];
+  let importReturnFocus = null;
+  function closeImportPicker({ restoreFocus = true } = {}) {
+    const overlay = document.getElementById('local-import-overlay');
+    if (!overlay?.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (restoreFocus && importReturnFocus?.isConnected && !importReturnFocus.disabled) importReturnFocus.focus();
+    importReturnFocus = null;
+  }
+  function importFocusables(overlay) {
+    return [...overlay.querySelectorAll('button, select, a[href], input, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.disabled && el.getClientRects().length);
+  }
+  function renderImportList(overlay, focusId) {
+    const title = overlay.querySelector('#local-import-title');
+    title.textContent = 'Where are your workouts now?';
+    const body = overlay.querySelector('.log-sheet-body');
+    body.replaceChildren();
+    const intro = document.createElement('p'); intro.className = 'local-note local-import-intro';
+    intro.textContent = 'Choose the app you use today. You’ll see the quickest way to bring your history over.';
+    const list = document.createElement('ul'); list.className = 'local-import-options';
+    for (const source of importSources) {
+      const item = document.createElement('li');
+      const option = document.createElement('button'); option.type = 'button'; option.className = 'local-import-option';
+      option.dataset.importSource = source.id;
+      const name = document.createElement('strong'); name.textContent = source.name;
+      const summary = document.createElement('span'); summary.textContent = source.summary;
+      option.append(name, summary);
+      option.addEventListener('click', () => renderImportSource(overlay, source));
+      item.append(option); list.append(item);
+    }
+    body.append(intro, list);
+    const target = focusId ? list.querySelector(`[data-import-source="${focusId}"]`) : list.querySelector('button');
+    target?.focus();
+  }
+  function renderImportSource(overlay, source) {
+    overlay.querySelector('#local-import-title').textContent = source.title;
+    const body = overlay.querySelector('.log-sheet-body');
+    body.replaceChildren();
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'local-import-back';
+    back.textContent = '‹ All sources';
+    back.addEventListener('click', () => renderImportList(overlay, source.id));
+    const intro = document.createElement('p'); intro.className = 'local-note local-import-intro'; intro.textContent = source.intro;
+    const steps = document.createElement('ol'); steps.className = 'local-import-steps';
+    for (const text of source.steps) { const li = document.createElement('li'); li.textContent = text; steps.append(li); }
+    const tools = document.createElement('div'); tools.className = 'local-tools local-import-actions';
+    let unit;
+    if (source.unit) {
+      const label = document.createElement('label'); label.className = 'local-import-unit'; label.textContent = 'Weights in your export';
+      unit = document.createElement('select'); unit.id = 'local-import-unit';
+      unit.innerHTML = '<option value="lb">lb</option><option value="kg">kg</option>';
+      unit.value = dispUnit() === 'kg' ? 'kg' : 'lb';
+      label.append(unit); tools.append(label);
+    }
+    const [actionLabel, run] = source.action;
+    tools.append(button(actionLabel, async () => {
+      if (unit) document.getElementById('local-csv-unit').value = unit.value;
+      closeImportPicker({ restoreFocus: false });
+      await run();
+    }, true));
+    if (source.help) tools.append(button(source.help[0], source.help[1]));
+    body.append(back, intro, steps, tools);
+    if (source.note) { const note = document.createElement('p'); note.className = 'local-note'; note.textContent = source.note; body.append(note); }
+    if (source.advanced) {
+      const [text, label, provider] = source.advanced;
+      const advanced = document.createElement('section'); advanced.className = 'local-import-advanced';
+      advanced.setAttribute('aria-labelledby', 'local-import-advanced-title');
+      const heading = document.createElement('h3'); heading.id = 'local-import-advanced-title'; heading.textContent = 'Advanced: keep it synced';
+      const copy = document.createElement('p'); copy.className = 'local-note'; copy.textContent = text;
+      advanced.append(heading, copy, button(label, () => openProviderSetup(provider)));
+      body.append(advanced);
+    }
+    overlay.querySelector('#local-import-title').focus();
+  }
+  function openImportPicker() {
+    window.BarbellisticsLocalAI.cancel();
+    closeLogWorkout();
+    let overlay = document.getElementById('local-import-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div'); overlay.id = 'local-import-overlay'; overlay.className = 'log-overlay local-import-overlay';
+      overlay.innerHTML = `<div class="log-sheet local-sheet local-import-sheet" role="dialog" aria-modal="true" aria-labelledby="local-import-title">
+        <div class="log-sheet-head"><h2 id="local-import-title" tabindex="-1">Where are your workouts now?</h2><button type="button" class="log-sheet-close" aria-label="Close">×</button></div>
+        <div class="log-sheet-body"></div></div>`;
+      overlay.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); closeImportPicker(); return; }
+        if (event.key !== 'Tab') return;
+        const items = importFocusables(overlay);
+        if (!items.length) { event.preventDefault(); return; }
+        const inside = overlay.contains(document.activeElement) && items.includes(document.activeElement);
+        if (event.shiftKey && (!inside || document.activeElement === items[0])) { event.preventDefault(); items.at(-1).focus(); }
+        else if (!event.shiftKey && (!inside || document.activeElement === items.at(-1))) { event.preventDefault(); items[0].focus(); }
+      });
+      overlay.querySelector('.log-sheet-close').addEventListener('click', () => closeImportPicker());
+      overlay.addEventListener('click', event => { if (event.target === overlay) closeImportPicker(); });
+      document.body.append(overlay);
+    }
+    if (!overlay.classList.contains('open')) importReturnFocus = document.activeElement;
+    overlay.classList.add('open'); overlay.removeAttribute('aria-hidden');
+    document.body.style.overflow = 'hidden';
+    renderImportList(overlay);
+  }
+  async function openProviderSetup(name) {
+    closeImportPicker({ restoreFocus: false });
+    await leaveDemo();
+    showSources();
+    const card = document.getElementById(`local-provider-${name}`);
+    if (!card) throw new Error('This connection is not available.');
+    card.scrollIntoView({ block: 'center' });
+    card.classList.add('local-provider-highlight');
+    setTimeout(() => card.classList.remove('local-provider-highlight'), 2400);
+    const field = card.querySelector('[data-credential]:not(:disabled)');
+    (field || card.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+  }
+
   async function restore(mode) {
     const token = restoreToken; restoreToken = null;
     const result = await bridge.restoreBackup(token, mode);
@@ -115,7 +335,7 @@
     window.location.reload();
   }
   async function clearWorkouts() {
-    if (_usingSampleData) { window.location.reload(); return; }
+    if (_usingSampleData) { returnToMyData(); return; }
     if (!confirm('Clear all locally saved workouts? A safety backup will be kept. Preferences stay saved.')) return;
     // Serial deletes preserve recoverable full-history backups.
     for (const source of sources) await bridge.deleteWorkouts(source);
@@ -151,6 +371,7 @@
 
   function navigate(name) {
     closeLogWorkout();
+    closeImportPicker({ restoreFocus: false });
     if (document.getElementById('wd-overlay')?.classList.contains('open')) closeWorkoutDetail();
     if (!allWorkouts.length && name !== 'settings') { showWelcome(); return; }
     document.getElementById('import-section').style.display = 'none';
@@ -168,8 +389,21 @@
     document.getElementById('desktop-sidebar').inert = collapsed;
   }
 
+  function updateNavigationFade() {
+    const nav = document.querySelector('#desktop-sidebar .desktop-navigation');
+    if (!nav) return;
+    nav.classList.toggle('desktop-scroll-up', nav.scrollTop > 1);
+    nav.classList.toggle('desktop-scroll-down', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 1);
+  }
+
   function syncNavigation(name) {
     if (!document.getElementById('desktop-sidebar')) return;
+    // The title and selection follow what is on screen. Startup can restore a tab
+    // from the URL (e.g. ?tab=settings after a reload) while Welcome is showing.
+    const dashboard = document.getElementById('dashboard');
+    if (dashboard && getComputedStyle(dashboard).display === 'none') name = 'welcome';
+    const locked = !allWorkouts.length;
+    const rail = railQuery.matches;
     const current = name === 'welcome' ? 'overview' : name;
     const view = navigation.find(([key]) => key === current) || navigation[0];
     document.body.dataset.desktopTab = name;
@@ -179,9 +413,15 @@
       const selected = item.dataset.desktopNav === current;
       item.classList.toggle('active', selected);
       if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
-      item.disabled = !allWorkouts.length && !['overview','settings'].includes(item.dataset.desktopNav);
+      item.disabled = locked && !['overview','settings'].includes(item.dataset.desktopNav);
       item.hidden = ['cardio','crossfit','endurance'].includes(item.dataset.desktopNav) && !shouldShowHybridTab();
+      const label = item.querySelector('span')?.textContent || '';
+      // Disabled buttons keep a tooltip and a description pointing at the visible hint.
+      if (item.disabled) { item.title = rail ? `${label}: ${LOCKED_HINT.toLowerCase()}` : LOCKED_HINT; item.setAttribute('aria-describedby', 'desktop-nav-hint'); }
+      else { item.removeAttribute('aria-describedby'); if (rail) item.title = label; else item.removeAttribute('title'); }
     });
+    document.getElementById('desktop-nav-hint').hidden = !locked || _usingSampleData;
+    updateNavigationFade();
     document.getElementById('desktop-library-count').textContent = _usingSampleData ? 'Sample library' :
       `${allWorkouts.length.toLocaleString()} workout${allWorkouts.length === 1 ? '' : 's'} in your library`;
     const newWorkout = document.getElementById('desktop-new-workout');
@@ -208,7 +448,7 @@
   function desktopCommand(command) {
     if (command === 'updates') window.BarbellisticsLocalUpdates.open(true);
     else if (command === 'new-workout') openWorkout();
-    else if (command === 'import') showSources();
+    else if (command === 'import') openImportPicker();
     else if (command === 'backup') exportBackup().catch(showError);
     else if (command === 'toggle-sidebar') toggleSidebar();
     else if (command === 'search') { navigate('workouts'); document.getElementById('workout-search').focus(); }
@@ -221,7 +461,7 @@
     const sidebar = document.createElement('aside');
     sidebar.id = 'desktop-sidebar'; sidebar.setAttribute('aria-label', 'Training library');
     sidebar.innerHTML = `<div class="desktop-brand"><img src="icon.svg" alt="" width="32" height="32"><div><strong>Barbellistics</strong><span>Your personal training library</span></div></div>
-      <nav class="desktop-navigation" aria-label="Main navigation"><div class="desktop-nav-label">Your training</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Strength</div><div id="desktop-strength-nav"></div><div data-conditioning-nav><div class="desktop-nav-label">Conditioning</div><div id="desktop-conditioning-nav"></div></div></nav>
+      <nav class="desktop-navigation" aria-label="Main navigation"><p id="desktop-nav-hint" class="desktop-nav-hint" hidden>${LOCKED_HINT} the other views.</p><div class="desktop-nav-label">Your training</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Strength</div><div id="desktop-strength-nav"></div><div data-conditioning-nav><div class="desktop-nav-label">Conditioning</div><div id="desktop-conditioning-nav"></div></div></nav>
       <div class="desktop-sidebar-bottom"><div id="desktop-settings-nav"></div><div class="desktop-local-status">${icon('shield')}<div><strong>Private by default</strong><span id="desktop-library-count">Your data stays on this computer</span></div></div><div id="desktop-edition-label"></div></div>`;
     for (const [name, label] of navigation) {
       const item = button(label, () => navigate(name));
@@ -231,6 +471,10 @@
         ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
+    const navigationList = sidebar.querySelector('.desktop-navigation');
+    navigationList.addEventListener('scroll', updateNavigationFade, { passive: true });
+    new ResizeObserver(updateNavigationFade).observe(navigationList);
+    railQuery.addEventListener('change', () => syncNavigation(document.body.dataset.desktopTab || 'welcome'));
     sidebar.addEventListener('keydown', event => {
       if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
       const items = [...sidebar.querySelectorAll('.desktop-nav-item:not(:disabled):not([hidden])')];
@@ -252,7 +496,7 @@
     header.prepend(leading);
     document.getElementById('header-period-sel').setAttribute('aria-label', 'Training period');
     document.getElementById('header-period').insertAdjacentHTML('afterbegin', icon('calendar'));
-    const importButton = button('Import workouts', showSources); importButton.className = 'desktop-icon-button';
+    const importButton = button('Import workouts', openImportPicker); importButton.className = 'desktop-icon-button';
     importButton.innerHTML = icon('import'); importButton.title = 'Import workouts'; importButton.setAttribute('aria-label', 'Import workouts');
     const newWorkout = button('New workout', openWorkout, true); newWorkout.id = 'desktop-new-workout';
     newWorkout.setAttribute('aria-label', 'Log a workout'); newWorkout.innerHTML = `${icon('plus')}<span>New workout</span>`;
@@ -267,8 +511,11 @@
     document.querySelector('.landing-hint').innerHTML = `${icon('shield')}<span>Free to use. Works offline.</span>`;
     const sample = document.getElementById('sample-data-banner');
     sample.querySelector('span').textContent = 'You are viewing sample workouts.';
-    sample.querySelector('a').textContent = 'Import your history';
-    const returnButton = button('Return to my data', () => window.location.reload()); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
+    const sampleImport = sample.querySelector('a');
+    sampleImport.textContent = 'Import your history';
+    sampleImport.removeAttribute('onclick');
+    sampleImport.addEventListener('click', event => { event.preventDefault(); openImportPicker(); });
+    const returnButton = button('Return to my data', returnToMyData); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
     const appearance = document.createElement('section'); appearance.className = 'settings-section desktop-appearance-section';
     appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Choose a color theme.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
     appearance.querySelector('select').addEventListener('change', async event => {
@@ -414,7 +661,7 @@
     };
     const originalWorkoutCard = _buildWorkoutCard;
     _buildWorkoutCard = function (workout, index) {
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+      const annotations = currentAnnotations();
       const result = window.BarbellisticsLocalEffort.estimate(workout, allWorkouts, annotations);
       const badge = result.value === null ? '' : `<span class="local-effort-badge">${result.value * 10}/100 · ${result.source === 'reported' ? 'Your rating' : 'Estimated'}</span>`;
       return originalWorkoutCard(workout, index).replace('<span class="workout-chevron"', `${badge}<span class="workout-chevron"`);
@@ -427,7 +674,7 @@
     }
     renderEffortTrend = function (filtered) {
       const helper = window.BarbellisticsLocalEffort;
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+      const annotations = currentAnnotations();
       const includeEstimates = !!document.getElementById('local-effort-show-estimates')?.checked;
       const points = [];
       let reported = 0, estimated = 0;
@@ -447,10 +694,25 @@
         { label:'Estimates', data:points.filter(p => p.source === 'estimated').map(p => ({ x:p.date, y:p.score })), backgroundColor:'#6f85a0', pointRadius:4 },
       ] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:true, labels:{ color:cv('--muted') } } }, scales:{ x:{ type:'category', ticks:{ color:cv('--muted'), maxTicksLimit:12 } }, y:{ min:0, max:100, ticks:{ color:cv('--muted'), stepSize:25 } } } } });
     };
+    // Strength Standards needs a profile. Sample mode lends a demo profile for the
+    // duration of this synchronous render only; _prefs is restored before any save
+    // can run, so the demo values are never written to saved preferences.
+    const originalStandards = renderStrengthStandards;
+    const stdProfile = document.getElementById('std-bw-display');
+    if (stdProfile) stdProfile.insertAdjacentHTML('afterend', ' <span id="local-std-sample-note" class="local-sample-tag" hidden>Sample profile</span>');
+    renderStrengthStandards = function (fw) {
+      const note = document.getElementById('local-std-sample-note');
+      if (note) note.hidden = !_usingSampleData;
+      if (!_usingSampleData) return originalStandards(fw);
+      const saved = Object.keys(DEMO_PROFILE).map(key => [key, Object.prototype.hasOwnProperty.call(_prefs, key), _prefs[key]]);
+      Object.assign(_prefs, DEMO_PROFILE);
+      try { return originalStandards(fw); }
+      finally { for (const [key, had, value] of saved) { if (had) _prefs[key] = value; else delete _prefs[key]; } }
+    };
     _buildEffortCard = function (workout) {
       if (!workout) return '';
       const helper = window.BarbellisticsLocalEffort;
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+      const annotations = currentAnnotations();
       const saved = helper.annotation(workout, annotations);
       const result = helper.estimate(workout, allWorkouts, annotations);
       const observation = helper.summarize(workout, allWorkouts);
@@ -481,8 +743,8 @@
       const focus = document.getElementById('local-effort-focus').value;
       if (buttonEl.id === 'local-effort-confirm' && focus !== buttonEl.dataset.focus) { showError(new Error('Save the changed focus before confirming an estimate.')); return; }
       const raw = buttonEl.id !== 'local-effort-save' ? buttonEl.dataset.rating : document.getElementById('local-effort-rating').value;
-      const current = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
-      const next = { ...current, [key]:{ focus, rating:raw === '' ? null : Number(raw) } };
+      const entry = { focus, rating:raw === '' ? null : Number(raw) };
+      const next = { ...(_usingSampleData ? demoEffortAnnotations : effortAnnotations), [key]:entry };
       buttonEl.disabled = true;
       try {
         if (_usingSampleData) demoEffortAnnotations = next;
@@ -522,7 +784,7 @@
     welcome.textContent = 'Your workout history, on your computer. Import a file or log a workout. All analytics are free and work offline.';
     document.querySelector('.landing-tagline').textContent = 'Your training. Your data. Your computer.';
     document.querySelector('.landing-ctas').replaceChildren(
-      button('Import my history', showSources, true), button('Log a workout', openWorkout), button('Try sample data', loadSampleData));
+      button('Import my history', openImportPicker, true), button('Log a workout', openWorkout), button('Try sample data', loadSampleData));
     const account = document.getElementById('settings-user-email').closest('.settings-section');
     account.innerHTML = '<h3>Local profile</h3><p class="local-note">Workouts and preferences are saved on this computer. No account or subscription is required.</p>';
     document.querySelector('#settings-preferences .settings-section-heading').after(account);
@@ -550,9 +812,9 @@
     document.getElementById('local-import-actions').append(button('Import Liftosaur file', () => importFile('liftosaur'), true),
       button('Import Strong CSV', () => importFile('strong')), button('Import Barbellistics export', previewRestore), button('Log a workout', openWorkout));
     const demoClear = document.querySelector('#sample-data-banner button');
-    if (demoClear) { demoClear.removeAttribute('onclick'); demoClear.textContent = 'Return to my data'; demoClear.onclick = () => window.location.reload(); }
+    if (demoClear) { demoClear.removeAttribute('onclick'); demoClear.textContent = 'Return to my data'; demoClear.onclick = returnToMyData; }
     document.querySelector('#clear-demo-data-btn')?.addEventListener('click', event => {
-      event.stopImmediatePropagation(); window.location.reload();
+      event.stopImmediatePropagation(); returnToMyData();
     }, true);
     mountDesktopShell();
     window.BarbellisticsLocalAI.setup();

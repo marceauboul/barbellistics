@@ -174,3 +174,129 @@ test('heart-rate chart follows entered zones and does not invent a maximum', asy
   await page.getByLabel('Your maximum heart rate').fill('');
   expect(await lineType()).toBe('string');
 });
+
+test('sample dates are shifted by whole weeks so the newest session is recent', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dates = allWorkouts.map(w => +w.date);
+    const pushDays = allWorkouts.filter(w => w.dayName === 'Push Day').map(w => w.date.getUTCDay());
+    // The pure helper keeps weekday and UTC time, and lands near "today" for any date.
+    const authored = Date.parse('2026-03-20T08:00:00Z');
+    const checks = Array.from({ length: 21 }, (_, i) => {
+      const now = new Date(2026, 11, 1 + i, 15);
+      const shift = sampleDateShift(authored, now);
+      const moved = shift.shift(authored);
+      return { sameTime: moved.getUTCDay() === 5 && moved.getUTCHours() === 8, weeks: Number.isInteger(shift.weeks),
+        withinWindow: +moved >= shift.cutoffMs - 3 * 86400000 && +moved < shift.cutoffMs + 4 * 86400000 };
+    });
+    return { newestAge: (today - Math.max(...dates)) / 86400000, future: dates.filter(d => d >= +today).length,
+      pushDays: [...new Set(pushDays)], checks,
+      // Activities authored as "AM Run + Lifting" still share a calendar day with a lifting session.
+      pairs: stravaActivities.filter(a => a.name.includes('+')).map(a => [...workouts, ...hevyWorkouts]
+        .some(w => w.date.toISOString().slice(0, 10) === a.start_date.slice(0, 10))) };
+  });
+  expect(result.future).toBe(0);
+  expect(result.newestAge).toBeGreaterThan(0);
+  expect(result.newestAge).toBeLessThanOrEqual(3);
+  expect(result.pushDays).toEqual([1]);
+  expect(result.pairs.length).toBeGreaterThan(10);
+  expect(result.pairs.every(Boolean)).toBe(true);
+  expect(result.checks.every(c => c.sameTime && c.weeks && c.withinWindow)).toBe(true);
+});
+
+test('sample mode shows demo ratings and profile without saving them', async ({ page }) => {
+  await expect(page.locator('#local-effort-history-summary')).toContainText(/[1-9]\d* rated/);
+  await page.locator('[data-desktop-nav="standards"]').click();
+  await expect(page.locator('#std-sex-display')).toHaveText('Male');
+  await expect(page.locator('#std-age-display')).toHaveText('30 yrs');
+  await expect(page.locator('#local-std-sample-note')).toBeVisible();
+  await expect(page.locator('#std-bars-container .std-prompt')).toHaveCount(0);
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.locator('.workout-header').first().click();
+  await page.locator('#local-effort-rating').selectOption('3');
+  await page.getByRole('button', { name:'Save focus and rating' }).click();
+  await expect(page.locator('#wd-content')).toContainText('30 / 100 · Your rating');
+  const state = await page.evaluate(async () => ({ saved: await barbellisticsLocal.getPreferences(), prefs: { sex: _prefs.sex, age: _prefs.age, bodyweight: _prefs.bodyweight } }));
+  for (const key of ['effort_annotations', 'sex', 'age', 'bodyweight']) expect(state.saved[key]).toBeUndefined();
+  expect(state.prefs.sex ?? null).toBeNull();
+  expect(state.prefs.age ?? null).toBeNull();
+  expect(state.prefs.bodyweight ?? null).toBeNull();
+});
+
+test('returning to saved data lands on Welcome with a matching title and selection', async ({ page }) => {
+  await page.locator('[data-desktop-nav="settings"]').click();
+  await page.evaluate(() => switchSettingsTab('data'));
+  await Promise.all([page.waitForEvent('domcontentloaded'), page.locator('#clear-all-data-btn').click()]);
+  await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await expect(page.locator('#import-section')).toBeVisible();
+  await expect(page.locator('#desktop-toolbar-title')).toHaveText('Welcome');
+  await expect(page.locator('[data-desktop-nav="settings"]')).not.toHaveAttribute('aria-current', 'page');
+  // A tab restored from the URL while Welcome is visible must not change the title either.
+  await page.goto(`${appUrl}?tab=settings&section=data`);
+  await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await expect(page.locator('#import-section')).toBeVisible();
+  await expect(page.locator('#desktop-toolbar-title')).toHaveText('Welcome');
+  await expect(page.locator('.desktop-nav-item.active')).toHaveAttribute('data-desktop-nav', 'overview');
+  // Locked views explain themselves.
+  await expect(page.locator('#desktop-nav-hint')).toBeVisible();
+  const workouts = page.locator('[data-desktop-nav="workouts"]');
+  await expect(workouts).toBeDisabled();
+  await expect(workouts).toHaveAttribute('title', 'Add or import a workout to unlock');
+  await expect(workouts).toHaveAttribute('aria-describedby', 'desktop-nav-hint');
+});
+
+test('import picker leads with the easiest path, traps focus and closes on Escape', async ({ page }) => {
+  const opener = page.locator('#sample-data-banner a');
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Where are your workouts now?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.local-import-option')).toHaveCount(7);
+  for (const name of ['Strong', 'Hevy', 'Liftosaur', 'Strava', 'Garmin', 'Barbellistics export', 'Other']) {
+    await expect(dialog.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
+  }
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
+  }
+  await dialog.getByRole('button', { name: /^Liftosaur/ }).click();
+  const detail = page.getByRole('dialog', { name: 'Import from Liftosaur' });
+  await expect(detail.locator('.local-import-steps li')).toHaveCount(3);
+  await expect(detail.getByRole('button', { name: 'Choose Liftosaur file…' })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Advanced: keep it synced' })).toBeVisible();
+  await detail.getByRole('button', { name: '‹ All sources' }).click();
+  await dialog.getByRole('button', { name: /^Strava/ }).click();
+  await expect(page.locator('#local-import-overlay')).toContainText('about 10 minutes');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#local-import-overlay')).not.toHaveClass(/open/);
+  await expect(opener).toBeFocused();
+  // Advanced setup opens the matching connection card and leaves sample mode.
+  await opener.click();
+  await dialog.getByRole('button', { name: /^Hevy/ }).click();
+  await page.getByRole('button', { name: 'Connect Hevy', exact: true }).click();
+  await expect(page.locator('#local-provider-hevy')).toBeInViewport();
+  await expect(page.locator('#local-provider-hevy input[data-credential="key"]')).toBeFocused();
+  expect(await page.evaluate(() => _usingSampleData)).toBe(false);
+});
+
+test('sidebar fits an 800px window and becomes an icon rail in narrow windows', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const fit = await page.evaluate(() => {
+    const nav = document.querySelector('.desktop-navigation');
+    const items = [...nav.querySelectorAll('.desktop-nav-item:not([hidden])')];
+    return { clipped: items.some(item => item.getBoundingClientRect().bottom > nav.getBoundingClientRect().bottom + 1), scrolls: nav.scrollHeight > nav.clientHeight + 1 };
+  });
+  expect(fit).toEqual({ clipped: false, scrolls: false });
+  expect(await page.locator('#desktop-sidebar').evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect.poll(() => page.locator('#desktop-sidebar').evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(70);
+  const workouts = page.getByRole('button', { name: 'All Workouts', exact: true });
+  await expect(workouts).toHaveAttribute('title', 'All Workouts');
+  await workouts.click();
+  await expect(page.locator('#desktop-toolbar-title')).toHaveText('All Workouts');
+  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+  await expect(page.locator('body')).toHaveClass(/desktop-sidebar-collapsed/);
+  await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+  await expect(page.locator('#desktop-sidebar')).toBeInViewport();
+  await page.setViewportSize({ width: 900, height: 420 });
+  await expect(page.locator('.desktop-navigation')).toHaveClass(/desktop-scroll-down/);
+});
