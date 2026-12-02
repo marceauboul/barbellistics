@@ -29,6 +29,20 @@ test('workouts, unit preferences and source identity survive a real database res
   reopened.close();
 });
 
+test('effort annotations survive backups and reject invalid scores', t => {
+  const { store } = setup(t);
+  const annotations = { 'hevy:one': { focus:'mixed', rating:7 } };
+  store.savePreferences({ effort_annotations:annotations });
+  assert.deepEqual(store.getPreferences().effort_annotations, annotations);
+  const backup = store.exportData();
+  assert.deepEqual(backup.preferences.effort_annotations, annotations);
+  assert.throws(() => store.savePreferences({ effort_annotations:{ 'hevy:one':{ focus:'mixed', rating:11 } } }));
+  assert.throws(() => store.savePreferences({ effort_annotations:{ 'hevy:one':{ focus:'other', rating:4, source:'estimated' } } }));
+  const incoming = parseBackup(JSON.stringify({ _meta:{ service:'Barbellistics', format_version:'local-1' }, workouts:[], preferences:{ effort_annotations:{ 'strava:two':{ focus:'cardio', rating:4 } } } }));
+  store.restore(incoming, 'merge');
+  assert.deepEqual(store.getPreferences().effort_annotations, { ...annotations, 'strava:two':{ focus:'cardio', rating:4 } });
+});
+
 test('reimport updates matching source IDs, preserves other sources, and filters dates', t => {
   const { store } = setup(t);
   store.saveWorkouts('hevy', [workout('one'), workout('old', '2020-01-01')]);

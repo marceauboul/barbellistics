@@ -25,6 +25,46 @@ async function sources() {
 test.beforeEach(async () => { directory = await mkdtemp(join(tmpdir(), 'barbellistics-desktop-')); await launch(); });
 test.afterEach(async () => { if (desktop) await desktop.close(); await rm(directory, { recursive: true, force: true }); });
 
+test('desktop shows measured signals without inventing effort scores', async () => {
+  await page.evaluate(() => loadSampleData());
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => allWorkouts.every(w => w.effortScore == null))).toBe(true);
+  await expect(page.locator('#stats-grid .stat-card').nth(5)).toBeHidden();
+  await expect(page.locator('[data-sort="effort"]')).toBeHidden();
+  const detail = await page.evaluate(() => _buildEffortCard({ workoutType:'weightlifting', exercises:[{ sets:[{ rpe:8 }, {}] }] }));
+  expect(detail).toContain('1 of 2 sets rated');
+  expect(detail).toContain('not a whole-workout rating');
+  expect(detail).not.toContain('/ 100');
+});
+
+test('workout focus and confirmed session effort survive restart', async () => {
+  await page.getByRole('button', { name:'Log a workout', exact:true }).first().click();
+  await page.locator('#local-workout-name').fill('Effort rating test');
+  await page.locator('#local-workout-duration').fill('40');
+  await page.locator('[data-field="name"]').fill('Back Squat');
+  await page.locator('[data-field="weight"]').fill('100');
+  await page.getByRole('button', { name:'Save workout', exact:true }).click();
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
+  await page.getByRole('button', { name:/Effort rating test/ }).first().click();
+  await page.locator('#local-effort-focus').selectOption('mixed');
+  await page.locator('#local-effort-rating').selectOption('7');
+  await page.getByRole('button', { name:'Save focus and rating' }).click();
+  await expect(page.locator('#wd-content')).toContainText('70 / 100 · Your rating');
+  await expect(page.locator('#wd-content')).toContainText('Session load: 280');
+  await page.evaluate(() => { closeWorkoutDetail(); switchTab('overview'); });
+  await expect(page.locator('#local-effort-history-summary')).toContainText('1 rated');
+  await expect(page.locator('#local-effort-show-estimates')).not.toBeChecked();
+  await page.evaluate(() => switchTab('workouts'));
+  await expect(page.locator('.local-effort-badge').first()).toContainText('70/100 · Your rating');
+  await desktop.close(); desktop = null;
+  await launch();
+  await page.evaluate(() => switchTab('workouts'));
+  await page.getByRole('button', { name:/Effort rating test/ }).first().click();
+  await expect(page.locator('#local-effort-focus')).toHaveValue('mixed');
+  await expect(page.locator('#local-effort-rating')).toHaveValue('7');
+  await expect(page.locator('#wd-content')).toContainText('70 / 100 · Your rating');
+});
+
 test('offline manual logging, analytics, preferences, restart and portable backup/restore', async ({}, info) => {
   await page.getByRole('button', { name: 'Log a workout', exact: true }).first().click();
   await page.locator('#local-workout-name').fill('Offline squat session');

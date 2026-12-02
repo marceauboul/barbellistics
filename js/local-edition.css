@@ -432,3 +432,15 @@ body.local-edition {
 .local-edition .cmp-period-right { flex: 1; }
 .local-edition .cmp-period-right > div:last-child { flex: 1; height: auto !important; min-height: 320px; }
 @media (max-width: 1100px) { .local-edition .cmp-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.local-edition #stats-grid .stat-card:nth-child(6),
+.local-edition .chart-card:has(#crossfitEffortDistChart),
+.local-edition [data-sort="effort"],
+.local-edition .cmp-summary-card[onclick*="'effort'"] {
+  display: none !important;
+}
+.local-effort-headline { font-size: 1.35rem; font-weight: 700; }
+.local-effort-badge { font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; }
+.local-effort-history-toggle { display:block; margin-top:8px; font-size:var(--fs-sm); }
+.local-effort-fields { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+.local-effort-fields label { display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); }
+.local-effort-fields select { min-height:36px; padding:5px 8px; border:1px solid var(--border); border-radius:6px; color:var(--text); background:var(--surface); }
