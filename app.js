@@ -6844,7 +6844,7 @@ function switchTab(name, pushState = true) {
   syncMobBar(name);
   if (name === 'settings') {
     _initSettingsUI();
-    const section = new URLSearchParams(window.location.search).get('section') || 'sources';
+    const section = new URLSearchParams(window.location.search).get('section') || _defaultSettingsSection;
     switchSettingsTab(section, false);
   } else if (name === 'clients') {
     window.BarbellisticsOwner?.load();
@@ -10963,92 +10963,68 @@ function _initSettingsUI() {
   if (goalWeekly) goalWeekly.value = _prefs.workout_goal_weekly ?? 4;
 }
 
-/** Unified save for all preferences on the Preferences sub-tab. */
-async function saveAllPreferences() {
+/**
+ * Unified save for all preferences on the Preferences sub-tab.
+ * `exclude` lists field IDs to leave out (the desktop edition skips fields
+ * that fail validation). `_prefs` only changes after a successful save.
+ * Returns { ok, error }.
+ */
+async function saveAllPreferences(options = {}) {
+  const exclude = new Set(options.exclude || []);
+  const field = id => exclude.has(id) ? null : document.getElementById(id);
   const updates = {};
 
-  // ── Bodyweight ──
-  const bwInp = document.getElementById('settings-bodyweight');
+  // ── Bodyweight ── (stored in kg)
+  const bwInp = field('settings-bodyweight');
   if (bwInp) {
     const val = parseFloat(bwInp.value);
-    if (!isFinite(val) || val <= 0) {
-      _prefs.bodyweight = null;
-    } else {
-      const kg = dispUnit() === 'lb' ? val / 2.20462 : val;
-      _prefs.bodyweight = Math.round(kg * 100) / 100;
-    }
-    updates.bodyweight = _prefs.bodyweight;
+    updates.bodyweight = (!isFinite(val) || val <= 0) ? null
+      : Math.round((dispUnit() === 'lb' ? val / 2.20462 : val) * 100) / 100;
   }
 
   // ── BW toggle ──
-  const bwCb = document.getElementById('settings-bw-toggle');
-  if (bwCb) {
-    _prefs.bw_volume_enabled = bwCb.checked;
-    updates.bw_volume_enabled = bwCb.checked;
-  }
+  const bwCb = field('settings-bw-toggle');
+  if (bwCb) updates.bw_volume_enabled = bwCb.checked;
 
   // ── Sex ──
-  const sexSel = document.getElementById('settings-sex');
-  if (sexSel) {
-    _prefs.sex = sexSel.value || null;
-    updates.sex = _prefs.sex;
-  }
+  const sexSel = field('settings-sex');
+  if (sexSel) updates.sex = sexSel.value || null;
 
   // ── Age ──
-  const ageInp = document.getElementById('settings-age');
-  if (ageInp) {
-    _prefs.age = ageInp.value ? parseInt(ageInp.value) : null;
-    updates.age = _prefs.age;
-  }
+  const ageInp = field('settings-age');
+  if (ageInp) updates.age = ageInp.value ? parseInt(ageInp.value) : null;
 
   // ── HIIT label ──
-  const hiitInp = document.getElementById('settings-hiit-label');
+  const hiitInp = field('settings-hiit-label');
   if (hiitInp) {
     const hiitVal = (hiitInp.value || '').trim();
-    if (hiitVal) { _prefs.hiit_label = hiitVal; updates.hiit_label = hiitVal; }
+    if (hiitVal) updates.hiit_label = hiitVal;
   }
 
   // ── 1RM formula ──
-  const ormSel = document.getElementById('settings-1rm-formula');
-  if (ormSel) {
-    _prefs.orm_formula = ormSel.value;
-    updates.orm_formula = ormSel.value;
-  }
+  const ormSel = field('settings-1rm-formula');
+  if (ormSel) updates.orm_formula = ormSel.value;
 
   // ── MEV / MRV ──
-  const mevInp = document.getElementById('settings-mev');
-  if (mevInp) {
-    _prefs.mev = mevInp.value ? parseInt(mevInp.value) : 10;
-    updates.mev = _prefs.mev;
-  }
-  const mrvInp = document.getElementById('settings-mrv');
-  if (mrvInp) {
-    _prefs.mrv = mrvInp.value ? parseInt(mrvInp.value) : 20;
-    updates.mrv = _prefs.mrv;
-  }
+  const mevInp = field('settings-mev');
+  if (mevInp) updates.mev = mevInp.value ? parseInt(mevInp.value) : 10;
+  const mrvInp = field('settings-mrv');
+  if (mrvInp) updates.mrv = mrvInp.value ? parseInt(mrvInp.value) : 20;
 
   // ── Workout goals ──
-  const goalMonthlyInp = document.getElementById('settings-goal-monthly');
-  if (goalMonthlyInp) {
-    _prefs.workout_goal_monthly = goalMonthlyInp.value ? parseInt(goalMonthlyInp.value) : 20;
-    updates.workout_goal_monthly = _prefs.workout_goal_monthly;
-  }
-  const goalWeeklyInp = document.getElementById('settings-goal-weekly');
-  if (goalWeeklyInp) {
-    _prefs.workout_goal_weekly = goalWeeklyInp.value ? parseInt(goalWeeklyInp.value) : 4;
-    updates.workout_goal_weekly = _prefs.workout_goal_weekly;
-  }
+  const goalMonthlyInp = field('settings-goal-monthly');
+  if (goalMonthlyInp) updates.workout_goal_monthly = goalMonthlyInp.value ? parseInt(goalMonthlyInp.value) : 20;
+  const goalWeeklyInp = field('settings-goal-weekly');
+  if (goalWeeklyInp) updates.workout_goal_weekly = goalWeeklyInp.value ? parseInt(goalWeeklyInp.value) : 4;
 
   // ── Hybrid tab ──
-  const hybridSel = document.getElementById('settings-hybrid-tab');
-  if (hybridSel) {
-    _prefs.show_hybrid_tab = hybridSel.value === 'auto' ? null : hybridSel.value === 'true';
-    updates.show_hybrid_tab = _prefs.show_hybrid_tab;
-  }
+  const hybridSel = field('settings-hybrid-tab');
+  if (hybridSel) updates.show_hybrid_tab = hybridSel.value === 'auto' ? null : hybridSel.value === 'true';
 
   // Save all at once
   const result = await savePreferencesToCloud(updates);
-  const ok = result && result.ok !== false;
+  const ok = !!result && result.ok !== false;
+  if (ok) Object.assign(_prefs, updates);
 
   // Show saved confirmation
   const msg = document.getElementById('prefs-saved-msg');
@@ -11073,11 +11049,14 @@ async function saveAllPreferences() {
     const lfw = fw.filter(w => w.exercises && w.exercises.length > 0);
     if (lfw.length) renderMevMrvChart(lfw);
   }
+  return ok ? { ok: true } : { ok: false, error: result?.error || 'Could not save preferences.' };
 }
 
 const _validSettingsSections = new Set(['sources', 'preferences', 'data', 'subscription']);
+// The desktop edition opens Settings on Preferences (its first tab); hosted keeps Connections.
+const _defaultSettingsSection = _local ? 'preferences' : 'sources';
 function switchSettingsTab(section, pushState = true) {
-  if (!_validSettingsSections.has(section)) section = 'sources';
+  if (!_validSettingsSections.has(section)) section = _defaultSettingsSection;
   document.querySelectorAll('.settings-sidebar-item').forEach(b => {
     b.classList.remove('active');
     b.removeAttribute('aria-current');
@@ -11095,7 +11074,7 @@ function switchSettingsTab(section, pushState = true) {
   if (pushState) {
     const url = new URL(window.location.href);
     url.searchParams.set('tab', 'settings');
-    if (section === 'sources') url.searchParams.delete('section');
+    if (section === _defaultSettingsSection) url.searchParams.delete('section');
     else url.searchParams.set('section', section);
     history.pushState({ tab: 'settings', section }, '', url.toString());
   }

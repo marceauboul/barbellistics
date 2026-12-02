@@ -533,3 +533,39 @@ body.local-edition {
   .desktop-local-status > div { display: none; }
   .desktop-update-badge { margin: 6px 0; padding: 6px 2px; width: 100%; font-size: 9px; line-height: 1.2; white-space: normal; }
 }
+/* Settings save model, Standards profile, backup recency and offline signal (js/local-settings.js). */
+.desktop-save-state { margin-left: 10px; font-size: 11px; font-weight: 500; color: var(--muted); vertical-align: 1px; }
+.desktop-save-state[data-state="saved"] { color: var(--green); }
+.desktop-save-state[data-state="error"] { color: var(--red); }
+.desktop-field-error { flex-basis: 100%; margin: 6px 0 0; font-size: 11px; line-height: 1.45; color: var(--red); }
+.local-edition [aria-invalid="true"] { border-color: var(--red) !important; box-shadow: 0 0 0 1px var(--red); }
+.std-profile-edit { margin-left: 8px; padding: 2px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--accent); font-size: var(--fs-sm); font-weight: 550; cursor: pointer; }
+.std-profile-edit:hover { background: var(--surface2); }
+.std-profile-editor { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; margin: 0 0 16px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.std-profile-editor[hidden] { display: none; }
+.std-profile-head { flex: 1 1 260px; min-width: 0; }
+.std-profile-head h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text); }
+.std-profile-head .local-note { margin: 0; font-size: 11px; }
+.std-profile-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.std-profile-fields > label { display: flex; flex-direction: column; gap: 5px; max-width: 220px; font-size: 11px; color: var(--muted); font-weight: 500; }
+.std-profile-fields select, .std-profile-fields input { padding: 6px 9px; font-size: 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--desktop-control); color: var(--text); }
+.std-profile-fields select { min-width: 120px; }
+.std-profile-fields input[type="number"] { width: 84px; }
+.std-profile-bw { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.desktop-backup-button { width: auto; gap: 6px; padding: 6px 8px; font-size: 12px; font-weight: 550; white-space: nowrap; }
+.desktop-backup-button svg { width: 17px; height: 17px; }
+@media (max-width: 1099px) {
+  .desktop-backup-button { width: 30px; padding: 6px; }
+  .desktop-backup-button span { display: none; }
+}
+.local-edition .desktop-local-status span#desktop-last-backup { margin-top: 3px; }
+#desktop-last-backup.desktop-backup-warn { color: var(--accent); }
+.desktop-backup-nudge { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 11px; font-weight: 550; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.desktop-backup-nudge[hidden] { display: none; }
+.desktop-offline-chip { display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; padding: 3px 9px 3px 7px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface2); color: var(--muted); font-size: 11px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desktop-offline-chip[hidden] { display: none; }
+.desktop-offline-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
+.desktop-offline-detail { font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1279px) {
+  .desktop-offline-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

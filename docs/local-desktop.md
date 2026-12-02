@@ -204,6 +204,23 @@ preference field; automatic OS changes do not overwrite that preference.
 Reduced transparency, increased contrast and reduced motion preferences are
 respected by the desktop interface.
 
+Settings opens on **Preferences**, its first tab. Every preference saves as you
+change it: menus and switches immediately, typed numbers after a short pause or
+when you leave the field. A **Saved ✓** note appears beside the section title.
+Out-of-range values (for example an age outside 10–120, or an MEV above the MRV)
+are highlighted and are not saved until corrected; other changes still save.
+If a save fails, the section shows **Couldn't save** and a notice gives the reason.
+Strength Standards asks for sex, age (optional) and bodyweight directly on the
+page; **Edit** beside the profile summary reopens the same fields. They share the
+Settings values.
+
+The toolbar's **Back up** button (⇧⌘S / Ctrl+Shift+S) saves a portable backup.
+The sidebar shows when you last saved one, or **No backup saved yet**, with a
+reminder once your library has 20 workouts or the last backup is over 30 days
+old. Automatic safety backups don't count toward this. When the computer is
+offline, a toolbar chip explains that everything still works and that provider
+syncs and AI parsing need internet.
+
 | Action | Mac | Windows |
 | --- | --- | --- |
 | New workout | ⌘N | Ctrl+N |
@@ -256,6 +273,9 @@ are taken at startup, shutdown, before deletion and before restore. The most
 recent 30 are kept. Save a portable backup to a separate disk/location for
 protection against loss of the computer. Backups contain private workout data
 and are not encrypted. Disk/account security is provided by the operating system.
+
+`backup-status.json` records only the time of your last portable backup, for
+the sidebar reminder; the chosen file location is not stored.
 
 Normal application replacement retains this data folder. The Updates screen
 saves a separate backup under `backups/updates/` before opening the download;
@@ -310,6 +330,11 @@ Electron's distribution includes its third-party license notices.
 - `js/local-edition.js` / `.css`: desktop navigation and materials, appearance,
   local onboarding, file import controls, backup UI and direct manual entry.
   Dormant in the hosted app.
+- `js/local-settings.js`: desktop-only preference auto-save and validation, the
+  inline Strength Standards profile, last-backup status and the offline chip.
+  Only the desktop build loads it; the hosted app keeps its Save Preferences
+  button. Saves start only from user input events, so values filled in by code
+  are never persisted.
 - `desktop/store.cjs`: SQLite, input validation, atomic restore and safety backups.
 - `desktop/migrations.cjs`: ordered transactional migrations and consistent
   pre-migration SQLite snapshots; refuses newer database schemas.
