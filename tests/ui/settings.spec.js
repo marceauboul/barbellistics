@@ -100,7 +100,7 @@ test('desktop connection and AI fields indicate saved keys without receiving a s
   await expect(page.locator('.settings-sidebar-item[data-section="ai"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#local-ai-key')).toHaveAttribute('placeholder', '••••••••••••');
   await expect(page.locator('#local-ai-key')).toHaveValue('');
-  const updates = page.locator('.settings-sidebar-item').filter({ hasText: /^Updates$/ });
+  const updates = page.locator('.settings-sidebar-item').filter({ hasText: /^Updates\b/ });
   await updates.click();
   await expect(updates).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#settings-updates')).toBeVisible();

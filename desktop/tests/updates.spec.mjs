@@ -21,7 +21,7 @@ async function launch(){
   };
  },nextVersion);
 }
-async function settings(){await page.getByRole('button',{name:'Settings',exact:true}).click();await page.locator('.settings-sidebar-item').filter({hasText:/^Updates$/}).click();}
+async function settings(){await page.getByRole('button',{name:'Settings',exact:true}).click();await page.locator('.settings-sidebar-item').filter({hasText:/^Updates\b/}).click();}
 async function check(){await page.locator('#local-update-check').click();await expect(page.locator('#local-update-heading')).toHaveText('A new version is available');}
 test.beforeEach(async()=>{directory=await mkdtemp(join(tmpdir(),'barbellistics-updates-'));await launch();});
 test.afterEach(async()=>{if(app)await app.close();await rm(directory,{recursive:true,force:true});});

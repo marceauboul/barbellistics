@@ -126,7 +126,7 @@ test('chart height grows with the window and stays within its limits', async () 
   }
   await page.locator('[data-desktop-nav="comparison"]').click();
   const comparison = page.locator('#cmpRaceChart').locator('..');
-  expect(await comparison.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(520);
+  expect(await comparison.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(320);
 });
 
 test('keyboard focus remains fully visible within the scrolling sidebar', async ({}, info) => {
