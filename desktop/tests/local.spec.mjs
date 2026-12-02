@@ -71,6 +71,9 @@ test('offline manual logging, analytics, preferences, restart and portable backu
   await page.locator('#local-workout-duration').fill('45');
   await page.locator('[data-field="name"]').fill('Back Squat');
   await page.locator('[data-field="weight"]').fill('185');
+  // Each "+ Add set" copies the previous set: 3 × 5 at 185 lb.
+  await page.locator('.local-add-set').click();
+  await page.locator('.local-add-set').click();
   await page.getByRole('button', { name: 'Save workout', exact: true }).click();
   await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);

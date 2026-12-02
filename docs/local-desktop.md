@@ -15,8 +15,11 @@ and the credentials required by each provider.
 - Liftosaur JSON/history-text import and Strong CSV import (choose lb or kg).
 - Import of existing Barbellistics cloud data exports, including stored Hevy,
   Strava, manual, Strong and Liftosaur history.
-- Manual lifting, HIIT and cardio logging, including sets, reps, weight, optional
-  RPE, duration, distance and notes. No AI service is involved.
+- Manual lifting, HIIT and cardio logging: one card per exercise with a row per set
+  (reps, weight, lb/kg, optional RPE), exercise-name suggestions from your history,
+  duration, distance (km or mi) and notes. No AI service is involved.
+- **Edit** workouts you logged here, and **Repeat** any lifting workout from its
+  detail view (prefilled for today). Imported workouts stay read-only.
 - Optional photo/text workout extraction with your own Claude API key, reviewed
   and edited before saving.
 - Local preferences, workout deletion, portable JSON backup and restore.
@@ -56,7 +59,7 @@ uses CSV exports. See the [complete connection guide](local-integrations.md).
 4. Read the disclosure and click **Send to Claude**. This sends only the submitted
    text/photos and extraction instructions directly to Anthropic, using your own
    API credits. Nothing is uploaded automatically; the saved library is not sent.
-5. Review the draft. **Use these exercises** adds it to editable exercise rows,
+5. Review the draft. **Use these exercises** adds one editable card per exercise,
    preserving individual sets and lb/kg units. Fill in date, type, duration and
    other details, correct mistakes, and click **Save workout** to persist it.
    Closing the form before saving discards the draft.

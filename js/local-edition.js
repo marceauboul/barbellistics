@@ -574,91 +574,428 @@
     showSources(); updateDataSection();
   }
 
-  function openWorkout() {
+  // ── Log-workout sheet: one card per exercise, each with its own set table ──
+  const EQUIPMENT = ['Barbell', 'Dumbbell', 'Kettlebell', 'Machine', 'Cable', 'Bodyweight', 'Band'];
+  const MAX_SETS = 100, MAX_EXERCISES = 60;
+  const METERS_PER = { km: 1000, mi: 1609.344 };
+  const MAX_DISTANCE_METERS = 10000 * 1000;
+  const exerciseOrigins = new WeakMap(); // card -> saved exercise, so edits keep fields the form does not show
+  let exerciseCatalog = { names: [], canonical: new Map(), equipment: new Map() };
+  let sheetState = { editId: null, original: null, distance: null };
+
+  // Exercise names from the user's own history (most used first), then the built-in list.
+  // Matching is case-insensitive so "bench press" is saved as the existing "Bench Press".
+  function buildExerciseCatalog() {
+    const seen = new Map();
+    for (const workout of allWorkouts || []) {
+      for (const exercise of workout?.exercises || []) {
+        const name = String(exercise?.name || '').trim().replace(/\s+/g, ' ');
+        if (!name) continue;
+        const key = name.toLowerCase();
+        const entry = seen.get(key) || { name, count: 0, equipment: new Map() };
+        entry.count++;
+        if (exercise.equipment) entry.equipment.set(exercise.equipment, (entry.equipment.get(exercise.equipment) || 0) + 1);
+        seen.set(key, entry);
+      }
+    }
+    const history = [...seen.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const canonical = new Map(history.map(entry => [entry.name.toLowerCase(), entry.name]));
+    const builtin = typeof BUILTIN_EXERCISE_DB === 'object' && BUILTIN_EXERCISE_DB ? Object.keys(BUILTIN_EXERCISE_DB) : [];
+    for (const name of builtin.filter(name => !name.includes(',')).sort((a, b) => a.localeCompare(b))) {
+      if (!canonical.has(name.toLowerCase())) canonical.set(name.toLowerCase(), name);
+    }
+    const equipment = new Map(history.filter(entry => entry.equipment.size)
+      .map(entry => [entry.name.toLowerCase(), [...entry.equipment].sort((a, b) => b[1] - a[1])[0][0]]));
+    return { names: [...canonical.values()], canonical, equipment };
+  }
+
+  function formError(message, field) {
+    const error = new Error(message); error.field = field || null; return error;
+  }
+  function showFormError(message, field) {
+    const box = document.getElementById('local-workout-error');
+    if (box) box.textContent = message;
+    if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+  }
+  const displayNumber = value => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) ? '' : String(Math.round(Number(value) * 100) / 100);
+
+  function renumberSets(card) {
+    const rows = [...card.querySelectorAll('.local-set')];
+    const name = card.querySelector('[data-field="name"]').value.trim() || 'this exercise';
+    rows.forEach((row, index) => {
+      const n = index + 1;
+      row.querySelector('.local-set-number').textContent = n;
+      row.querySelector('[data-field="reps"]').setAttribute('aria-label', `Set ${n} reps`);
+      row.querySelector('[data-field="weight"]').setAttribute('aria-label', `Set ${n} weight`);
+      row.querySelector('[data-field="unit"]').setAttribute('aria-label', `Set ${n} weight unit`);
+      row.querySelector('[data-field="rpe"]').setAttribute('aria-label', `Set ${n} RPE (optional)`);
+      const remove = row.querySelector('.local-set-remove');
+      remove.setAttribute('aria-label', `Remove set ${n} of ${name}`);
+      remove.title = rows.length === 1 ? 'An exercise needs at least one set' : `Remove set ${n}`;
+      remove.disabled = rows.length === 1;
+    });
+    const add = card.querySelector('.local-add-set');
+    add.disabled = rows.length >= MAX_SETS;
+    add.title = add.disabled ? `Up to ${MAX_SETS} sets per exercise` : 'Add a set with the same reps and weight';
+    add.setAttribute('aria-label', `Add set to ${name}`);
+  }
+
+  function addSet(card, initial = {}) {
+    const row = document.createElement('div'); row.className = 'local-set';
+    row.dataset.amrap = initial.amrap ? 'true' : 'false';
+    row.innerHTML = `<span class="local-set-number" aria-hidden="true"></span>
+      <input data-field="reps" type="number" inputmode="numeric" min="0" max="1000" step="1">
+      <input data-field="weight" type="number" inputmode="decimal" min="0" max="10000" step="any" placeholder="0">
+      <select data-field="unit"><option value="lb">lb</option><option value="kg">kg</option></select>
+      <input data-field="rpe" type="number" inputmode="decimal" min="1" max="10" step="any" placeholder="–">
+      <button type="button" class="local-set-remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    row.querySelector('[data-field="reps"]').value = initial.reps === null || initial.reps === undefined ? '' : displayNumber(initial.reps);
+    row.querySelector('[data-field="weight"]').value = Number(initial.weight) ? displayNumber(initial.weight) : '';
+    row.querySelector('[data-field="unit"]').value = ['lb', 'kg'].includes(initial.unit) ? initial.unit : dispUnit();
+    row.querySelector('[data-field="rpe"]').value = initial.rpe === null || initial.rpe === undefined ? '' : displayNumber(initial.rpe);
+    row.querySelector('.local-set-remove').addEventListener('click', () => {
+      const rows = [...card.querySelectorAll('.local-set')];
+      if (rows.length <= 1) return;
+      const index = rows.indexOf(row);
+      row.remove(); renumberSets(card);
+      const remaining = [...card.querySelectorAll('.local-set')];
+      (remaining[Math.min(index, remaining.length - 1)]?.querySelector('.local-set-remove:not(:disabled)') || card.querySelector('.local-add-set')).focus();
+    });
+    card.querySelector('.local-set-list').append(row);
+    return row;
+  }
+
+  function setsFromInitial(initial) {
+    if (Array.isArray(initial?.sets) && initial.sets.length) return initial.sets.slice(0, MAX_SETS);
+    // Legacy contract: { sets: N, reps, weight, unit, rpe } means N identical sets.
+    const count = Math.min(MAX_SETS, Math.max(1, Math.floor(Number(initial?.sets)) || 1));
+    const set = { reps: initial?.reps ?? 5, weight: initial?.weight ?? 0, unit: initial?.unit, rpe: initial?.rpe ?? null };
+    return Array.from({ length: count }, () => ({ ...set }));
+  }
+
+  function setEquipment(select, value) {
+    if (value && ![...select.options].some(option => option.value === value)) select.add(new Option(value, value));
+    select.value = value || '';
+  }
+
+  function addExerciseCard(initial, origin) {
+    const list = document.getElementById('local-exercises');
+    if (!list) return null;
+    if (list.querySelectorAll('.local-exercise').length >= MAX_EXERCISES) {
+      showFormError(`A workout can have up to ${MAX_EXERCISES} exercises.`);
+      return null;
+    }
+    const card = document.createElement('section'); card.className = 'local-exercise';
+    card.innerHTML = `<div class="local-exercise-head">
+        <label class="local-exercise-name">Exercise<input data-field="name" maxlength="200" list="local-exercise-suggestions" autocomplete="off" spellcheck="false" placeholder="e.g. Back Squat"></label>
+        <label class="local-exercise-equipment">Equipment<select data-field="equipment"><option value="">None</option></select></label>
+        <button type="button" class="btn btn-secondary local-exercise-remove">Remove</button>
+      </div>
+      <div class="local-set-head" aria-hidden="true"><span>Set</span><span>Reps</span><span>Weight</span><span>Unit</span><span>RPE</span><span></span></div>
+      <div class="local-set-list"></div>
+      <button type="button" class="btn btn-secondary local-add-set">+ Add set</button>`;
+    const nameInput = card.querySelector('[data-field="name"]');
+    const equipment = card.querySelector('[data-field="equipment"]');
+    for (const value of EQUIPMENT) equipment.add(new Option(value, value));
+    nameInput.value = String(initial?.name || '').slice(0, 200);
+    setEquipment(equipment, initial?.equipment || '');
+    if (origin) exerciseOrigins.set(card, origin);
+    list.append(card);
+    for (const set of setsFromInitial(initial)) addSet(card, set);
+    renumberSets(card);
+    nameInput.addEventListener('change', () => {
+      const typed = nameInput.value.trim().replace(/\s+/g, ' ');
+      const key = typed.toLowerCase();
+      nameInput.value = exerciseCatalog.canonical.get(key) || typed;
+      if (!equipment.value && exerciseCatalog.equipment.has(key)) setEquipment(equipment, exerciseCatalog.equipment.get(key));
+      renumberSets(card);
+    });
+    card.querySelector('.local-add-set').addEventListener('click', () => {
+      const rows = card.querySelectorAll('.local-set');
+      if (rows.length >= MAX_SETS) return;
+      const last = rows[rows.length - 1];
+      const value = field => last?.querySelector(`[data-field="${field}"]`).value ?? '';
+      const row = addSet(card, last ? { reps: value('reps'), weight: value('weight'), unit: value('unit'), rpe: value('rpe') } : { reps: 5 });
+      renumberSets(card);
+      row.querySelector('[data-field="reps"]').focus();
+    });
+    card.querySelector('.local-exercise-remove').addEventListener('click', () => {
+      const cards = [...list.querySelectorAll('.local-exercise')];
+      const index = cards.indexOf(card);
+      card.remove();
+      const next = [...list.querySelectorAll('.local-exercise')][index] || [...list.querySelectorAll('.local-exercise')].at(-1);
+      (next?.querySelector('[data-field="name"]') || document.getElementById('local-add-exercise'))?.focus();
+    });
+    card.addEventListener('input', event => event.target.removeAttribute('aria-invalid'));
+    return card;
+  }
+  // Public contract (also used by optional AI parsing): one call adds one exercise card.
+  // initial.sets may be an array of { reps, weight, unit, rpe } or a legacy set count.
+  function addExercise(initial) { return addExerciseCard(initial && typeof initial === 'object' ? initial : null); }
+
+  function openWorkout(options) {
+    const { prefill = null, editId = null, title = null } = options && typeof options === 'object' && !(options instanceof Event) ? options : {};
     window.BarbellisticsLocalAI.cancel();
     if (_usingSampleData) { showSources(); status('Return to your data before logging a workout.'); return; }
+    let original = null;
+    if (editId !== null && editId !== undefined) {
+      original = manualWorkouts.find(workout => String(workout._sourceId ?? workout.id) === String(editId));
+      if (!original) { showError(new Error('This workout is no longer in your library, so it cannot be edited.')); return; }
+    }
+    const source = original || prefill || {};
+    exerciseCatalog = buildExerciseCatalog();
     let overlay = document.getElementById('log-overlay');
     if (!overlay) { overlay = document.createElement('div'); overlay.id = 'log-overlay'; overlay.className = 'log-overlay'; document.body.append(overlay); }
-    const today = new Date();
-    const day = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
-    overlay.innerHTML = `<div class="log-sheet local-sheet" role="dialog" aria-modal="true" aria-label="Log a workout">
-      <div class="log-sheet-head"><h2>Log a workout</h2><button type="button" class="log-sheet-close" aria-label="Close">×</button></div>
-      <div class="log-sheet-body"><form id="local-workout-form" class="local-form">
+    const today = localDateStr(new Date());
+    const originalDay = original ? localDateStr(original.date) : null;
+    const maxDay = originalDay && originalDay > today ? originalDay : today;
+    const heading = original ? 'Edit workout' : (title || 'Log a workout');
+    overlay.innerHTML = `<div class="log-sheet local-sheet" role="dialog" aria-modal="true">
+      <div class="log-sheet-head"><h2 id="local-workout-heading"></h2><button type="button" class="log-sheet-close" aria-label="Close">×</button></div>
+      <div class="log-sheet-body"><form id="local-workout-form" class="local-form" novalidate>
         <label>Workout name<input id="local-workout-name" maxlength="100" placeholder="e.g. Upper body"></label>
-        <div class="local-fields"><label>Date<input id="local-workout-date" type="date" value="${day}" max="${day}" required></label>
+        <div class="local-fields"><label>Date<input id="local-workout-date" type="date" max="${maxDay}" required></label>
           <label>Type<select id="local-workout-type"><option value="weightlifting">Lifting</option><option value="hiit">HIIT / CrossFit</option><option value="cardio">Cardio</option></select></label></div>
-        <div class="local-fields"><label>Duration (minutes, optional)<input id="local-workout-duration" type="number" min="0" max="10080" step="0.1"></label>
-          <label>Distance (km, optional)<input id="local-workout-distance" type="number" min="0" max="10000" step="0.01"></label></div>
-        <p class="local-note">Add exercises below. For different weights or reps, add another row with the same exercise name. Cardio and HIIT may be saved with duration only.</p>
+        <div class="local-fields"><label>Duration (minutes, optional)<input id="local-workout-duration" type="number" inputmode="decimal" min="0" max="10080" step="0.1"></label>
+          <label for="local-workout-distance">Distance (optional)<span class="local-distance-field"><input id="local-workout-distance" type="number" inputmode="decimal" min="0" step="0.01" aria-label="Distance (optional)">
+            <select id="local-workout-distance-unit" aria-label="Distance unit"><option value="km">km</option><option value="mi">mi</option></select></span></label></div>
+        <p class="local-note">Add each exercise once, then one row per set. “+ Add set” copies the previous set. Cardio and HIIT may be saved with duration only.</p>
         <div id="local-exercises" class="local-form"></div>
+        <datalist id="local-exercise-suggestions"></datalist>
         <button id="local-add-exercise" type="button" class="btn btn-secondary">Add exercise</button>
         <label>Notes (optional)<textarea id="local-workout-notes" rows="2" maxlength="5000"></textarea></label>
         <div id="local-workout-error" class="local-error" role="alert"></div>
-        <div class="local-tools"><button type="submit" class="btn btn-primary">Save workout</button></div>
+        <div class="local-tools"><button type="submit" class="btn btn-primary">${original ? 'Save changes' : 'Save workout'}</button></div>
       </form></div></div>`;
+    const sheet = overlay.querySelector('.log-sheet');
+    overlay.querySelector('#local-workout-heading').textContent = heading;
+    sheet.setAttribute('aria-labelledby', 'local-workout-heading');
+    const suggestions = overlay.querySelector('#local-exercise-suggestions');
+    for (const name of exerciseCatalog.names) suggestions.append(new Option(name, name));
+    const field = id => document.getElementById(id);
+    field('local-workout-name').value = String(source.dayName || source.name || '').slice(0, 100);
+    field('local-workout-date').value = originalDay || today;
+    if (['weightlifting', 'hiit', 'cardio'].includes(source.workoutType || source.type)) field('local-workout-type').value = source.workoutType || source.type;
+    const distanceUnit = dispUnit() === 'lb' ? 'mi' : 'km';
+    field('local-workout-distance-unit').value = distanceUnit;
+    sheetState = { editId: original ? String(original._sourceId ?? original.id) : null, original, distance: null };
+    if (original) {
+      if (Number(original.duration) > 0) field('local-workout-duration').value = String(Math.round(original.duration / 6) / 10);
+      if (Number.isFinite(Number(original.distance)) && original.distance !== null) {
+        const text = String(Math.round(original.distance / METERS_PER[distanceUnit] * 100) / 100);
+        field('local-workout-distance').value = text;
+        // Unchanged distance keeps its exact stored meters instead of a rounded round-trip.
+        sheetState.distance = { text, unit: distanceUnit, meters: original.distance };
+      }
+      field('local-workout-notes').value = original.note || '';
+    }
+    // The workout detail marks the rest of the page inert while open; the sheet opens above it.
+    overlay.inert = false;
     overlay.classList.add('open'); document.body.style.overflow = 'hidden';
     const previousFocus = document.activeElement;
+    const close = () => {
+      closeLogWorkout();
+      // The detail overlay underneath keeps its own scroll lock.
+      if (document.getElementById('wd-overlay')?.classList.contains('open')) document.body.style.overflow = 'hidden';
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
     overlay.onkeydown = event => {
-      if (event.key === 'Escape') { event.preventDefault(); closeLogWorkout(); previousFocus?.focus(); }
+      // Keys typed in the sheet must not reach the workout detail behind it (Escape, arrow navigation).
+      event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
       if (event.key === 'Tab') {
         const fields = [...overlay.querySelectorAll('input, select, textarea, button, summary')].filter(el => !el.disabled && el.getClientRects().length);
         if (event.shiftKey && document.activeElement === fields[0]) { event.preventDefault(); fields.at(-1).focus(); }
         else if (!event.shiftKey && document.activeElement === fields.at(-1)) { event.preventDefault(); fields[0].focus(); }
       }
     };
-    overlay.querySelector('.log-sheet-close').onclick = closeLogWorkout;
-    overlay.onclick = event => { if (event.target === overlay) closeLogWorkout(); };
-    document.getElementById('local-add-exercise').onclick = () => addExercise();
-    const form = document.getElementById('local-workout-form');
+    overlay.querySelector('.log-sheet-close').onclick = close;
+    overlay.onclick = event => { if (event.target === overlay) close(); };
+    field('local-add-exercise').onclick = () => { addExercise()?.querySelector('[data-field="name"]').focus(); };
+    const form = field('local-workout-form');
+    if (original?._aiParsed) form.dataset.aiParsed = 'true';
     window.BarbellisticsLocalAI.mountWorkout(form, addExercise);
     form.addEventListener('submit', event => { event.preventDefault(); saveWorkout(form); });
-    addExercise(); document.getElementById('local-workout-name').focus();
+    const exercises = (source.exercises || []).filter(exercise => exercise && String(exercise.name || '').trim());
+    if (exercises.length) for (const exercise of exercises.slice(0, MAX_EXERCISES)) addExerciseCard(exercise, original ? exercise : null);
+    else if (!original || original.workoutType === 'weightlifting') addExercise();
+    field('local-workout-name').focus();
   }
-  function addExercise(initial) {
-    const row = document.createElement('div'); row.className = 'local-exercise';
-    row.dataset.equipment = initial?.equipment || '';
-    row.innerHTML = `<label>Exercise<input data-field="name" maxlength="200" placeholder="e.g. Back Squat"></label>
-      <label>Sets<input data-field="sets" type="number" min="1" max="100" value="3" required></label>
-      <label>Reps<input data-field="reps" type="number" min="0" max="1000" value="5" required></label>
-      <label>Weight<span class="local-weight-field"><input data-field="weight" aria-label="Weight" type="number" min="0" max="10000" step="any" value="0" required>
-        <select data-field="unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select></span></label>
-      <label>RPE (optional)<input data-field="rpe" type="number" min="1" max="10" step="any"></label>`;
-    row.querySelector('[data-field="unit"]').value = initial?.unit || dispUnit();
-    if (initial) for (const field of ['name', 'sets', 'reps', 'weight', 'rpe']) {
-      row.querySelector(`[data-field="${field}"]`).value = initial[field] ?? '';
+
+  function readNumber(input, { label, min, max, integer = false, blank }) {
+    const raw = input.value.trim();
+    if (input.validity?.badInput) throw formError(`${label} must be a number.`, input);
+    if (raw === '') {
+      if (blank !== undefined) return blank;
+      throw formError(`${label} is required.`, input);
     }
-    row.append(button('Remove', () => row.remove()));
-    document.getElementById('local-exercises').append(row);
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+      throw formError(`${label} must be ${integer ? 'a whole number ' : ''}from ${min} to ${max}.`, input);
+    }
+    return value;
   }
+
+  function collectExercises() {
+    const exercises = [];
+    const cards = [...document.querySelectorAll('#local-exercises .local-exercise')];
+    cards.forEach((card, cardIndex) => {
+      const nameInput = card.querySelector('[data-field="name"]');
+      const typed = nameInput.value.trim().replace(/\s+/g, ' ');
+      const name = exerciseCatalog.canonical.get(typed.toLowerCase()) || typed;
+      const rows = [...card.querySelectorAll('.local-set')];
+      if (!name) {
+        // An untouched blank card is ignored; a blank name with entered data is a mistake.
+        const touched = rows.some(row => Number(row.querySelector('[data-field="weight"]').value) > 0 || row.querySelector('[data-field="rpe"]').value.trim());
+        if (touched) throw formError(`Name exercise ${cardIndex + 1}, or remove it.`, nameInput);
+        return;
+      }
+      if (!rows.length) throw formError(`Add at least one set to ${name}.`, card.querySelector('.local-add-set'));
+      if (rows.length > MAX_SETS) throw formError(`${name} can have up to ${MAX_SETS} sets.`, card.querySelector('.local-add-set'));
+      const sets = rows.map((row, index) => {
+        const label = `${name}, set ${index + 1}:`;
+        const input = key => row.querySelector(`[data-field="${key}"]`);
+        const unit = input('unit').value;
+        if (!['lb', 'kg'].includes(unit)) throw formError(`${label} choose lb or kg.`, input('unit'));
+        return {
+          reps: readNumber(input('reps'), { label: `${label} reps`, min: 0, max: 1000, integer: true }),
+          weight: readNumber(input('weight'), { label: `${label} weight`, min: 0, max: 10000, blank: 0 }),
+          unit,
+          rpe: readNumber(input('rpe'), { label: `${label} RPE`, min: 1, max: 10, blank: null }),
+          amrap: row.dataset.amrap === 'true',
+        };
+      });
+      const equipment = card.querySelector('[data-field="equipment"]').value || null;
+      const existing = exercises.find(exercise => exercise.name === name && exercise.equipment === equipment);
+      if (existing) {
+        if (existing.sets.length + sets.length > MAX_SETS) throw formError(`${name} can have up to ${MAX_SETS} sets.`, card.querySelector('.local-add-set'));
+        existing.sets.push(...sets);
+        return;
+      }
+      const mg = getMuscleGroup(name, equipment);
+      const origin = exerciseOrigins.get(card);
+      const base = origin ? { warmupSets: [], targetSets: [], note: null, ...origin } : { warmupSets: [], targetSets: [], note: null };
+      exercises.push({ ...base, name, equipment, muscleGroup: mg.primary, secondaryMuscleGroups: mg.secondaryGroups, sets });
+    });
+    return exercises;
+  }
+
+  function readDistance() {
+    const input = document.getElementById('local-workout-distance');
+    const unit = document.getElementById('local-workout-distance-unit').value === 'mi' ? 'mi' : 'km';
+    const raw = input.value.trim();
+    if (input.validity?.badInput) throw formError('Distance must be a number.', input);
+    if (raw === '') return null;
+    const saved = sheetState.distance;
+    if (saved && saved.text === raw && saved.unit === unit) return saved.meters;
+    const value = Number(raw);
+    const max = Math.round(MAX_DISTANCE_METERS / METERS_PER[unit]);
+    if (!Number.isFinite(value) || value < 0 || value * METERS_PER[unit] > MAX_DISTANCE_METERS) throw formError(`Distance must be from 0 to ${max} ${unit}.`, input);
+    return value * METERS_PER[unit];
+  }
+
   async function saveWorkout(form) {
     const save = form.querySelector('[type="submit"]'); save.disabled = true;
+    const errorBox = document.getElementById('local-workout-error'); errorBox.textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
     try {
+      const { editId, original } = sheetState;
       const type = document.getElementById('local-workout-type').value;
-      const exercises = [];
-      for (const row of document.querySelectorAll('.local-exercise')) {
-        const value = field => row.querySelector(`[data-field="${field}"]`).value;
-        const name = value('name').trim(); if (!name) continue;
-        const equipment = row.dataset.equipment || null;
-        const mg = getMuscleGroup(name, equipment);
-        const sets = Array.from({ length: Number(value('sets')) }, () => ({ reps: Number(value('reps')), weight: Number(value('weight')),
-          unit: value('unit'), rpe: value('rpe') ? Number(value('rpe')) : null, amrap: false }));
-        const existing = exercises.find(ex => ex.name === name && ex.equipment === equipment);
-        if (existing) existing.sets.push(...sets);
-        else exercises.push({ name, equipment, muscleGroup: mg.primary, secondaryMuscleGroups: mg.secondaryGroups, sets, warmupSets: [], targetSets: [], note: null });
-      }
-      const minutes = document.getElementById('local-workout-duration').value;
-      if (!exercises.length && (type === 'weightlifting' || !minutes || Number(minutes) <= 0)) throw new Error('Add an exercise, or enter a duration for cardio / HIIT.');
-      const date = new Date(document.getElementById('local-workout-date').value + 'T12:00:00');
+      if (!['weightlifting', 'hiit', 'cardio'].includes(type)) throw formError('Choose a workout type.', document.getElementById('local-workout-type'));
+      const dateInput = document.getElementById('local-workout-date');
+      const day = dateInput.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(new Date(`${day}T12:00:00`).getTime())) throw formError('Choose the workout date.', dateInput);
+      if (day > dateInput.max) throw formError('The workout date cannot be in the future.', dateInput);
+      const minutes = readNumber(document.getElementById('local-workout-duration'), { label: 'Duration (minutes)', min: 0, max: 10080, blank: null });
+      const distance = readDistance();
+      const exercises = collectExercises();
+      if (!exercises.length && (type === 'weightlifting' || !minutes)) throw formError('Add an exercise, or enter a duration for cardio / HIIT.');
+      // Editing keeps the saved time of day unless the date itself changed.
+      const date = original && localDateStr(original.date) === day ? new Date(original.date) : new Date(`${day}T12:00:00`);
       const name = document.getElementById('local-workout-name').value.trim() || _defaultManualName(type, date);
-      const workout = { _sourceId: crypto.randomUUID(), source: 'manual', date, name, dayName: name,
-        workoutType: type, duration: minutes ? Number(minutes) * 60 : null,
-        distance: document.getElementById('local-workout-distance').value ? Number(document.getElementById('local-workout-distance').value) * 1000 : null,
-        exercises, warmupSets: [], note: document.getElementById('local-workout-notes').value.trim() || null, _aiParsed: form.dataset.aiParsed === 'true' };
-      await syncWorkoutsToCloud('manual', [workout]);
-      manualWorkouts.push(workout); buildAllWorkouts(); closeLogWorkout();
+      const note = document.getElementById('local-workout-notes').value.trim() || null;
+      const fields = { date, name, dayName: name, workoutType: type, duration: minutes ? minutes * 60 : null, distance, exercises, note,
+        _aiParsed: form.dataset.aiParsed === 'true' };
+      const workout = original
+        ? { warmupSets: [], ...original, ...fields, _sourceId: original._sourceId ?? String(original.id), source: 'manual' }
+        : { _sourceId: crypto.randomUUID(), source: 'manual', ...fields, warmupSets: [] };
+      await syncWorkoutsToCloud('manual', [workout]); // Upsert by (source, source_id): an edit replaces the saved row.
+      if (original) {
+        const index = manualWorkouts.findIndex(item => String(item._sourceId ?? item.id) === editId);
+        if (index >= 0) manualWorkouts[index] = workout; else manualWorkouts.push(workout);
+      } else manualWorkouts.push(workout);
+      const detailOpen = document.getElementById('wd-overlay')?.classList.contains('open');
+      if (detailOpen) closeWorkoutDetail();
+      buildAllWorkouts(); closeLogWorkout();
       showDashboard(); switchTab('workouts');
-    } catch (error) { document.getElementById('local-workout-error').textContent = error.message; }
-    finally { save.disabled = false; }
+      if (original) {
+        const index = _wlFiltered.findIndex(item => item._records?.some(record => record.source === 'manual' && record.sourceId === editId) || (item.source === 'manual' && String(item._sourceId) === editId));
+        if (detailOpen && index >= 0) openWorkoutDetail(index);
+        status('Workout updated.');
+      } else status(`Saved “${name}”.`);
+    } catch (error) {
+      console.error('Barbellistics: saving the workout failed', error);
+      showFormError(error.message || String(error), error.field);
+    } finally { save.disabled = false; }
   }
-  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
+
+  // Edit and Repeat live in the workout detail header (desktop only).
+  const actionIcons = {
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  };
+  function manualRecordFor(workout) {
+    if (!workout) return null;
+    const id = workout._records?.find(record => record.source === 'manual')?.sourceId ?? (workout.source === 'manual' ? workout._sourceId ?? workout.id : null);
+    if (id === null || id === undefined || id === '') return null;
+    return manualWorkouts.find(item => String(item._sourceId ?? item.id) === String(id)) || null;
+  }
+  function detailActions() {
+    let group = document.getElementById('local-detail-actions');
+    if (group) return group;
+    const anchor = document.getElementById('wd-save-btn');
+    if (!anchor) return null;
+    group = document.createElement('div'); group.id = 'local-detail-actions'; group.className = 'local-detail-actions';
+    for (const [id, label, action] of [['edit', 'Edit', editCurrentWorkout], ['repeat', 'Repeat', repeatCurrentWorkout]]) {
+      const control = document.createElement('button');
+      control.type = 'button'; control.id = `local-detail-${id}`; control.className = 'local-detail-action';
+      control.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${actionIcons[id]}</svg><span>${label}</span>`;
+      control.addEventListener('click', () => { try { action(); } catch (error) { showError(error); } });
+      group.append(control);
+    }
+    anchor.before(group);
+    return group;
+  }
+  function syncDetailActions(workout) {
+    if (!detailActions()) return;
+    const edit = document.getElementById('local-detail-edit');
+    const repeat = document.getElementById('local-detail-repeat');
+    edit.hidden = !manualRecordFor(workout); // Imported sources stay read-only.
+    repeat.hidden = !(workout?.exercises || []).some(exercise => (exercise?.sets || []).length);
+    for (const [control, verb] of [[edit, 'edit'], [repeat, 'repeat']]) {
+      control.disabled = _usingSampleData;
+      control.title = _usingSampleData ? `Return to your data to ${verb} a workout` : verb === 'edit' ? 'Edit this workout' : 'Log this workout again today';
+      control.setAttribute('aria-label', _usingSampleData ? control.title : verb === 'edit' ? 'Edit workout' : 'Repeat workout today');
+    }
+  }
+  function currentDetailWorkout() {
+    const workout = _wlFiltered[_wdCurrentIdx];
+    if (!workout) throw new Error('Open a workout first.');
+    return workout;
+  }
+  function editCurrentWorkout() {
+    const record = manualRecordFor(currentDetailWorkout());
+    if (!record) throw new Error('Only workouts you logged in Barbellistics can be edited. Imported workouts are read-only.');
+    openWorkout({ editId: record._sourceId ?? record.id });
+  }
+  function repeatCurrentWorkout() {
+    const workout = currentDetailWorkout();
+    const exercises = (workout.exercises || []).filter(exercise => (exercise?.sets || []).length).map(exercise => ({
+      name: exercise.name, equipment: exercise.equipment || null,
+      sets: exercise.sets.map(set => ({ reps: set.reps ?? 0, weight: set.weight ?? 0, unit: set.unit, rpe: set.rpe ?? null, amrap: !!set.amrap })),
+    }));
+    if (!exercises.length) throw new Error('This workout has no sets to repeat.');
+    openWorkout({ title: 'Repeat workout', prefill: { name: workout.dayName || workout.name || '', workoutType: workout.workoutType === 'hiit' ? 'hiit' : 'weightlifting', exercises } });
+  }
+  window.BarbellisticsLocalUI = { setup, openWorkout, addExercise, syncDetailActions, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
 })();
