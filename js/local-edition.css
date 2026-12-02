@@ -444,3 +444,4 @@ body.local-edition {
 .local-effort-fields { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
 .local-effort-fields label { display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); }
 .local-effort-fields select { min-height:36px; padding:5px 8px; border:1px solid var(--border); border-radius:6px; color:var(--text); background:var(--surface); }
+.local-edition .wd-effort-card > .wd-effort-info { grid-column: 1 / -1; }
