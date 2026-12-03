@@ -8,7 +8,7 @@ const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'check_for_updates']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'resting_hr', 'max_hr', 'check_for_updates']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
 function plainObject(value) {
@@ -59,6 +59,8 @@ function preferences(input) {
           && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100000)) {
         throw new Error(`Invalid preference: ${key}.`);
       }
+      if (key === 'resting_hr' && !(Number.isInteger(value) && value >= 25 && value <= 120)) throw new Error('Invalid resting heart rate.');
+      if (key === 'max_hr' && !(Number.isInteger(value) && value >= 100 && value <= 240)) throw new Error('Invalid maximum heart rate.');
       if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
       if (key === 'unit_pref' && !['lb', 'kg'].includes(value)) throw new Error('Unknown weight unit.');
       if (key === 'theme' && !['light', 'dark'].includes(value)) throw new Error('Unknown theme.');

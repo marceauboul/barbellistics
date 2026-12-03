@@ -38,6 +38,29 @@ Email, automatic cross-device sync, mobile distribution and automatic
 update installation are later milestones. Provider sync is manual and read-only.
 Imported history retains its original source and source-priority decisions.
 
+## Session effort
+
+Every workout gets one effort score on the session RPE scale (Foster CR-10,
+0 = rest, 10 = maximal, shown ×10) and a **load** = minutes × intensity. The
+code is `js/local-effort.js` (desktop only; the hosted app still uses its
+percentile score). Each workout uses the best evidence it has:
+
+1. **Your rating** of the whole session always wins.
+2. **Measured.** Strength sessions: how close each set was to failure, from
+   logged set RPE or from reps in reserve against the exercise's best estimated
+   1RM over the previous 180 days. That 1RM assumes unrated sets stopped about
+   2 reps short of failure. The score is the hardest half of the sets, adjusted
+   for the number of hard sets. Cardio and mixed sessions: heart-rate reserve
+   between resting and maximum heart rate (Settings → Preferences → Heart rate
+   for effort; otherwise the highest recorded max HR, the age estimate
+   208 − 0.7 × age, or 190), adjusted for duration.
+3. **Rough.** A typical value for the activity type when neither exists.
+
+Ratings calibrate later estimates of the same kind (sets, heart rate, rough),
+shrunk toward no correction until there are several ratings. Strength sessions
+never use average heart rate, and a first session for an exercise has no
+reference, so it is not treated as maximal.
+
 ## Workout connections
 
 Use **Settings → Sources → Connected apps** to connect your own accounts. Hevy

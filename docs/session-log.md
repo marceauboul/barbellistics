@@ -4,6 +4,12 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-02 — Desktop session effort model
+- **Goal**: replace the desktop's rating-only effort (almost always empty) with a score for every workout, without the web app's percentile ranking.
+- **Model** (`js/local-effort.js`): session RPE (CR-10) intensity + load = minutes × intensity. Rated → measured (sets: proximity to failure; cardio/mixed: %HRR) → rough (activity prior). Ratings calibrate each evidence type with shrinkage (n/(n+3)).
+- **Desktop UI** (`js/local-edition.js`): `effortScore` = intensity × 10 again, so effort sort, avg-effort stat, comparison and CrossFit distribution are back on desktop. New workout effort card with input tiles, weekly/monthly training-load chart, resting/max HR settings (`resting_hr`, `max_hr` prefs in `desktop/store.cjs`).
+- **Gotcha**: e1RM from straight sets makes every repeat of that weight look like failure. e1RM now counts reps in reserve (10 − RPE, or 2 when unrated).
+
 ## 2026-12-02 — Desktop usability pass (review → four parallel fix branches)
 - **Goal**: review Barbellistics Local 0.2.5 against `local-app-direction.md` and fix every finding. Four subagents worked in separate worktrees (first run, logging, analytics, settings), then their branches were merged here.
 - **First run**: sample data is now shifted by whole weeks to end 1–3 days before today (`sampleDateShift`). Sample mode adds in-memory demo effort ratings and a demo Strength Standards profile; neither is ever saved. "Import my history" opens a "Where are your workouts now?" picker that leads with file exports. The Strava card is labelled "Advanced · about 10 minutes". Locked sidebar items explain themselves. The sidebar fits at 800px tall and becomes an icon rail below 1000px. Returning to saved data now lands on Welcome with a matching title.
