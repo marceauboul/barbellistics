@@ -10,6 +10,11 @@ and the credentials required by each provider.
 ## What works
 
 - All existing analytics tabs, with no subscription locks.
+- Personal Records adds a logged-set cabinet: choose an exercise/equipment,
+  find the heaviest set for an exact rep count or the most reps at a logged
+  weight, and open the source workout. Choose all time or the last 90 days,
+  independently of the toolbar period. These are weighted work sets with known
+  lb/kg units, not estimated rep maxes; existing 1RM records stay below.
 - Read-only Hevy, Liftosaur, Strava and official Garmin Personal API connections.
   See [provider setup, requirements and limits](local-integrations.md).
 - Liftosaur JSON/history-text import and Strong CSV import (choose lb or kg).
