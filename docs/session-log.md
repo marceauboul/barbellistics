@@ -4,6 +4,12 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-02 — Desktop session effort model
+- **Goal**: replace the desktop's rating-only effort (almost always empty) with a score for every workout, without the web app's percentile ranking.
+- **Model** (`js/local-effort.js`): session RPE (CR-10) intensity + load = minutes × intensity. Rated → measured (sets: proximity to failure; cardio/mixed: %HRR) → rough (activity prior). Ratings calibrate each evidence type with shrinkage (n/(n+3)).
+- **Desktop UI** (`js/local-edition.js`): `effortScore` = intensity × 10 again, so effort sort, avg-effort stat, comparison and CrossFit distribution are back on desktop. New workout effort card with input tiles, weekly/monthly training-load chart, resting/max HR settings (`resting_hr`, `max_hr` prefs in `desktop/store.cjs`).
+- **Gotcha**: e1RM from straight sets makes every repeat of that weight look like failure. e1RM now counts reps in reserve (10 − RPE, or 2 when unrated).
+
 ## 2026-06-25 — Fix Liftosaur import from file / paste
 - **Bug**: "Import from file / paste" failed for users who uploaded their Liftosaur export. Liftosaur's *Settings → Export data* downloads a JSON file (`liftosaur-YYYYMMDD.json` = the full `IStorage` object), but `loadData()` only ran `parseLiftoHistory()`, which understands the Liftoscript *text* history format. JSON in → `[]` out → "No workout data found" alert. Pasting the text format worked; uploading the real file did not.
 - **Fix** (`app.js`): Added `parseLiftosaurExport(text)` router that JSON-detects (`{`/`[` prefix) and routes to a new `parseLiftosaurJSON(storage)`; otherwise falls back to the text parser. `parseLiftosaurJSON` walks `storage.history[].entries[]`, emitting the same unified shape as the text path (`completedReps`/`completedWeight` win over planned values, unilateral reps summed, `isCompleted:false` sets dropped, duration from `endTime-startTime`).

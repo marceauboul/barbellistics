@@ -8,6 +8,7 @@
   let noticeTimer;
   let effortAnnotations = {};
   let demoEffortAnnotations = {};
+  let effortHeartRate = { resting_hr:null, max_hr:null };
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -396,81 +397,183 @@
     });
   }
 
-  function setup() {
-    document.body.classList.add('local-edition');
-    enhanceDesktopAccessibility();
-    const loadPreferences = loadPreferencesFromCloud;
-    loadPreferencesFromCloud = async function () {
-      await loadPreferences();
-      effortAnnotations = (await bridge.getPreferences()).effort_annotations || {};
+  // ── Session effort (js/local-effort.js): one CR-10 scale for every workout ──
+  const EFFORT_LABELS = { rated:'Your rating', measured:'Measured', rough:'Rough estimate' };
+  const FOCUS_LABELS = { cardio:'Cardio / endurance', strength:'Strength', mixed:'Mixed / CrossFit', skill:'Skill / mobility', other:'Other' };
+  let effortState = { results:new Map(), context:null };
+  const currentAnnotations = () => _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+  const effortPrefs = () => ({ age:_prefs.age, ...effortHeartRate });
+  const effortOf = workout => effortState.results.get(workout) || null;
+
+  function rescoreEffort() {
+    computeEffortScores(allWorkouts);
+    invalidateRenderCache();
+  }
+
+  function fillHeartRateSettings() {
+    const rest = document.getElementById('local-resting-hr'), max = document.getElementById('local-max-hr');
+    if (rest) rest.value = effortHeartRate.resting_hr ?? '';
+    if (max) max.value = effortHeartRate.max_hr ?? '';
+    const used = document.getElementById('local-hr-used');
+    const hr = effortState.context?.hr;
+    if (used && hr) used.textContent = `Currently using resting ${hr.rest.value} bpm (${hr.rest.source}) and maximum ${hr.max.value} bpm (${hr.max.source}).`;
+  }
+
+  async function saveHeartRateSettings() {
+    const read = (id, lo, hi, label) => {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') return null;
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value < lo || value > hi) throw new Error(`${label} must be a whole number from ${lo} to ${hi} bpm.`);
+      return value;
     };
-    // The shared score compares incompatible inputs. Keep its consumers empty in
-    // the desktop edition and show the recorded signals in each workout instead.
+    try {
+      const next = { resting_hr:read('local-resting-hr', 25, 120, 'Resting heart rate'), max_hr:read('local-max-hr', 100, 240, 'Maximum heart rate') };
+      if (next.resting_hr !== null && next.max_hr !== null && next.max_hr < next.resting_hr + 40) throw new Error('Maximum heart rate must be at least 40 bpm above resting heart rate.');
+      await bridge.savePreferences(next);
+      effortHeartRate = next;
+      rescoreEffort();
+      fillHeartRateSettings();
+      status('Heart-rate settings saved. Effort scores were recalculated.');
+    } catch (error) { showError(error); }
+  }
+
+  function mountHeartRateSettings() {
+    const host = document.getElementById('settings-preferences');
+    if (!host || document.getElementById('local-hr-settings')) return;
+    const section = document.createElement('div');
+    section.className = 'settings-section'; section.id = 'local-hr-settings';
+    section.innerHTML = `<h3>Heart rate for effort</h3>
+      <p class="local-note">Effort from heart rate uses your heart-rate reserve (between resting and maximum). Leave a field empty to use the automatic value.</p>
+      <div class="local-effort-fields">
+        <label>Resting heart rate (bpm)<input id="local-resting-hr" type="number" inputmode="numeric" min="25" max="120" step="1" placeholder="60"></label>
+        <label>Maximum heart rate (bpm)<input id="local-max-hr" type="number" inputmode="numeric" min="100" max="240" step="1" placeholder="Automatic"></label>
+      </div>
+      <p class="local-note" id="local-hr-used"></p>`;
+    const save = button('Save heart-rate settings', saveHeartRateSettings);
+    section.querySelector('.local-effort-fields').append(save);
+    host.append(section);
+    fillHeartRateSettings();
+  }
+
+  function effortTiles(result) {
+    const tiles = [
+      { label:'Intensity', value:`${result.intensity} / 10`, note:'session RPE scale' },
+      result.load !== null ? { label:'Load', value:String(result.load), note:`${Math.round(result.minutes)} min × intensity${result.durationSource && result.durationSource !== 'recorded' ? ` (${result.durationSource})` : ''}` } : null,
+      ...result.inputs,
+    ].filter(Boolean);
+    return tiles.map(t => `<div class="wd-ef-tile"><div class="wd-ef-label">${escapeHtml(t.label)}</div><div class="wd-ef-value">${escapeHtml(t.value)}</div><div class="wd-ef-note">${escapeHtml(t.note || '')}</div></div>`).join('');
+  }
+
+  function comparisonLine(workout, result) {
+    const peers = allWorkouts.filter(other => other !== workout).map(effortOf).filter(r => r && r.focus === result.focus).map(r => r.intensity);
+    if (peers.length < 5) return '';
+    const rank = window.BarbellisticsLocalEffort.percentileRank(result.intensity, peers);
+    return `Harder than ${rank}% of your other ${FOCUS_LABELS[result.focus].toLowerCase()} sessions.`;
+  }
+
+  function setupEffort() {
     computeEffortScores = function (workouts) {
+      effortState = window.BarbellisticsLocalEffort.scoreAll(workouts || [], currentAnnotations(), effortPrefs());
       for (const workout of workouts || []) {
-        workout.effortScore = null;
-        workout._rawEffort = null;
+        const result = effortState.results.get(workout);
+        workout.effortScore = result ? result.score : null;
+        workout._rawEffort = result ? result.load : null;
       }
+      fillHeartRateSettings();
+    };
+    _effortTooltip = function (workout) {
+      const result = effortOf(workout);
+      if (!result) return '';
+      return [`Effort ${result.score}/100 · ${EFFORT_LABELS[result.source]}`, result.load !== null ? `Load ${result.load}` : '',
+        ...result.inputs.map(i => `${i.label}: ${i.value}`)].filter(Boolean).join('\n');
     };
     const originalWorkoutCard = _buildWorkoutCard;
     _buildWorkoutCard = function (workout, index) {
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
-      const result = window.BarbellisticsLocalEffort.estimate(workout, allWorkouts, annotations);
-      const badge = result.value === null ? '' : `<span class="local-effort-badge">${result.value * 10}/100 · ${result.source === 'reported' ? 'Your rating' : 'Estimated'}</span>`;
-      return originalWorkoutCard(workout, index).replace('<span class="workout-chevron"', `${badge}<span class="workout-chevron"`);
+      const result = effortOf(workout);
+      const html = originalWorkoutCard(workout, index);
+      return result ? html.replace('class="effort-badge ', `aria-label="Effort ${result.score} out of 100, ${EFFORT_LABELS[result.source]}" class="effort-badge local-effort-${result.source} `) : html;
     };
+
     const effortChart = document.getElementById('effortTrendChart')?.closest('.chart-card');
     if (effortChart) {
-      effortChart.querySelector('h3').textContent = 'Session effort history';
-      effortChart.querySelector('h3').insertAdjacentHTML('afterend', '<label class="local-effort-history-toggle"><input type="checkbox" id="local-effort-show-estimates"> Include estimates</label><p id="local-effort-history-summary" class="local-note"></p>');
+      const heading = effortChart.querySelector('h3');
+      heading.firstChild.textContent = 'Training load ';
+      heading.insertAdjacentHTML('afterend', '<label class="local-effort-history-toggle"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label><p id="local-effort-history-summary" class="local-note"></p>');
       document.getElementById('local-effort-show-estimates').addEventListener('change', () => renderEffortTrend(getFilteredWorkouts()));
     }
+    const trendTip = document.getElementById('info-tip-effortTrend');
+    if (trendTip) trendTip.textContent = 'Bars: total load (minutes × session intensity) per week or month, split by how each score was obtained. Line: average session intensity on the 0–10 session RPE scale.';
+
     renderEffortTrend = function (filtered) {
-      const helper = window.BarbellisticsLocalEffort;
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
-      const includeEstimates = !!document.getElementById('local-effort-show-estimates')?.checked;
-      const points = [];
-      let reported = 0, estimated = 0;
+      const includeRough = document.getElementById('local-effort-show-estimates')?.checked !== false;
+      const counts = { rated:0, measured:0, rough:0 };
+      const monthly = isMonthlyMode(filtered);
+      const buckets = new Map();
       for (const workout of filtered) {
-        const saved = helper.annotation(workout, annotations);
-        if (saved.rating === null && !includeEstimates) continue;
-        const result = helper.estimate(workout, allWorkouts, annotations);
-        if (result.value === null) continue;
-        if (result.source === 'reported') reported++; else estimated++;
-        points.push({ date:localDateStr(workout.date), score:result.value * 10, source:result.source });
+        const result = effortOf(workout);
+        if (!result || (!includeRough && result.source === 'rough')) continue;
+        counts[result.source]++;
+        let key;
+        if (monthly) key = localMonthStr(workout.date);
+        else { const d = new Date(workout.date); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); key = localDateStr(d); }
+        if (!buckets.has(key)) buckets.set(key, { rated:0, measured:0, rough:0, intensity:0, n:0 });
+        const bucket = buckets.get(key);
+        if (result.load !== null) bucket[result.source] += result.load;
+        bucket.intensity += result.intensity; bucket.n++;
       }
+      const keys = [...buckets.keys()].sort();
+      const labels = keys.map(k => monthly ? fmtMonthLabel(k) : fmtDate(new Date(`${k}T00:00:00`)));
+      const shown = counts.rated + counts.measured + counts.rough;
       const summary = document.getElementById('local-effort-history-summary');
-      if (summary) summary.textContent = `${reported} rated${includeEstimates ? ` · ${estimated} estimated` : ''} · ${filtered.length - reported - estimated} not shown. Unrated workouts are not zero.`;
-      const dates = [...new Set(points.map(p => p.date))].sort();
-      upsertChart('effortTrend', { type:'scatter', data:{ labels:dates, datasets:[
-        { label:'Your ratings', data:points.filter(p => p.source === 'reported').map(p => ({ x:p.date, y:p.score })), backgroundColor:BRAND.accent, pointRadius:4 },
-        { label:'Estimates', data:points.filter(p => p.source === 'estimated').map(p => ({ x:p.date, y:p.score })), backgroundColor:'#6f85a0', pointRadius:4 },
-      ] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:true, labels:{ color:cv('--muted') } } }, scales:{ x:{ type:'category', ticks:{ color:cv('--muted'), maxTicksLimit:12 } }, y:{ min:0, max:100, ticks:{ color:cv('--muted'), stepSize:25 } } } } });
+      if (summary) summary.textContent = `${counts.rated} rated · ${counts.measured} measured${includeRough ? ` · ${counts.rough} rough` : ''} · ${filtered.length - shown} not shown. ${monthly ? 'Monthly' : 'Weekly'} load = minutes × intensity.`;
+      const bar = (label, source, color) => ({ label, data:keys.map(k => buckets.get(k)[source] || 0), backgroundColor:color, stack:'load', yAxisID:'y', borderRadius:3, order:2 });
+      upsertChart('effortTrend', { type:'bar', data:{ labels, datasets:[
+        bar('Your ratings', 'rated', BRAND.accent),
+        bar('Measured', 'measured', '#6f85a0'),
+        ...(includeRough ? [bar('Rough', 'rough', 'rgba(111,133,160,.35)')] : []),
+        { type:'line', label:'Avg intensity (0–10)', data:keys.map(k => Math.round(buckets.get(k).intensity / buckets.get(k).n * 10) / 10), yAxisID:'y1', borderColor:cv('--text'), backgroundColor:cv('--text'), borderWidth:2, pointRadius:2, tension:0.3, order:1 },
+      ] }, options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:true, labels:{ color:cv('--muted'), usePointStyle:true, pointStyle:'circle', font:{ size:11 } } } },
+        scales:{ x:{ stacked:true, ticks:{ color:cv('--muted'), maxTicksLimit:12 } },
+          y:{ stacked:true, beginAtZero:true, title:{ display:true, text:'Load', color:cv('--muted') }, ticks:{ color:cv('--muted') } },
+          y1:{ position:'right', min:0, max:10, grid:{ display:false }, title:{ display:true, text:'Intensity', color:cv('--muted') }, ticks:{ color:cv('--muted'), stepSize:2 } } } } });
     };
+
     _buildEffortCard = function (workout) {
       if (!workout) return '';
       const helper = window.BarbellisticsLocalEffort;
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
-      const saved = helper.annotation(workout, annotations);
-      const result = helper.estimate(workout, allWorkouts, annotations);
-      const observation = helper.summarize(workout, allWorkouts);
-      const labels = { cardio:'Cardio / endurance', strength:'Strength', mixed:'Mixed / CrossFit', skill:'Skill / mobility', other:'Other' };
-      const options = [['auto', `Automatic (${labels[helper.automaticFocus(workout)]})`], ...Object.entries(labels)].map(([id, label]) => `<option value="${id}"${saved.focus === id ? ' selected' : ''}>${label}</option>`).join('');
+      const saved = helper.annotation(workout, currentAnnotations());
+      const result = effortOf(workout) || helper.scoreAll([workout], currentAnnotations(), effortPrefs()).results.get(workout);
+      const options = [['auto', `Automatic (${FOCUS_LABELS[helper.automaticFocus(workout)]})`], ...Object.entries(FOCUS_LABELS)].map(([id, label]) => `<option value="${id}"${saved.focus === id ? ' selected' : ''}>${label}</option>`).join('');
       const scores = ['<option value="">Not rated</option>', ...Array.from({ length:11 }, (_, n) => `<option value="${n}"${saved.rating === n ? ' selected' : ''}>${n}/10 (${n * 10}/100)</option>`)].join('');
-      const lines = [];
-      if (observation.hr !== null) lines.push(`Average heart rate: <strong>${Math.round(observation.hr)} bpm</strong>`);
-      if (observation.median !== null) lines.push(`Your median for the same activity: <strong>${Math.round(observation.median)} bpm</strong> across ${observation.peerCount} recorded workouts, including this one.`);
-      else if (observation.hr !== null) lines.push('A comparison needs at least 5 workouts of the same specific activity with recorded heart rate.');
-      if (observation.rpe !== null) lines.push(`Average recorded set RPE: <strong>${observation.rpe.toFixed(1)} / 10</strong> (${observation.ratedSets} of ${observation.totalSets} sets rated). This is not a whole-workout rating.`);
-      const minutes = Number(workout.duration || workout.movingTime) / 60;
-      if (result.source === 'reported' && Number.isFinite(minutes) && minutes > 0) lines.push(`Session load: <strong>${Math.round(minutes * result.value)}</strong> (minutes × your rating; arbitrary units).`);
-      const headline = result.value === null ? 'Not enough comparable ratings to estimate' : `${result.value * 10} / 100 · ${result.source === 'reported' ? 'Your rating' : 'Estimated'}`;
-      const explanation = result.source === 'estimated' ? `Estimated from ${result.peerCount} comparable rated workouts; checked against ${result.tested} of those ratings. Similar ratings ranged ${result.range[0]}–${result.range[1]}/10; this is not a confidence interval. An estimate can be wrong.` : 'Rate the whole workout from 0 (rest) to 10 (maximal effort). The app estimates only when comparable ratings pass its internal check.';
-      const confirm = result.source === 'estimated' ? `<button type="button" class="btn btn-secondary" id="local-effort-confirm" data-rating="${result.value}" data-focus="${saved.focus}">Confirm ${result.value}/10 estimate</button>` : '';
+      const sub = [result.load === null ? 'No duration recorded, so no load' : '', comparisonLine(workout, result)].filter(Boolean).join(' · ');
+      let explanation;
+      if (result.source === 'rated') explanation = `You rated this session. Without your rating the app would estimate ${result.model}/10 from ${result.evidence === 'sets' ? 'its sets' : result.evidence === 'hr' ? 'heart rate' : 'its activity type'}.`;
+      else if (result.source === 'measured') explanation = result.evidence === 'sets' ? 'Measured from how close your sets were to failure.' : 'Measured from your heart-rate reserve.';
+      else explanation = 'Rough estimate: there is no heart rate and too few sets with a known effort, so a typical value for this kind of session is used.';
+      if (result.source !== 'rated' && result.calibration.n) explanation += ` Adjusted ${result.calibration.offset >= 0 ? '+' : ''}${(Math.round(result.calibration.offset * 10) / 10)} from ${result.calibration.n} of your ratings of similar estimates.`;
+      const confirmValue = Math.round(result.intensity);
+      const confirm = result.source === 'rated' ? '' : `<button type="button" class="btn btn-secondary" id="local-effort-confirm" data-rating="${confirmValue}" data-focus="${escapeHtml(saved.focus)}">Use ${confirmValue}/10 as my rating</button>`;
       const suggestion = saved.rating === null ? helper.noteSuggestion(workout) : null;
-      const noteButton = suggestion === null ? '' : `<p>A note mentions session RPE ${suggestion}/10. Check the note before confirming. <button type="button" class="btn btn-secondary" id="local-effort-note" data-rating="${suggestion}">Confirm note rating</button></p>`;
-      return `<div class="wd-effort-card"><div class="wd-effort-info"><strong>Session effort</strong><p class="local-effort-headline">${headline}</p><p>${explanation}</p><div class="local-effort-fields"><label>Workout focus<select id="local-effort-focus">${options}</select></label><label>Your whole-session rating<select id="local-effort-rating">${scores}</select></label><button type="button" class="btn btn-primary" id="local-effort-save">Save focus and rating</button>${confirm}</div>${noteButton}<p class="local-note">${lines.join('<br>')}</p><details class="wd-effort-formula"><summary>How it's calculated</summary><div class="wd-effort-formula-body">Your session rating is multiplied by 10 for the score. Estimates use the median of nearby confirmed ratings for the same focus and activity, using average heart rate for cardio or mixed sessions and recorded set RPE for matching strength exercises. The app requires at least eight rated comparisons and checks predictions against withheld ratings; the check is not a guarantee of accuracy.</div></details><p class="local-note">Heart rate and set ratings are context; the score does not measure recovery or predict injury. Changing a rating overrides the estimate.</p></div></div>`;
+      const noteButton = suggestion === null ? '' : `<p>A note mentions session RPE ${suggestion}/10. <button type="button" class="btn btn-secondary" id="local-effort-note" data-rating="${suggestion}">Use note rating</button></p>`;
+      return `<div class="wd-effort-card"><div class="wd-effort-info">
+        <strong>Session effort</strong>
+        <p class="local-effort-headline">${result.score} / 100 · ${EFFORT_LABELS[result.source]}</p>
+        ${sub ? `<p class="local-note">${escapeHtml(sub)}</p>` : ''}
+        <div class="wd-effort-factors local-effort-tiles">${effortTiles(result)}</div>
+        <p>${escapeHtml(explanation)}</p>
+        <div class="local-effort-fields"><label>Workout focus<select id="local-effort-focus">${options}</select></label><label>Your whole-session rating<select id="local-effort-rating">${scores}</select></label><button type="button" class="btn btn-primary" id="local-effort-save">Save focus and rating</button>${confirm}</div>
+        ${noteButton}
+        <details class="wd-effort-formula"><summary>How it's calculated</summary><div class="wd-effort-formula-body">
+          <p>Every workout is scored on one scale: session RPE (0 = rest, 10 = maximal), shown ×10. <strong>Load</strong> = minutes × intensity, so a long easy session and a short hard one can be compared.</p>
+          <p><strong>Your rating</strong> always wins. Otherwise: <strong>strength</strong> sessions use how close each set was to failure, from your logged set RPE or from reps in reserve against your best estimated 1RM for that exercise over the previous 180 days. That 1RM assumes sets you did not rate stopped about 2 reps short of failure; light sets count as easy. The score is the hardest half of your sets, adjusted for how many hard sets you did. <strong>Cardio and mixed</strong> sessions use heart-rate reserve (average heart rate between your resting and maximum heart rate), adjusted for duration; mixed sessions get +0.5 because average heart rate understates intervals. Without either, a typical value for the activity is used and marked rough.</p>
+          <p>Each rating you give corrects later estimates of the same kind. The correction starts small and grows as you rate more sessions.</p>
+        </div></details>
+        <p class="local-note">Effort describes how hard a session was. It does not measure recovery or predict injury.</p>
+      </div></div>`;
     };
+
     document.addEventListener('click', async event => {
       const buttonEl = event.target.closest('#local-effort-save, #local-effort-confirm, #local-effort-note');
       if (!buttonEl) return;
@@ -479,22 +582,45 @@
       const key = window.BarbellisticsLocalEffort.recordKeys(workout)[0];
       if (!key) { showError(new Error('This workout has no stable recording ID.')); return; }
       const focus = document.getElementById('local-effort-focus').value;
-      if (buttonEl.id === 'local-effort-confirm' && focus !== buttonEl.dataset.focus) { showError(new Error('Save the changed focus before confirming an estimate.')); return; }
+      if (buttonEl.id === 'local-effort-confirm' && focus !== buttonEl.dataset.focus) { showError(new Error('Save the changed focus before using the estimate.')); return; }
       const raw = buttonEl.id !== 'local-effort-save' ? buttonEl.dataset.rating : document.getElementById('local-effort-rating').value;
-      const current = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+      const current = currentAnnotations();
       const next = { ...current, [key]:{ focus, rating:raw === '' ? null : Number(raw) } };
       buttonEl.disabled = true;
       try {
         if (_usingSampleData) demoEffortAnnotations = next;
         else { await bridge.savePreferences({ effort_annotations:next }); effortAnnotations = next; }
-        invalidateRenderCache();
+        rescoreEffort();
         renderWorkoutsList(getFilteredWorkouts());
         openWorkoutDetail(_wdCurrentIdx, { skipHashUpdate:true });
         status('Workout focus and effort rating saved.');
       } catch (error) { showError(error); buttonEl.disabled = false; }
     });
+
+    const info = document.querySelector('#effort-info-panel .info-drawer');
+    if (info) {
+      info.querySelectorAll('.info-section').forEach(section => section.remove());
+      info.insertAdjacentHTML('beforeend', `<div class="info-section"><h3>One scale for every workout</h3><p class="local-note">Effort is session RPE (0–10, shown ×10): how hard the whole session was. A 60 means "hard" whether it was squats or a run, and scores do not change when you add more history.</p></div>
+        <div class="info-section"><h3>Where each score comes from</h3><p class="local-note"><strong>Your rating</strong> first. Then <strong>measured</strong>: lifting from how close sets were to failure; cardio and mixed sessions from heart-rate reserve. Otherwise a <strong>rough</strong> typical value for the activity. Rating sessions improves later estimates.</p></div>
+        <div class="info-section"><h3>Load</h3><p class="local-note">Load = minutes × intensity. Use it for weekly totals; use intensity to compare single sessions.</p></div>`);
+    }
+    mountHeartRateSettings();
+  }
+
+  function setup() {
+    document.body.classList.add('local-edition');
+    enhanceDesktopAccessibility();
+    const loadPreferences = loadPreferencesFromCloud;
+    loadPreferencesFromCloud = async function () {
+      await loadPreferences();
+      const saved = await bridge.getPreferences();
+      effortAnnotations = saved.effort_annotations || {};
+      effortHeartRate = { resting_hr:saved.resting_hr ?? null, max_hr:saved.max_hr ?? null };
+      fillHeartRateSettings();
+    };
+    setupEffort();
     const crossfitIntro = document.querySelector('#tab-crossfit .analysis-intro');
-    if (crossfitIntro) crossfitIntro.textContent = 'Track session frequency, duration and recorded heart rate. Open a workout to see its recorded effort signals.';
+    if (crossfitIntro) crossfitIntro.textContent = 'Track session frequency, duration, heart rate and session effort. Open a workout to see how its effort was measured.';
     // Desktop-specific explanations: these describe the existing calculations,
     // not clinical measurements or individual training prescriptions.
     const explanations = {

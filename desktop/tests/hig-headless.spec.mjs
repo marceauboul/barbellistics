@@ -53,6 +53,32 @@ test('session effort can be rated and uses an editable focus', async ({ page }) 
   await expect(page.locator('#local-effort-focus')).toHaveValue('mixed');
 });
 
+test('every sample workout gets an effort score with its evidence shown', async ({ page }) => {
+  expect(await page.evaluate(() => allWorkouts.every(w => Number.isInteger(w.effortScore)))).toBe(true);
+  await expect(page.locator('#local-effort-history-summary')).toContainText('measured');
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await expect(page.locator('[data-sort="effort"]')).toBeVisible();
+  await expect(page.locator('#tab-workouts .effort-badge').first()).toBeVisible();
+  await page.locator('.workout-header').first().click();
+  await expect(page.locator('#wd-content .local-effort-headline')).toContainText(/\d+ \/ 100 · (Measured|Rough estimate)/);
+  await expect(page.locator('#wd-content .local-effort-tiles .wd-ef-tile').first()).toContainText('Intensity');
+});
+
+test('heart-rate settings are validated and recalculate effort', async ({ page }) => {
+  const before = await page.evaluate(() => allWorkouts.filter(w => w.avgHeartRate).map(w => w.effortScore));
+  await page.locator('[data-desktop-nav="settings"]').click();
+  await page.evaluate(() => switchSettingsTab('preferences'));
+  await page.locator('#local-resting-hr').fill('5');
+  await page.getByRole('button', { name:'Save heart-rate settings' }).click();
+  await expect(page.locator('#desktop-notice')).toContainText(/Resting heart rate must be/);
+  await page.locator('#local-resting-hr').fill('40');
+  await page.locator('#local-max-hr').fill('215');
+  await page.getByRole('button', { name:'Save heart-rate settings' }).click();
+  await expect(page.locator('#local-hr-used')).toContainText('resting 40 bpm (your setting) and maximum 215 bpm (your setting)');
+  const after = await page.evaluate(() => allWorkouts.filter(w => w.avgHeartRate).map(w => w.effortScore));
+  expect(after).not.toEqual(before);
+});
+
 test('session effort uses the card width without overflowing narrow windows', async ({ page }) => {
   await page.locator('[data-desktop-nav="workouts"]').click();
   await page.locator('.workout-header').first().click();

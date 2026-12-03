@@ -25,16 +25,15 @@ async function sources() {
 test.beforeEach(async () => { directory = await mkdtemp(join(tmpdir(), 'barbellistics-desktop-')); await launch(); });
 test.afterEach(async () => { if (desktop) await desktop.close(); await rm(directory, { recursive: true, force: true }); });
 
-test('desktop shows measured signals without inventing effort scores', async () => {
+test('desktop scores every workout on one session effort scale', async () => {
   await page.evaluate(() => loadSampleData());
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => allWorkouts.every(w => w.effortScore == null))).toBe(true);
-  await expect(page.locator('#stats-grid .stat-card').nth(5)).toBeHidden();
-  await expect(page.locator('[data-sort="effort"]')).toBeHidden();
-  const detail = await page.evaluate(() => _buildEffortCard({ workoutType:'weightlifting', exercises:[{ sets:[{ rpe:8 }, {}] }] }));
-  expect(detail).toContain('1 of 2 sets rated');
-  expect(detail).toContain('not a whole-workout rating');
-  expect(detail).not.toContain('/ 100');
+  expect(await page.evaluate(() => allWorkouts.every(w => Number.isInteger(w.effortScore) && w.effortScore >= 0 && w.effortScore <= 100))).toBe(true);
+  await page.evaluate(() => switchTab('workouts'));
+  await expect(page.locator('[data-sort="effort"]')).toBeVisible();
+  const detail = await page.evaluate(() => _buildEffortCard({ source:'manual', _sourceId:'x', date:new Date(), workoutType:'weightlifting', exercises:[{ name:'Bench', sets:[{ weight:80, reps:5, rpe:8 }, { weight:80, reps:5, rpe:9 }] }] }));
+  expect(detail).toContain('Measured');
+  expect(detail).toContain('Hardest half of sets');
 });
 
 test('workout focus and confirmed session effort survive restart', async () => {
@@ -50,12 +49,12 @@ test('workout focus and confirmed session effort survive restart', async () => {
   await page.locator('#local-effort-rating').selectOption('7');
   await page.getByRole('button', { name:'Save focus and rating' }).click();
   await expect(page.locator('#wd-content')).toContainText('70 / 100 · Your rating');
-  await expect(page.locator('#wd-content')).toContainText('Session load: 280');
+  await expect(page.locator('#wd-content .local-effort-tiles')).toContainText('40 min × intensity');
   await page.evaluate(() => { closeWorkoutDetail(); switchTab('overview'); });
   await expect(page.locator('#local-effort-history-summary')).toContainText('1 rated');
-  await expect(page.locator('#local-effort-show-estimates')).not.toBeChecked();
+  await expect(page.locator('#local-effort-show-estimates')).toBeChecked();
   await page.evaluate(() => switchTab('workouts'));
-  await expect(page.locator('.local-effort-badge').first()).toContainText('70/100 · Your rating');
+  await expect(page.locator('.effort-badge.local-effort-rated').first()).toHaveText('70');
   await desktop.close(); desktop = null;
   await launch();
   await page.evaluate(() => switchTab('workouts'));

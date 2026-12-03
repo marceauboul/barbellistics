@@ -38,6 +38,11 @@ test('effort annotations survive backups and reject invalid scores', t => {
   assert.deepEqual(backup.preferences.effort_annotations, annotations);
   assert.throws(() => store.savePreferences({ effort_annotations:{ 'hevy:one':{ focus:'mixed', rating:11 } } }));
   assert.throws(() => store.savePreferences({ effort_annotations:{ 'hevy:one':{ focus:'other', rating:4, source:'estimated' } } }));
+  store.savePreferences({ resting_hr:52, max_hr:191 });
+  assert.equal(store.getPreferences().resting_hr, 52);
+  assert.equal(store.exportData().preferences.max_hr, 191);
+  assert.throws(() => store.savePreferences({ resting_hr:5 }));
+  assert.throws(() => store.savePreferences({ max_hr:190.5 }));
   const incoming = parseBackup(JSON.stringify({ _meta:{ service:'Barbellistics', format_version:'local-1' }, workouts:[], preferences:{ effort_annotations:{ 'strava:two':{ focus:'cardio', rating:4 } } } }));
   store.restore(incoming, 'merge');
   assert.deepEqual(store.getPreferences().effort_annotations, { ...annotations, 'strava:two':{ focus:'cardio', rating:4 } });
