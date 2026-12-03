@@ -4,6 +4,11 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-02 — Fold identical same-source copies
+- **Bug**: Strava often holds two uploads of the same Garmin recording. The merge refuses two records from one provider in a session, and `unambiguous()` needs exactly one partner per source, so the Garmin record and both Strava copies were each flagged "Possible duplicate" instead of merged.
+- **Fix** (`js/workout-model.js`, shared by hosted and desktop): `sameRecording()` folds a Strava or Garmin record into an earlier one from the same provider when both have recorded instant start times within 1 s, durations within 5 s, the same type and sport, and distances within max(10 m, 0.5%). Copies are left out of matching, then rejoin their original's group; the earliest copy keeps the provider ID. Hevy/manual duplicates, day-precision records, `keepSeparate` and `separatePairs` never fold. SW cache `v78` → `v79`.
+- **Gotcha**: different same-source recordings (e.g. 40 s apart) still never merge into one session; only identical uploads fold.
+
 ## 2026-12-02 — Desktop session effort model
 - **Goal**: replace the desktop's rating-only effort (almost always empty) with a score for every workout, without the web app's percentile ranking.
 - **Model** (`js/local-effort.js`): session RPE (CR-10) intensity + load = minutes × intensity. Rated → measured (sets: proximity to failure; cardio/mixed: %HRR) → rough (activity prior). Ratings calibrate each evidence type with shrinkage (n/(n+3)).

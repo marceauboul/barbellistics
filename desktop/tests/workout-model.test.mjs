@@ -52,8 +52,11 @@ test('date-only recordings and unknown-time imports do not merge',()=>{
 test('ambiguous matches stay separate rather than arbitrarily selecting a copy',()=>{
  const list=model.build({hevy:[hevyRun({_sourceId:'h1'}),hevyRun({_sourceId:'h2'})],garmin:[run(7)]});assert.equal(list.length,3);assert.ok(list.every(w=>w._records.length===1));
 });
-test('one provider never contributes two recordings to the same merged session',()=>{
- const list=model.build({garmin:[run(7),run(8)],strava:[run(17)]});assert.equal(list.length,3);
+test('one provider never contributes two different recordings to the same merged session',()=>{
+ // Two Garmin recordings 40 s apart could be two sessions, so the Strava match is ambiguous.
+ const list=model.build({garmin:[run(7),run(8,{start_date:'2026-01-12T10:00:40Z'})],strava:[run(17)]});assert.equal(list.length,3);
+ // An identical second upload is the same recording and folds in first.
+ assert.equal(model.build({garmin:[run(7),run(8)],strava:[run(17)]}).length,1);
 });
 test('exercise priority selects one complete set list without summing duplicate lifting volume',()=>{
  const input={hevy:[lifting('h1')],liftosaur:[lifting('l1',{exercises:[resistance('Bench Press',90)]})]};
@@ -209,4 +212,32 @@ test('timing preferences normalize old settings and reject unsupported source/ke
  const prefs=model.preferences({approximateSources:['hevy','fake','hevy'],timingOverrides:{'hevy:h1':'approximate','garmin:7':'recorded','fake:x':'recorded','hevy:h2':'yes'},separatePairs:[['hevy:h1','garmin:7'],['garmin:7','hevy:h1'],['fake:x','hevy:h1']]});
  assert.deepEqual(prefs.approximateSources,['hevy']);assert.deepEqual(prefs.timingOverrides,{'hevy:h1':'approximate','garmin:7':'recorded'});assert.equal(prefs.separatePairs.length,1);
  assert.deepEqual(model.preferences().approximateSources,['manual']);
+});
+
+test('a recording uploaded twice to one provider folds into one session and no longer blocks the cross-source match',()=>{
+ const input={strava:[run(14216265308,{name:'St-Basile-le-Grand'}),run(14310234033,{name:"Course à pied dans l'après-midi"})],garmin:[run(18959056661,{name:'Saint-Basile-le-Grand'})]};
+ const list=model.build(input);
+ assert.equal(list.length,1);
+ assert.equal(list[0]._records.length,3);
+ assert.equal(list[0]._matchMethod,'automatic');
+ assert.equal(list[0].stravaId,14216265308); // The original upload keeps the Strava link.
+ assert.equal(list[0]._possibleDuplicates.length,0);
+ // Without the Garmin copy the two Strava uploads still fold together.
+ assert.equal(model.build({strava:input.strava}).length,1);
+ // Turning combining off shows every recording.
+ assert.equal(model.build(input,{deduplicate:false}).length,3);
+});
+test('same-source recordings fold only when start, duration, distance and sport are identical',()=>{
+ const base=run(1);
+ for (const [label,patch] of [['start one minute later',{start_date:'2026-01-12T10:01:00Z'}],['longer',{elapsed_time:1830}],['farther',{distance:5100}],['another sport',{type:'Ride',sport_type:'Ride'}]]) {
+  assert.equal(model.build({strava:[base,run(2,patch)]}).length,2,label);
+ }
+ assert.equal(model.build({garmin:[run(1),run(2,{elapsed_time:1803,distance:5004})]}).length,1);
+});
+test('keep separate and separate decisions split folded copies; logged sessions from one app never fold',()=>{
+ const input={strava:[run(1),run(2)]};
+ assert.equal(model.build(input,{keepSeparate:['strava:2']}).length,2);
+ assert.equal(model.build(input,{separatePairs:[['strava:1','strava:2']]}).length,2);
+ assert.equal(model.build({hevy:[hevyRun({_sourceId:'h1'}),hevyRun({_sourceId:'h2'})]}).length,2);
+ assert.equal(model.build({strava:[run(1),run(2,{timePrecision:'day'})]}).length,2);
 });
