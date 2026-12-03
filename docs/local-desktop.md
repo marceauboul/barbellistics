@@ -306,7 +306,7 @@ npm run desktop:dist -- --mac --arm64 --publish never
 npm run desktop:dist -- --win --x64 --publish never
 ```
 
-The native suite keeps its Electron windows hidden (`BARBELLISTICS_HIDE_WINDOWS=1`, honoured only with an isolated `BARBELLISTICS_TEST_DATA_DIR`); run it with `BARBELLISTICS_HIDE_WINDOWS=0` to watch the windows. The default desktop UI checks run headlessly and require Playwright's Chromium
+Run locally, the native suite keeps its Electron windows hidden (`BARBELLISTICS_HIDE_WINDOWS=1`, honoured only with an isolated `BARBELLISTICS_TEST_DATA_DIR`); run it with `BARBELLISTICS_HIDE_WINDOWS=0` to watch the windows. CI (`CI` set) shows them, because hidden windows on Windows can stop producing animation frames and stall Playwright's click checks. The default desktop UI checks run headlessly and require Playwright's Chromium
 headless shell (`npx playwright install chromium --only-shell` once). The native
 suite checks Electron, the database bridge, operating-system integration and
 installation behavior; release workflows continue to run that full suite.
