@@ -15,8 +15,11 @@ and the credentials required by each provider.
 - Liftosaur JSON/history-text import and Strong CSV import (choose lb or kg).
 - Import of existing Barbellistics cloud data exports, including stored Hevy,
   Strava, manual, Strong and Liftosaur history.
-- Manual lifting, HIIT and cardio logging, including sets, reps, weight, optional
-  RPE, duration, distance and notes. No AI service is involved.
+- Manual lifting, HIIT and cardio logging: one card per exercise with a row per set
+  (reps, weight, lb/kg, optional RPE), exercise-name suggestions from your history,
+  duration, distance (km or mi) and notes. No AI service is involved.
+- **Edit** workouts you logged here, and **Repeat** any lifting workout from its
+  detail view (prefilled for today). Imported workouts stay read-only.
 - Optional photo/text workout extraction with your own Claude API key, reviewed
   and edited before saving.
 - Local preferences, workout deletion, portable JSON backup and restore.
@@ -79,7 +82,7 @@ uses CSV exports. See the [complete connection guide](local-integrations.md).
 4. Read the disclosure and click **Send to Claude**. This sends only the submitted
    text/photos and extraction instructions directly to Anthropic, using your own
    API credits. Nothing is uploaded automatically; the saved library is not sent.
-5. Review the draft. **Use these exercises** adds it to editable exercise rows,
+5. Review the draft. **Use these exercises** adds one editable card per exercise,
    preserving individual sets and lb/kg units. Fill in date, type, duration and
    other details, correct mistakes, and click **Save workout** to persist it.
    Closing the form before saving discards the draft.
@@ -199,6 +202,19 @@ not deploy the website, change subscriptions or remove the hosted service.
 
 The sidebar keeps your workout library, analytics and settings within reach.
 Use its toolbar button or the View menu to hide it when you want more room.
+Below 1000 pixels of window width it becomes an icon rail; hover an icon for its
+name. With an empty library, views that need workouts are disabled and the
+sidebar explains how to unlock them.
+
+**Import my history** (also ⌘O / Ctrl+O and the toolbar import button) opens a
+short picker: choose where your workouts are now (Strong, Hevy, Liftosaur,
+Strava, Garmin, a Barbellistics export, or logging by hand). Each choice shows
+the easiest path first, usually a file export with plain steps, and offers the
+API connection as an advanced option to keep the history synced.
+
+Sample data is shifted by whole weeks so its newest session is a few days old.
+In sample mode, Strength Standards uses a demo profile (male, 30, 180 lb) and the
+effort history shows demo ratings. Both stay in memory and are never saved.
 Arrow keys move focus between sidebar items; Enter opens the focused view.
 Workout entry is a focused sheet: Tab stays inside it, and Escape closes it.
 Closed sheets and the hosted subscription teaser are hidden from assistive
@@ -210,6 +226,23 @@ the same appearance. Follow system stores a null theme in the existing
 preference field; automatic OS changes do not overwrite that preference.
 Reduced transparency, increased contrast and reduced motion preferences are
 respected by the desktop interface.
+
+Settings opens on **Preferences**, its first tab. Every preference saves as you
+change it: menus and switches immediately, typed numbers after a short pause or
+when you leave the field. A **Saved ✓** note appears beside the section title.
+Out-of-range values (for example an age outside 10–120, or an MEV above the MRV)
+are highlighted and are not saved until corrected; other changes still save.
+If a save fails, the section shows **Couldn't save** and a notice gives the reason.
+Strength Standards asks for sex, age (optional) and bodyweight directly on the
+page; **Edit** beside the profile summary reopens the same fields. They share the
+Settings values.
+
+The toolbar's **Back up** button (⇧⌘S / Ctrl+Shift+S) saves a portable backup.
+The sidebar shows when you last saved one, or **No backup saved yet**, with a
+reminder once your library has 20 workouts or the last backup is over 30 days
+old. Automatic safety backups don't count toward this. When the computer is
+offline, a toolbar chip explains that everything still works and that provider
+syncs and AI parsing need internet.
 
 | Action | Mac | Windows |
 | --- | --- | --- |
@@ -264,6 +297,9 @@ recent 30 are kept. Save a portable backup to a separate disk/location for
 protection against loss of the computer. Backups contain private workout data
 and are not encrypted. Disk/account security is provided by the operating system.
 
+`backup-status.json` records only the time of your last portable backup, for
+the sidebar reminder; the chosen file location is not stored.
+
 Normal application replacement retains this data folder. The Updates screen
 saves a separate backup under `backups/updates/` before opening the download;
 these update backups are not part of routine pruning. Windows uninstall does not
@@ -286,14 +322,14 @@ Run validation and build installers:
 ```bash
 npm run test:local
 npm run test:desktop          # headless browser checks, with the desktop bridge mocked
-npm run test:desktop:native   # full Electron checks; opens app windows
+npm run test:desktop:native   # full Electron checks; windows stay hidden
 npm run desktop:pack
 npm run desktop:dist -- --mac --arm64 --publish never
 # On a Windows build machine:
 npm run desktop:dist -- --win --x64 --publish never
 ```
 
-The default desktop UI checks run headlessly and require Playwright's Chromium
+Run locally, the native suite keeps its Electron windows hidden (`BARBELLISTICS_HIDE_WINDOWS=1`, honoured only with an isolated `BARBELLISTICS_TEST_DATA_DIR`); run it with `BARBELLISTICS_HIDE_WINDOWS=0` to watch the windows. CI (`CI` set) shows them, because hidden windows on Windows can stop producing animation frames and stall Playwright's click checks. The default desktop UI checks run headlessly and require Playwright's Chromium
 headless shell (`npx playwright install chromium --only-shell` once). The native
 suite checks Electron, the database bridge, operating-system integration and
 installation behavior; release workflows continue to run that full suite.
@@ -317,6 +353,11 @@ Electron's distribution includes its third-party license notices.
 - `js/local-edition.js` / `.css`: desktop navigation and materials, appearance,
   local onboarding, file import controls, backup UI and direct manual entry.
   Dormant in the hosted app.
+- `js/local-settings.js`: desktop-only preference auto-save and validation, the
+  inline Strength Standards profile, last-backup status and the offline chip.
+  Only the desktop build loads it; the hosted app keeps its Save Preferences
+  button. Saves start only from user input events, so values filled in by code
+  are never persisted.
 - `desktop/store.cjs`: SQLite, input validation, atomic restore and safety backups.
 - `desktop/migrations.cjs`: ordered transactional migrations and consistent
   pre-migration SQLite snapshots; refuses newer database schemas.

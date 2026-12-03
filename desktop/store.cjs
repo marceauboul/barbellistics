@@ -1,7 +1,7 @@
 // The only database owner is the desktop process. The webpage never receives
 // SQL access, file paths, account credentials, or production database keys.
 const { DatabaseSync } = require('node:sqlite');
-const { mkdirSync, writeFileSync, renameSync, readdirSync, unlinkSync } = require('node:fs');
+const { mkdirSync, writeFileSync, renameSync, readdirSync, unlinkSync, readFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { migrate } = require('./migrations.cjs');
@@ -125,6 +125,8 @@ class LocalStore {
   constructor(file) {
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
     this.backupDirectory = join(dirname(file), 'backups');
+    // Outside backups/ so routine pruning and restores never touch it.
+    this.backupStatusFile = join(dirname(file), 'backup-status.json');
     this.db = new DatabaseSync(file);
     try {
       migrate(this.db,file);
@@ -193,6 +195,28 @@ class LocalStore {
     renameSync(target + '.tmp', target);
     const files = readdirSync(this.backupDirectory).filter(f => /^\d{4}-.*\.json$/.test(f)).sort().reverse();
     for (const file of files.slice(30)) unlinkSync(join(this.backupDirectory, file));
+  }
+
+  // Records when the user last saved a portable backup. Only the time is kept;
+  // the chosen location stays in the desktop process and is never stored.
+  recordManualBackup(at = new Date()) {
+    if (!(at instanceof Date) || !Number.isFinite(at.getTime())) throw new Error('Invalid backup time.');
+    const data = JSON.stringify({ lastManualBackupAt: at.toISOString() });
+    writeFileSync(this.backupStatusFile + '.tmp', data, { mode: 0o600 });
+    renameSync(this.backupStatusFile + '.tmp', this.backupStatusFile);
+    return { lastManualBackupAt: at.toISOString() };
+  }
+
+  backupStatus() {
+    let raw;
+    try { raw = readFileSync(this.backupStatusFile, 'utf8'); }
+    catch (error) { if (error.code === 'ENOENT') return { lastManualBackupAt: null }; throw error; }
+    try {
+      const value = JSON.parse(raw)?.lastManualBackupAt;
+      if (typeof value === 'string' && Number.isFinite(Date.parse(value))) return { lastManualBackupAt: new Date(value).toISOString() };
+    } catch { /* A damaged status file only loses the reminder, never data. */ }
+    console.error('Ignoring an unreadable backup status file.');
+    return { lastManualBackupAt: null };
   }
 
   backupForUpdate(version) {

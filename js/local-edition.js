@@ -7,8 +7,14 @@
   let restoreToken = null;
   let noticeTimer;
   let effortAnnotations = {};
+  // Sample mode only. Demo ratings and the demo profile stay in memory: they are
+  // never passed to bridge.savePreferences and disappear when sample mode ends.
   let demoEffortAnnotations = {};
   let effortHeartRate = { resting_hr:null, max_hr:null };
+  let demoEffortCache = { workouts: null, edits: null, merged: {} };
+  const DEMO_PROFILE = { sex: 'male', age: 30, bodyweight: 81.65 }; // 180 lb, stored in kg
+  const LOCKED_HINT = 'Add or import a workout to unlock';
+  const railQuery = window.matchMedia('(max-width: 999px)');
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -66,6 +72,52 @@
   }
   function showError(error) { status(error?.message || String(error), true); }
 
+  // Realistic, deterministic whole-session ratings for the sample library.
+  function buildDemoEffort(list) {
+    const helper = window.BarbellisticsLocalEffort;
+    const sorted = [...list].sort((a, b) => a.date - b.date);
+    const volumes = {};
+    for (const w of sorted) if (w.workoutType === 'weightlifting') (volumes[w.dayName || w.name] ||= []).push(workoutVolume(w));
+    const median = values => { const s = [...values].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+    const out = {};
+    sorted.forEach((w, index) => {
+      if (index % 5 === 4) return; // Leave some sessions unrated, as real logs do.
+      const key = helper.recordKeys(w)[0];
+      if (!key) return;
+      const hr = Number(w.avgHeartRate) || 0;
+      const seconds = Number(w.duration || w.movingTime) || 0;
+      const type = String(w.stravaType || '').toLowerCase();
+      let rating;
+      if (w.workoutType === 'hiit') rating = hr >= 170 ? 9 : hr >= 166 ? 8 : 7;
+      else if (w.workoutType === 'cardio') {
+        if (type.includes('ride')) rating = hr >= 146 ? 6 : 5;
+        else rating = seconds >= 3900 || hr >= 155 ? 7 : hr >= 150 ? 6 : hr >= 147 ? 5 : 4;
+      } else {
+        const name = String(w.dayName || w.name || '');
+        rating = /leg|lower|pull|deadlift/i.test(name) ? 7 : 6;
+        if (workoutVolume(w) > median(volumes[name] || [])) rating++;
+      }
+      out[key] = { focus: 'auto', rating };
+    });
+    return out;
+  }
+  function currentAnnotations() {
+    if (!_usingSampleData) return effortAnnotations;
+    if (demoEffortCache.workouts !== allWorkouts || demoEffortCache.edits !== demoEffortAnnotations) {
+      const generated = demoEffortCache.workouts === allWorkouts ? demoEffortCache.generated : buildDemoEffort(allWorkouts);
+      demoEffortCache = { workouts: allWorkouts, edits: demoEffortAnnotations, generated, merged: { ...generated, ...demoEffortAnnotations } };
+    }
+    return demoEffortCache.merged;
+  }
+
+  function returnToMyData() {
+    // Sample mode is memory-only; a reload restores saved data. Drop the demo's
+    // tab from the URL so the reload opens the library (or Welcome), not Settings.
+    try { history.replaceState(null, '', location.pathname); }
+    catch (error) { console.error('Could not reset the view before returning to saved data:', error); }
+    window.location.reload();
+  }
+
   function showSources() {
     document.getElementById('import-section').style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
@@ -74,12 +126,14 @@
   async function leaveDemo() {
     if (!_usingSampleData) return;
     _usingSampleData = false;
+    demoEffortAnnotations = {};
     localStorage.removeItem('barbellistics_sample_data');
     [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts] =
       await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
     await window.BarbellisticsLocalIntegrations.load();
     buildAllWorkouts();
     document.getElementById('sample-data-banner').style.display = 'none';
+    await window.BarbellisticsLocalIntegrations.refreshStatus();
   }
   async function importFile(kind) {
     await leaveDemo();
@@ -89,7 +143,9 @@
   }
   async function exportBackup() {
     const result = await bridge.exportBackup();
+    window.BarbellisticsLocalSettings?.backupSaved(result);
     status(result.canceled ? 'Backup canceled.' : 'Backup saved. It includes your saved workouts and preferences.');
+    return result;
   }
   async function previewRestore() {
     const preview = await bridge.previewRestore();
@@ -108,6 +164,176 @@
     box.append(text, actions);
     box.scrollIntoView({ block: 'center' });
   }
+  // "Where are your workouts now?" Each source leads with its easiest path and
+  // reuses the existing importers and connection cards; nothing new is parsed here.
+  const importSources = [
+    { id:'strong', name:'Strong', summary:'Export a CSV file', title:'Import from Strong',
+      intro:'Strong exports your whole history as one CSV file.',
+      steps:['In Strong, open Settings (on iPhone: Profile → Settings).',
+        'Choose Export Strong Data (Android: Export Data), then save or send the CSV file to this computer.',
+        'Pick the weight unit used in your export and choose the file below.'],
+      unit:true, action:['Choose Strong CSV…', () => importFile('strong')],
+      help:['Strong export instructions', () => bridge.openProviderHelp('strong')],
+      note:'Strong has no live sync. Import a newer export any time: workouts already imported are updated, not duplicated.' },
+    { id:'hevy', name:'Hevy', summary:'Connect with Hevy Pro', title:'Bring in your Hevy history',
+      intro:'Hevy’s own file export can’t be read yet, so the quickest route is Hevy’s API. It needs Hevy Pro and takes about 2 minutes.',
+      steps:['Choose Connect Hevy below, then Setup help on the Hevy card to open Hevy’s developer page.',
+        'Sign in and create a personal API key.',
+        'Paste the key, choose Save and test key, then Sync workouts.'],
+      action:['Connect Hevy', () => openProviderSetup('hevy')],
+      note:'Used Hevy with the Barbellistics web app? Its export already contains that history: choose Barbellistics export instead.' },
+    { id:'liftosaur', name:'Liftosaur', summary:'Export a history file', title:'Import from Liftosaur',
+      intro:'Liftosaur exports your history as a file you can import in one step.',
+      steps:['In Liftosaur, open Settings and choose Export data.',
+        'Save the downloaded .json file (or the copied history text) to this computer.',
+        'Choose the file below.'],
+      action:['Choose Liftosaur file…', () => importFile('liftosaur')],
+      advanced:['Liftosaur Premium members can connect a personal API key, then download new workouts with one click.', 'Set up Liftosaur sync', 'liftosaur'] },
+    { id:'strava', name:'Strava', summary:'Advanced · about 10 minutes', title:'Connect Strava',
+      intro:'Strava files can’t be imported here. Connecting uses your own free Strava API application: a one-time setup of about 10 minutes, with no coding.',
+      steps:['Choose Set up Strava below to open the Strava card in Settings.',
+        'Follow its numbered steps to create your Strava API application, then paste its Client ID and Client Secret.',
+        'Choose Connect in browser, approve access, then Sync workouts.'],
+      action:['Set up Strava', () => openProviderSetup('strava')] },
+    { id:'garmin', name:'Garmin', summary:'Personal API key · about 5 minutes', title:'Connect Garmin',
+      intro:'Garmin activity files can’t be imported here. Garmin’s official Personal API key brings in your activity summaries.',
+      steps:['Choose Set up Garmin below, then Setup help on the Garmin card to open Garmin Connect’s Personal API page.',
+        'Accept Garmin’s terms and create a key for your own data.',
+        'Paste the key, pick your account region, choose Save and test key, then Sync workouts.'],
+      action:['Set up Garmin', () => openProviderSetup('garmin')] },
+    { id:'barbellistics', name:'Barbellistics export', summary:'Web app export or a local backup', title:'Import a Barbellistics export',
+      intro:'Bring over everything you stored in the Barbellistics web app, from any source.',
+      steps:['On barbellistics.com, open Settings → Data → Export My Data.',
+        'Move the downloaded .json file to this computer.',
+        'Choose the file below. You see what it contains and choose merge or replace before anything changes.'],
+      action:['Choose export file…', () => previewRestore()],
+      note:'This also restores a Barbellistics Local backup. API keys and logins are never included.' },
+    { id:'other', name:'Other', summary:'Log workouts by hand', title:'Log workouts by hand',
+      intro:'No export? Log your sessions directly. A workout takes about a minute to enter.',
+      steps:['Choose Log a workout and add each exercise with its sets, reps and weight.',
+        'Cardio and HIIT can be saved with just a duration.',
+        'Optional: fill a workout from a photo or text with your own Claude API key (Settings → AI).'],
+      action:['Log a workout', async () => { await leaveDemo(); openWorkout(); }] },
+  ];
+  let importReturnFocus = null;
+  function closeImportPicker({ restoreFocus = true } = {}) {
+    const overlay = document.getElementById('local-import-overlay');
+    if (!overlay?.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (restoreFocus && importReturnFocus?.isConnected && !importReturnFocus.disabled) importReturnFocus.focus();
+    importReturnFocus = null;
+  }
+  function importFocusables(overlay) {
+    return [...overlay.querySelectorAll('button, select, a[href], input, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.disabled && el.getClientRects().length);
+  }
+  function renderImportList(overlay, focusId) {
+    const title = overlay.querySelector('#local-import-title');
+    title.textContent = 'Where are your workouts now?';
+    const body = overlay.querySelector('.log-sheet-body');
+    body.replaceChildren();
+    const intro = document.createElement('p'); intro.className = 'local-note local-import-intro';
+    intro.textContent = 'Choose the app you use today. You’ll see the quickest way to bring your history over.';
+    const list = document.createElement('ul'); list.className = 'local-import-options';
+    for (const source of importSources) {
+      const item = document.createElement('li');
+      const option = document.createElement('button'); option.type = 'button'; option.className = 'local-import-option';
+      option.dataset.importSource = source.id;
+      const name = document.createElement('strong'); name.textContent = source.name;
+      const summary = document.createElement('span'); summary.textContent = source.summary;
+      option.append(name, summary);
+      option.addEventListener('click', () => renderImportSource(overlay, source));
+      item.append(option); list.append(item);
+    }
+    body.append(intro, list);
+    const target = focusId ? list.querySelector(`[data-import-source="${focusId}"]`) : list.querySelector('button');
+    target?.focus();
+  }
+  function renderImportSource(overlay, source) {
+    overlay.querySelector('#local-import-title').textContent = source.title;
+    const body = overlay.querySelector('.log-sheet-body');
+    body.replaceChildren();
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'local-import-back';
+    back.textContent = '‹ All sources';
+    back.addEventListener('click', () => renderImportList(overlay, source.id));
+    const intro = document.createElement('p'); intro.className = 'local-note local-import-intro'; intro.textContent = source.intro;
+    const steps = document.createElement('ol'); steps.className = 'local-import-steps';
+    for (const text of source.steps) { const li = document.createElement('li'); li.textContent = text; steps.append(li); }
+    const tools = document.createElement('div'); tools.className = 'local-tools local-import-actions';
+    let unit;
+    if (source.unit) {
+      const label = document.createElement('label'); label.className = 'local-import-unit'; label.textContent = 'Weights in your export';
+      unit = document.createElement('select'); unit.id = 'local-import-unit';
+      unit.innerHTML = '<option value="lb">lb</option><option value="kg">kg</option>';
+      unit.value = dispUnit() === 'kg' ? 'kg' : 'lb';
+      label.append(unit); tools.append(label);
+    }
+    const [actionLabel, run] = source.action;
+    tools.append(button(actionLabel, async () => {
+      if (unit) document.getElementById('local-csv-unit').value = unit.value;
+      closeImportPicker({ restoreFocus: false });
+      await run();
+    }, true));
+    if (source.help) tools.append(button(source.help[0], source.help[1]));
+    body.append(back, intro, steps, tools);
+    if (source.note) { const note = document.createElement('p'); note.className = 'local-note'; note.textContent = source.note; body.append(note); }
+    if (source.advanced) {
+      const [text, label, provider] = source.advanced;
+      const advanced = document.createElement('section'); advanced.className = 'local-import-advanced';
+      advanced.setAttribute('aria-labelledby', 'local-import-advanced-title');
+      const heading = document.createElement('h3'); heading.id = 'local-import-advanced-title'; heading.textContent = 'Advanced: keep it synced';
+      const copy = document.createElement('p'); copy.className = 'local-note'; copy.textContent = text;
+      advanced.append(heading, copy, button(label, () => openProviderSetup(provider)));
+      body.append(advanced);
+    }
+    overlay.querySelector('#local-import-title').focus();
+  }
+  function openImportPicker() {
+    window.BarbellisticsLocalAI.cancel();
+    closeLogWorkout();
+    // The detail overlay marks every other body child inert; close it first.
+    if (document.getElementById('wd-overlay')?.classList.contains('open')) closeWorkoutDetail();
+    let overlay = document.getElementById('local-import-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div'); overlay.id = 'local-import-overlay'; overlay.className = 'log-overlay local-import-overlay';
+      overlay.innerHTML = `<div class="log-sheet local-sheet local-import-sheet" role="dialog" aria-modal="true" aria-labelledby="local-import-title">
+        <div class="log-sheet-head"><h2 id="local-import-title" tabindex="-1">Where are your workouts now?</h2><button type="button" class="log-sheet-close" aria-label="Close">×</button></div>
+        <div class="log-sheet-body"></div></div>`;
+      overlay.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); closeImportPicker(); return; }
+        if (event.key !== 'Tab') return;
+        const items = importFocusables(overlay);
+        if (!items.length) { event.preventDefault(); return; }
+        const inside = overlay.contains(document.activeElement) && items.includes(document.activeElement);
+        if (event.shiftKey && (!inside || document.activeElement === items[0])) { event.preventDefault(); items.at(-1).focus(); }
+        else if (!event.shiftKey && (!inside || document.activeElement === items.at(-1))) { event.preventDefault(); items[0].focus(); }
+      });
+      overlay.querySelector('.log-sheet-close').addEventListener('click', () => closeImportPicker());
+      overlay.addEventListener('click', event => { if (event.target === overlay) closeImportPicker(); });
+      document.body.append(overlay);
+    }
+    if (!overlay.classList.contains('open')) importReturnFocus = document.activeElement;
+    // Opened from the workout detail, the page may still be inert; the picker sits above it.
+    overlay.inert = false;
+    overlay.classList.add('open'); overlay.removeAttribute('aria-hidden');
+    document.body.style.overflow = 'hidden';
+    renderImportList(overlay);
+  }
+  async function openProviderSetup(name) {
+    closeImportPicker({ restoreFocus: false });
+    await leaveDemo();
+    showSources();
+    const card = document.getElementById(`local-provider-${name}`);
+    if (!card) throw new Error('This connection is not available.');
+    card.scrollIntoView({ block: 'center' });
+    card.classList.add('local-provider-highlight');
+    setTimeout(() => card.classList.remove('local-provider-highlight'), 2400);
+    const field = card.querySelector('[data-credential]:not(:disabled)');
+    (field || card.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+  }
+
   async function restore(mode) {
     const token = restoreToken; restoreToken = null;
     const result = await bridge.restoreBackup(token, mode);
@@ -116,7 +342,7 @@
     window.location.reload();
   }
   async function clearWorkouts() {
-    if (_usingSampleData) { window.location.reload(); return; }
+    if (_usingSampleData) { returnToMyData(); return; }
     if (!confirm('Clear all locally saved workouts? A safety backup will be kept. Preferences stay saved.')) return;
     // Serial deletes preserve recoverable full-history backups.
     for (const source of sources) await bridge.deleteWorkouts(source);
@@ -152,6 +378,7 @@
 
   function navigate(name) {
     closeLogWorkout();
+    closeImportPicker({ restoreFocus: false });
     if (document.getElementById('wd-overlay')?.classList.contains('open')) closeWorkoutDetail();
     if (!allWorkouts.length && name !== 'settings') { showWelcome(); return; }
     document.getElementById('import-section').style.display = 'none';
@@ -169,8 +396,21 @@
     document.getElementById('desktop-sidebar').inert = collapsed;
   }
 
+  function updateNavigationFade() {
+    const nav = document.querySelector('#desktop-sidebar .desktop-navigation');
+    if (!nav) return;
+    nav.classList.toggle('desktop-scroll-up', nav.scrollTop > 1);
+    nav.classList.toggle('desktop-scroll-down', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 1);
+  }
+
   function syncNavigation(name) {
     if (!document.getElementById('desktop-sidebar')) return;
+    // The title and selection follow what is on screen. Startup can restore a tab
+    // from the URL (e.g. ?tab=settings after a reload) while Welcome is showing.
+    const dashboard = document.getElementById('dashboard');
+    if (dashboard && getComputedStyle(dashboard).display === 'none') name = 'welcome';
+    const locked = !allWorkouts.length;
+    const rail = railQuery.matches;
     const current = name === 'welcome' ? 'overview' : name;
     const view = navigation.find(([key]) => key === current) || navigation[0];
     document.body.dataset.desktopTab = name;
@@ -180,9 +420,15 @@
       const selected = item.dataset.desktopNav === current;
       item.classList.toggle('active', selected);
       if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
-      item.disabled = !allWorkouts.length && !['overview','settings'].includes(item.dataset.desktopNav);
+      item.disabled = locked && !['overview','settings'].includes(item.dataset.desktopNav);
       item.hidden = ['cardio','crossfit','endurance'].includes(item.dataset.desktopNav) && !shouldShowHybridTab();
+      const label = item.querySelector('span')?.textContent || '';
+      // Disabled buttons keep a tooltip and a description pointing at the visible hint.
+      if (item.disabled) { item.title = rail ? `${label}: ${LOCKED_HINT.toLowerCase()}` : LOCKED_HINT; item.setAttribute('aria-describedby', 'desktop-nav-hint'); }
+      else { item.removeAttribute('aria-describedby'); if (rail) item.title = label; else item.removeAttribute('title'); }
     });
+    document.getElementById('desktop-nav-hint').hidden = !locked || _usingSampleData;
+    updateNavigationFade();
     document.getElementById('desktop-library-count').textContent = _usingSampleData ? 'Sample library' :
       `${allWorkouts.length.toLocaleString()} workout${allWorkouts.length === 1 ? '' : 's'} in your library`;
     const newWorkout = document.getElementById('desktop-new-workout');
@@ -209,7 +455,7 @@
   function desktopCommand(command) {
     if (command === 'updates') window.BarbellisticsLocalUpdates.open(true);
     else if (command === 'new-workout') openWorkout();
-    else if (command === 'import') showSources();
+    else if (command === 'import') openImportPicker();
     else if (command === 'backup') exportBackup().catch(showError);
     else if (command === 'toggle-sidebar') toggleSidebar();
     else if (command === 'search') { navigate('workouts'); document.getElementById('workout-search').focus(); }
@@ -222,7 +468,7 @@
     const sidebar = document.createElement('aside');
     sidebar.id = 'desktop-sidebar'; sidebar.setAttribute('aria-label', 'Training library');
     sidebar.innerHTML = `<div class="desktop-brand"><img src="icon.svg" alt="" width="32" height="32"><div><strong>Barbellistics</strong><span>Your personal training library</span></div></div>
-      <nav class="desktop-navigation" aria-label="Main navigation"><div class="desktop-nav-label">Your training</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Strength</div><div id="desktop-strength-nav"></div><div data-conditioning-nav><div class="desktop-nav-label">Conditioning</div><div id="desktop-conditioning-nav"></div></div></nav>
+      <nav class="desktop-navigation" aria-label="Main navigation"><p id="desktop-nav-hint" class="desktop-nav-hint" hidden>${LOCKED_HINT} the other views.</p><div class="desktop-nav-label">Your training</div><div id="desktop-library-nav"></div><div class="desktop-nav-label">Strength</div><div id="desktop-strength-nav"></div><div data-conditioning-nav><div class="desktop-nav-label">Conditioning</div><div id="desktop-conditioning-nav"></div></div></nav>
       <div class="desktop-sidebar-bottom"><div id="desktop-settings-nav"></div><div class="desktop-local-status">${icon('shield')}<div><strong>Private by default</strong><span id="desktop-library-count">Your data stays on this computer</span></div></div><div id="desktop-edition-label"></div></div>`;
     for (const [name, label] of navigation) {
       const item = button(label, () => navigate(name));
@@ -232,6 +478,10 @@
         ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
+    const navigationList = sidebar.querySelector('.desktop-navigation');
+    navigationList.addEventListener('scroll', updateNavigationFade, { passive: true });
+    new ResizeObserver(updateNavigationFade).observe(navigationList);
+    railQuery.addEventListener('change', () => syncNavigation(document.body.dataset.desktopTab || 'welcome'));
     sidebar.addEventListener('keydown', event => {
       if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
       const items = [...sidebar.querySelectorAll('.desktop-nav-item:not(:disabled):not([hidden])')];
@@ -253,7 +503,7 @@
     header.prepend(leading);
     document.getElementById('header-period-sel').setAttribute('aria-label', 'Training period');
     document.getElementById('header-period').insertAdjacentHTML('afterbegin', icon('calendar'));
-    const importButton = button('Import workouts', showSources); importButton.className = 'desktop-icon-button';
+    const importButton = button('Import workouts', openImportPicker); importButton.className = 'desktop-icon-button';
     importButton.innerHTML = icon('import'); importButton.title = 'Import workouts'; importButton.setAttribute('aria-label', 'Import workouts');
     const newWorkout = button('New workout', openWorkout, true); newWorkout.id = 'desktop-new-workout';
     newWorkout.setAttribute('aria-label', 'Log a workout'); newWorkout.innerHTML = `${icon('plus')}<span>New workout</span>`;
@@ -268,13 +518,18 @@
     document.querySelector('.landing-hint').innerHTML = `${icon('shield')}<span>Free to use. Works offline.</span>`;
     const sample = document.getElementById('sample-data-banner');
     sample.querySelector('span').textContent = 'You are viewing sample workouts.';
-    sample.querySelector('a').textContent = 'Import your history';
-    const returnButton = button('Return to my data', () => window.location.reload()); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
+    const sampleImport = sample.querySelector('a');
+    sampleImport.textContent = 'Import your history';
+    sampleImport.removeAttribute('onclick');
+    sampleImport.addEventListener('click', event => { event.preventDefault(); openImportPicker(); });
+    const returnButton = button('Return to my data', returnToMyData); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
     const appearance = document.createElement('section'); appearance.className = 'settings-section desktop-appearance-section';
     appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Choose a color theme.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
     appearance.querySelector('select').addEventListener('change', async event => {
-      try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); }
-      catch (error) { showError(error); }
+      const indicate = (...args) => window.BarbellisticsLocalSettings?.indicate(...args);
+      indicate('saving', appearance);
+      try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); indicate('saved', appearance); }
+      catch (error) { indicate('error', appearance, "Couldn't save"); showError(error); }
     });
     document.querySelector('#settings-preferences .settings-section-heading').after(appearance);
     const notice = document.createElement('div'); notice.id = 'desktop-notice'; notice.hidden = true; notice.setAttribute('aria-live', 'polite'); document.body.append(notice);
@@ -298,8 +553,11 @@
     Object.entries(labels).forEach(([id, label]) => document.getElementById(id)?.setAttribute('aria-label', label));
 
     const detail = document.getElementById('wd-overlay');
+    // On desktop the detail is a pane over the content area only: the sidebar and
+    // toolbar stay usable, and choosing another section closes it (see switchTab).
     detail.setAttribute('role', 'dialog');
-    detail.setAttribute('aria-modal', 'true');
+    detail.setAttribute('aria-modal', 'false');
+    const stayLive = new Set(['desktop-sidebar', 'app-header']);
     detail.setAttribute('aria-labelledby', 'wd-title');
     detail.inert = true;
     let returnFocus = null;
@@ -308,7 +566,7 @@
       const open = detail.classList.contains('open');
       if (open && detail.inert) {
         returnFocus = document.activeElement;
-        background = [...document.body.children].filter(el => el !== detail).map(el => [el, el.inert]);
+        background = [...document.body.children].filter(el => el !== detail && !stayLive.has(el.id)).map(el => [el, el.inert]);
         background.forEach(([el]) => { el.inert = true; });
         detail.inert = false;
         detail.querySelector('.wd-back')?.focus();
@@ -316,7 +574,10 @@
         detail.inert = true;
         background.forEach(([el, wasInert]) => { el.inert = wasInert; });
         background = [];
-        if (returnFocus?.isConnected && !returnFocus.inert) returnFocus.focus();
+        // Restore focus only if nothing else (e.g. a sheet opened over it) has taken it.
+        const active = document.activeElement;
+        const free = !active || active === document.body || detail.contains(active);
+        if (free && returnFocus?.isConnected && !returnFocus.inert) returnFocus.focus();
         returnFocus = null;
       }
     }).observe(detail, { attributes: true, attributeFilter: ['class'] });
@@ -401,7 +662,6 @@
   const EFFORT_LABELS = { rated:'Your rating', measured:'Measured', rough:'Rough estimate' };
   const FOCUS_LABELS = { cardio:'Cardio / endurance', strength:'Strength', mixed:'Mixed / CrossFit', skill:'Skill / mobility', other:'Other' };
   let effortState = { results:new Map(), context:null };
-  const currentAnnotations = () => _usingSampleData ? demoEffortAnnotations : effortAnnotations;
   const effortPrefs = () => ({ age:_prefs.age, ...effortHeartRate });
   const effortOf = workout => effortState.results.get(workout) || null;
 
@@ -444,15 +704,15 @@
     const section = document.createElement('div');
     section.className = 'settings-section'; section.id = 'local-hr-settings';
     section.innerHTML = `<h3>Heart rate for effort</h3>
-      <p class="local-note">Effort from heart rate uses your heart-rate reserve (between resting and maximum). Leave a field empty to use the automatic value.</p>
+      <p class="local-note">Effort from heart rate uses your heart-rate reserve (between resting and maximum). Changes save as you edit; leave a field empty to use the automatic value.</p>
       <div class="local-effort-fields">
         <label>Resting heart rate (bpm)<input id="local-resting-hr" type="number" inputmode="numeric" min="25" max="120" step="1" placeholder="60"></label>
         <label>Maximum heart rate (bpm)<input id="local-max-hr" type="number" inputmode="numeric" min="100" max="240" step="1" placeholder="Automatic"></label>
       </div>
       <p class="local-note" id="local-hr-used"></p>`;
-    const save = button('Save heart-rate settings', saveHeartRateSettings);
-    section.querySelector('.local-effort-fields').append(save);
     host.append(section);
+    // Saves as you edit, like the other desktop preferences.
+    for (const id of ['local-resting-hr', 'local-max-hr']) document.getElementById(id).addEventListener('change', saveHeartRateSettings);
     fillHeartRateSettings();
   }
 
@@ -539,7 +799,21 @@
           y:{ stacked:true, beginAtZero:true, title:{ display:true, text:'Load', color:cv('--muted') }, ticks:{ color:cv('--muted') } },
           y1:{ position:'right', min:0, max:10, grid:{ display:false }, title:{ display:true, text:'Intensity', color:cv('--muted') }, ticks:{ color:cv('--muted'), stepSize:2 } } } } });
     };
-
+    // Strength Standards needs a profile. Sample mode lends a demo profile for the
+    // duration of this synchronous render only; _prefs is restored before any save
+    // can run, so the demo values are never written to saved preferences.
+    const originalStandards = renderStrengthStandards;
+    const stdProfile = document.getElementById('std-bw-display');
+    if (stdProfile) stdProfile.insertAdjacentHTML('afterend', ' <span id="local-std-sample-note" class="local-sample-tag" hidden>Sample profile</span>');
+    renderStrengthStandards = function (fw) {
+      const note = document.getElementById('local-std-sample-note');
+      if (note) note.hidden = !_usingSampleData;
+      if (!_usingSampleData) return originalStandards(fw);
+      const saved = Object.keys(DEMO_PROFILE).map(key => [key, Object.prototype.hasOwnProperty.call(_prefs, key), _prefs[key]]);
+      Object.assign(_prefs, DEMO_PROFILE);
+      try { return originalStandards(fw); }
+      finally { for (const [key, had, value] of saved) { if (had) _prefs[key] = value; else delete _prefs[key]; } }
+    };
     _buildEffortCard = function (workout) {
       if (!workout) return '';
       const helper = window.BarbellisticsLocalEffort;
@@ -557,9 +831,12 @@
       const confirm = result.source === 'rated' ? '' : `<button type="button" class="btn btn-secondary" id="local-effort-confirm" data-rating="${confirmValue}" data-focus="${escapeHtml(saved.focus)}">Use ${confirmValue}/10 as my rating</button>`;
       const suggestion = saved.rating === null ? helper.noteSuggestion(workout) : null;
       const noteButton = suggestion === null ? '' : `<p>A note mentions session RPE ${suggestion}/10. <button type="button" class="btn btn-secondary" id="local-effort-note" data-rating="${suggestion}">Use note rating</button></p>`;
-      return `<div class="wd-effort-card"><div class="wd-effort-info">
-        <strong>Session effort</strong>
-        <p class="local-effort-headline">${result.score} / 100 · ${EFFORT_LABELS[result.source]}</p>
+      // Compact by default (from the desktop usability pass): one line under the
+      // workout content that opens to the inputs, controls and explanation.
+      const action = result.source === 'rated' ? 'Edit' : 'Review';
+      const meta = [result.load !== null ? `Load ${result.load}` : '', result.source !== 'rated' && suggestion !== null ? `A note mentions session RPE ${suggestion}/10` : ''].filter(Boolean).join(' · ');
+      const summary = `<summary class="wd-effort-summary"><span class="wd-effort-summary-label">Session effort</span><span class="wd-effort-summary-value is-scored">${result.score} / 100 · ${EFFORT_LABELS[result.source]}</span>${meta ? `<span class="wd-effort-summary-meta">${escapeHtml(meta)}</span>` : ''}<span class="wd-effort-summary-action">${action}</span></summary>`;
+      return `<details class="wd-effort-card wd-effort-compact" id="local-effort-panel">${summary}<div class="wd-effort-info wd-effort-body">
         ${sub ? `<p class="local-note">${escapeHtml(sub)}</p>` : ''}
         <div class="wd-effort-factors local-effort-tiles">${effortTiles(result)}</div>
         <p>${escapeHtml(explanation)}</p>
@@ -571,7 +848,32 @@
           <p>Each rating you give corrects later estimates of the same kind. The correction starts small and grows as you rate more sessions.</p>
         </div></details>
         <p class="local-note">Effort describes how hard a session was. It does not measure recovery or predict injury.</p>
-      </div></div>`;
+      </div></details>`;
+    };
+    // HIIT effort distribution on the same session-effort scale as everything else.
+    const originalCrossfitCharts = renderCrossfitCharts;
+    renderCrossfitCharts = function (acts) {
+      originalCrossfitCharts(acts);
+      const levels = [['Light (0–25)', '#9ca3af'], ['Moderate (26–50)', '#2196f3'], ['Hard (51–75)', BRAND.accent], ['Intense (76–100)', '#ef4444']];
+      const counts = [0, 0, 0, 0];
+      const sessions = getFilteredWorkouts().filter(w => w.workoutType === 'hiit' && effortOf(w));
+      for (const w of sessions) { const score = effortOf(w).score; counts[score > 75 ? 3 : score > 50 ? 2 : score > 25 ? 1 : 0]++; }
+      upsertChart('crossfitEffortDist', {
+        type: 'doughnut',
+        data: { labels: levels.map(l => l[0]), datasets: [{ data: counts, backgroundColor: levels.map(l => l[1]), borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
+          plugins: {
+            legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} session${ctx.raw === 1 ? '' : 's'} (${sessions.length ? Math.round(ctx.raw / sessions.length * 100) : 0}%)` } },
+          } },
+      });
+      const tip = document.getElementById('info-tip-crossfitEffort');
+      if (tip) tip.textContent = 'How your HIIT sessions spread across session effort (0–100): your session ratings where you gave them, otherwise measured from heart rate or estimated from the activity.';
+    };
+    _buildEffortHeroStat = function (workout) {
+      const result = effortOf(workout);
+      if (!result) return '';
+      return `<div class="wd-hero-stat wd-hero-effort"><div class="wd-hs-val">${result.score}</div><div class="wd-hs-lbl">Effort / 100</div><div class="wd-hs-sub">${EFFORT_LABELS[result.source]}</div></div>`;
     };
 
     document.addEventListener('click', async event => {
@@ -592,7 +894,14 @@
         else { await bridge.savePreferences({ effort_annotations:next }); effortAnnotations = next; }
         rescoreEffort();
         renderWorkoutsList(getFilteredWorkouts());
+        // The effort panel sits below the workout content: keep it open and keep
+        // the reader's place instead of jumping back to the top after a save.
+        const overlay = document.getElementById('wd-overlay');
+        const scrollTop = overlay ? overlay.scrollTop : 0;
         openWorkoutDetail(_wdCurrentIdx, { skipHashUpdate:true });
+        const panel = document.getElementById('local-effort-panel');
+        if (panel) panel.open = true;
+        if (overlay) overlay.scrollTop = scrollTop;
         status('Workout focus and effort rating saved.');
       } catch (error) { showError(error); buttonEl.disabled = false; }
     });
@@ -648,10 +957,9 @@
     welcome.textContent = 'Your workout history, on your computer. Import a file or log a workout. All analytics are free and work offline.';
     document.querySelector('.landing-tagline').textContent = 'Your training. Your data. Your computer.';
     document.querySelector('.landing-ctas').replaceChildren(
-      button('Import my history', showSources, true), button('Log a workout', openWorkout), button('Try sample data', loadSampleData));
-    const account = document.getElementById('settings-user-email').closest('.settings-section');
-    account.innerHTML = '<h3>Local profile</h3><p class="local-note">Workouts and preferences are saved on this computer. No account or subscription is required.</p>';
-    document.querySelector('#settings-preferences .settings-section-heading').after(account);
+      button('Import my history', openImportPicker, true), button('Log a workout', openWorkout), button('Try sample data', loadSampleData));
+    // The sidebar already says "Private by default"; no separate account card.
+    document.getElementById('settings-user-email')?.closest('.settings-section')?.remove();
     document.getElementById('data-source-list').closest('.settings-section').querySelector('p').textContent = 'Workouts are stored on this computer. Clearing data here does not affect the original source.';
     const localList = document.createElement('div'); localList.id = 'local-data-list'; localList.className = 'local-note';
     document.getElementById('data-source-list').after(localList);
@@ -676,14 +984,15 @@
     document.getElementById('local-import-actions').append(button('Import Liftosaur file', () => importFile('liftosaur'), true),
       button('Import Strong CSV', () => importFile('strong')), button('Import Barbellistics export', previewRestore), button('Log a workout', openWorkout));
     const demoClear = document.querySelector('#sample-data-banner button');
-    if (demoClear) { demoClear.removeAttribute('onclick'); demoClear.textContent = 'Return to my data'; demoClear.onclick = () => window.location.reload(); }
+    if (demoClear) { demoClear.removeAttribute('onclick'); demoClear.textContent = 'Return to my data'; demoClear.onclick = returnToMyData; }
     document.querySelector('#clear-demo-data-btn')?.addEventListener('click', event => {
-      event.stopImmediatePropagation(); window.location.reload();
+      event.stopImmediatePropagation(); returnToMyData();
     }, true);
     mountDesktopShell();
     window.BarbellisticsLocalAI.setup();
     window.BarbellisticsLocalIntegrations.setup();
     window.BarbellisticsLocalUpdates.setup();
+    window.BarbellisticsLocalSettings.setup();
     for (const [section, title, subtitle] of [['ai', 'AI', 'Workout parsing'], ['updates', 'Updates', 'App version']]) {
       const tab = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
       if (tab) tab.innerHTML = `<span class="settings-nav-copy"><span>${title}</span><small>${subtitle}</small></span>`;
@@ -700,91 +1009,428 @@
     showSources(); updateDataSection();
   }
 
-  function openWorkout() {
+  // ── Log-workout sheet: one card per exercise, each with its own set table ──
+  const EQUIPMENT = ['Barbell', 'Dumbbell', 'Kettlebell', 'Machine', 'Cable', 'Bodyweight', 'Band'];
+  const MAX_SETS = 100, MAX_EXERCISES = 60;
+  const METERS_PER = { km: 1000, mi: 1609.344 };
+  const MAX_DISTANCE_METERS = 10000 * 1000;
+  const exerciseOrigins = new WeakMap(); // card -> saved exercise, so edits keep fields the form does not show
+  let exerciseCatalog = { names: [], canonical: new Map(), equipment: new Map() };
+  let sheetState = { editId: null, original: null, distance: null };
+
+  // Exercise names from the user's own history (most used first), then the built-in list.
+  // Matching is case-insensitive so "bench press" is saved as the existing "Bench Press".
+  function buildExerciseCatalog() {
+    const seen = new Map();
+    for (const workout of allWorkouts || []) {
+      for (const exercise of workout?.exercises || []) {
+        const name = String(exercise?.name || '').trim().replace(/\s+/g, ' ');
+        if (!name) continue;
+        const key = name.toLowerCase();
+        const entry = seen.get(key) || { name, count: 0, equipment: new Map() };
+        entry.count++;
+        if (exercise.equipment) entry.equipment.set(exercise.equipment, (entry.equipment.get(exercise.equipment) || 0) + 1);
+        seen.set(key, entry);
+      }
+    }
+    const history = [...seen.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const canonical = new Map(history.map(entry => [entry.name.toLowerCase(), entry.name]));
+    const builtin = typeof BUILTIN_EXERCISE_DB === 'object' && BUILTIN_EXERCISE_DB ? Object.keys(BUILTIN_EXERCISE_DB) : [];
+    for (const name of builtin.filter(name => !name.includes(',')).sort((a, b) => a.localeCompare(b))) {
+      if (!canonical.has(name.toLowerCase())) canonical.set(name.toLowerCase(), name);
+    }
+    const equipment = new Map(history.filter(entry => entry.equipment.size)
+      .map(entry => [entry.name.toLowerCase(), [...entry.equipment].sort((a, b) => b[1] - a[1])[0][0]]));
+    return { names: [...canonical.values()], canonical, equipment };
+  }
+
+  function formError(message, field) {
+    const error = new Error(message); error.field = field || null; return error;
+  }
+  function showFormError(message, field) {
+    const box = document.getElementById('local-workout-error');
+    if (box) box.textContent = message;
+    if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+  }
+  const displayNumber = value => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) ? '' : String(Math.round(Number(value) * 100) / 100);
+
+  function renumberSets(card) {
+    const rows = [...card.querySelectorAll('.local-set')];
+    const name = card.querySelector('[data-field="name"]').value.trim() || 'this exercise';
+    rows.forEach((row, index) => {
+      const n = index + 1;
+      row.querySelector('.local-set-number').textContent = n;
+      row.querySelector('[data-field="reps"]').setAttribute('aria-label', `Set ${n} reps`);
+      row.querySelector('[data-field="weight"]').setAttribute('aria-label', `Set ${n} weight`);
+      row.querySelector('[data-field="unit"]').setAttribute('aria-label', `Set ${n} weight unit`);
+      row.querySelector('[data-field="rpe"]').setAttribute('aria-label', `Set ${n} RPE (optional)`);
+      const remove = row.querySelector('.local-set-remove');
+      remove.setAttribute('aria-label', `Remove set ${n} of ${name}`);
+      remove.title = rows.length === 1 ? 'An exercise needs at least one set' : `Remove set ${n}`;
+      remove.disabled = rows.length === 1;
+    });
+    const add = card.querySelector('.local-add-set');
+    add.disabled = rows.length >= MAX_SETS;
+    add.title = add.disabled ? `Up to ${MAX_SETS} sets per exercise` : 'Add a set with the same reps and weight';
+    add.setAttribute('aria-label', `Add set to ${name}`);
+  }
+
+  function addSet(card, initial = {}) {
+    const row = document.createElement('div'); row.className = 'local-set';
+    row.dataset.amrap = initial.amrap ? 'true' : 'false';
+    row.innerHTML = `<span class="local-set-number" aria-hidden="true"></span>
+      <input data-field="reps" type="number" inputmode="numeric" min="0" max="1000" step="1">
+      <input data-field="weight" type="number" inputmode="decimal" min="0" max="10000" step="any" placeholder="0">
+      <select data-field="unit"><option value="lb">lb</option><option value="kg">kg</option></select>
+      <input data-field="rpe" type="number" inputmode="decimal" min="1" max="10" step="any" placeholder="–">
+      <button type="button" class="local-set-remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    row.querySelector('[data-field="reps"]').value = initial.reps === null || initial.reps === undefined ? '' : displayNumber(initial.reps);
+    row.querySelector('[data-field="weight"]').value = Number(initial.weight) ? displayNumber(initial.weight) : '';
+    row.querySelector('[data-field="unit"]').value = ['lb', 'kg'].includes(initial.unit) ? initial.unit : dispUnit();
+    row.querySelector('[data-field="rpe"]').value = initial.rpe === null || initial.rpe === undefined ? '' : displayNumber(initial.rpe);
+    row.querySelector('.local-set-remove').addEventListener('click', () => {
+      const rows = [...card.querySelectorAll('.local-set')];
+      if (rows.length <= 1) return;
+      const index = rows.indexOf(row);
+      row.remove(); renumberSets(card);
+      const remaining = [...card.querySelectorAll('.local-set')];
+      (remaining[Math.min(index, remaining.length - 1)]?.querySelector('.local-set-remove:not(:disabled)') || card.querySelector('.local-add-set')).focus();
+    });
+    card.querySelector('.local-set-list').append(row);
+    return row;
+  }
+
+  function setsFromInitial(initial) {
+    if (Array.isArray(initial?.sets) && initial.sets.length) return initial.sets.slice(0, MAX_SETS);
+    // Legacy contract: { sets: N, reps, weight, unit, rpe } means N identical sets.
+    const count = Math.min(MAX_SETS, Math.max(1, Math.floor(Number(initial?.sets)) || 1));
+    const set = { reps: initial?.reps ?? 5, weight: initial?.weight ?? 0, unit: initial?.unit, rpe: initial?.rpe ?? null };
+    return Array.from({ length: count }, () => ({ ...set }));
+  }
+
+  function setEquipment(select, value) {
+    if (value && ![...select.options].some(option => option.value === value)) select.add(new Option(value, value));
+    select.value = value || '';
+  }
+
+  function addExerciseCard(initial, origin) {
+    const list = document.getElementById('local-exercises');
+    if (!list) return null;
+    if (list.querySelectorAll('.local-exercise').length >= MAX_EXERCISES) {
+      showFormError(`A workout can have up to ${MAX_EXERCISES} exercises.`);
+      return null;
+    }
+    const card = document.createElement('section'); card.className = 'local-exercise';
+    card.innerHTML = `<div class="local-exercise-head">
+        <label class="local-exercise-name">Exercise<input data-field="name" maxlength="200" list="local-exercise-suggestions" autocomplete="off" spellcheck="false" placeholder="e.g. Back Squat"></label>
+        <label class="local-exercise-equipment">Equipment<select data-field="equipment"><option value="">None</option></select></label>
+        <button type="button" class="btn btn-secondary local-exercise-remove">Remove</button>
+      </div>
+      <div class="local-set-head" aria-hidden="true"><span>Set</span><span>Reps</span><span>Weight</span><span>Unit</span><span>RPE</span><span></span></div>
+      <div class="local-set-list"></div>
+      <button type="button" class="btn btn-secondary local-add-set">+ Add set</button>`;
+    const nameInput = card.querySelector('[data-field="name"]');
+    const equipment = card.querySelector('[data-field="equipment"]');
+    for (const value of EQUIPMENT) equipment.add(new Option(value, value));
+    nameInput.value = String(initial?.name || '').slice(0, 200);
+    setEquipment(equipment, initial?.equipment || '');
+    if (origin) exerciseOrigins.set(card, origin);
+    list.append(card);
+    for (const set of setsFromInitial(initial)) addSet(card, set);
+    renumberSets(card);
+    nameInput.addEventListener('change', () => {
+      const typed = nameInput.value.trim().replace(/\s+/g, ' ');
+      const key = typed.toLowerCase();
+      nameInput.value = exerciseCatalog.canonical.get(key) || typed;
+      if (!equipment.value && exerciseCatalog.equipment.has(key)) setEquipment(equipment, exerciseCatalog.equipment.get(key));
+      renumberSets(card);
+    });
+    card.querySelector('.local-add-set').addEventListener('click', () => {
+      const rows = card.querySelectorAll('.local-set');
+      if (rows.length >= MAX_SETS) return;
+      const last = rows[rows.length - 1];
+      const value = field => last?.querySelector(`[data-field="${field}"]`).value ?? '';
+      const row = addSet(card, last ? { reps: value('reps'), weight: value('weight'), unit: value('unit'), rpe: value('rpe') } : { reps: 5 });
+      renumberSets(card);
+      row.querySelector('[data-field="reps"]').focus();
+    });
+    card.querySelector('.local-exercise-remove').addEventListener('click', () => {
+      const cards = [...list.querySelectorAll('.local-exercise')];
+      const index = cards.indexOf(card);
+      card.remove();
+      const next = [...list.querySelectorAll('.local-exercise')][index] || [...list.querySelectorAll('.local-exercise')].at(-1);
+      (next?.querySelector('[data-field="name"]') || document.getElementById('local-add-exercise'))?.focus();
+    });
+    card.addEventListener('input', event => event.target.removeAttribute('aria-invalid'));
+    return card;
+  }
+  // Public contract (also used by optional AI parsing): one call adds one exercise card.
+  // initial.sets may be an array of { reps, weight, unit, rpe } or a legacy set count.
+  function addExercise(initial) { return addExerciseCard(initial && typeof initial === 'object' ? initial : null); }
+
+  function openWorkout(options) {
+    const { prefill = null, editId = null, title = null } = options && typeof options === 'object' && !(options instanceof Event) ? options : {};
     window.BarbellisticsLocalAI.cancel();
     if (_usingSampleData) { showSources(); status('Return to your data before logging a workout.'); return; }
+    let original = null;
+    if (editId !== null && editId !== undefined) {
+      original = manualWorkouts.find(workout => String(workout._sourceId ?? workout.id) === String(editId));
+      if (!original) { showError(new Error('This workout is no longer in your library, so it cannot be edited.')); return; }
+    }
+    const source = original || prefill || {};
+    exerciseCatalog = buildExerciseCatalog();
     let overlay = document.getElementById('log-overlay');
     if (!overlay) { overlay = document.createElement('div'); overlay.id = 'log-overlay'; overlay.className = 'log-overlay'; document.body.append(overlay); }
-    const today = new Date();
-    const day = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
-    overlay.innerHTML = `<div class="log-sheet local-sheet" role="dialog" aria-modal="true" aria-label="Log a workout">
-      <div class="log-sheet-head"><h2>Log a workout</h2><button type="button" class="log-sheet-close" aria-label="Close">×</button></div>
-      <div class="log-sheet-body"><form id="local-workout-form" class="local-form">
+    const today = localDateStr(new Date());
+    const originalDay = original ? localDateStr(original.date) : null;
+    const maxDay = originalDay && originalDay > today ? originalDay : today;
+    const heading = original ? 'Edit workout' : (title || 'Log a workout');
+    overlay.innerHTML = `<div class="log-sheet local-sheet" role="dialog" aria-modal="true">
+      <div class="log-sheet-head"><h2 id="local-workout-heading"></h2><button type="button" class="log-sheet-close" aria-label="Close">×</button></div>
+      <div class="log-sheet-body"><form id="local-workout-form" class="local-form" novalidate>
         <label>Workout name<input id="local-workout-name" maxlength="100" placeholder="e.g. Upper body"></label>
-        <div class="local-fields"><label>Date<input id="local-workout-date" type="date" value="${day}" max="${day}" required></label>
+        <div class="local-fields"><label>Date<input id="local-workout-date" type="date" max="${maxDay}" required></label>
           <label>Type<select id="local-workout-type"><option value="weightlifting">Lifting</option><option value="hiit">HIIT / CrossFit</option><option value="cardio">Cardio</option></select></label></div>
-        <div class="local-fields"><label>Duration (minutes, optional)<input id="local-workout-duration" type="number" min="0" max="10080" step="0.1"></label>
-          <label>Distance (km, optional)<input id="local-workout-distance" type="number" min="0" max="10000" step="0.01"></label></div>
-        <p class="local-note">Add exercises below. For different weights or reps, add another row with the same exercise name. Cardio and HIIT may be saved with duration only.</p>
+        <div class="local-fields"><label>Duration (minutes, optional)<input id="local-workout-duration" type="number" inputmode="decimal" min="0" max="10080" step="0.1"></label>
+          <label for="local-workout-distance">Distance (optional)<span class="local-distance-field"><input id="local-workout-distance" type="number" inputmode="decimal" min="0" step="0.01" aria-label="Distance (optional)">
+            <select id="local-workout-distance-unit" aria-label="Distance unit"><option value="km">km</option><option value="mi">mi</option></select></span></label></div>
+        <p class="local-note">Add each exercise once, then one row per set. “+ Add set” copies the previous set. Cardio and HIIT may be saved with duration only.</p>
         <div id="local-exercises" class="local-form"></div>
+        <datalist id="local-exercise-suggestions"></datalist>
         <button id="local-add-exercise" type="button" class="btn btn-secondary">Add exercise</button>
         <label>Notes (optional)<textarea id="local-workout-notes" rows="2" maxlength="5000"></textarea></label>
         <div id="local-workout-error" class="local-error" role="alert"></div>
-        <div class="local-tools"><button type="submit" class="btn btn-primary">Save workout</button></div>
+        <div class="local-tools"><button type="submit" class="btn btn-primary">${original ? 'Save changes' : 'Save workout'}</button></div>
       </form></div></div>`;
+    const sheet = overlay.querySelector('.log-sheet');
+    overlay.querySelector('#local-workout-heading').textContent = heading;
+    sheet.setAttribute('aria-labelledby', 'local-workout-heading');
+    const suggestions = overlay.querySelector('#local-exercise-suggestions');
+    for (const name of exerciseCatalog.names) suggestions.append(new Option(name, name));
+    const field = id => document.getElementById(id);
+    field('local-workout-name').value = String(source.dayName || source.name || '').slice(0, 100);
+    field('local-workout-date').value = originalDay || today;
+    if (['weightlifting', 'hiit', 'cardio'].includes(source.workoutType || source.type)) field('local-workout-type').value = source.workoutType || source.type;
+    const distanceUnit = dispUnit() === 'lb' ? 'mi' : 'km';
+    field('local-workout-distance-unit').value = distanceUnit;
+    sheetState = { editId: original ? String(original._sourceId ?? original.id) : null, original, distance: null };
+    if (original) {
+      if (Number(original.duration) > 0) field('local-workout-duration').value = String(Math.round(original.duration / 6) / 10);
+      if (Number.isFinite(Number(original.distance)) && original.distance !== null) {
+        const text = String(Math.round(original.distance / METERS_PER[distanceUnit] * 100) / 100);
+        field('local-workout-distance').value = text;
+        // Unchanged distance keeps its exact stored meters instead of a rounded round-trip.
+        sheetState.distance = { text, unit: distanceUnit, meters: original.distance };
+      }
+      field('local-workout-notes').value = original.note || '';
+    }
+    // The workout detail marks the rest of the page inert while open; the sheet opens above it.
+    overlay.inert = false;
     overlay.classList.add('open'); document.body.style.overflow = 'hidden';
     const previousFocus = document.activeElement;
+    const close = () => {
+      closeLogWorkout();
+      // The detail overlay underneath keeps its own scroll lock.
+      if (document.getElementById('wd-overlay')?.classList.contains('open')) document.body.style.overflow = 'hidden';
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
     overlay.onkeydown = event => {
-      if (event.key === 'Escape') { event.preventDefault(); closeLogWorkout(); previousFocus?.focus(); }
+      // Keys typed in the sheet must not reach the workout detail behind it (Escape, arrow navigation).
+      event.stopPropagation();
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
       if (event.key === 'Tab') {
         const fields = [...overlay.querySelectorAll('input, select, textarea, button, summary')].filter(el => !el.disabled && el.getClientRects().length);
         if (event.shiftKey && document.activeElement === fields[0]) { event.preventDefault(); fields.at(-1).focus(); }
         else if (!event.shiftKey && document.activeElement === fields.at(-1)) { event.preventDefault(); fields[0].focus(); }
       }
     };
-    overlay.querySelector('.log-sheet-close').onclick = closeLogWorkout;
-    overlay.onclick = event => { if (event.target === overlay) closeLogWorkout(); };
-    document.getElementById('local-add-exercise').onclick = () => addExercise();
-    const form = document.getElementById('local-workout-form');
+    overlay.querySelector('.log-sheet-close').onclick = close;
+    overlay.onclick = event => { if (event.target === overlay) close(); };
+    field('local-add-exercise').onclick = () => { addExercise()?.querySelector('[data-field="name"]').focus(); };
+    const form = field('local-workout-form');
+    if (original?._aiParsed) form.dataset.aiParsed = 'true';
     window.BarbellisticsLocalAI.mountWorkout(form, addExercise);
     form.addEventListener('submit', event => { event.preventDefault(); saveWorkout(form); });
-    addExercise(); document.getElementById('local-workout-name').focus();
+    const exercises = (source.exercises || []).filter(exercise => exercise && String(exercise.name || '').trim());
+    if (exercises.length) for (const exercise of exercises.slice(0, MAX_EXERCISES)) addExerciseCard(exercise, original ? exercise : null);
+    else if (!original || original.workoutType === 'weightlifting') addExercise();
+    field('local-workout-name').focus();
   }
-  function addExercise(initial) {
-    const row = document.createElement('div'); row.className = 'local-exercise';
-    row.dataset.equipment = initial?.equipment || '';
-    row.innerHTML = `<label>Exercise<input data-field="name" maxlength="200" placeholder="e.g. Back Squat"></label>
-      <label>Sets<input data-field="sets" type="number" min="1" max="100" value="3" required></label>
-      <label>Reps<input data-field="reps" type="number" min="0" max="1000" value="5" required></label>
-      <label>Weight<span class="local-weight-field"><input data-field="weight" aria-label="Weight" type="number" min="0" max="10000" step="any" value="0" required>
-        <select data-field="unit" aria-label="Weight unit"><option value="lb">lb</option><option value="kg">kg</option></select></span></label>
-      <label>RPE (optional)<input data-field="rpe" type="number" min="1" max="10" step="any"></label>`;
-    row.querySelector('[data-field="unit"]').value = initial?.unit || dispUnit();
-    if (initial) for (const field of ['name', 'sets', 'reps', 'weight', 'rpe']) {
-      row.querySelector(`[data-field="${field}"]`).value = initial[field] ?? '';
+
+  function readNumber(input, { label, min, max, integer = false, blank }) {
+    const raw = input.value.trim();
+    if (input.validity?.badInput) throw formError(`${label} must be a number.`, input);
+    if (raw === '') {
+      if (blank !== undefined) return blank;
+      throw formError(`${label} is required.`, input);
     }
-    row.append(button('Remove', () => row.remove()));
-    document.getElementById('local-exercises').append(row);
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+      throw formError(`${label} must be ${integer ? 'a whole number ' : ''}from ${min} to ${max}.`, input);
+    }
+    return value;
   }
+
+  function collectExercises() {
+    const exercises = [];
+    const cards = [...document.querySelectorAll('#local-exercises .local-exercise')];
+    cards.forEach((card, cardIndex) => {
+      const nameInput = card.querySelector('[data-field="name"]');
+      const typed = nameInput.value.trim().replace(/\s+/g, ' ');
+      const name = exerciseCatalog.canonical.get(typed.toLowerCase()) || typed;
+      const rows = [...card.querySelectorAll('.local-set')];
+      if (!name) {
+        // An untouched blank card is ignored; a blank name with entered data is a mistake.
+        const touched = rows.some(row => Number(row.querySelector('[data-field="weight"]').value) > 0 || row.querySelector('[data-field="rpe"]').value.trim());
+        if (touched) throw formError(`Name exercise ${cardIndex + 1}, or remove it.`, nameInput);
+        return;
+      }
+      if (!rows.length) throw formError(`Add at least one set to ${name}.`, card.querySelector('.local-add-set'));
+      if (rows.length > MAX_SETS) throw formError(`${name} can have up to ${MAX_SETS} sets.`, card.querySelector('.local-add-set'));
+      const sets = rows.map((row, index) => {
+        const label = `${name}, set ${index + 1}:`;
+        const input = key => row.querySelector(`[data-field="${key}"]`);
+        const unit = input('unit').value;
+        if (!['lb', 'kg'].includes(unit)) throw formError(`${label} choose lb or kg.`, input('unit'));
+        return {
+          reps: readNumber(input('reps'), { label: `${label} reps`, min: 0, max: 1000, integer: true }),
+          weight: readNumber(input('weight'), { label: `${label} weight`, min: 0, max: 10000, blank: 0 }),
+          unit,
+          rpe: readNumber(input('rpe'), { label: `${label} RPE`, min: 1, max: 10, blank: null }),
+          amrap: row.dataset.amrap === 'true',
+        };
+      });
+      const equipment = card.querySelector('[data-field="equipment"]').value || null;
+      const existing = exercises.find(exercise => exercise.name === name && exercise.equipment === equipment);
+      if (existing) {
+        if (existing.sets.length + sets.length > MAX_SETS) throw formError(`${name} can have up to ${MAX_SETS} sets.`, card.querySelector('.local-add-set'));
+        existing.sets.push(...sets);
+        return;
+      }
+      const mg = getMuscleGroup(name, equipment);
+      const origin = exerciseOrigins.get(card);
+      const base = origin ? { warmupSets: [], targetSets: [], note: null, ...origin } : { warmupSets: [], targetSets: [], note: null };
+      exercises.push({ ...base, name, equipment, muscleGroup: mg.primary, secondaryMuscleGroups: mg.secondaryGroups, sets });
+    });
+    return exercises;
+  }
+
+  function readDistance() {
+    const input = document.getElementById('local-workout-distance');
+    const unit = document.getElementById('local-workout-distance-unit').value === 'mi' ? 'mi' : 'km';
+    const raw = input.value.trim();
+    if (input.validity?.badInput) throw formError('Distance must be a number.', input);
+    if (raw === '') return null;
+    const saved = sheetState.distance;
+    if (saved && saved.text === raw && saved.unit === unit) return saved.meters;
+    const value = Number(raw);
+    const max = Math.round(MAX_DISTANCE_METERS / METERS_PER[unit]);
+    if (!Number.isFinite(value) || value < 0 || value * METERS_PER[unit] > MAX_DISTANCE_METERS) throw formError(`Distance must be from 0 to ${max} ${unit}.`, input);
+    return value * METERS_PER[unit];
+  }
+
   async function saveWorkout(form) {
     const save = form.querySelector('[type="submit"]'); save.disabled = true;
+    const errorBox = document.getElementById('local-workout-error'); errorBox.textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
     try {
+      const { editId, original } = sheetState;
       const type = document.getElementById('local-workout-type').value;
-      const exercises = [];
-      for (const row of document.querySelectorAll('.local-exercise')) {
-        const value = field => row.querySelector(`[data-field="${field}"]`).value;
-        const name = value('name').trim(); if (!name) continue;
-        const equipment = row.dataset.equipment || null;
-        const mg = getMuscleGroup(name, equipment);
-        const sets = Array.from({ length: Number(value('sets')) }, () => ({ reps: Number(value('reps')), weight: Number(value('weight')),
-          unit: value('unit'), rpe: value('rpe') ? Number(value('rpe')) : null, amrap: false }));
-        const existing = exercises.find(ex => ex.name === name && ex.equipment === equipment);
-        if (existing) existing.sets.push(...sets);
-        else exercises.push({ name, equipment, muscleGroup: mg.primary, secondaryMuscleGroups: mg.secondaryGroups, sets, warmupSets: [], targetSets: [], note: null });
-      }
-      const minutes = document.getElementById('local-workout-duration').value;
-      if (!exercises.length && (type === 'weightlifting' || !minutes || Number(minutes) <= 0)) throw new Error('Add an exercise, or enter a duration for cardio / HIIT.');
-      const date = new Date(document.getElementById('local-workout-date').value + 'T12:00:00');
+      if (!['weightlifting', 'hiit', 'cardio'].includes(type)) throw formError('Choose a workout type.', document.getElementById('local-workout-type'));
+      const dateInput = document.getElementById('local-workout-date');
+      const day = dateInput.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(new Date(`${day}T12:00:00`).getTime())) throw formError('Choose the workout date.', dateInput);
+      if (day > dateInput.max) throw formError('The workout date cannot be in the future.', dateInput);
+      const minutes = readNumber(document.getElementById('local-workout-duration'), { label: 'Duration (minutes)', min: 0, max: 10080, blank: null });
+      const distance = readDistance();
+      const exercises = collectExercises();
+      if (!exercises.length && (type === 'weightlifting' || !minutes)) throw formError('Add an exercise, or enter a duration for cardio / HIIT.');
+      // Editing keeps the saved time of day unless the date itself changed.
+      const date = original && localDateStr(original.date) === day ? new Date(original.date) : new Date(`${day}T12:00:00`);
       const name = document.getElementById('local-workout-name').value.trim() || _defaultManualName(type, date);
-      const workout = { _sourceId: crypto.randomUUID(), source: 'manual', date, name, dayName: name,
-        workoutType: type, duration: minutes ? Number(minutes) * 60 : null,
-        distance: document.getElementById('local-workout-distance').value ? Number(document.getElementById('local-workout-distance').value) * 1000 : null,
-        exercises, warmupSets: [], note: document.getElementById('local-workout-notes').value.trim() || null, _aiParsed: form.dataset.aiParsed === 'true' };
-      await syncWorkoutsToCloud('manual', [workout]);
-      manualWorkouts.push(workout); buildAllWorkouts(); closeLogWorkout();
+      const note = document.getElementById('local-workout-notes').value.trim() || null;
+      const fields = { date, name, dayName: name, workoutType: type, duration: minutes ? minutes * 60 : null, distance, exercises, note,
+        _aiParsed: form.dataset.aiParsed === 'true' };
+      const workout = original
+        ? { warmupSets: [], ...original, ...fields, _sourceId: original._sourceId ?? String(original.id), source: 'manual' }
+        : { _sourceId: crypto.randomUUID(), source: 'manual', ...fields, warmupSets: [] };
+      await syncWorkoutsToCloud('manual', [workout]); // Upsert by (source, source_id): an edit replaces the saved row.
+      if (original) {
+        const index = manualWorkouts.findIndex(item => String(item._sourceId ?? item.id) === editId);
+        if (index >= 0) manualWorkouts[index] = workout; else manualWorkouts.push(workout);
+      } else manualWorkouts.push(workout);
+      const detailOpen = document.getElementById('wd-overlay')?.classList.contains('open');
+      if (detailOpen) closeWorkoutDetail();
+      buildAllWorkouts(); closeLogWorkout();
       showDashboard(); switchTab('workouts');
-    } catch (error) { document.getElementById('local-workout-error').textContent = error.message; }
-    finally { save.disabled = false; }
+      if (original) {
+        const index = _wlFiltered.findIndex(item => item._records?.some(record => record.source === 'manual' && record.sourceId === editId) || (item.source === 'manual' && String(item._sourceId) === editId));
+        if (detailOpen && index >= 0) openWorkoutDetail(index);
+        status('Workout updated.');
+      } else status(`Saved “${name}”.`);
+    } catch (error) {
+      console.error('Barbellistics: saving the workout failed', error);
+      showFormError(error.message || String(error), error.field);
+    } finally { save.disabled = false; }
   }
-  window.BarbellisticsLocalUI = { setup, openWorkout, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
+
+  // Edit and Repeat live in the workout detail header (desktop only).
+  const actionIcons = {
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  };
+  function manualRecordFor(workout) {
+    if (!workout) return null;
+    const id = workout._records?.find(record => record.source === 'manual')?.sourceId ?? (workout.source === 'manual' ? workout._sourceId ?? workout.id : null);
+    if (id === null || id === undefined || id === '') return null;
+    return manualWorkouts.find(item => String(item._sourceId ?? item.id) === String(id)) || null;
+  }
+  function detailActions() {
+    let group = document.getElementById('local-detail-actions');
+    if (group) return group;
+    const anchor = document.getElementById('wd-save-btn');
+    if (!anchor) return null;
+    group = document.createElement('div'); group.id = 'local-detail-actions'; group.className = 'local-detail-actions';
+    for (const [id, label, action] of [['edit', 'Edit', editCurrentWorkout], ['repeat', 'Repeat', repeatCurrentWorkout]]) {
+      const control = document.createElement('button');
+      control.type = 'button'; control.id = `local-detail-${id}`; control.className = 'local-detail-action';
+      control.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${actionIcons[id]}</svg><span>${label}</span>`;
+      control.addEventListener('click', () => { try { action(); } catch (error) { showError(error); } });
+      group.append(control);
+    }
+    anchor.before(group);
+    return group;
+  }
+  function syncDetailActions(workout) {
+    if (!detailActions()) return;
+    const edit = document.getElementById('local-detail-edit');
+    const repeat = document.getElementById('local-detail-repeat');
+    edit.hidden = !manualRecordFor(workout); // Imported sources stay read-only.
+    repeat.hidden = !(workout?.exercises || []).some(exercise => (exercise?.sets || []).length);
+    for (const [control, verb] of [[edit, 'edit'], [repeat, 'repeat']]) {
+      control.disabled = _usingSampleData;
+      control.title = _usingSampleData ? `Return to your data to ${verb} a workout` : verb === 'edit' ? 'Edit this workout' : 'Log this workout again today';
+      control.setAttribute('aria-label', _usingSampleData ? control.title : verb === 'edit' ? 'Edit workout' : 'Repeat workout today');
+    }
+  }
+  function currentDetailWorkout() {
+    const workout = _wlFiltered[_wdCurrentIdx];
+    if (!workout) throw new Error('Open a workout first.');
+    return workout;
+  }
+  function editCurrentWorkout() {
+    const record = manualRecordFor(currentDetailWorkout());
+    if (!record) throw new Error('Only workouts you logged in Barbellistics can be edited. Imported workouts are read-only.');
+    openWorkout({ editId: record._sourceId ?? record.id });
+  }
+  function repeatCurrentWorkout() {
+    const workout = currentDetailWorkout();
+    const exercises = (workout.exercises || []).filter(exercise => (exercise?.sets || []).length).map(exercise => ({
+      name: exercise.name, equipment: exercise.equipment || null,
+      sets: exercise.sets.map(set => ({ reps: set.reps ?? 0, weight: set.weight ?? 0, unit: set.unit, rpe: set.rpe ?? null, amrap: !!set.amrap })),
+    }));
+    if (!exercises.length) throw new Error('This workout has no sets to repeat.');
+    openWorkout({ title: 'Repeat workout', prefill: { name: workout.dayName || workout.name || '', workoutType: workout.workoutType === 'hiit' ? 'hiit' : 'weightlifting', exercises } });
+  }
+  window.BarbellisticsLocalUI = { setup, status, openWorkout, addExercise, syncDetailActions, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
 })();

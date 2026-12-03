@@ -45,6 +45,7 @@ test('workout focus and confirmed session effort survive restart', async () => {
   await page.getByRole('button', { name:'Save workout', exact:true }).click();
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
   await page.getByRole('button', { name:/Effort rating test/ }).first().click();
+  await page.locator('.wd-effort-summary').click();
   await page.locator('#local-effort-focus').selectOption('mixed');
   await page.locator('#local-effort-rating').selectOption('7');
   await page.getByRole('button', { name:'Save focus and rating' }).click();
@@ -70,6 +71,9 @@ test('offline manual logging, analytics, preferences, restart and portable backu
   await page.locator('#local-workout-duration').fill('45');
   await page.locator('[data-field="name"]').fill('Back Squat');
   await page.locator('[data-field="weight"]').fill('185');
+  // Each "+ Add set" copies the previous set: 3 × 5 at 185 lb.
+  await page.locator('.local-add-set').click();
+  await page.locator('.local-add-set').click();
   await page.getByRole('button', { name: 'Save workout', exact: true }).click();
   await expect(page.locator('#log-overlay')).not.toHaveClass(/open/);
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBe(1);
@@ -151,8 +155,21 @@ test('sample data never writes into the local database', async () => {
   await page.getByRole('button', { name:'Try sample data', exact:true }).click();
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBeGreaterThan(10);
   expect(await page.evaluate(async () => (await Promise.all(['liftosaur','hevy','strava'].map(s => barbellisticsLocal.loadWorkouts(s)))).flat().length)).toBe(0);
+  // The demo profile and demo session ratings stay in memory, including after a demo rating edit.
+  await page.locator('[data-desktop-nav="standards"]').click();
+  await expect(page.locator('#std-sex-display')).toHaveText('Male');
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.locator('.workout-header').first().click();
+  await page.locator('.wd-effort-summary').click();
+  await page.locator('#local-effort-rating').selectOption('4');
+  await page.getByRole('button', { name:'Save focus and rating' }).click();
+  await expect(page.locator('#wd-content')).toContainText('40 / 100 · Your rating');
+  const saved = await page.evaluate(() => barbellisticsLocal.getPreferences());
+  for (const key of ['effort_annotations', 'sex', 'age', 'bodyweight']) expect(saved[key] ?? null).toBeNull();
   await page.reload();
   await expect(page.locator('#import-section')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  expect(await page.evaluate(() => [_usingSampleData, _prefs.sex ?? null, _prefs.bodyweight ?? null])).toEqual([false, null, null]);
   expect(errors).toEqual([]);
 });
 

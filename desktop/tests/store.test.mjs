@@ -152,3 +152,20 @@ test('nested workout rules cannot smuggle credentials through a restored prefere
  }
  assert.deepEqual(store.getPreferences(),{});
 });
+
+test('manual backup time survives restart and restore without storing the chosen location', t => {
+  const { store, file, directory } = setup(t);
+  assert.deepEqual(store.backupStatus(), { lastManualBackupAt: null });
+  const at = new Date('2026-03-04T05:06:07Z');
+  store.recordManualBackup(at);
+  assert.deepEqual(store.backupStatus(), { lastManualBackupAt: at.toISOString() });
+  assert.deepEqual(JSON.parse(readFileSync(join(directory, 'backup-status.json'), 'utf8')), { lastManualBackupAt: at.toISOString() });
+  store.saveWorkouts('manual', [workout()]);
+  store.restore(parseBackup(cloudBackup()), 'replace');
+  for (let i = 0; i < 32; i++) store.automaticBackup('test');
+  store.close();
+  const reopened = new LocalStore(file);
+  assert.deepEqual(reopened.backupStatus(), { lastManualBackupAt: at.toISOString() });
+  assert.throws(() => reopened.recordManualBackup(new Date('nope')), /Invalid backup time/);
+  reopened.close();
+});
