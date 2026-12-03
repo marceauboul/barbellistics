@@ -340,3 +340,31 @@ test('strength tabs ignore the toolbar period and use fixed time bases', async (
   await page.locator('[data-desktop-nav="overview"]').click();
   await expect(page.locator('#header-period')).toBeVisible();
 });
+
+test('a strength standard card opens Strength Progress for that lift', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.locator('[data-desktop-nav="standards"]').click();
+  const squat = page.locator('#std-bars-container .std-card-link', { has: page.locator('.std-card-name', { hasText: /^Back Squat/ }) });
+  await expect(squat).toHaveAttribute('role', 'button');
+  const squatKey = await squat.getAttribute('data-ex-key');
+  expect(squatKey).toMatch(/squat/i);
+  await squat.click();
+  await expect(page.locator('#tab-progress')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-desktop-tab', 'progress');
+  expect(await page.evaluate(() => _selectedExercise)).toBe(squatKey);
+  expect(await page.locator('#exercise-combo-input').inputValue()).toContain(squatKey);
+  await expect(page.locator('#progress-metric')).toHaveValue('e1rm');
+
+  // True Max cards open on Max Weight, and the keyboard works too.
+  await page.locator('[data-desktop-nav="standards"]').click();
+  await page.locator('#tab-standards .mtog', { hasText: 'True Max' }).click();
+  const deadlift = page.locator('#std-bars-container .std-card-link', { has: page.locator('.std-card-name', { hasText: /^Deadlift/ }) });
+  const deadliftKey = await deadlift.getAttribute('data-ex-key');
+  await deadlift.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#tab-progress')).toBeVisible();
+  expect(await page.evaluate(() => _selectedExercise)).toBe(deadliftKey);
+  await expect(page.locator('#progress-metric')).toHaveValue('weight');
+  expect(errors).toEqual([]);
+});

@@ -6978,12 +6978,11 @@ function gotoWorkout(dateStr) {
   });
 }
 
-function gotoStrengthProgress(exKey) {
+function gotoStrengthProgress(exKey, metric = 'weight') {
   switchTab('progress');
   if (_comboExercises.some(e => e.key === exKey)) selectExercise(exKey);
-  // Set metric to Max Weight
   const metricSel = document.getElementById('progress-metric');
-  if (metricSel) metricSel.value = 'weight';
+  if (metricSel) metricSel.value = metric;
   renderProgressChart();
   // Scroll chart into view
   document.getElementById('progressChart')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -9217,6 +9216,27 @@ document.addEventListener('click', event => {
   if (btn) setStdWindow(btn.dataset.stdWindow);
 });
 
+// A standards card opens Strength Progress for the exercise behind its number,
+// on the metric the card shows (Est. 1RM or Max Weight).
+function openStandardProgress(card) {
+  const exKey = card?.dataset.exKey;
+  if (!exKey) return;
+  // Don't land on an empty chart: widen the range if this lift has nothing in it.
+  if (progressRangeStart() && !progressHistory(exKey).length) setProgressRange('all');
+  gotoStrengthProgress(exKey, _stdMetric === 'true-max' ? 'weight' : 'e1rm');
+}
+document.addEventListener('click', event => {
+  const card = event.target.closest?.('#std-bars-container .std-card-link');
+  if (card) openStandardProgress(card);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const card = event.target.closest?.('#std-bars-container .std-card-link');
+  if (!card || card !== event.target) return;
+  event.preventDefault();
+  openStandardProgress(card);
+});
+
 // Current and comparison workouts for Strength Standards. Independent of the
 // toolbar period: "recent" = last 12 months vs the 12 months before;
 // "all" = all-time best vs your all-time best as of a year ago.
@@ -9278,13 +9298,21 @@ function renderStrengthStandards(fw) {
   const { cur: curWs, prev: prevWs } = strengthStandardsWindows();
   const curPRs = _stdMetric === 'true-max' ? getAllTrueMaxes(curWs) : getAllPRs(curWs);
   const curMap = {};
+  const keyMap = {}; // standard lift -> exercise key that set the shown value (opens Strength Progress)
   for (const pr of curPRs) {
     const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
     if (sn && !curMap[sn]) {
+      keyMap[sn] = pr.key;
       let val = pr.e1rm;
       if ((sn === 'Weighted Pull-Up' || sn === 'Weighted Dip') && bwKg) val += (isKg ? bwKg : bwKg * 2.205);
       curMap[sn] = Math.round(val);
     }
+  }
+
+  // Lifts with no entry in the window still link to their all-time best exercise
+  for (const pr of getAllPRs(allLiftWorkouts())) {
+    const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
+    if (sn && !keyMap[sn]) keyMap[sn] = pr.key;
   }
 
   // Comparison PRs: the same window ending a year ago
@@ -9367,10 +9395,14 @@ function renderStrengthStandards(fw) {
     if (liftName.startsWith('Dumbbell')) displayName += ' <span class="std-card-note">(per hand)</span>';
     if (liftName.startsWith('Weighted')) displayName += ' <span class="std-card-note">(+BW)</span>';
 
-    const cardClass = `std-card${!hasData ? ' std-card-empty' : ''}${isBig3 ? ' std-card-big3' : ''}`;
+    const exKey = keyMap[liftName];
+    const cardClass = `std-card${!hasData ? ' std-card-empty' : ''}${isBig3 ? ' std-card-big3' : ''}${exKey ? ' std-card-link' : ''}`;
+    const linkAttrs = exKey
+      ? ` role="button" tabindex="0" data-ex-key="${escapeHtml(exKey)}" aria-label="${escapeHtml(liftName)}: open Strength Progress for ${escapeHtml(exKey)}" title="Open Strength Progress for ${escapeHtml(exKey)}"`
+      : '';
 
     if (!std) {
-      html += `<div class="${cardClass}"><div class="std-card-name">${displayName}</div><div class="std-card-nodata">No standards</div></div>`;
+      html += `<div class="${cardClass}"${linkAttrs}><div class="std-card-name">${displayName}${exKey ? '<span class="std-card-go" aria-hidden="true">›</span>' : ''}</div><div class="std-card-nodata">No standards</div></div>`;
       continue;
     }
 
@@ -9378,8 +9410,8 @@ function renderStrengthStandards(fw) {
     const barHTML = _stdBarHTML(std, curVal, prevVal);
     const deltaHTML = _stdDeltaHTML(curVal, prevVal, unit);
 
-    html += `<div class="${cardClass}">
-      <div class="std-card-name">${displayName}</div>
+    html += `<div class="${cardClass}"${linkAttrs}>
+      <div class="std-card-name">${displayName}${exKey ? '<span class="std-card-go" aria-hidden="true">›</span>' : ''}</div>
       ${hasData ? `<div class="std-card-value">${curVal} <span class="std-card-unit">${unit}</span></div>` : '<div class="std-card-nodata">No data</div>'}
       <span class="std-card-pct" style="${level.style}">${level.label}</span>
       ${barHTML}
