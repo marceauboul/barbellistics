@@ -110,6 +110,8 @@ test('drilldown hints match the buckets and chart motion honors the OS preferenc
   const weekly = page.locator('.chart-card').filter({ has: page.locator('#weeklyVolumeChart') });
   await expect(weekly.getByText('Click a bar to highlight workouts that week.')).toBeVisible();
   expect(await page.evaluate(() => charts.weeklyVolume.config.options.animation)).toBe(false);
+  expect(await page.locator('.training-map-groups button').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
+  expect(await page.locator('.training-map-view [data-map-group] path').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
   expect(await page.evaluate(() => charts.weeklyVolume.config.options.plugins.tooltip.callbacks.footer([{ raw: 1 }]))).toContain('that week');
   await page.evaluate(() => setPeriod(365));
   await expect(weekly.locator('.desktop-chart-hint')).toBeHidden();

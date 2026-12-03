@@ -75,6 +75,10 @@
 .training-map-details tbody th { font-weight: 500; }
 .training-map-details td { text-align: right; font-variant-numeric: tabular-nums; }
 .training-map-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .training-map-view [data-map-group] path,
+  .local-edition .training-map-groups button { transition: none; }
+}
 @media (max-width: 660px) {
   .training-map-layout { grid-template-columns: 1fr; gap: 12px; }
   .training-map-view { max-width: 90px; }
