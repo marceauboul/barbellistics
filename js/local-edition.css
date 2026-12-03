@@ -325,6 +325,12 @@ body.local-edition {
 .local-edition :is(.wd-overlay,.log-overlay):not(.open) { visibility: hidden; }
 #desktop-notice { position: fixed; right: 24px; bottom: 24px; z-index: 1300; max-width: min(380px, calc(100vw - 48px)); padding: 14px 18px; font-size: 12px; line-height: 1.6; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 40px rgba(0,0,0,.15); }
 .local-edition #desktop-notice.local-error { color: var(--red); }
+.local-edition #desktop-notice.local-pr-celebration { border-inline-start: 4px solid var(--accent); white-space: pre-line; overflow-wrap: anywhere; }
+.local-edition #desktop-notice.local-pr-celebration::first-line { font-size: 14px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .local-pr-celebration { animation: local-pr-enter 220ms ease-out; }
+  @keyframes local-pr-enter { from { opacity: 0; transform: translateY(6px); } }
+}
 
 @media (max-width: 1160px) {
   :root.local-app { --desktop-sidebar-width: 208px; }

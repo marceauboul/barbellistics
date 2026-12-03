@@ -564,6 +564,7 @@ let stravaActivities = [];  // all synced Strava activities
 let manualWorkouts = [];    // AI-parsed workouts logged directly by the user
 let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava + Manual workouts
 let _historyFullyLoaded = false; // true after Phase 5 (background history load) completes
+let _localWorkoutHistoryReady = false; // PR celebrations require a successful read of older workouts.
 let charts   = {};
 // ARCH RISK: These globals are the app's informal state container. A future
 // refactor should move them gradually into an explicit AppState object instead
@@ -9975,6 +9976,7 @@ async function initApp() {
     loadWorkoutsFromCloud('strava',    { until: sinceISO }),
     loadWorkoutsFromCloud('manual',    { until: sinceISO })
   ]).then(([oldLift, oldHevy, oldStrong, oldStrava, oldManual]) => {
+    if (_local) _localWorkoutHistoryReady = true;
     if (!oldLift.length && !oldHevy.length && !oldStrong.length && !oldStrava.length && !oldManual.length) return;
     // Prepend older (oldest-first) to recent, then dedup by source_id in case a
     // concurrent sync inserted a backdated workout that now appears in both sets.
@@ -9991,6 +9993,7 @@ async function initApp() {
     updateHevyUI();
     updateStravaConnectUI();
   }).catch(err => {
+    if (_local) _localWorkoutHistoryReady = false;
     console.error('Background history load failed:', err);
   }).finally(() => {
     _historyFullyLoaded = true;

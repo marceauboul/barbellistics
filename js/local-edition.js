@@ -54,7 +54,7 @@
     el.addEventListener('click', () => Promise.resolve().then(action).catch(showError));
     return el;
   };
-  function status(message, error = false) {
+  function status(message, error = false, celebrate = false) {
     let el = document.getElementById('local-status');
     if (!el) { el = document.createElement('div'); el.id = 'local-status'; document.body.prepend(el); }
     el.className = `local-status${error ? ' local-error' : ''}`;
@@ -65,9 +65,10 @@
       notice.textContent = message;
       notice.setAttribute('role', error ? 'alert' : 'status');
       notice.classList.toggle('local-error', error);
+      notice.classList.toggle('local-pr-celebration', celebrate);
       notice.hidden = false;
       clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => { notice.hidden = true; }, error ? 12000 : 6000);
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, error ? 12000 : celebrate ? 10000 : 6000);
     }
   }
   function showError(error) { status(error?.message || String(error), true); }
@@ -1005,6 +1006,7 @@
       await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
     await window.BarbellisticsLocalIntegrations.load();
     buildAllWorkouts();
+    _localWorkoutHistoryReady = true;
     if (allWorkouts.length) showDashboard();
     showSources(); updateDataSection();
   }
@@ -1329,6 +1331,22 @@
     return value * METERS_PER[unit];
   }
 
+  function celebrateWorkoutRecord(sourceId, history) {
+    if (!_localWorkoutHistoryReady || !history) return false;
+    // A linked workout already existed in the collection. Only celebrate a new session.
+    const workout = allWorkouts.find(item => item._records?.length === 1 &&
+      item._records[0].source === 'manual' && item._records[0].sourceId === sourceId);
+    const records = workout && window.BarbellisticsLocalRecords?.improvements(workout, history);
+    if (!records?.length) return false;
+
+    const formatSet = ({ weight, unit, reps }) => `${weight.toLocaleString()} ${unit} × ${reps}`;
+    const details = records.slice(0, 3).map(({ record, prior }) =>
+      `${record.key} · ${formatSet(record)} (previously ${formatSet(prior)})`);
+    if (records.length > details.length) details.push(`Plus ${records.length - details.length} more in Personal Records.`);
+    status(['New personal ' + (records.length === 1 ? 'record!' : 'records!'), ...details].join('\n'), false, true);
+    return true;
+  }
+
   async function saveWorkout(form) {
     const save = form.querySelector('[type="submit"]'); save.disabled = true;
     const errorBox = document.getElementById('local-workout-error'); errorBox.textContent = '';
@@ -1355,6 +1373,7 @@
         ? { warmupSets: [], ...original, ...fields, _sourceId: original._sourceId ?? String(original.id), source: 'manual' }
         : { _sourceId: crypto.randomUUID(), source: 'manual', ...fields, warmupSets: [] };
       await syncWorkoutsToCloud('manual', [workout]); // Upsert by (source, source_id): an edit replaces the saved row.
+      const recordHistory = !original && _localWorkoutHistoryReady ? allWorkouts : null;
       if (original) {
         const index = manualWorkouts.findIndex(item => String(item._sourceId ?? item.id) === editId);
         if (index >= 0) manualWorkouts[index] = workout; else manualWorkouts.push(workout);
@@ -1367,7 +1386,7 @@
         const index = _wlFiltered.findIndex(item => item._records?.some(record => record.source === 'manual' && record.sourceId === editId) || (item.source === 'manual' && String(item._sourceId) === editId));
         if (detailOpen && index >= 0) openWorkoutDetail(index);
         status('Workout updated.');
-      } else status(`Saved “${name}”.`);
+      } else if (!celebrateWorkoutRecord(workout._sourceId, recordHistory)) status(`Saved “${name}”.`);
     } catch (error) {
       console.error('Barbellistics: saving the workout failed', error);
       showFormError(error.message || String(error), error.field);

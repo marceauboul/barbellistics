@@ -1,24 +1,34 @@
 // Logged-set records are independent of 1RM formulas and toolbar date filters.
 // Pure functions are also used by the headless tests. No storage or network I/O.
 (() => {
-  const unitOf = unit => ({ lb:'lb', lbs:'lb', kg:'kg', kgs:'kg' })[String(unit || '').toLowerCase()];
+  function unitOf(unit) {
+    const normalized = String(unit || '').toLowerCase().replace(/s$/, '');
+    return normalized === 'lb' || normalized === 'kg' ? normalized : null;
+  }
   const keyOf = exercise => exercise.equipment ? `${exercise.name}, ${exercise.equipment}` : exercise.name;
   const kgOf = (weight, unit) => unit === 'lb' ? weight / 2.20462 : weight;
   const weightIn = (record, unit) => unit === 'lb' ? record.kg * 2.20462 : record.kg;
   // Compare with a tiny tolerance so equivalent lb/kg values tie predictably.
   const sameLoad = (a, b) => Math.abs(a - b) < 0.0001;
+  function calendarDay(date) {
+    return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
   function collect(workouts, { now = Date.now(), days = 0 } = {}) {
     const result = [];
     const end = Number(now), start = days ? end - days * 86400000 : -Infinity;
+    const today = calendarDay(new Date(end));
     for (const workout of workouts || []) {
+      if (workout.date == null) continue;
       const date = new Date(workout.date), time = date.getTime();
-      if (!Number.isFinite(time) || time > end || time < start) continue;
+      if (!Number.isFinite(time) || time < start) continue;
+      const day = workout._calendarDay || calendarDay(date);
+      if (day > today || (time > end && workout.timePrecision !== 'day')) continue;
       for (const exercise of workout.exercises || []) for (const set of exercise.sets || []) {
         if (!exercise.name || /assisted/i.test(exercise.exerciseType || exercise.type || exercise.name)) continue;
         const weight = Number(set.weight), reps = Number(set.reps), unit = unitOf(set.unit);
         if (!unit || !Number.isFinite(weight) || weight <= 0 || !Number.isInteger(reps) || reps <= 0) continue;
         if (set.isCompleted === false || set.type === 'warmup' || set.set_type === 'warmup') continue;
-        result.push({ key:keyOf(exercise), kg:kgOf(weight, unit), reps, weight, unit, date, workout });
+        result.push({ key:keyOf(exercise), kg:kgOf(weight, unit), reps, weight, unit, date, day, workout });
       }
     }
     return result.sort((a, b) => a.date - b.date);
@@ -35,7 +45,32 @@
     for (const r of records) if (!result.some(kg => sameLoad(kg, r.kg))) result.push(r.kg);
     return result.sort((a, b) => a - b);
   }
-  window.BarbellisticsLocalRecords = { collect, bestForReps, bestAtWeight, loads, weightIn };
+  function improvements(workout, history, { now = Date.now() } = {}) {
+    const today = calendarDay(new Date(now));
+    const sets = collect([workout], { now }).filter(record => record.day === today);
+    if (!sets.length) return [];
+    const matches = new Map(sets.map(record => [record.key, []]));
+    for (const record of collect(history, { now })) matches.get(record.key)?.push(record);
+
+    const achievements = new Map();
+    for (const [key, previous] of matches) {
+      const earlier = previous.filter(record => record.day < today);
+      if (!earlier.length) continue;
+      const current = sets.filter(record => record.key === key);
+      for (const reps of new Set(current.map(record => record.reps))) {
+        const best = bestForReps(current, reps);
+        const prior = bestForReps(previous, reps);
+        if (prior && best.kg > prior.kg + 0.0001 && bestForReps(earlier, reps)) achievements.set(best, prior);
+      }
+      for (const kg of loads(current)) {
+        const best = bestAtWeight(current, kg);
+        const prior = bestAtWeight(previous, kg);
+        if (prior && best.reps > prior.reps && bestAtWeight(earlier, kg) && !achievements.has(best)) achievements.set(best, prior);
+      }
+    }
+    return [...achievements].map(([record, prior]) => ({ record, prior }));
+  }
+  window.BarbellisticsLocalRecords = { collect, bestForReps, bestAtWeight, loads, weightIn, improvements };
   if (!window.barbellisticsLocal) return;
 
   let selectedExercise = '', selectedReps = null, selectedLoad = null, days = 0;
