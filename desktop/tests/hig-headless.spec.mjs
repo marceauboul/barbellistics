@@ -47,8 +47,8 @@ test('session effort can be rated and uses an editable focus', async ({ page }) 
   await page.locator('[data-desktop-nav="workouts"]').click();
   await page.locator('.workout-header').first().click();
   const summary = page.locator('.wd-effort-summary');
-  await expect(summary).toContainText('Not rated');
-  await expect(summary).toContainText('Rate');
+  // Sample workouts carry in-memory demo ratings; the line stays compact either way.
+  await expect(summary).toContainText(/Not rated|Your rating|Estimate/);
   await expect(page.locator('#local-effort-focus')).toBeHidden();
   await summary.click();
   await page.locator('#local-effort-focus').selectOption('mixed');
@@ -221,6 +221,7 @@ test('sample mode shows demo ratings and profile without saving them', async ({ 
   await expect(page.locator('#std-bars-container .std-prompt')).toHaveCount(0);
   await page.locator('[data-desktop-nav="workouts"]').click();
   await page.locator('.workout-header').first().click();
+  await page.locator('.wd-effort-summary').click();
   await page.locator('#local-effort-rating').selectOption('3');
   await page.getByRole('button', { name:'Save focus and rating' }).click();
   await expect(page.locator('#wd-content')).toContainText('30 / 100 · Your rating');

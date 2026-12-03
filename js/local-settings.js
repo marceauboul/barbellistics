@@ -247,7 +247,9 @@
     const render = renderStrengthStandards;
     renderStrengthStandards = function (fw) {
       render(fw);
-      if (profileIncomplete()) {
+      // Sample mode lends an in-memory demo profile during render (local-edition.js);
+      // the real profile's gaps must not hide the sample comparison.
+      if (!_usingSampleData && profileIncomplete()) {
         const container = document.getElementById('std-bars-container');
         if (container) container.innerHTML = '<div class="std-prompt">Add your sex and bodyweight above to see how your lifts compare.</div>';
       }
@@ -258,11 +260,13 @@
 
   function updateEditorVisibility() {
     if (!editor) return;
-    const incomplete = profileIncomplete();
+    // The real profile isn't edited from the sample view.
+    const sample = _usingSampleData;
+    const incomplete = !sample && profileIncomplete();
     // Completing the profile while typing keeps the form open instead of yanking focus.
-    const visible = incomplete || editorOpen || editor.contains(document.activeElement);
+    const visible = !sample && (incomplete || editorOpen || editor.contains(document.activeElement));
     editor.hidden = !visible;
-    editButton.hidden = incomplete;
+    editButton.hidden = sample || incomplete;
     editButton.textContent = visible ? 'Done' : 'Edit';
     editButton.setAttribute('aria-expanded', String(visible));
   }
