@@ -309,7 +309,7 @@
         <div class="cal-legend-item" data-filter="lifting" onclick="setCalFilter('lifting')"><div class="cal-legend-swatch" style="background:var(--cal-workout-3)"></div> Lifting</div>
         <div class="cal-legend-item" data-filter="cardio" onclick="setCalFilter('cardio')"><div class="cal-legend-swatch" style="background:var(--cal-cardio-3)"></div> Cardio</div>
         <div class="cal-legend-item" data-filter="hiit" onclick="setCalFilter('hiit')"><div class="cal-legend-swatch" style="background:var(--cal-hiit-3)"></div> <span class="hiit-label">HIIT</span></div>
-        <div class="cal-legend-item" data-filter="mixed" onclick="setCalFilter('mixed')"><div class="cal-legend-swatch" style="background:linear-gradient(135deg,var(--cal-workout-3) 50%,var(--cal-cardio-3) 50%)"></div> Mixed</div>
+        <div class="cal-legend-item" data-filter="mixed" onclick="setCalFilter('mixed')"><div class="cal-legend-swatch" style="background:var(--cat-mixed)"></div> Mixed</div>
       </div>
     </div>
 
@@ -363,7 +363,6 @@
 
   <!-- PROGRESS TAB -->
   <div class="tab-content" id="tab-progress">
-    <div class="stats-grid" id="progress-stats" style="margin-bottom:16px"></div>
     <div class="progress-exercise-bar">
       <label>Exercise</label>
       <div class="combo-box" id="exercise-combo">
@@ -373,6 +372,7 @@
       </div>
       <div class="quick-exercises" id="quick-exercises"></div>
     </div>
+    <div class="stats-grid" id="progress-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
       <h3>Strength Progression <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-progress">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</span></span></h3>
       <div class="exercise-select-wrap">
@@ -384,6 +384,11 @@
           <option value="reps">Total Reps</option>
           <option value="maxRepsInSet">Max Reps in One Set</option>
         </select>
+        <div class="metric-toggle progress-range" role="group" aria-label="Range" style="margin:0 0 0 auto">
+          <button type="button" class="mtog" data-progress-range="91">3M</button>
+          <button type="button" class="mtog" data-progress-range="365">1Y</button>
+          <button type="button" class="mtog active" data-progress-range="all">All</button>
+        </div>
       </div>
       <div class="chart-wrap tall"><canvas id="progressChart"></canvas></div>
     </div>
@@ -429,7 +434,7 @@
         <table>
           <thead><tr>
             <th>Exercise</th><th>Best Set</th><th id="pr-rm-header">Est. 1RM</th>
-            <th>Date</th><th title="First → last session in the selected period">Period Change</th><th id="pr-trend-header" title="e1RM trajectory over the selected period">Trend (period)</th>
+            <th>Date</th><th title="Median of the last 4 weeks vs the first 4 weeks of the last 12 weeks. Hover a value for its basis.">12-wk Change</th><th id="pr-trend-header" title="e1RM trajectory over the last 12 weeks">Trend (12 wks)</th>
           </tr></thead>
           <tbody id="pr-table-body"></tbody>
         </table>
@@ -481,12 +486,17 @@
           <strong id="std-sex-display">--</strong> · <strong id="std-age-display">--</strong> · <strong id="std-bw-display">--</strong>
           <a href="#" onclick="event.preventDefault();switchTab('settings');switchSettingsTab('preferences')" style="margin-left:8px;color:var(--accent);font-size:var(--fs-sm);text-decoration:none">Edit in Settings</a>
         </span>
-        <div class="metric-toggle" style="margin-left:auto">
+        <div class="metric-toggle std-window-toggle" role="group" aria-label="Time basis" style="margin-left:auto">
+          <button type="button" class="mtog active" data-std-window="recent">Last 12 months</button>
+          <button type="button" class="mtog" data-std-window="all">All time</button>
+        </div>
+        <div class="metric-toggle">
           <button class="mtog active" onclick="setStdMetric('e1rm',this)">Est. 1RM</button>
           <button class="mtog" onclick="setStdMetric('true-max',this)">True Max</button>
         </div>
       </div>
 
+      <p class="std-window-note" id="std-window-note"></p>
       <div id="std-bars-container"></div>
     </div>
   </div>
@@ -494,7 +504,7 @@
   <!-- WORKOUTS TAB -->
   <div class="tab-content" id="tab-workouts">
     <div class="wk-header-row">
-      <div class="stats-grid" id="workouts-stats"></div>
+      <div class="wk-summary-strip" id="workouts-stats" aria-label="Workout summary for the selected period"></div>
     </div>
     <div class="wk-filter-row" id="type-filter-row">
       <div class="segmented" id="type-segment" role="tablist" aria-label="Activity type filter">
