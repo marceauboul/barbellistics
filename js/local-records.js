@@ -14,6 +14,7 @@
       const date = new Date(workout.date), time = date.getTime();
       if (!Number.isFinite(time) || time > end || time < start) continue;
       for (const exercise of workout.exercises || []) for (const set of exercise.sets || []) {
+        if (!exercise.name || /assisted/i.test(exercise.exerciseType || exercise.type || exercise.name)) continue;
         const weight = Number(set.weight), reps = Number(set.reps), unit = unitOf(set.unit);
         if (!unit || !Number.isFinite(weight) || weight <= 0 || !Number.isInteger(reps) || reps <= 0) continue;
         if (set.isCompleted === false || set.type === 'warmup' || set.set_type === 'warmup') continue;
@@ -37,7 +38,7 @@
   window.BarbellisticsLocalRecords = { collect, bestForReps, bestAtWeight, loads, weightIn };
   if (!window.barbellisticsLocal) return;
 
-  let selectedExercise = '', selectedReps = 5, selectedLoad = null, days = 0;
+  let selectedExercise = '', selectedReps = null, selectedLoad = null, days = 0;
   let visibleRecords = [];
   let previousWorkoutList = null;
   const originalCloseDetail = closeWorkoutDetail;
@@ -63,10 +64,10 @@
       <div class="local-records-grid">
         <article><h4>Heaviest set for your reps</h4><label>Exact reps<input id="local-records-reps" type="number" min="1" step="1" value="5"></label><div id="local-records-rep-result" aria-live="polite"></div></article>
         <article><h4>Most reps at your weight</h4><label>Logged weight<select id="local-records-weight"></select></label><div id="local-records-weight-result" aria-live="polite"></div></article>
-      </div><p class="local-records-note">Weighted work sets only, with known lb/kg units and positive whole reps. Equipment stays separate. Bodyweight-only, warm-up, invalid and future sets are excluded. Ties show the first achievement. Your 1RM estimates remain below.</p>`;
+      </div><p class="local-records-note">Weighted work sets only, with known lb/kg units and positive whole reps. Equipment stays separate. Assisted, bodyweight-only, warm-up, unfinished, invalid and future sets are excluded. Ties show the first achievement. Your 1RM estimates remain below.</p>`;
     document.getElementById('tab-prs').prepend(cabinet);
     cabinet.addEventListener('change', event => {
-      if (event.target.id === 'local-records-exercise') { selectedExercise = event.target.value; selectedLoad = null; render(); }
+      if (event.target.id === 'local-records-exercise') { selectedExercise = event.target.value; selectedLoad = null; selectedReps = null; render(); }
       if (event.target.id === 'local-records-period') { days = Number(event.target.value); selectedLoad = null; render(); }
       if (event.target.id === 'local-records-reps') {
         selectedReps = Number(event.target.value);
@@ -102,12 +103,18 @@
     mount();
     const all = collect(allLiftWorkouts());
     const keys = [...new Set(all.map(r => r.key))].sort((a, b) => a.localeCompare(b));
-    if (!keys.includes(selectedExercise)) selectedExercise = keys[0] || '';
+    if (!keys.includes(selectedExercise)) { selectedExercise = keys[0] || ''; selectedReps = null; }
     const exerciseSelect = document.getElementById('local-records-exercise');
     exerciseSelect.innerHTML = keys.length ? keys.map(key => `<option value="${escapeHtml(key)}">${escapeHtml(key)}</option>`).join('') : '<option value="">No weighted records yet</option>';
     exerciseSelect.value = selectedExercise;
     exerciseSelect.disabled = !keys.length;
     visibleRecords = collect(allLiftWorkouts(), { days }).filter(r => r.key === selectedExercise);
+    if (selectedReps === null) {
+      const counts = new Map();
+      for (const record of visibleRecords) counts.set(record.reps, (counts.get(record.reps) || 0) + 1);
+      selectedReps = [...counts.keys()].sort((a,b) => counts.get(b) - counts.get(a) || Math.abs(a-5) - Math.abs(b-5) || a-b)[0] ?? 5;
+    }
+    document.getElementById('local-records-reps').value = selectedReps;
     document.getElementById('local-records-scope').textContent = `${days ? 'Last 90 days' : 'All time'} · ${visibleRecords.length} eligible logged sets for this exercise · independent of the toolbar period${_usingSampleData ? ' · Sample data' : ''}`;
     const options = loads(visibleRecords);
     if (selectedLoad === null || !options.some(kg => sameLoad(kg, selectedLoad))) selectedLoad = options.at(-1) ?? null;

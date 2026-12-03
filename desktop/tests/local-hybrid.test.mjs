@@ -48,3 +48,14 @@ test('calendar weeks stay aligned across daylight saving boundaries', () => {
   assert.equal(rows.map(r => r.week).join(','), '2026-10-26,2026-11-02');
   assert.equal(rows.map(r => r.distance).join(','), '1,2');
 });
+test('unknown units, unfinished, warm-up and assisted sets do not create observations', () => {
+  const row = lift('2026-11-02', 100, 'kg');
+  row.exercises[0].sets = [{weight:500,reps:5}, {weight:500,reps:5,unit:'kg',isCompleted:false}, {weight:500,reps:5,unit:'kg',type:'warmup'}, {weight:500,reps:5,unit:'kg',set_type:'warmup'}];
+  const assisted = lift('2026-11-02', 500, 'kg'); assisted.exercises[0].exerciseType = 'bodyweight_assisted';
+  assert.equal(choices([row, assisted]).strength.length, 0);
+  assert.equal(compare([row, assisted], params)[0].strength, null);
+});
+test('day-only dates remain in the recorded calendar week', () => {
+  const row = run('2026-11-02', 3000); row.date = new Date('2026-11-02T00:00:00Z'); row._calendarDay = '2026-11-02'; row.timePrecision = 'day';
+  assert.equal(compare([row], params)[0].distance, 3);
+});

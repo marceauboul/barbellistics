@@ -1,8 +1,11 @@
 // Desktop-only comparison. Work from canonical merged sessions, never raw providers.
 (() => {
   const keyFor = (exercise, reps) => JSON.stringify([exercise.name, exercise.equipment || '', reps]);
-  const validSet = set => Number.isFinite(set.weight) && set.weight > 0 && Number.isInteger(set.reps) && set.reps > 0 && set.reps <= 30 && ['lb', 'lbs', 'kg'].includes((set.unit || 'lb').toLowerCase());
+  const validSet = (set, exercise) => !!exercise.name && !/assisted/i.test(exercise.exerciseType || exercise.type || exercise.name) && set.isCompleted !== false && set.type !== 'warmup' && set.set_type !== 'warmup' && Number.isFinite(set.weight) && set.weight > 0 && Number.isInteger(set.reps) && set.reps > 0 && set.reps <= 30 && ['lb', 'lbs', 'kg', 'kgs'].includes(String(set.unit || '').toLowerCase());
   const dayKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  // Day-only imports use UTC midnight internally; keep them on their recorded local calendar day.
+  const workoutDate = workout => workout.timePrecision === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(workout._calendarDay || '')
+    ? new Date(`${workout._calendarDay}T12:00:00`) : new Date(workout.date);
   function monday(value) {
     const date = new Date(value);
     date.setHours(0, 0, 0, 0);
@@ -13,32 +16,36 @@
     const strength = new Map(), endurance = new Set();
     for (const workout of workouts) {
       for (const exercise of workout.exercises || []) for (const set of exercise.sets || []) {
-        if (!validSet(set)) continue;
+        if (!validSet(set, exercise)) continue;
         const key = keyFor(exercise, set.reps);
         if (!strength.has(key)) strength.set(key, { key, label: `${exercise.name}${exercise.equipment ? ` (${exercise.equipment})` : ''} · ${set.reps} reps`, weeks: new Set() });
-        strength.get(key).weeks.add(dayKey(monday(workout.date)));
+        strength.get(key).weeks.add(dayKey(monday(workoutDate(workout))));
       }
       if (workout.workoutType === 'cardio' && Number.isFinite(workout.distance) && workout.distance > 0) endurance.add(workout.stravaType || 'Cardio');
     }
     return { strength: [...strength.values()].sort((a, b) => b.weeks.size - a.weeks.size || a.label.localeCompare(b.label)).map(({ key, label, weeks }) => ({ key, label: `${label} · ${weeks.size} recorded week${weeks.size === 1 ? '' : 's'}` })), endurance: [...endurance].sort() };
   }
   function compare(workouts, { strengthKey, enduranceType, unit = 'lb', start, end, now = new Date() } = {}) {
-    const dated = workouts.filter(w => Number.isFinite(new Date(w.date).getTime()));
-    const first = start ? new Date(start) : dated.length ? new Date(Math.min(...dated.map(w => +new Date(w.date)))) : new Date(now);
+    const dated = workouts.filter(w => Number.isFinite(+workoutDate(w)));
     const last = end ? new Date(end) : new Date(now);
+    if (!end) last.setHours(23, 59, 59, 999);
+    const first = start ? new Date(start) : dated.reduce((earliest, w) => {
+      const date = workoutDate(w);
+      return date < earliest ? date : earliest;
+    }, new Date(last));
     const weeks = new Map();
     for (const date = monday(first); date <= last; date.setDate(date.getDate() + 7)) {
       weeks.set(dayKey(date), { week: dayKey(date), strength: null, distance: null, strengthSessions: 0, distanceSessions: 0, missingDistance: 0 });
     }
     for (const workout of dated) {
-      const date = new Date(workout.date);
+      const date = workoutDate(workout);
       if (date < first || date > last) continue;
       const row = weeks.get(dayKey(monday(date)));
       if (!row) continue;
       let best = null;
       for (const exercise of workout.exercises || []) for (const set of exercise.sets || []) {
-        if (!validSet(set) || keyFor(exercise, set.reps) !== strengthKey) continue;
-        const kg = set.unit?.toLowerCase() === 'kg' ? set.weight : set.weight * 0.45359237;
+        if (!validSet(set, exercise) || keyFor(exercise, set.reps) !== strengthKey) continue;
+        const kg = ['kg', 'kgs'].includes(set.unit.toLowerCase()) ? set.weight : set.weight * 0.45359237;
         const load = unit === 'kg' ? kg : kg / 0.45359237;
         best = best === null ? load : Math.max(best, load);
       }
@@ -96,16 +103,21 @@
   }
   function render() {
     if (!panel) makePanel();
-    const workouts = getFilteredWorkouts();
-    const available = choices(workouts);
+    const { start, end } = getPeriodRange();
+    const last = end || new Date();
+    if (!end) last.setHours(23, 59, 59, 999);
+    const filteredWorkouts = (allWorkouts.length ? allWorkouts : workouts).filter(w => {
+      const date = workoutDate(w);
+      return Number.isFinite(+date) && (!start || date >= start) && date <= last;
+    });
+    const available = choices(filteredWorkouts);
     selection.strengthKey = selectOptions('local-hybrid-strength', available.strength.map(s => ({ value: s.key, label: s.label })), selection.strengthKey, 'No recorded weighted sets');
     selection.enduranceType = selectOptions('local-hybrid-endurance', available.endurance.map(t => ({ value: t, label: t === 'Cardio' ? 'Cardio (unspecified activity)' : t })), selection.enduranceType, 'No recorded endurance distance');
     const unit = dispUnit();
-    const { start, end } = getPeriodRange();
-    const rows = compare(workouts, { ...selection, unit, start, end });
+    const rows = compare(filteredWorkouts, { ...selection, unit, start, end });
     document.getElementById('local-hybrid-strength-title').textContent = `Weekly best recorded load (${unit})`;
     document.getElementById('local-hybrid-load-header').textContent = `Best load (${unit})`;
-    document.getElementById('local-hybrid-note').textContent = 'Uses the selected period and filtered, merged sessions. Strength is the heaviest positive logged load for the exact exercise, equipment and reps (1–30), excluding warm-up sets. Distance is recorded km for the selected activity, not a measure of speed or fitness. Gaps mean no observation, not zero training. Boundary weeks may be partial.';
+    document.getElementById('local-hybrid-note').textContent = 'Uses the selected period and filtered, merged sessions. Strength is the heaviest positive logged load with a known unit for the exact exercise, equipment and reps (1–30), excluding warm-up, unfinished and assisted sets. Distance is recorded km for the selected activity, not a measure of speed or fitness. Gaps mean no observation, not zero training. Boundary weeks may be partial.';
     document.getElementById('local-hybrid-strength-empty').textContent = rows.some(r => r.strength !== null) ? '' : 'Log or import weighted sets to compare strength performance.';
     document.getElementById('local-hybrid-endurance-empty').textContent = rows.some(r => r.distance !== null) ? '' : 'Log or import a cardio workout with distance to compare endurance volume.';
     const tbody = document.getElementById('local-hybrid-rows');

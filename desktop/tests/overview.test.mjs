@@ -40,3 +40,9 @@ test('empty and invalid history is honest and does not mutate input',()=>{
   const result=build(rows,{now});assert.equal(result.current.count,0);assert.equal(result.latest,null);
   assert.equal(result.current.minutes,0);assert.equal(JSON.stringify(rows),snapshot);
 });
+test('unknown units, warm-ups and unfinished sets cannot create improvements',()=>{
+  const rows=[workout('2026-11-01',{exercises:exercise(100)}),workout('2026-12-02',{exercises:exercise(200)})];
+  for (const set of [{weight:200,reps:5},{weight:200,reps:5,unit:'kg',isCompleted:false},{weight:200,reps:5,unit:'kg',type:'warmup'},{weight:200,reps:5,unit:'kg',set_type:'warmup'}]) {
+    rows[1].exercises[0].sets=[set]; assert.equal(build(rows,{now}).improvements.length,0);
+  }
+});

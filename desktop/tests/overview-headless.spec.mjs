@@ -65,10 +65,13 @@ test('each improvement opens its exact current or previous workout', async ({pag
     allWorkouts=[make(35,'Previous evidence',100),make(2,'Current evidence',110)];
     refreshAllCharts();
   });
+  await page.evaluate(()=>{ setPeriod(7); _wlFiltered=[{sentinel:true}]; });
   await page.getByRole('button',{name:'Current workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Current evidence');
   await page.evaluate(()=>closeWorkoutDetail());
-  await page.locator('[data-desktop-nav="overview"]').click();
+  expect(await page.evaluate(()=>activePeriod)).toBe(7);
+  expect(await page.evaluate(()=>_wlFiltered[0].sentinel)).toBe(true);
+  await expect(page.locator('#tab-overview')).toBeVisible();
   await page.getByRole('button',{name:'Previous workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Previous evidence');
 });

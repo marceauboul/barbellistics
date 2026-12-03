@@ -2,7 +2,7 @@
 #local-hybrid-heading { font-size: var(--fs-md); font-weight: var(--fw-bold); margin-bottom: 14px; }
 .local-hybrid-controls, .local-hybrid-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .local-hybrid-controls label { display: grid; gap: 6px; font-size: 13px; min-width: 0; }
-.local-hybrid-controls select { width: 100%; min-width: 0; padding: 8px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.local-hybrid-controls select { width: 100%; min-width: 0; max-width: none; padding: 8px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
 .local-hybrid-charts > div { min-width: 0; }
 .local-hybrid-charts h4 { font-size: 14px; margin: 8px 0; }
 .local-hybrid-charts p { color: var(--muted); font-size: 13px; }

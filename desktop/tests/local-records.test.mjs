@@ -48,3 +48,7 @@ test('very close but distinct recorded loads are not merged by rounded display v
   assert.equal(loads(records).length,2);
   assert.equal(bestAtWeight(records,100).reps,5);
 });
+test('assisted exercises are not presented as weighted strength records', () => {
+  const row=workout('2026-11-01',[set(100,5)]); row.exercises[0].exerciseType='bodyweight_assisted';
+  assert.equal(collect([row],{now}).length,0);
+});

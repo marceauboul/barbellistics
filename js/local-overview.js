@@ -24,9 +24,9 @@
   function bestSets(rows) {
     const result = new Map();
     for (const w of rows) for (const ex of w.exercises || []) for (const set of ex.sets || []) {
-      if (!ex.name || !Number.isInteger(set.reps) || set.reps < 1 || set.reps > 12 || !positive(set.weight)) continue;
+      if (!ex.name || !Number.isInteger(set.reps) || set.reps < 1 || set.reps > 12 || !positive(set.weight) || set.isCompleted === false || set.type === 'warmup' || set.set_type === 'warmup') continue;
       if (/assisted/i.test(ex.exerciseType || ex.type || ex.name)) continue;
-      const unit = String(set.unit || 'lb').toLowerCase().replace('lbs','lb').replace('kgs','kg');
+      const unit = String(set.unit || '').toLowerCase().replace('lbs','lb').replace('kgs','kg');
       if (!['kg','lb'].includes(unit)) continue;
       const kg = unit === 'kg' ? set.weight : set.weight / 2.20462;
       const key = JSON.stringify([ex.name.trim().toLowerCase(), ex.equipment || '', ex.exerciseType || ex.type || '', set.reps]);
@@ -60,6 +60,13 @@
   if (!window.barbellisticsLocal) return;
   let days = 28;
   let evidenceWorkouts = [];
+  let previousWorkoutList = null;
+  const closeDetail = closeWorkoutDetail;
+  closeWorkoutDetail = function(...args) {
+    const result = closeDetail.apply(this, args);
+    if (previousWorkoutList) { _wlFiltered = previousWorkoutList; previousWorkoutList = null; }
+    return result;
+  };
   const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const format = n => n.toLocaleString(undefined,{maximumFractionDigits:1});
   const date = day => new Date(`${day}T12:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
@@ -77,9 +84,9 @@
         if (evidence) {
           const workout = evidenceWorkouts[Number(evidence.dataset.overviewEvidence)];
           if (!workout || !allWorkouts.includes(workout)) return;
-          setPeriod(null); switchTab('workouts'); renderWorkoutsList(getFilteredWorkouts());
-          const index = _wlFiltered.indexOf(workout);
-          if (index >= 0) openWorkoutDetail(index);
+          if (!previousWorkoutList) previousWorkoutList = _wlFiltered;
+          _wlFiltered = [workout];
+          openWorkoutDetail(0);
           return;
         }
         const button=e.target.closest('[data-overview-tab]');if(button)switchTab(button.dataset.overviewTab);
@@ -101,7 +108,7 @@
       <p class="athlete-overview-comparison">Compared with ${date(model.previousStart)} – ${date(model.previousEnd)}. Includes today; more recorded work does not necessarily mean better training.</p>
       <div class="athlete-overview-metrics"><article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article><article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article><article><span>Recorded minutes</span><strong>${current.timed?format(current.minutes):'—'}</strong><small>${current.timed} of ${current.count} sessions have duration${current.timed && previous.timed && current.timed===current.count && previous.timed===previous.count?` · ${change(current.minutes,previous.minutes)}`:''}</small></article></div>
       <div class="athlete-overview-mix">${mix || '<span>No sessions in this window</span>'}</div>
-      <div class="athlete-overview-details"><article class="athlete-overview-card"><p class="athlete-overview-eyebrow">WHAT IMPROVED</p><h3>Heavier sets, same reps</h3><p>Best recorded load for the same exercise, equipment and rep count (1–12 reps) in each window. These are observed set results, not a strength or recovery diagnosis.</p>${model.improvements.length?`<ul class="athlete-overview-results">${model.improvements.map((item,index)=>`<li><strong>${escape(item.name)} · ${item.reps} reps</strong><span>${weight(item.previousKg)} → <b>${weight(item.kg)}</b></span><small>${date(item.day)} · +${format(item.change)}%</small><div class="athlete-overview-evidence"><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2}">Previous workout</button><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2+1}">Current workout</button></div></li>`).join('')}</ul><p>Opening a source workout switches the library to all history.</p>`:`<div class="athlete-overview-empty">${previous.count?'No higher comparable loaded sets recorded. Different exercises, missing sets or a different rep count may explain this.':'A previous window with matching loaded sets is needed to show improvements.'}</div>`}<button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button></article>
+      <div class="athlete-overview-details"><article class="athlete-overview-card"><p class="athlete-overview-eyebrow">WHAT IMPROVED</p><h3>Heavier sets, same reps</h3><p>Best recorded load for the same exercise, equipment and rep count (1–12 reps) in each window. These are observed set results, not a strength or recovery diagnosis.</p>${model.improvements.length?`<ul class="athlete-overview-results">${model.improvements.map((item,index)=>`<li><strong>${escape(item.name)} · ${item.reps} reps</strong><span>${weight(item.previousKg)} → <b>${weight(item.kg)}</b></span><small>${date(item.day)} · +${format(item.change)}%</small><div class="athlete-overview-evidence"><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2}">Previous workout</button><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2+1}">Current workout</button></div></li>`).join('')}</ul>`:`<div class="athlete-overview-empty">${previous.count?'No higher comparable loaded sets recorded. Different exercises, missing sets or a different rep count may explain this.':'A previous window with matching loaded sets is needed to show improvements.'}</div>`}<button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button></article>
       <article class="athlete-overview-card"><p class="athlete-overview-eyebrow">WHAT DESERVES ATTENTION</p><h3>Know the limits of your data</h3><ul class="athlete-overview-attention">${attention.map(line=>`<li>${escape(line)}</li>`).join('')}</ul><p>Recovery, pain, sleep and readiness are not measured here. Session counts and time cannot establish their cause or tell you whether to train.</p><button type="button" class="btn btn-secondary" data-overview-tab="workouts">Review workouts</button></article></div>
       <p class="athlete-overview-latest">${model.latest?`Latest recorded session: <strong>${escape(model.latest.dayName || model.latest.name || 'Workout')}</strong> · ${date(dayOf(model.latest))}`:'Your library has no recorded workouts yet.'}</p>
       <div class="athlete-overview-history"><h3>Your training history</h3><p>The calendar and charts below follow the training period in the toolbar.</p></div>`;
