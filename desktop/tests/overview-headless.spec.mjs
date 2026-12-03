@@ -75,3 +75,45 @@ test('each improvement opens its exact current or previous workout', async ({pag
   await page.getByRole('button',{name:'Previous workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Previous evidence');
 });
+
+test('muscle map shows the logged exercises behind each region and clears an empty period', async ({ page }) => {
+  await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 20);
+    allWorkouts = [{ date, source: 'manual', workoutType: 'weightlifting', exercises: [
+      { name: 'Bench Press', equipment: 'Barbell', muscleGroup: 'Chest', secondaryMuscleGroups: ['Arms', 'Arms', 'Chest'], sets: [
+        { reps: 5, weight: 100, unit: 'lb' }, { reps: 5, weight: 100, unit: 'lb', isCompleted: false },
+      ] },
+      { name: 'Pull-up', muscleGroup: 'Back', secondaryMuscleGroups: ['Arms'], sets: [{ reps: 5, weight: 0, unit: 'lb' }] },
+    ] }];
+    setPeriod(30);
+  });
+  const map = page.getByRole('region', { name: 'Muscle map' });
+  await expect(map.getByRole('figure', { name: 'Front' })).toBeVisible();
+  await expect(map.getByRole('figure', { name: 'Back' })).toBeVisible();
+  const arms = map.getByRole('button', { name: 'Arms, 2 sets' });
+  await arms.focus();
+  await page.keyboard.press('Enter');
+  await expect(arms).toHaveAttribute('aria-pressed', 'true');
+  await expect(map.getByRole('row', { name: 'Bench Press · Barbell 0 1' })).toBeVisible();
+  await map.getByRole('figure', { name: 'Back' }).locator('[data-map-group="Back"] path').first().click();
+  await expect(map.getByRole('button', { name: 'Back, 1 set' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(map.getByRole('row', { name: 'Pull-up 1 0' })).toBeVisible();
+  await page.evaluate(() => setPeriod(7));
+  await expect(map.getByRole('button', { name: 'Back, 0 sets' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(map.getByText('No logged sets for this group in the selected period.')).toBeVisible();
+});
+
+test('drilldown hints match the buckets and chart motion honors the OS preference', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => setPeriod(30));
+  const weekly = page.locator('.chart-card').filter({ has: page.locator('#weeklyVolumeChart') });
+  await expect(weekly.getByText('Click a bar to highlight workouts that week.')).toBeVisible();
+  expect(await page.evaluate(() => charts.weeklyVolume.config.options.animation)).toBe(false);
+  expect(await page.evaluate(() => charts.weeklyVolume.config.options.plugins.tooltip.callbacks.footer([{ raw: 1 }]))).toContain('that week');
+  await page.evaluate(() => setPeriod(365));
+  await expect(weekly.locator('.desktop-chart-hint')).toBeHidden();
+  expect(await page.evaluate(() => typeof charts.weeklyVolume.config.options.onClick)).toBe('undefined');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => page.evaluate(() => charts.weeklyVolume.config.options.animation.duration)).toBe(180);
+});

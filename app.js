@@ -6999,7 +6999,10 @@ function _highlightWorkoutItems(matchDates) {
       if (!first) first = el;
     }
   });
-  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (first) {
+    const reducedMotion = _local && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    first.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'center' });
+  }
   setTimeout(() => {
     document.querySelectorAll('#workouts-list .workout-item').forEach(el => { el.style.outline = ''; el.style.outlineOffset = ''; });
   }, 2000);
