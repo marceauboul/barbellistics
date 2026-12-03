@@ -8,13 +8,13 @@ Barbellistics analyzes workout history from Liftosaur, Hevy, Strong and Strava w
 
 ## Download and install
 
-**[Download Barbellistics Local 0.2.6](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.6)** — free desktop preview. No coding, terminal, account or subscription needed.
+**[Download Barbellistics Local 0.2.7](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.7)** — free desktop preview. No coding, terminal, account or subscription needed.
 
 | Your computer | Download | Install |
 | --- | --- | --- |
-| Mac with Apple silicon (M-series) | [Mac Apple silicon `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.6/Barbellistics-Local-0.2.6-mac-arm64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
-| Mac with an Intel processor | [Mac Intel `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.6/Barbellistics-Local-0.2.6-mac-x64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
-| Windows PC (Intel/AMD, 64-bit) | [Windows `.exe` installer](https://github.com/marceauboul/barbellistics/releases/download/v0.2.6/Barbellistics-Local-0.2.6-win-x64.exe) | Run the installer, then open **Barbellistics Local**. |
+| Mac with Apple silicon (M-series) | [Mac Apple silicon `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.7/Barbellistics-Local-0.2.7-mac-arm64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
+| Mac with an Intel processor | [Mac Intel `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.7/Barbellistics-Local-0.2.7-mac-x64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
+| Windows PC (Intel/AMD, 64-bit) | [Windows `.exe` installer](https://github.com/marceauboul/barbellistics/releases/download/v0.2.7/Barbellistics-Local-0.2.7-win-x64.exe) | Run the installer, then open **Barbellistics Local**. |
 
 These downloads are **unsigned and not Apple-notarized**. On Mac, after trying
 to open the app, you may need **System Settings → Privacy & Security → Open
