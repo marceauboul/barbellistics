@@ -8,8 +8,9 @@
   const keyOf = exercise => exercise.equipment ? `${exercise.name}, ${exercise.equipment}` : exercise.name;
   const kgOf = (weight, unit) => unit === 'lb' ? weight / 2.20462 : weight;
   const weightIn = (record, unit) => unit === 'lb' ? record.kg * 2.20462 : record.kg;
-  // Compare with a tiny tolerance so equivalent lb/kg values tie predictably.
-  const sameLoad = (a, b) => Math.abs(a - b) < 0.0001;
+  // Rounding an equivalent lb/kg entry to two decimal places can move it by up to 0.005 kg.
+  const LOAD_TOLERANCE_KG = 0.005;
+  const sameLoad = (a, b) => Math.abs(a - b) <= LOAD_TOLERANCE_KG;
   function calendarDay(date) {
     return new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
@@ -35,7 +36,7 @@
   }
   // Keep the first achievement on ties, rather than presenting a repeat as a new PR.
   function bestForReps(records, reps) {
-    return records.filter(r => r.reps === reps).reduce((best, r) => !best || r.kg > best.kg + 0.0001 ? r : best, null);
+    return records.filter(r => r.reps === reps).reduce((best, r) => !best || r.kg > best.kg + LOAD_TOLERANCE_KG ? r : best, null);
   }
   function bestAtWeight(records, kg) {
     return records.filter(r => sameLoad(r.kg, kg)).reduce((best, r) => !best || r.reps > best.reps ? r : best, null);
@@ -60,7 +61,7 @@
       for (const reps of new Set(current.map(record => record.reps))) {
         const best = bestForReps(current, reps);
         const prior = bestForReps(previous, reps);
-        if (prior && best.kg > prior.kg + 0.0001 && bestForReps(earlier, reps)) achievements.set(best, prior);
+        if (prior && best.kg > prior.kg + LOAD_TOLERANCE_KG && bestForReps(earlier, reps)) achievements.set(best, prior);
       }
       for (const kg of loads(current)) {
         const best = bestAtWeight(current, kg);

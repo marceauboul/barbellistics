@@ -96,7 +96,7 @@ test('comparison requires matching earlier evidence and ignores backdated saves'
       firstObservation: count(candidate, []),
       sameDayOnly: count(candidate, [make(3, 85)]),
       differentEquipment: count(candidate, [make(1, 90, 'Dumbbell')]),
-      equivalentWeight: count(candidate, [make(1, 220.462, 'Barbell', 'lb')]),
+      equivalentWeight: count(candidate, [make(1, 220.46, 'Barbell', 'lb')]),
       strongerEarlierSet: count(candidate, [make(1, 105), make(2, 90)]),
       backdatedSession: count(make(2, 100), [make(1, 90)]),
       verifiedMorningSave: count(candidate, [make(1, 90)]),
