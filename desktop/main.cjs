@@ -187,6 +187,10 @@ function installHandlers() {
   });
 }
 
+// Automated test runs can keep windows off screen. Honoured only together with the
+// isolated test data folder, so a normal launch always shows its window.
+const HIDE_WINDOWS = process.env.BARBELLISTICS_HIDE_WINDOWS === '1' && !!process.env.BARBELLISTICS_TEST_DATA_DIR;
+
 async function createWindow() {
   rendererReady = false;
   const mac = process.platform === 'darwin';
@@ -195,13 +199,15 @@ async function createWindow() {
     ...(mac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 20 },
       vibrancy: 'sidebar', visualEffectState: 'followWindow' } : {}),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), nodeIntegration: false,
-      contextIsolation: true, sandbox: true, webSecurity: true, devTools: !app.isPackaged } });
+      contextIsolation: true, sandbox: true, webSecurity: true, devTools: !app.isPackaged,
+      // A never-shown window must still render and run timers at full speed for tests.
+      ...(HIDE_WINDOWS ? { backgroundThrottling: false } : {}) } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
     const target = new URL(url);
     if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();
   });
-  window.once('ready-to-show', () => window.show());
+  if (!HIDE_WINDOWS) window.once('ready-to-show', () => window.show());
   window.on('closed', () => { rendererReady = false; ai?.cancel(); providers?.cancelAll(); });
   window.webContents.on('render-process-gone', () => { ai?.cancel(); providers?.cancelAll(); });
   for (const event of ['focus', 'blur', 'enter-full-screen', 'leave-full-screen']) window.on(event, publishWindowState);
@@ -213,7 +219,7 @@ else {
   app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.focus(); } });
   app.whenReady().then(async () => {
     // The development launcher otherwise keeps Electron's default Dock icon.
-    if (process.platform === 'darwin') app.dock.setIcon(APP_ICON);
+    if (process.platform === 'darwin') { if (HIDE_WINDOWS) app.dock.hide(); else app.dock.setIcon(APP_ICON); }
     if (process.platform === 'win32') app.setAppUserModelId('com.barbellistics.local');
     app.setAboutPanelOptions({ applicationName: 'Barbellistics', applicationVersion: app.getVersion(),
       iconPath: APP_ICON, copyright: 'Barbellistics contributors' });

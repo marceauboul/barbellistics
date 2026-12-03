@@ -314,6 +314,8 @@
       document.body.append(overlay);
     }
     if (!overlay.classList.contains('open')) importReturnFocus = document.activeElement;
+    // Opened from the workout detail, the page may still be inert; the picker sits above it.
+    overlay.inert = false;
     overlay.classList.add('open'); overlay.removeAttribute('aria-hidden');
     document.body.style.overflow = 'hidden';
     renderImportList(overlay);
@@ -568,7 +570,10 @@
         detail.inert = true;
         background.forEach(([el, wasInert]) => { el.inert = wasInert; });
         background = [];
-        if (returnFocus?.isConnected && !returnFocus.inert) returnFocus.focus();
+        // Restore focus only if nothing else (e.g. a sheet opened over it) has taken it.
+        const active = document.activeElement;
+        const free = !active || active === document.body || detail.contains(active);
+        if (free && returnFocus?.isConnected && !returnFocus.inert) returnFocus.focus();
         returnFocus = null;
       }
     }).observe(detail, { attributes: true, attributeFilter: ['class'] });
