@@ -151,6 +151,19 @@
     if (positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance)>Math.max(100,Math.max(a.distance,b.distance)*0.05)) return false;
     return true;
   }
+  // The same device recording uploaded twice to one provider (a re-sync or bulk
+  // re-upload gives it a new activity ID). Only device-timed activities qualify:
+  // an identical start to the second, duration and distance cannot be a second
+  // session. Logged lifting sessions from one app stay separate.
+  const DEVICE_SOURCES = new Set(['strava', 'garmin']);
+  function sameRecording(a, b) {
+    if (a.source !== b.source || !DEVICE_SOURCES.has(a.source)) return false;
+    if (a._timing !== 'recorded' || b._timing !== 'recorded' || a.timePrecision !== 'instant' || b.timePrecision !== 'instant') return false;
+    if (Math.abs(a.date - b.date) > 1000 || !positive(a.duration) || !positive(b.duration) || Math.abs(a.duration - b.duration) > 5) return false;
+    if (a.workoutType !== b.workoutType || (a._sport || null) !== (b._sport || null)) return false;
+    const ad = positive(a.distance) ? a.distance : 0, bd = positive(b.distance) ? b.distance : 0;
+    return Math.abs(ad - bd) <= Math.max(10, Math.max(ad, bd) * 0.005);
+  }
   const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   // These wider rules only offer a comparison. They NEVER combine recordings.
   function reviewMatch(a,b) {
@@ -209,11 +222,11 @@
       _classification:{ type:classification.type, reason:classification.reason, review:!!classification.review, overridden:!!classification.overridden },
       _fieldSources:{ exercises:exerciseRecord.source, ...fieldSources },
     };
-    for (const w of members) {
-      if (w.source === 'strava') result.stravaId = w.stravaId;
-      if (w.source === 'garmin') result.garminId = w.garminId;
-      if (w.source === 'hevy') result.hevyId = w.hevyId || w._sourceId;
-    }
+    // With folded same-source copies, the earliest recording keeps the provider link.
+    const first = source => members.find(w => w.source === source);
+    if (first('strava')) result.stravaId = first('strava').stravaId;
+    if (first('garmin')) result.garminId = first('garmin').garminId;
+    if (first('hevy')) result.hevyId = first('hevy').hevyId || first('hevy')._sourceId;
     // Existing activity screens consume this shape. It is a projection of the
     // same canonical fields, never a second independently deduplicated list.
     const originalActivity=members.find(w=>w.source==='strava') || members.find(w=>w.source==='garmin');
@@ -240,12 +253,27 @@
     const rows = [...seen.values()].sort((a,b) => a.date-b.date || a._recordKey.localeCompare(b._recordKey));
     const excluded = new Set(prefs.keepSeparate), separated=new Set(prefs.separatePairs.map(pair=>pairKey(...pair))), links = new Map(), windowRows = [];
     const blocked=(a,b)=>excluded.has(a._recordKey) || excluded.has(b._recordKey) || separated.has(pairKey(a._recordKey,b._recordKey));
+    // Fold identical same-source copies into their earliest recording first, so
+    // a copy cannot make the cross-source match ambiguous.
+    const copies = new Map(); // representative key -> copy rows
+    const copyKeys = new Set();
+    if (prefs.deduplicate) for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      for (let j = i - 1; j >= 0 && row.date - rows[j].date <= 1000; j--) {
+        const earlier = rows[j];
+        if (copyKeys.has(earlier._recordKey) || blocked(row, earlier) || !sameRecording(row, earlier)) continue;
+        if (!copies.has(earlier._recordKey)) copies.set(earlier._recordKey, []);
+        copies.get(earlier._recordKey).push(row); copyKeys.add(row._recordKey);
+        break;
+      }
+    }
     function addLink(a,b) {
       if (!links.has(a._recordKey)) links.set(a._recordKey,new Map());
       const map = links.get(a._recordKey); if (!map.has(b.source)) map.set(b.source,[]);
       map.get(b.source).push(b._recordKey);
     }
-    if (prefs.deduplicate) for (const row of rows) {
+    const matchRows = rows.filter(row => !copyKeys.has(row._recordKey));
+    if (prefs.deduplicate) for (const row of matchRows) {
       while (windowRows.length && row.date-windowRows[0].date>300000) windowRows.shift();
       if (excluded.has(row._recordKey) || row.timePrecision === 'day') continue;
       for (const other of windowRows) if (!blocked(row,other) && match(row,other)) { addLink(row,other);addLink(other,row); }
@@ -256,12 +284,13 @@
       return forward?.length === 1 && reverse?.length === 1 && forward[0] === b._recordKey && reverse[0] === a._recordKey;
     }
     const groups = [], active = [];
-    for (const row of rows) {
+    for (const row of matchRows) {
       while (active.length && row.date-active[0][0].date>300000) active.shift();
       const candidates = links.has(row._recordKey) ? active.filter(group => group.every(other => unambiguous(row,other))) : [];
       if (candidates.length === 1) candidates[0].push(row);
       else { const group=[row]; groups.push(group);active.push(group); }
     }
+    for (const group of groups) for (const row of [...group]) if (copies.has(row._recordKey)) group.push(...copies.get(row._recordKey));
     const byKey = new Map(groups.flatMap(group => group.map(w => [w._recordKey,group])));
     if (prefs.deduplicate) for (const [left,right] of prefs.links) {
       const a=byKey.get(left), b=byKey.get(right);
