@@ -5901,7 +5901,8 @@ function _buildWDLifting(w, idx) {
 
   const effortHtml = _buildEffortCard(w);
   // Workout content first; the compact session-effort line follows it.
-  return heroHtml + (window.BarbellisticsWorkoutActivity?.section(w) || '') + muscleSummary + chartsRowHtml + intensityHtml + effortHtml + footerHtml + pushLinkHtml + reparseHtml;
+  // Lifting: the sets lead; the heart-rate recording is supporting detail, so it sits after them.
+  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + (window.BarbellisticsWorkoutActivity?.section(w) || '') + effortHtml + footerHtml + pushLinkHtml + reparseHtml;
 }
 
 function _buildWDStrava(w, idx) {
@@ -7040,6 +7041,9 @@ const _proTeaserCopy = {
 
 function switchTab(name, pushState = true) {
   if (!_validTabs.has(name)) name = 'overview';
+  // Changing section closes an open workout (desktop keeps the sidebar usable over it).
+  // Same-tab calls (back/forward between workouts, refreshes) leave it alone.
+  if (name !== (document.body.dataset.activeTab || _getActiveTab()) && document.getElementById('wd-overlay')?.classList.contains('open')) closeWorkoutDetail();
   // The Clients tab exists in the static app shell, but it is never navigable
   // until the owner-only API has authenticated this exact signed-in account.
   if (name === 'clients' && !window.BarbellisticsOwner?.hasAccess()) name = 'overview';

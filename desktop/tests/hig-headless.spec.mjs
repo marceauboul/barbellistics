@@ -368,3 +368,26 @@ test('a strength standard card opens Strength Progress for that lift', async ({ 
   await expect(page.locator('#progress-metric')).toHaveValue('weight');
   expect(errors).toEqual([]);
 });
+
+test('the sidebar stays usable over an open workout and changing section closes it', async ({ page }) => {
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.locator('.workout-header').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => [document.getElementById('desktop-sidebar').inert, document.getElementById('app-header').inert, document.getElementById('dashboard').inert])).toEqual([false, false, true]);
+  await page.locator('[data-desktop-nav="prs"]').click();
+  await expect(page.locator('#wd-overlay')).not.toHaveClass(/open/);
+  await expect(page.locator('#tab-prs')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-desktop-tab', 'prs');
+  expect(await page.evaluate(() => document.getElementById('dashboard').inert)).toBe(false);
+  expect(await page.evaluate(() => location.hash)).toBe('');
+});
+
+test('a lifting workout lists its sets before the heart-rate recording', async ({ page }) => {
+  const order = await page.evaluate(() => {
+    const html = _buildWDLifting({ date: new Date(), source: 'hevy', stravaId: 4242, exercises: [{ name: 'Bench Press', equipment: 'Barbell', muscleGroup: 'Chest', sets: [{ weight: 100, reps: 5, unit: 'kg' }] }] }, 0);
+    return [html.indexOf('Set Breakdown'), html.indexOf('id="wd-recording"')];
+  });
+  expect(order[0]).toBeGreaterThan(-1);
+  expect(order[1]).toBeGreaterThan(order[0]);
+});

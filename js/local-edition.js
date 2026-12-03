@@ -552,8 +552,11 @@
     Object.entries(labels).forEach(([id, label]) => document.getElementById(id)?.setAttribute('aria-label', label));
 
     const detail = document.getElementById('wd-overlay');
+    // On desktop the detail is a pane over the content area only: the sidebar and
+    // toolbar stay usable, and choosing another section closes it (see switchTab).
     detail.setAttribute('role', 'dialog');
-    detail.setAttribute('aria-modal', 'true');
+    detail.setAttribute('aria-modal', 'false');
+    const stayLive = new Set(['desktop-sidebar', 'app-header']);
     detail.setAttribute('aria-labelledby', 'wd-title');
     detail.inert = true;
     let returnFocus = null;
@@ -562,7 +565,7 @@
       const open = detail.classList.contains('open');
       if (open && detail.inert) {
         returnFocus = document.activeElement;
-        background = [...document.body.children].filter(el => el !== detail).map(el => [el, el.inert]);
+        background = [...document.body.children].filter(el => el !== detail && !stayLive.has(el.id)).map(el => [el, el.inert]);
         background.forEach(([el]) => { el.inert = true; });
         detail.inert = false;
         detail.querySelector('.wd-back')?.focus();
