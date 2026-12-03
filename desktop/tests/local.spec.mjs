@@ -161,6 +161,7 @@ test('sample data never writes into the local database', async () => {
   await expect(page.locator('#std-sex-display')).toHaveText('Male');
   await page.locator('[data-desktop-nav="workouts"]').click();
   await page.locator('.workout-header').first().click();
+  await page.locator('.wd-effort-summary').click();
   await page.locator('#local-effort-rating').selectOption('4');
   await page.getByRole('button', { name:'Save focus and rating' }).click();
   await expect(page.locator('#wd-content')).toContainText('40 / 100 · Your rating');

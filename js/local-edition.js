@@ -212,7 +212,7 @@
       steps:['Choose Log a workout and add each exercise with its sets, reps and weight.',
         'Cardio and HIIT can be saved with just a duration.',
         'Optional: fill a workout from a photo or text with your own Claude API key (Settings → AI).'],
-      action:['Log a workout', () => openWorkout()] },
+      action:['Log a workout', async () => { await leaveDemo(); openWorkout(); }] },
   ];
   let importReturnFocus = null;
   function closeImportPicker({ restoreFocus = true } = {}) {
@@ -292,6 +292,8 @@
   function openImportPicker() {
     window.BarbellisticsLocalAI.cancel();
     closeLogWorkout();
+    // The detail overlay marks every other body child inert; close it first.
+    if (document.getElementById('wd-overlay')?.classList.contains('open')) closeWorkoutDetail();
     let overlay = document.getElementById('local-import-overlay');
     if (!overlay) {
       overlay = document.createElement('div'); overlay.id = 'local-import-overlay'; overlay.className = 'log-overlay local-import-overlay';
@@ -748,7 +750,7 @@
     };
     _buildEffortHeroStat = function (workout) {
       if (!workout) return '';
-      const annotations = _usingSampleData ? demoEffortAnnotations : effortAnnotations;
+      const annotations = currentAnnotations();
       const result = window.BarbellisticsLocalEffort.estimate(workout, allWorkouts, annotations);
       if (result.value === null) return '';
       return `<div class="wd-hero-stat wd-hero-effort"><div class="wd-hs-val">${result.value * 10}</div><div class="wd-hs-lbl">Effort / 100</div><div class="wd-hs-sub">${result.source === 'reported' ? 'Your rating' : 'Estimated'}</div></div>`;
