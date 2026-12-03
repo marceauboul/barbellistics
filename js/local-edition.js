@@ -756,6 +756,33 @@
       const summary = `<summary class="wd-effort-summary"><span class="wd-effort-summary-label">Session effort</span><span class="wd-effort-summary-value${scored ? ' is-scored' : ''}">${scored ? headline : 'Not rated'}</span>${meta ? `<span class="wd-effort-summary-meta">${meta}</span>` : ''}<span class="wd-effort-summary-action">${action}</span></summary>`;
       return `<details class="wd-effort-card wd-effort-compact" id="local-effort-panel">${summary}<div class="wd-effort-info wd-effort-body">${scored ? '' : `<p class="local-effort-headline">${headline}</p>`}<p>${explanation}</p><div class="local-effort-fields"><label>Workout focus<select id="local-effort-focus">${options}</select></label><label>Your whole-session rating<select id="local-effort-rating">${scores}</select></label><button type="button" class="btn btn-primary" id="local-effort-save">Save focus and rating</button>${confirm}</div>${noteButton}<p class="local-note">${lines.join('<br>')}</p><details class="wd-effort-formula"><summary>How it's calculated</summary><div class="wd-effort-formula-body">Your session rating is multiplied by 10 for the score. Estimates use the median of nearby confirmed ratings for the same focus and activity, using average heart rate for cardio or mixed sessions and recorded set RPE for matching strength exercises. The app requires at least eight rated comparisons and checks predictions against withheld ratings; the check is not a guarantee of accuracy.</div></details><p class="local-note">Heart rate and set ratings are context; the score does not measure recovery or predict injury. Changing a rating overrides the estimate.</p></div></details>`;
     };
+    // HIIT effort distribution from your own session ratings (or estimates) instead
+    // of the shared percentile score, which the desktop edition leaves empty.
+    const originalCrossfitCharts = renderCrossfitCharts;
+    renderCrossfitCharts = function (acts) {
+      originalCrossfitCharts(acts);
+      const annotations = currentAnnotations();
+      const levels = [['Low (0–25)', '#9ca3af'], ['Moderate (26–50)', '#2196f3'], ['High (51–75)', BRAND.accent], ['Intense (76–100)', '#ef4444'], ['Not rated', 'rgba(148,163,184,.35)']];
+      const counts = [0, 0, 0, 0, 0];
+      const sessions = getFilteredWorkouts().filter(w => w.workoutType === 'hiit');
+      for (const w of sessions) {
+        const { value } = window.BarbellisticsLocalEffort.estimate(w, allWorkouts, annotations);
+        const score = value === null ? null : value * 10;
+        counts[score === null ? 4 : score > 75 ? 3 : score > 50 ? 2 : score > 25 ? 1 : 0]++;
+      }
+      const shown = levels.map((level, i) => [...level, counts[i]]).filter(([, , n], i) => i < 4 || n > 0);
+      upsertChart('crossfitEffortDist', {
+        type: 'doughnut',
+        data: { labels: shown.map(l => l[0]), datasets: [{ data: shown.map(l => l[2]), backgroundColor: shown.map(l => l[1]), borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '40%',
+          plugins: {
+            legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} session${ctx.raw === 1 ? '' : 's'} (${sessions.length ? Math.round(ctx.raw / sessions.length * 100) : 0}%)` } },
+          } },
+      });
+      const tip = document.getElementById('info-tip-crossfitEffort');
+      if (tip) tip.textContent = 'How your HIIT sessions spread across effort levels, from your session ratings (or the estimate where you have not rated one). Rate a session from its workout view.';
+    };
     _buildEffortHeroStat = function (workout) {
       if (!workout) return '';
       const annotations = currentAnnotations();

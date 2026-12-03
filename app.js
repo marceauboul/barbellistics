@@ -8728,7 +8728,9 @@ function renderCrossfitCharts(acts) {
 
   // ── Avg Heart Rate Trend ──────────────────────────────────
   const hrActs = sorted.filter(a => a.average_heartrate);
+  const hrCard = document.getElementById('crossfitHRChart')?.closest('.chart-card');
   if (hrActs.length) {
+    if (hrCard) hrCard.style.display = ''; // a period without HR hid it; show it again
     charts.crossfitHRChart = upsertChart('crossfitHR', {
       type: 'line',
       data: {

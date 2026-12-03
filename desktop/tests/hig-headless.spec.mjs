@@ -391,3 +391,21 @@ test('a lifting workout lists its sets before the heart-rate recording', async (
   expect(order[0]).toBeGreaterThan(-1);
   expect(order[1]).toBeGreaterThan(order[0]);
 });
+
+test('HIIT shows all four charts, with effort from session ratings, and heart rate returns after an empty period', async ({ page }, info) => {
+  await page.locator('[data-desktop-nav="crossfit"]').click();
+  const visible = () => page.evaluate(() => [...document.querySelectorAll('#crossfit-content .chart-card')].map(c => getComputedStyle(c).display !== 'none'));
+  await expect.poll(visible).toEqual([true, true, true, true]);
+  const effort = await page.evaluate(() => {
+    const chart = Chart.getChart(document.getElementById('crossfitEffortDistChart'));
+    return { total: chart.data.datasets[0].data.reduce((a, b) => a + b, 0), sessions: getFilteredWorkouts().filter(w => w.workoutType === 'hiit').length };
+  });
+  expect(effort.sessions).toBeGreaterThan(0);
+  expect(effort.total).toBe(effort.sessions);
+  await expect(page.locator('#info-tip-crossfitEffort')).toContainText('session ratings');
+  // A render without heart-rate data hides the HR card; the next render with data brings it back.
+  await page.evaluate(() => { renderCrossfitCharts([]); renderCrossfitSection(); });
+  await expect.poll(visible).toEqual([true, true, true, true]);
+  await page.waitForTimeout(400);
+  await page.locator('#crossfit-content').screenshot({ path: info.outputPath('hiit.png') });
+});
