@@ -169,7 +169,8 @@ body.local-edition {
 .local-edition .btn-secondary:hover { background: var(--surface2); opacity: 1; }
 #desktop-new-workout { display: flex; align-items: center; gap: 6px; min-height: 31px; white-space: nowrap; }
 #desktop-new-workout svg { width: 14px; height: 14px; }
-.local-edition[data-desktop-tab="settings"] #header-period, .local-edition[data-desktop-tab="welcome"] #header-period { display: none; }
+.local-edition[data-desktop-tab="settings"] #header-period, .local-edition[data-desktop-tab="welcome"] #header-period,
+.local-edition[data-desktop-tab="prs"] #header-period, .local-edition[data-desktop-tab="progress"] #header-period, .local-edition[data-desktop-tab="standards"] #header-period { display: none; }
 .local-edition.desktop-sidebar-collapsed { --desktop-sidebar-width: 0px; }
 .local-edition.desktop-sidebar-collapsed #desktop-sidebar { width: 232px; transform: translateX(-100%); }
 .local-edition[data-platform="darwin"].desktop-sidebar-collapsed #app-header { padding-left: 104px; }

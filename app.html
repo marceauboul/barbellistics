@@ -384,6 +384,11 @@
           <option value="reps">Total Reps</option>
           <option value="maxRepsInSet">Max Reps in One Set</option>
         </select>
+        <div class="metric-toggle progress-range" role="group" aria-label="Range" style="margin:0 0 0 auto">
+          <button type="button" class="mtog" data-progress-range="91">3M</button>
+          <button type="button" class="mtog" data-progress-range="365">1Y</button>
+          <button type="button" class="mtog active" data-progress-range="all">All</button>
+        </div>
       </div>
       <div class="chart-wrap tall"><canvas id="progressChart"></canvas></div>
     </div>
@@ -429,7 +434,7 @@
         <table>
           <thead><tr>
             <th>Exercise</th><th>Best Set</th><th id="pr-rm-header">Est. 1RM</th>
-            <th>Date</th><th title="Median of the last 4 weeks vs the first 4 weeks of the selected period (halves for periods under 8 weeks). Hover a value for its basis.">Period Change</th><th id="pr-trend-header" title="e1RM trajectory over the selected period">Trend (period)</th>
+            <th>Date</th><th title="Median of the last 4 weeks vs the first 4 weeks of the last 12 weeks. Hover a value for its basis.">12-wk Change</th><th id="pr-trend-header" title="e1RM trajectory over the last 12 weeks">Trend (12 wks)</th>
           </tr></thead>
           <tbody id="pr-table-body"></tbody>
         </table>
@@ -481,12 +486,17 @@
           <strong id="std-sex-display">--</strong> · <strong id="std-age-display">--</strong> · <strong id="std-bw-display">--</strong>
           <a href="#" onclick="event.preventDefault();switchTab('settings');switchSettingsTab('preferences')" style="margin-left:8px;color:var(--accent);font-size:var(--fs-sm);text-decoration:none">Edit in Settings</a>
         </span>
-        <div class="metric-toggle" style="margin-left:auto">
+        <div class="metric-toggle std-window-toggle" role="group" aria-label="Time basis" style="margin-left:auto">
+          <button type="button" class="mtog active" data-std-window="recent">Last 12 months</button>
+          <button type="button" class="mtog" data-std-window="all">All time</button>
+        </div>
+        <div class="metric-toggle">
           <button class="mtog active" onclick="setStdMetric('e1rm',this)">Est. 1RM</button>
           <button class="mtog" onclick="setStdMetric('true-max',this)">True Max</button>
         </div>
       </div>
 
+      <p class="std-window-note" id="std-window-note"></p>
       <div id="std-bars-container"></div>
     </div>
   </div>

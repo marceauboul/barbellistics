@@ -1761,7 +1761,7 @@ function refreshAllCharts() {
   updateHybridTabVisibility();
   const fw = getFilteredWorkouts();
   updatePeriodInfo();
-  if (!fw.length && !['cardio','crossfit','endurance','comparison','standards'].includes(_getActiveTab())) return;
+  if (!fw.length && !['cardio','crossfit','endurance','comparison','standards','prs','progress'].includes(_getActiveTab())) return;
   if (fw.length) renderStats(fw);           // shared stats; each tab handles its empty state
   const activeTab = _getActiveTab();
   _tabDirty[activeTab] = false;
@@ -2752,7 +2752,7 @@ function isHeadlineLift(record) {
 // compare the median of the last 4 weeks with the median of the first 4 weeks.
 // Short periods fall back to halves, and very few sessions to first vs last.
 const TREND_WINDOW_DAYS = 28;
-function periodTrend(hist, valueOf) {
+function periodTrend(hist, valueOf, windowLabel = 'the selected period') {
   const pts = (hist || []).map(h => ({ t: +h.date, v: valueOf(h) }))
     .filter(p => Number.isFinite(p.t) && Number.isFinite(p.v) && p.v > 0)
     .sort((a, b) => a.t - b.t);
@@ -2769,18 +2769,18 @@ function periodTrend(hist, valueOf) {
     early = pts.filter(p => p.t < first + win);
     late = pts.filter(p => p.t > last - win);
     basis = 'last 4 wks vs first 4 wks';
-    basisLong = 'Median of sessions in the last 4 weeks vs the first 4 weeks of the selected period';
+    basisLong = `Median of sessions in the last 4 weeks vs the first 4 weeks of ${windowLabel}`;
   } else if (pts.length >= 4) {
     const half = Math.floor(pts.length / 2);
     early = pts.slice(0, half);
     late = pts.slice(pts.length - half);
     basis = '2nd half vs 1st half';
-    basisLong = 'Median of the later half of sessions vs the earlier half in the selected period (period shorter than 8 weeks)';
+    basisLong = `Median of the later half of sessions vs the earlier half in ${windowLabel} (window shorter than 8 weeks)`;
   } else {
     early = [pts[0]];
     late = [pts[pts.length - 1]];
     basis = 'last vs first session';
-    basisLong = 'Last session vs first session in the selected period (too few sessions for a windowed comparison)';
+    basisLong = `Last session vs first session in ${windowLabel} (too few sessions for a windowed comparison)`;
   }
   const from = median(early), to = median(late);
   return { pct: ((to - from) / from) * 100, from, to, basis, basisLong };
@@ -4030,9 +4030,11 @@ function _initExerciseCombo() {
 }
 
 function _getExAllSets(exKey) {
-  // Returns all individual work sets for an exercise, respecting the date filter
+  // Returns all individual work sets for an exercise within the Strength Progress range
   const result = [];
-  for (const w of getFilteredWorkouts()) {
+  const start = progressRangeStart();
+  for (const w of allLiftWorkouts()) {
+    if (start && w.date < start) continue;
     for (const ex of w.exercises) {
       const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
       if (key !== exKey) continue;
@@ -4057,7 +4059,7 @@ function renderProgressStats(exKey, hist) {
   const totalVol = hist.reduce((a, h) => a + h.totalVolume, 0);
   const totalReps = hist.reduce((a, h) => a + h.totalReps, 0);
   const avgSets = (hist.reduce((a, h) => a + h.sets, 0) / hist.length).toFixed(1);
-  const trend = periodTrend(hist, h => h.maxE1RM);
+  const trend = periodTrend(hist, h => h.maxE1RM, PROGRESS_RANGES[_progressRange].label);
   const trendHtml = trend
     ? `<span style="color:${trend.pct > 0.05 ? 'var(--green)' : trend.pct < -0.05 ? 'var(--red)' : 'var(--muted)'}">${trend.pct >= 0 ? '+' : ''}${trend.pct.toFixed(1)}%</span> <span class="trend-basis">${escapeHtml(trend.basis)}</span>`
     : '';
@@ -4071,10 +4073,45 @@ function renderProgressStats(exKey, hist) {
   `;
 }
 
+// Strength Progress has its own range (3M / 1Y / All), independent of the toolbar period.
+const PROGRESS_RANGES = { '91': { days: 91, label: 'the last 3 months' }, '365': { days: 365, label: 'the last 12 months' }, all: { days: null, label: 'your full history' } };
+let _progressRange = (() => {
+  try { const saved = localStorage.getItem('barbellistics_progress_range'); return PROGRESS_RANGES[saved] ? saved : 'all'; }
+  catch (e) { console.warn('Could not read the saved progress range:', e); return 'all'; }
+})();
+function progressRangeStart() {
+  const days = PROGRESS_RANGES[_progressRange].days;
+  return days ? new Date(Date.now() - days * 86400000) : null;
+}
+function progressHistory(exKey) {
+  const start = progressRangeStart();
+  return start ? getExerciseHistory(exKey).filter(h => h.date >= start) : getExerciseHistory(exKey);
+}
+function syncProgressRangeButtons() {
+  document.querySelectorAll('[data-progress-range]').forEach(b => {
+    const on = b.dataset.progressRange === _progressRange;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+function setProgressRange(range) {
+  if (!PROGRESS_RANGES[range]) return;
+  _progressRange = range;
+  try { localStorage.setItem('barbellistics_progress_range', range); }
+  catch (e) { console.warn('Could not save the progress range:', e); }
+  syncProgressRangeButtons();
+  renderProgressChart();
+}
+document.addEventListener('click', event => {
+  const btn = event.target.closest?.('[data-progress-range]');
+  if (btn) setProgressRange(btn.dataset.progressRange);
+});
+
 function renderProgressChart() {
   const exKey = _selectedExercise;
   const metric = document.getElementById('progress-metric').value;
-  const hist = getFilteredExerciseHistory(exKey);
+  syncProgressRangeButtons();
+  const hist = progressHistory(exKey);
   const labels = hist.map(h => localDateStr(h.date));
   const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps, maxRepsInSet: h => h.maxRepsInSet };
   const data = hist.map(metricFn[metric]);
@@ -4225,10 +4262,10 @@ function renderPRStats(fw) {
   const top3 = muscles.slice(0, 3).join(', ');
   const metricLabel = isTrueMode ? 'True Max' : 'e1RM';
 
-  // Period trend analysis (same robust comparison as the table and Strength Progress)
+  // Recent trend: the same robust comparison as the table, over the last 12 weeks
   let improving = 0, declining = 0, totalPct = 0, trendCount = 0;
   for (const p of prs) {
-    const trend = periodTrend(getFilteredExerciseHistory(p.key), h => isTrueMode ? h.maxWeight : h.maxE1RM);
+    const trend = periodTrend(recentExerciseHistory(p.key), h => isTrueMode ? h.maxWeight : h.maxE1RM, STRENGTH_RECENT_LABEL);
     if (!trend) continue;
     totalPct += trend.pct;
     trendCount++;
@@ -4242,8 +4279,8 @@ function renderPRStats(fw) {
   document.getElementById('pr-stats').innerHTML = `
     <div class="stat-card accent"><div class="label">Exercises Tracked</div><div class="value">${totalExercises}</div><div class="sub">with records</div></div>
     <div class="stat-card green" title="${escapeHtml(headlineTitle)}"><div class="label">Highest ${metricLabel}</div><div class="value">${best ? `${isTrueMode ? '' : e1rmApproxMark(best.reps)}${bestVal} ${best.unit}` : '—'}</div><div class="sub">${best ? escapeHtml(best.name) + ' · compound lifts' : 'No free-weight compound lifts'}</div></div>
-    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining' : 'in current period'}</div></div>
-    <div class="stat-card purple" title="Average across exercises of the median of the last 4 weeks vs the first 4 weeks of the period"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">across all exercises</div></div>
+    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining · ' : ''}last 12 weeks</div></div>
+    <div class="stat-card purple" title="Average across exercises of the median of the last 4 weeks vs the first 4 weeks of the last 12 weeks"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">last 12 weeks · all exercises</div></div>
     <div class="stat-card"><div class="label">Muscle Groups</div><div class="value">${muscles.length}</div><div class="sub">${escapeHtml(top3)}</div></div>
   `;
 }
@@ -4269,7 +4306,8 @@ function setPRMode(mode, btn) {
   renderPRRows(group && group !== 'All' ? prs.filter(p => p.muscleGroup === group) : prs);
 }
 
-function renderPRTable(fw) {
+function renderPRTable() {
+  const fw = allLiftWorkouts(); // all-time, independent of the toolbar period
   renderPRStats(fw);
   const prs = _prMode === 'true' ? getAllTrueMaxes(fw) : getAllPRs(fw);
   const muscles = [...new Set(prs.map(p => p.muscleGroup))].sort();
@@ -4317,11 +4355,24 @@ function getFilteredExerciseHistory(exKey) {
   return getExerciseHistory(exKey).filter(h => (!start || h.date >= start) && (!end || h.date <= end));
 }
 
+// Strength tabs (Personal Records, Strength Progress, Strength Standards) use
+// fixed time bases instead of the toolbar period: a record is a record however
+// old it is, and "recent change" always means the last 12 weeks.
+const STRENGTH_RECENT_WEEKS = 12;
+const STRENGTH_RECENT_LABEL = 'the last 12 weeks';
+function allLiftWorkouts() {
+  return (allWorkouts.length ? allWorkouts : workouts).filter(w => w.exercises && w.exercises.length > 0);
+}
+function recentExerciseHistory(exKey, weeks = STRENGTH_RECENT_WEEKS) {
+  const start = new Date(Date.now() - weeks * 7 * 86400000);
+  return getExerciseHistory(exKey).filter(h => h.date >= start);
+}
+
 function renderPRRows(prs) {
   const isTrueMode = _prMode === 'true';
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
-    const hist = getFilteredExerciseHistory(p.key);
-    const trend = periodTrend(hist, h => isTrueMode ? h.maxWeight : h.maxE1RM);
+    const hist = recentExerciseHistory(p.key);
+    const trend = periodTrend(hist, h => isTrueMode ? h.maxWeight : h.maxE1RM, STRENGTH_RECENT_LABEL);
     const pct = trend ? trend.pct.toFixed(1) : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const pctColor = pct !== null ? (+pct > 0 ? 'var(--green)' : +pct < 0 ? 'var(--red)' : 'var(--muted)') : '';
@@ -4717,6 +4768,11 @@ function renderMonthlyMuscleChart(fw) {
 let _workoutsListFW = [];
 let _activeMuscleFilters = new Set();
 let _stdMetric = 'e1rm'; // 'e1rm' or 'true-max'
+// Standards compare current strength: best of the last 12 months by default, or all-time.
+let _stdWindow = (() => {
+  try { return localStorage.getItem('barbellistics_std_window') === 'all' ? 'all' : 'recent'; }
+  catch (e) { console.warn('Could not read the saved standards window:', e); return 'recent'; }
+})();
 
 function setWorkoutTypeFilter(type, btn) {
   activeWorkoutTypeFilter = type;
@@ -7007,6 +7063,7 @@ function switchTab(name, pushState = true) {
   if (tabBtn) { tabBtn.classList.add('active'); tabBtn.setAttribute('aria-current', 'page'); }
   const tabEl = document.getElementById(`tab-${name}`);
   if (tabEl) tabEl.classList.add('active');
+  document.body.dataset.activeTab = name; // CSS hides the period filter on tabs that ignore it
   syncMobBar(name);
   if (name === 'settings') {
     _initSettingsUI();
@@ -9120,7 +9177,7 @@ function _stdBarHTML(std, curVal, prevVal) {
     ...(std.p100 != null ? [{ label: 'Elite', value: std.p100 }] : []),
   ];
   const next = curVal == null ? null : levels.find(level => curVal < level.value);
-  const summary = curVal == null ? 'No lift recorded for this period' : next
+  const summary = curVal == null ? (_stdWindow === 'all' ? 'No lift recorded yet' : 'No lift in the last 12 months') : next
     ? `${next.value - curVal} ${dispUnit()} to ${next.label} (${next.value} ${dispUnit()})`
     : 'Highest reference level reached';
   const marker = curVal == null ? '' : `<span class="std-scale-marker" style="left:${position(curVal)}%" aria-hidden="true"></span>`;
@@ -9148,9 +9205,47 @@ function setStdMetric(metric, btn) {
   renderStrengthStandards(getFilteredWorkouts());
 }
 
+function setStdWindow(win) {
+  if (win !== 'recent' && win !== 'all') return;
+  _stdWindow = win;
+  try { localStorage.setItem('barbellistics_std_window', win); }
+  catch (e) { console.warn('Could not save the standards window:', e); }
+  renderStrengthStandards(getFilteredWorkouts());
+}
+document.addEventListener('click', event => {
+  const btn = event.target.closest?.('[data-std-window]');
+  if (btn) setStdWindow(btn.dataset.stdWindow);
+});
+
+// Current and comparison workouts for Strength Standards. Independent of the
+// toolbar period: "recent" = last 12 months vs the 12 months before;
+// "all" = all-time best vs your all-time best as of a year ago.
+function strengthStandardsWindows() {
+  const yearAgo = Date.now() - 365 * 86400000;
+  const twoYearsAgo = Date.now() - 2 * 365 * 86400000;
+  const src = allLiftWorkouts();
+  if (_stdWindow === 'all') return { cur: src, prev: src.filter(w => +w.date < yearAgo) };
+  return { cur: src.filter(w => +w.date >= yearAgo), prev: src.filter(w => +w.date >= twoYearsAgo && +w.date < yearAgo) };
+}
+
 function renderStrengthStandards(fw) {
   const container = document.getElementById('std-bars-container');
   if (!container) return;
+
+  // Time basis: fixed windows, independent of the toolbar period.
+  document.querySelectorAll('[data-std-window]').forEach(b => {
+    const on = b.dataset.stdWindow === _stdWindow;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const winNote = document.getElementById('std-window-note');
+  if (winNote) {
+    const recentEmpty = _stdWindow === 'recent' && !strengthStandardsWindows().cur.length;
+    winNote.textContent = _stdWindow === 'all'
+      ? 'All-time best, compared with your all-time best a year ago.'
+      : recentEmpty ? 'No lifts logged in the last 12 months. Choose All time to see your best ever.'
+      : 'Best of the last 12 months, compared with the 12 months before.';
+  }
 
   // Display profile info
   const sexDisplay = document.getElementById('std-sex-display');
@@ -9179,8 +9274,9 @@ function renderStrengthStandards(fw) {
   const unit = dispUnit();
   const isKg = unit === 'kg';
 
-  // Current period PRs (estimated 1RM or true max based on toggle)
-  const curPRs = _stdMetric === 'true-max' ? getAllTrueMaxes(fw) : getAllPRs(fw);
+  // Current PRs in the standards window (estimated 1RM or true max based on toggle)
+  const { cur: curWs, prev: prevWs } = strengthStandardsWindows();
+  const curPRs = _stdMetric === 'true-max' ? getAllTrueMaxes(curWs) : getAllPRs(curWs);
   const curMap = {};
   for (const pr of curPRs) {
     const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];
@@ -9191,12 +9287,9 @@ function renderStrengthStandards(fw) {
     }
   }
 
-  // Previous period PRs
-  const prevRange = getPreviousPeriodRange();
+  // Comparison PRs: the same window ending a year ago
   const prevMap = {};
-  if (prevRange) {
-    const src = allWorkouts.length ? allWorkouts : workouts;
-    const prevWs = src.filter(w => w.date >= prevRange.start && w.date <= prevRange.end && w.exercises?.length);
+  if (prevWs.length) {
     const prevPRs = _stdMetric === 'true-max' ? getAllTrueMaxes(prevWs) : getAllPRs(prevWs);
     for (const pr of prevPRs) {
       const sn = EXERCISE_TO_STANDARD[pr.name.toLowerCase()];

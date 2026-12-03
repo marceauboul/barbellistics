@@ -1628,3 +1628,14 @@ input, select, textarea { font-size: var(--fs-xl); }
   .duplicate-decision { flex-wrap: wrap; }
   .workout-provenance li > label { flex-basis: 100%; }
 }
+
+/* Strength tabs use fixed time bases (all-time records, last 12 weeks, own ranges);
+   the toolbar period doesn't apply there, so it is hidden instead of silently ignored. */
+body[data-active-tab="prs"] #header-period,
+body[data-active-tab="progress"] #header-period,
+body[data-active-tab="standards"] #header-period { visibility: hidden; }
+body[data-active-tab="prs"] #period-info,
+body[data-active-tab="progress"] #period-info,
+body[data-active-tab="standards"] #period-info { display: none; }
+.std-window-note { margin: 10px 0 14px; font-size: var(--fs-sm); color: var(--muted); }
+.std-window-toggle .mtog { white-space: nowrap; }

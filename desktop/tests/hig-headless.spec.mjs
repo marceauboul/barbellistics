@@ -309,3 +309,34 @@ test('sidebar fits an 800px window and becomes an icon rail in narrow windows', 
   await page.setViewportSize({ width: 900, height: 420 });
   await expect(page.locator('.desktop-navigation')).toHaveClass(/desktop-scroll-down/);
 });
+
+test('strength tabs ignore the toolbar period and use fixed time bases', async ({ page }) => {
+  await page.evaluate(() => setPeriodFromSelect('28'));
+  await page.locator('[data-desktop-nav="prs"]').click();
+  await expect(page.locator('#header-period')).toBeHidden();
+  const counts = await page.evaluate(() => ({
+    rows: document.querySelectorAll('#pr-table-body tr').length,
+    allTime: getAllPRs(allLiftWorkouts()).length,
+  }));
+  expect(counts.rows).toBe(counts.allTime);
+  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (12 wks)');
+
+  await page.locator('[data-desktop-nav="progress"]').click();
+  await expect(page.locator('#header-period')).toBeHidden();
+  await expect(page.locator('[data-progress-range="all"]')).toHaveAttribute('aria-pressed', 'true');
+  const sessions = () => page.locator('#progress-stats .stat-card .value').first().textContent().then(Number);
+  const all = await sessions();
+  await page.locator('[data-progress-range="91"]').click();
+  await expect(page.locator('[data-progress-range="91"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await sessions()).toBeLessThan(all);
+
+  await page.locator('[data-desktop-nav="standards"]').click();
+  await expect(page.locator('#header-period')).toBeHidden();
+  await expect(page.locator('#std-window-note')).toContainText('last 12 months');
+  await page.locator('[data-std-window="all"]').click();
+  await expect(page.locator('#std-window-note')).toContainText('All-time best');
+  await expect(page.locator('[data-std-window="all"]')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await expect(page.locator('#header-period')).toBeVisible();
+});
