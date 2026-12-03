@@ -583,3 +583,23 @@ body.local-edition {
 :root.local-app[data-theme="dark"] { --cat-lifting: #ef9a62; --cat-cardio: #6ba8ed; --cat-hiit: #b19adb; }
 /* All Workouts summary strip: same surface as the desktop metric cards. */
 .local-edition .wk-summary-strip { border-radius: 12px; box-shadow: var(--shadow); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--accent) 6%)); }
+
+
+/* Local exercise name matching */
+#settings-exercise-aliases .local-alias-controls {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+}
+#settings-exercise-aliases .local-alias-controls label {
+  display:flex; flex-direction:column; gap:6px;
+}
+#settings-exercise-aliases select { width:100%; min-width:0; }
+#settings-exercise-aliases .local-alias-list { list-style:none; padding:0; margin:12px 0 18px; }
+#settings-exercise-aliases .local-alias-list li {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:8px; padding:8px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere;
+}
+#local-alias-confirmation { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); }
+#local-alias-status:empty { margin:0; }
+@media(max-width:650px) {
+  #settings-exercise-aliases .local-alias-controls { grid-template-columns:minmax(0,1fr); }
+}

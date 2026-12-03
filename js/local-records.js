@@ -5,7 +5,8 @@
     const normalized = String(unit || '').toLowerCase().replace(/s$/, '');
     return normalized === 'lb' || normalized === 'kg' ? normalized : null;
   }
-  const keyOf = exercise => exercise.equipment ? `${exercise.name}, ${exercise.equipment}` : exercise.name;
+  const keyOf = exercise => window.BarbellisticsExerciseAliases?.keyFor(exercise)
+    ?? (exercise.equipment ? `${exercise.name}, ${exercise.equipment}` : exercise.name);
   const kgOf = (weight, unit) => unit === 'lb' ? weight / 2.20462 : weight;
   const weightIn = (record, unit) => unit === 'lb' ? record.kg * 2.20462 : record.kg;
   // Rounding an equivalent lb/kg entry to two decimal places can move it by up to 0.005 kg.
@@ -100,7 +101,7 @@
       <div class="local-records-grid">
         <article><h4>Heaviest set for your reps</h4><label>Exact reps<input id="local-records-reps" type="number" min="1" step="1" value="5"></label><div id="local-records-rep-result" aria-live="polite"></div></article>
         <article><h4>Most reps at your weight</h4><label>Logged weight<select id="local-records-weight"></select></label><div id="local-records-weight-result" aria-live="polite"></div></article>
-      </div><p class="local-records-note">Weighted work sets only, with known lb/kg units and positive whole reps. Equipment stays separate. Assisted, bodyweight-only, warm-up, unfinished, invalid and future sets are excluded. Ties show the first achievement. Your 1RM estimates remain below.</p>`;
+      </div><p class="local-records-note">Weighted work sets only, with known lb/kg units and positive whole reps. Equipment stays separate unless you link exercise names in Settings. Assisted, bodyweight-only, warm-up, unfinished, invalid and future sets are excluded. Ties show the first achievement. Your 1RM estimates remain below.</p>`;
     document.getElementById('tab-prs').prepend(cabinet);
     cabinet.addEventListener('change', event => {
       if (event.target.id === 'local-records-exercise') { selectedExercise = event.target.value; selectedLoad = null; selectedReps = null; render(); }

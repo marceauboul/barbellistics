@@ -11,7 +11,7 @@ const target = join(root, 'desktop/ui');
 await rm(target, { recursive: true, force: true });
 await mkdir(join(target, 'js'), { recursive: true });
 await mkdir(join(target, 'vendor'), { recursive: true });
-for (const file of ['app.js', 'app.css', 'icon.svg', 'js/workout-model.js', 'js/workout-activity-data.js', 'js/workout-activity.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-updates.js', 'js/local-effort.js', 'js/local-settings.js', 'js/local-records.js', 'js/local-records.css', 'js/local-hybrid.js', 'js/local-hybrid.css', 'js/local-edition.js', 'js/local-edition.css', 'js/local-overview.js', 'js/local-overview.css', 'js/local-training-visuals.js', 'js/local-training-visuals.css']) {
+for (const file of ['app.js', 'app.css', 'icon.svg', 'js/workout-model.js', 'js/workout-activity-data.js', 'js/workout-activity.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-updates.js', 'js/local-effort.js', 'js/local-settings.js', 'js/local-exercise-aliases.js', 'js/local-records.js', 'js/local-records.css', 'js/local-hybrid.js', 'js/local-hybrid.css', 'js/local-edition.js', 'js/local-edition.css', 'js/local-overview.js', 'js/local-overview.css', 'js/local-training-visuals.js', 'js/local-training-visuals.css']) {
   await copyFile(join(root, file), join(target, file));
 }
 await copyFile(join(root, 'public/logo-hd.png'), join(target, 'app-icon.png'));
@@ -22,7 +22,7 @@ html = html.replace('</head>', '<link rel="stylesheet" href="js/local-overview.c
 html = html.replace('<script src="js/local-edition.js"></script>', '<script src="js/local-edition.js"></script>\n<script src="js/local-overview.js"></script>');
 html = html.replace('</head>', '<link rel="stylesheet" href="js/local-training-visuals.css">\n</head>');
 html = html.replace('<script src="js/local-overview.js"></script>', '<script src="js/local-overview.js"></script>\n<script src="js/local-training-visuals.js"></script>');
-html = html.replace('<script src="js/local-edition.js"></script>', '<script src="js/local-effort.js"></script>\n<script src="js/local-settings.js"></script>\n<script src="js/local-edition.js"></script>');
+html = html.replace('<script src="js/local-edition.js"></script>', '<script src="js/local-effort.js"></script>\n<script src="js/local-settings.js"></script>\n<script src="js/local-exercise-aliases.js"></script>\n<script src="js/local-edition.js"></script>');
 html = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.0\/dist\/chart\.umd\.min\.js"[^>]*><\/script>/,
   '<script src="vendor/chart.umd.js"></script>');
 html = html.replace(/<script src="https:[^"]*supabase[^\n]+\n/g, '')
