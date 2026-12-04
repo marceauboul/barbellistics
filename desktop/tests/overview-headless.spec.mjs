@@ -28,31 +28,38 @@ test.beforeEach(async ({ page }) => {
 });
 
 
-test('overview summarizes sample history and preserves all original charts', async ({page})=>{
-  await expect(page.locator('#athlete-overview')).toContainText('Your last 28 days');
-  expect(await page.evaluate(() => !!(document.getElementById('athlete-overview').compareDocumentPosition(document.getElementById('stats-grid')) & Node.DOCUMENT_POSITION_PRECEDING))).toBe(true);
+test('training at a glance has its own tab and preserves all original charts', async ({page})=>{
+  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
+  await expect(page.locator('#athlete-overview')).toContainText('YOUR LAST 28 DAYS');
+  await expect(page.locator('#tab-overview #athlete-overview')).toHaveCount(0);
+  await expect(page.locator('#period-info')).toBeHidden();
   await expect(page.locator('#athlete-overview')).toContainText('SAMPLE LIBRARY');
   await expect(page.locator('#weeklyVolumeChart')).toBeAttached();
   await expect(page.locator('#calendar-wrap')).toBeAttached();
   await page.locator('#athlete-overview-period').selectOption('7');
-  await expect(page.locator('#athlete-overview')).toContainText('Your last 7 days');
+  await expect(page.locator('#athlete-overview')).toContainText('YOUR LAST 7 DAYS');
   await page.getByRole('button',{name:'Explore strength progress',exact:true}).click();
   await expect(page.locator('#tab-progress')).toBeVisible();
 });
 test('overview clears stale results, escapes names and keeps chart period separate', async ({page})=>{
+  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
   await page.evaluate(()=>{
     const d=new Date();
     allWorkouts=[{date:d,name:'<img src=x onerror=alert(1)>',workoutType:'cardio',exercises:[]}];
     refreshAllCharts();
   });
   await expect(page.locator('.athlete-overview-metrics article').first()).toContainText('1');
+  await expect(page.locator('.glance-day')).toHaveCount(28);
+  await expect(page.locator('.glance-day.is-recorded')).toHaveCount(1);
+  await expect(page.locator('.glance-orbit')).toHaveAttribute('aria-label', '1 day with training out of 28');
   await expect(page.locator('#athlete-overview')).toContainText('1 of 1 sessions have no recorded duration');
-  await expect(page.locator('.athlete-overview-latest img')).toHaveCount(0);
+  await expect(page.locator('.glance-latest img')).toHaveCount(0);
   await page.evaluate(()=>{allWorkouts=[];refreshAllCharts();});
   await expect(page.locator('.athlete-overview-metrics article').first().locator('strong')).toHaveText('0');
   await expect(page.locator('#athlete-overview')).toContainText('No workouts recorded in this window');
 });
 test('overview fits narrow and wide windows in both appearances', async ({page})=>{
+  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
   for(const width of [1380,780,520]) for(const theme of ['light','dark']) {
     await page.setViewportSize({width,height:940});
     await page.evaluate(theme=>applyTheme(theme,false),theme);
@@ -61,6 +68,7 @@ test('overview fits narrow and wide windows in both appearances', async ({page})
   }
 });
 test('each improvement opens its exact current or previous workout', async ({page})=>{
+  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
   await page.evaluate(()=>{
     const make=(ago,id,weight)=>{const date=new Date();date.setDate(date.getDate()-ago);return {date,source:'manual',_sourceId:id,name:id,dayName:id,workoutType:'weightlifting',duration:3600,exercises:[{name:'Back Squat',equipment:'Barbell',sets:[{reps:5,weight,unit:'kg'}]}]};};
     allWorkouts=[make(35,'Previous evidence',100),make(2,'Current evidence',110)];
@@ -72,7 +80,7 @@ test('each improvement opens its exact current or previous workout', async ({pag
   await page.evaluate(()=>closeWorkoutDetail());
   expect(await page.evaluate(()=>activePeriod)).toBe(7);
   expect(await page.evaluate(()=>_wlFiltered[0].sentinel)).toBe(true);
-  await expect(page.locator('#tab-overview')).toBeVisible();
+  await expect(page.locator('#tab-highlights')).toBeVisible();
   await page.getByRole('button',{name:'Previous workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Previous evidence');
 });

@@ -17,6 +17,7 @@
   const railQuery = window.matchMedia('(max-width: 999px)');
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    highlights: '<path d="m12 3 1.8 5.4L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.6L12 3ZM19 16l.7 2.1L22 19l-2.3.8L19 22l-.7-2.2L16 19l2.3-.9L19 16Z"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     volume: '<path d="M5 20V11M12 20V4M19 20V8"/>',
     musclemap: '<circle cx="12" cy="4" r="2"/><path d="M8 9l4-2 4 2 2 5M8 9l-2 5m2-5 1 6-1 6m8-12-1 6 1 6m-7-6h6"/>',
@@ -37,6 +38,7 @@
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
   const navigation = [
     ['overview', 'Overview'],
+    ['highlights', 'Training at a Glance'],
     ['workouts', 'All Workouts'],
     ['volume', 'Volume & Frequency'],
     ['musclemap', 'Muscle Map'],
@@ -477,7 +479,7 @@
       const item = button(label, () => navigate(name));
       item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
       item.innerHTML = `${icon(name)}<span>${label}</span>`;
-      const group = name === 'settings' ? 'settings' : ['overview','workouts','comparison'].includes(name) ? 'library' :
+      const group = name === 'settings' ? 'settings' : ['overview','highlights','workouts','comparison'].includes(name) ? 'library' :
         ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
