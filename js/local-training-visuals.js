@@ -2,6 +2,18 @@
 (() => {
   if (!window.barbellisticsLocal) return;
 
+  // Register a desktop-only view with the shared tab and period navigation.
+  _validTabs.add('musclemap');
+  const tabButton = document.createElement('button');
+  tabButton.className = 'tab';
+  tabButton.hidden = true;
+  tabButton.setAttribute('onclick', "switchTab('musclemap')");
+  document.querySelector('.tabs').append(tabButton);
+  const tabPanel = document.createElement('section');
+  tabPanel.id = 'tab-musclemap';
+  tabPanel.className = 'tab-content';
+  document.getElementById('tab-overview').after(tabPanel);
+
   const groups = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs', 'Other'];
   const outline = 'M51 26v9L32 42Q22 47 19 66L7 117q-3 11 5 13l8-3 17-49 3 29-4 27-2 35 5 36-3 8q0 4 6 4h13l4-9-1-28 3-32 3 32-1 28 4 9h13q6 0 6-4l-3-8 5-36-2-35-4-27 3-29 17 49 8 3q8-2 5-13l-12-51q-3-19-13-24l-19-7v-9Z';
   const shoulders = 'M33 43q-10 4-13 20l-1 5 14 4 7-20Z';
@@ -33,7 +45,7 @@
   function summarize(workouts) {
     const result = new Map(groups.map(group => [group, { primary: 0, secondary: 0, exercises: new Map() }]));
     for (const workout of workouts) for (const exercise of workout.exercises || []) {
-      const count = (exercise.sets || []).filter(set => set.isCompleted !== false).length;
+      const count = (exercise.sets || []).filter(set => set.isCompleted !== false && set.type !== 'warmup' && set.set_type !== 'warmup').length;
       if (!count) continue;
       const primary = result.has(exercise.muscleGroup) ? exercise.muscleGroup : 'Other';
       const secondary = new Set(exercise.secondaryMuscleGroups || []);
@@ -54,7 +66,8 @@
   const number = new Intl.NumberFormat();
   const format = count => number.format(count);
   const setCount = count => `${format(count)} ${count === 1 ? 'set' : 'sets'}`;
-  const total = region => region.primary + region.secondary;
+  let includeSecondary = false;
+  const total = region => region.primary + (includeSecondary ? region.secondary : 0);
   let selection = null;
   let map;
   let summary;
@@ -70,6 +83,7 @@
     const region = summary.get(group);
     const heading = map.querySelector('.training-map-selected');
     heading.textContent = `${group} · ${setCount(total(region))}`;
+    map.querySelector('.training-map-selected-note').textContent = `${setCount(region.primary)} primary${includeSecondary ? ` · ${setCount(region.secondary)} secondary` : ''}`;
     const details = map.querySelector('.training-map-details');
     details.replaceChildren();
     if (!total(region)) {
@@ -79,7 +93,7 @@
       table.innerHTML = '<thead><tr><th scope="col">Exercise</th><th scope="col">Primary sets</th><th scope="col">Secondary sets</th></tr></thead><tbody></tbody>';
       table.setAttribute('aria-labelledby', heading.id);
       const body = table.tBodies[0];
-      for (const [name, counts] of [...region.exercises].sort((a, b) => total(b[1]) - total(a[1]) || a[0].localeCompare(b[0]))) {
+      for (const [name, counts] of [...region.exercises].filter(([, counts]) => total(counts)).sort((a, b) => total(b[1]) - total(a[1]) || a[0].localeCompare(b[0]))) {
         const row = body.insertRow();
         const exercise = document.createElement('th'); exercise.scope = 'row'; exercise.textContent = name; row.append(exercise);
         row.insertCell().textContent = format(counts.primary);
@@ -91,22 +105,25 @@
   }
 
   function renderMap(workouts) {
-    if (map && workouts === mapWorkouts) return;
     if (!map) {
       map = document.createElement('section');
       map.className = 'chart-card training-map';
       map.setAttribute('aria-labelledby', 'training-map-title');
-      map.innerHTML = `<h3 id="training-map-title">Muscle map</h3>
-        <p class="training-map-note">Approximate muscle groups based on exercises and sets logged in the training period. An exercise can count toward multiple groups. Stronger color means more associated sets.</p>
-        <div class="training-map-layout"><div class="training-map-figures">${bodyView(front, 'Front')}${bodyView(back, 'Back')}</div>
-        <div class="training-map-breakdown"><div class="training-map-groups" aria-label="Muscle groups" role="group">
-        ${groups.map(group => `<button type="button" data-map-group="${group}" aria-pressed="false"><span>${group}</span><span class="training-map-count"></span></button>`).join('')}
-        </div><h4 class="training-map-selected" id="training-map-selection"></h4><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div></div>`;
+      map.innerHTML = `<header class="training-map-header"><div><p class="training-map-eyebrow">YOUR TRAINING · MUSCLE GROUPS</p><h2 id="training-map-title">Muscle map</h2><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
+        <label class="training-map-filter">Count sets<select aria-label="Count sets"><option value="primary">Primary muscles</option><option value="both">Primary + secondary muscles</option></select></label></header>
+        <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-figures">${bodyView(front, 'Front')}${bodyView(back, 'Back')}</div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>More sets</span></p><p class="training-map-caption">Colors compare groups in the selected period, not effort or recovery.</p></div>
+        <div class="training-map-breakdown"><h3>Muscle groups</h3><p class="training-map-subtitle">Select a group for its exercise breakdown</p><div class="training-map-groups" aria-label="Muscle groups" role="group">
+        ${groups.map(group => `<button type="button" data-map-group="${group}" aria-pressed="false"><span class="training-map-group-name">${group}</span><span class="training-map-track"><i></i></span><span class="training-map-count"></span></button>`).join('')}
+        </div><div class="training-map-detail-heading"><h4 class="training-map-selected" id="training-map-selection"></h4><p class="training-map-selected-note"></p></div><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div></div><p class="training-map-footnote">Counts use completed sets and exclude marked warm-ups. Muscle classifications are approximate. Secondary sets can appear in multiple groups.</p>`;
       map.addEventListener('click', event => {
         const target = event.target.closest('[data-map-group]');
         if (target) showGroup(target.dataset.mapGroup, true);
       });
-      document.querySelector('#muscleChart').closest('.charts-row').before(map);
+      map.querySelector('select').addEventListener('change', event => {
+        includeSecondary = event.target.value === 'both';
+        renderMap(mapWorkouts);
+      });
+      tabPanel.append(map);
     }
     mapWorkouts = workouts;
     summary = summarize(workouts);
@@ -115,6 +132,7 @@
       const count = total(summary.get(node.dataset.mapGroup));
       node.style.setProperty('--map-intensity', `${count ? 24 + Math.round(66 * count / highest) : 0}%`);
       if (node instanceof HTMLButtonElement) {
+        node.style.setProperty('--map-width', `${Math.round(100 * count / highest)}%`);
         node.querySelector('.training-map-count').textContent = format(count);
         node.setAttribute('aria-label', `${node.dataset.mapGroup}, ${setCount(count)}`);
       }
@@ -123,16 +141,22 @@
     showGroup(selection || leader);
   }
 
-  const renderMuscle = renderMuscleChart;
-  renderMuscleChart = function (workouts) {
-    renderMuscle(workouts);
-    renderMap(workouts);
+  const renderTab = _renderForTab;
+  _renderForTab = function (name, workouts) {
+    if (name === 'musclemap') renderMap(workouts);
+    else renderTab(name, workouts);
   };
+  const invalidate = invalidateRenderCache;
+  invalidateRenderCache = function () {
+    invalidate();
+    _tabDirty.musclemap = true;
+  };
+  _tabDirty.musclemap = true;
   const refresh = refreshAllCharts;
   refreshAllCharts = function (...args) {
     refresh.apply(this, args);
-    // The shared Overview renderer returns early for an empty toolbar period.
-    if (_getActiveTab() === 'overview' && !getFilteredWorkouts().length) renderMap([]);
+    // The shared renderer returns early for an empty toolbar period.
+    if (_getActiveTab() === 'musclemap' && !getFilteredWorkouts().length) renderMap([]);
   };
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

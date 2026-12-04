@@ -30,6 +30,7 @@ test.beforeEach(async ({ page }) => {
 
 test('overview summarizes sample history and preserves all original charts', async ({page})=>{
   await expect(page.locator('#athlete-overview')).toContainText('Your last 28 days');
+  expect(await page.evaluate(() => !!(document.getElementById('athlete-overview').compareDocumentPosition(document.getElementById('stats-grid')) & Node.DOCUMENT_POSITION_PRECEDING))).toBe(true);
   await expect(page.locator('#athlete-overview')).toContainText('SAMPLE LIBRARY');
   await expect(page.locator('#weeklyVolumeChart')).toBeAttached();
   await expect(page.locator('#calendar-wrap')).toBeAttached();
@@ -77,20 +78,27 @@ test('each improvement opens its exact current or previous workout', async ({pag
 });
 
 test('muscle map shows the logged exercises behind each region and clears an empty period', async ({ page }) => {
+  await page.getByRole('button', { name: 'Muscle Map', exact: true }).click();
+  await expect(page.locator('#tab-musclemap')).toBeVisible();
   await page.evaluate(() => {
     const date = new Date();
     date.setDate(date.getDate() - 20);
     allWorkouts = [{ date, source: 'manual', workoutType: 'weightlifting', exercises: [
       { name: 'Bench Press', equipment: 'Barbell', muscleGroup: 'Chest', secondaryMuscleGroups: ['Arms', 'Arms', 'Chest'], sets: [
         { reps: 5, weight: 100, unit: 'lb' }, { reps: 5, weight: 100, unit: 'lb', isCompleted: false },
+        { reps: 5, weight: 50, unit: 'lb', type: 'warmup' },
       ] },
       { name: 'Pull-up', muscleGroup: 'Back', secondaryMuscleGroups: ['Arms'], sets: [{ reps: 5, weight: 0, unit: 'lb' }] },
     ] }];
     setPeriod(30);
   });
   const map = page.getByRole('region', { name: 'Muscle map' });
+  await expect(page.locator('#tab-overview .training-map')).toHaveCount(0);
+  await expect(map.getByRole('button', { name: 'Chest, 1 set' })).toBeVisible();
   await expect(map.getByRole('figure', { name: 'Front' })).toBeVisible();
   await expect(map.getByRole('figure', { name: 'Back' })).toBeVisible();
+  await expect(map.getByRole('button', { name: 'Arms, 0 sets' })).toBeVisible();
+  await map.getByLabel('Count sets').selectOption('both');
   const arms = map.getByRole('button', { name: 'Arms, 2 sets' });
   await arms.focus();
   await page.keyboard.press('Enter');
@@ -102,6 +110,10 @@ test('muscle map shows the logged exercises behind each region and clears an emp
   await page.evaluate(() => setPeriod(7));
   await expect(map.getByRole('button', { name: 'Back, 0 sets' })).toHaveAttribute('aria-pressed', 'true');
   await expect(map.getByText('No logged sets for this group in the selected period.')).toBeVisible();
+  for (const width of [1380, 780, 520]) {
+    await page.setViewportSize({ width, height: 940 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
 });
 
 test('drilldown hints match the buckets and chart motion honors the OS preference', async ({ page }) => {
@@ -110,12 +122,14 @@ test('drilldown hints match the buckets and chart motion honors the OS preferenc
   const weekly = page.locator('.chart-card').filter({ has: page.locator('#weeklyVolumeChart') });
   await expect(weekly.getByText('Click a bar to highlight workouts that week.')).toBeVisible();
   expect(await page.evaluate(() => charts.weeklyVolume.config.options.animation)).toBe(false);
-  expect(await page.locator('.training-map-groups button').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
-  expect(await page.locator('.training-map-view [data-map-group] path').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
   expect(await page.evaluate(() => charts.weeklyVolume.config.options.plugins.tooltip.callbacks.footer([{ raw: 1 }]))).toContain('that week');
   await page.evaluate(() => setPeriod(365));
   await expect(weekly.locator('.desktop-chart-hint')).toBeHidden();
   expect(await page.evaluate(() => typeof charts.weeklyVolume.config.options.onClick)).toBe('undefined');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => page.evaluate(() => charts.weeklyVolume.config.options.animation.duration)).toBe(180);
+  await page.getByRole('button', { name: 'Muscle Map', exact: true }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await page.locator('.training-map-groups button').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
+  expect(await page.locator('.training-map-view [data-map-group] path').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
 });

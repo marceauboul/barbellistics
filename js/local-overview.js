@@ -77,7 +77,7 @@
     let panel = document.getElementById('athlete-overview');
     if (!panel) {
       panel = document.createElement('section'); panel.id = 'athlete-overview'; panel.setAttribute('aria-label','Athlete overview');
-      tab.prepend(panel);
+      tab.append(panel);
       panel.addEventListener('change',e=>{if(e.target.id==='athlete-overview-period'){days=Number(e.target.value);render();}});
       panel.addEventListener('click',e=>{
         const evidence = e.target.closest('[data-overview-evidence]');
@@ -111,7 +111,7 @@
       <div class="athlete-overview-details"><article class="athlete-overview-card"><p class="athlete-overview-eyebrow">WHAT IMPROVED</p><h3>Heavier sets, same reps</h3><p>Best recorded load for the same exercise, equipment and rep count (1–12 reps) in each window. These are observed set results, not a strength or recovery diagnosis.</p>${model.improvements.length?`<ul class="athlete-overview-results">${model.improvements.map((item,index)=>`<li><strong>${escape(item.name)} · ${item.reps} reps</strong><span>${weight(item.previousKg)} → <b>${weight(item.kg)}</b></span><small>${date(item.day)} · +${format(item.change)}%</small><div class="athlete-overview-evidence"><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2}">Previous workout</button><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2+1}">Current workout</button></div></li>`).join('')}</ul>`:`<div class="athlete-overview-empty">${previous.count?'No higher comparable loaded sets recorded. Different exercises, missing sets or a different rep count may explain this.':'A previous window with matching loaded sets is needed to show improvements.'}</div>`}<button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button></article>
       <article class="athlete-overview-card"><p class="athlete-overview-eyebrow">WHAT DESERVES ATTENTION</p><h3>Know the limits of your data</h3><ul class="athlete-overview-attention">${attention.map(line=>`<li>${escape(line)}</li>`).join('')}</ul><p>Recovery, pain, sleep and readiness are not measured here. Session counts and time cannot establish their cause or tell you whether to train.</p><button type="button" class="btn btn-secondary" data-overview-tab="workouts">Review workouts</button></article></div>
       <p class="athlete-overview-latest">${model.latest?`Latest recorded session: <strong>${escape(model.latest.dayName || model.latest.name || 'Workout')}</strong> · ${date(dayOf(model.latest))}`:'Your library has no recorded workouts yet.'}</p>
-      <div class="athlete-overview-history"><h3>Your training history</h3><p>The calendar and charts below follow the training period in the toolbar.</p></div>`;
+      <div class="athlete-overview-history"><p>The calendar and charts above follow the training period in the toolbar.</p></div>`;
   }
   // Narrow desktop hooks: preserve the shared renderers and every existing chart.
   const renderTab = _renderForTab;

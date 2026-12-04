@@ -102,7 +102,7 @@
         <article><h4>Heaviest set for your reps</h4><label>Exact reps<input id="local-records-reps" type="number" min="1" step="1" value="5"></label><div id="local-records-rep-result" aria-live="polite"></div></article>
         <article><h4>Most reps at your weight</h4><label>Logged weight<select id="local-records-weight"></select></label><div id="local-records-weight-result" aria-live="polite"></div></article>
       </div><p class="local-records-note">Weighted work sets only, with known lb/kg units and positive whole reps. Equipment stays separate unless you link exercise names in Settings. Assisted, bodyweight-only, warm-up, unfinished, invalid and future sets are excluded. Ties show the first achievement. Your 1RM estimates remain below.</p>`;
-    document.getElementById('tab-prs').prepend(cabinet);
+    document.getElementById('tab-prs').append(cabinet);
     cabinet.addEventListener('change', event => {
       if (event.target.id === 'local-records-exercise') { selectedExercise = event.target.value; selectedLoad = null; selectedReps = null; render(); }
       if (event.target.id === 'local-records-period') { days = Number(event.target.value); selectedLoad = null; render(); }

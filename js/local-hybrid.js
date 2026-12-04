@@ -78,7 +78,7 @@
       <p class="analysis-intro" id="local-hybrid-note"></p>
       <div class="local-hybrid-charts"><div><h4 id="local-hybrid-strength-title"></h4><p id="local-hybrid-strength-empty" role="status"></p><div class="chart-wrap"><canvas id="localHybridStrengthChart" role="img" aria-label="Weekly best recorded lifting load; values in the table below"></canvas></div></div><div><h4>Weekly recorded distance (km)</h4><p id="local-hybrid-endurance-empty" role="status"></p><div class="chart-wrap"><canvas id="localHybridEnduranceChart" role="img" aria-label="Weekly recorded endurance distance in kilometres; values in the table below"></canvas></div></div></div>
       <details><summary>Weekly values & missing data</summary><div class="local-hybrid-table"><table><caption>Weeks start Monday. First and last weeks may include only part of the selected period.</caption><thead><tr><th scope="col">Week of</th><th scope="col" id="local-hybrid-load-header">Best load</th><th scope="col">Recorded km</th><th scope="col">Coverage</th></tr></thead><tbody id="local-hybrid-rows"></tbody></table></div></details>`;
-    document.getElementById('hybrid-empty').before(panel);
+    document.getElementById('tab-cardio').append(panel);
     panel.addEventListener('change', event => {
       if (event.target.id === 'local-hybrid-strength') selection.strengthKey = event.target.value;
       if (event.target.id === 'local-hybrid-endurance') selection.enduranceType = event.target.value;
