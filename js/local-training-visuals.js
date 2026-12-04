@@ -148,8 +148,8 @@
       map = document.createElement('section');
       // A page section like Training at a Glance: header on the canvas, panels as cards.
       map.className = 'training-map';
-      map.setAttribute('aria-labelledby', 'training-map-title');
-      map.innerHTML = `<div class="training-map-header"><div><p class="training-map-eyebrow">YOUR TRAINING · MUSCLE GROUPS</p><h2 id="training-map-title">Muscle map</h2><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
+      map.setAttribute('aria-label', 'Muscle map');
+      map.innerHTML = `<div class="training-map-header"><div><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
         <label class="training-map-filter">Count sets<select aria-label="Count sets"><option value="primary">Primary muscles</option><option value="both">Primary + secondary muscles</option></select></label></div>
         <div class="training-map-profile"><span></span><button type="button">Edit in Settings</button></div>
         <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-visual-header"><span>BODY VIEW</span></div><div class="training-map-figures"></div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>Most sets</span></p><p class="training-map-caption">Color shows sets relative to the most-logged group in this period. Gray means no sets. Not a measure of effort or recovery.</p></div>

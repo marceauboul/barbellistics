@@ -438,7 +438,6 @@ body.local-edition {
 .local-edition .effort-badge.local-effort-rated { box-shadow:0 0 0 2px var(--accent) inset; }
 .local-effort-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin:10px 0; }
 .local-effort-fields input { max-width:160px; }
-.local-load-heading h2 { margin:0 0 6px; }
 .local-load-heading p { margin:0; color:var(--muted); font-size:13px; }
 .local-load-sessions { margin-top:16px; }
 #tab-trainingload [hidden] { display:none !important; }

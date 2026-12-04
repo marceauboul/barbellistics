@@ -1,10 +1,8 @@
 #athlete-overview { --glance-ink:#fff8f1; --glance-dark:#262123; --glance-orange:#dc713a; --glance-sand:#f8decb; margin:0 0 24px; }
 .local-edition #tab-overview > :not(#athlete-overview) { display:none !important; }
 .local-edition[data-desktop-tab="overview"] #period-info { display:none; }
-.athlete-overview-heading h2 { margin:7px 0; }
 #athlete-overview p { color:var(--muted); font-size:12px; line-height:1.55; }
 #athlete-overview .athlete-overview-eyebrow { margin:0; color:var(--accent); }
-.athlete-overview-heading p { margin:0; }
 .glance-hero { display:flex; justify-content:space-between; align-items:center; gap:35px; position:relative; overflow:hidden; border-radius:16px; padding:clamp(24px,3.4vw,42px); background:radial-gradient(circle at 85% 15%, #6e4131 0, transparent 32%), linear-gradient(120deg,#262123,#332524); color:var(--glance-ink); }
 .glance-hero:after { content:''; position:absolute; right:-100px; bottom:-215px; width:410px; height:410px; border:1px solid #ffffff1c; border-radius:50%; pointer-events:none; }
 .glance-hero-copy { max-width:520px; position:relative; z-index:1; }
@@ -76,7 +74,7 @@
 .athlete-overview-evidence { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
 .desktop-volume-exercises,.desktop-muscle-distribution { margin-bottom:16px; }
 @media(max-width:900px) { .athlete-overview-details,.glance-activity { grid-template-columns:1fr; } }
-@media(max-width:600px) { .athlete-overview-heading { align-items:stretch; flex-direction:column; } .athlete-overview-metrics { grid-template-columns:1fr; } .glance-hero { gap:20px; } .glance-orbit { width:115px; height:115px; padding:7px; } .glance-orbit strong { font-size:30px; } .glance-days { gap:3px; } .glance-day-month { font-size:8px; } }
+@media(max-width:600px) { .athlete-overview-metrics { grid-template-columns:1fr; } .glance-hero { gap:20px; } .glance-orbit { width:115px; height:115px; padding:7px; } .glance-orbit strong { font-size:30px; } .glance-days { gap:3px; } .glance-day-month { font-size:8px; } }
 @media(max-width:420px) { .glance-hero { flex-direction:column; align-items:start; } }
 /* A compact insight strip keeps comparisons informative without implying a goal. */
 .glance-hero-link { margin-top:18px; border:1px solid #ffffff4a; border-radius:9px; background:#ffffff10; color:#fff8f1; padding:9px 13px; font:inherit; font-size:12px; font-weight:650; cursor:pointer; }

@@ -30,9 +30,6 @@
 }
 
 /* ── Type ─────────────────────────────────────────────────────────────── */
-.local-edition :is(.athlete-overview-heading h2, .training-map-header h2, .local-load-heading h2) {
-  font-size: var(--ds-font-page); font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
-}
 .local-edition :is(.section-heading, .settings-section-heading h3) {
   font-size: var(--ds-font-section); font-weight: 650; line-height: 1.3; letter-spacing: -.015em; color: var(--text);
 }
@@ -44,22 +41,28 @@
 .local-edition :is(.settings-section h4, .settings-section .settings-field-label) {
   font-size: var(--ds-font-sub); font-weight: 600; line-height: 1.4;
 }
-.local-edition :is(.athlete-overview-eyebrow, .training-map-eyebrow, .glance-kicker, .glance-fun-label) {
+.local-edition :is(.athlete-overview-eyebrow, .glance-kicker, .glance-fun-label) {
   font-size: var(--ds-font-eyebrow); font-weight: 700; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
 }
-.local-edition :is(.training-map-filter, .athlete-overview-heading label, .local-load-filter label,
+.local-edition :is(.training-map-filter, .local-load-filter label,
   .std-profile-fields > label, .local-import-unit, .local-effort-fields label,
   .local-form label, .progress-exercise-bar > label, .cmp-filter-row label) {
   font-size: var(--ds-font-label); font-weight: 500; letter-spacing: 0; color: var(--muted);
 }
 .local-edition .chart-subtitle { margin: -6px 0 12px; color: var(--muted); font-size: var(--ds-font-label); line-height: 1.5; }
 
-/* ── Page header: title left, controls right, the same on every view ─── */
-.local-edition :is(.athlete-overview-heading, .training-map-header, .local-load-heading) {
+/* ── Page title: the toolbar title (#desktop-toolbar-title) is the only one ── */
+/* A tab never repeats its name in the content: no in-page h1/h2 or page title. It opens on a short
+   description, its controls or the first card; cards keep their own h3. Hosted section headings that
+   only restate the tab name carry .tab-heading and are hidden here. Guarded by page-titles-headless. */
+.local-edition .tab-heading { display: none; }
+
+/* ── Page intro: description left, controls right, the same on every view ── */
+.local-edition :is(.training-map-header, .local-load-heading) {
   display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 20px;
 }
-.local-edition :is(.athlete-overview-heading label, .training-map-filter, .local-load-filter) { display: grid; gap: 6px; flex: 0 0 220px; }
-.local-edition :is(.athlete-overview-heading, .training-map-header, .local-load-heading) select { width: 100%; }
+.local-edition :is(.training-map-filter, .local-load-filter) { display: grid; gap: 6px; flex: 0 0 220px; }
+.local-edition :is(.training-map-header, .local-load-heading) select { width: 100%; }
 
 /* ── Card header ─────────────────────────────────────────────────────── */
 .local-edition .chart-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 14px; }

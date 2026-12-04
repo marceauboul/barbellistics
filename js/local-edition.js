@@ -788,7 +788,7 @@
     const tab = document.createElement('section');
     tab.id = 'tab-trainingload';
     tab.className = 'tab-content';
-    tab.innerHTML = `<div class="local-load-heading"><div><h2>Training Load</h2><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
+    tab.innerHTML = `<div class="local-load-heading"><div><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
       <div class="local-load-filter"><label for="local-load-activity">Activity</label><select id="local-load-activity"><option value="all">All training</option><option value="weightlifting">Lifting</option><option value="hiit" class="hiit-label">CrossFit / HIIT</option><option value="cardio">Cardio</option><option value="other">Other</option></select></div></div>
       <div class="stats-grid" id="local-load-stats"></div>
       <section class="chart-card local-load-sessions" hidden><h3>Highest-load sessions</h3><ul class="glance-recent"></ul></section>`;

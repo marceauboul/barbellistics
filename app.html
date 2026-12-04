@@ -375,7 +375,7 @@
     <div class="stats-grid" id="progress-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
       <div class="chart-hdr">
-        <h3>Strength Progression <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-progress">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</span></span></h3>
+        <h3>Trend by session <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-progress">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</span></span></h3>
         <div class="chart-hdr-actions">
           <select id="progress-metric" aria-label="Metric" onchange="renderProgressChart()">
             <option value="e1rm">Est. 1RM</option>
@@ -626,7 +626,7 @@
     <div id="hybrid-empty" class="cmp-no-data" style="display:none">No sessions in this period. Choose a wider period or log a workout.</div>
     <!-- Overall section -->
     <div id="hybrid-section" style="display:none;margin-bottom:24px">
-      <h3 class="section-heading">Training mix</h3>
+      <h3 class="section-heading tab-heading">Training mix</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <p class="analysis-intro" id="hybrid-data-note"></p>
       <div class="charts-row">
@@ -642,7 +642,7 @@
     <p class="analysis-intro">Track session frequency, duration and recorded heart rate. Effort compares sessions with your own history; it is not a benchmark WOD score.</p>
     <!-- CrossFit / HIIT section -->
     <div id="crossfit-section" style="display:none;margin-bottom:24px">
-      <h3 id="crossfit-section-title" class="section-heading">Crossfit</h3>
+      <h3 id="crossfit-section-title" class="section-heading tab-heading">Crossfit</h3>
       <div id="crossfit-content" style="display:none">
         <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
         <div class="charts-row">
@@ -671,7 +671,7 @@
       <p style="color:var(--muted);font-size:var(--fs-md)">No endurance sessions in this period. Choose a wider period or import endurance activities from your data sources.</p>
     </div>
     <div id="cardio-content" style="display:none">
-      <h3 class="section-heading">Endurance Activities</h3>
+      <h3 class="section-heading tab-heading">Endurance Activities</h3>
       <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Activity Types <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-stravaType">Distribution of your Strava activities by sport type (running, cycling, swimming, etc.).</span></span></h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>

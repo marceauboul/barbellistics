@@ -40,7 +40,8 @@ test('training story follows the one toolbar date filter and strength views leav
   await expect(page.locator('#tab-overview #athlete-overview')).toBeVisible();
   await expect(page.locator('#tab-highlights, [data-desktop-nav="highlights"]')).toHaveCount(0);
   await expect(page.locator('#period-info')).toBeHidden();
-  await expect(page.locator('#athlete-overview')).toContainText('SAMPLE LIBRARY');
+  await expect(page.locator('#sample-data-banner')).toContainText('You are viewing sample workouts.');
+  await expect(page.locator('#athlete-overview h2')).toHaveCount(0);
   await expect(page.locator('#tab-volume #weeklyVolumeChart')).toBeAttached();
   await expect(page.locator('#tab-musclemap #muscleChart')).toBeAttached();
   await expect(page.locator('#tab-trainingload #effortTrendChart')).toBeAttached();
@@ -180,7 +181,8 @@ test('overview fits narrow and wide windows in both appearances', async ({page})
 test('training load filters evidence and opens its source workout from the shared period', async ({page}) => {
   await page.locator('[data-desktop-nav="trainingload"]').click();
   const load = page.locator('#tab-trainingload');
-  await expect(load.getByRole('heading',{name:'Training Load',exact:true})).toBeVisible();
+  await expect(page.locator('#desktop-toolbar-title')).toHaveText('Training Load');
+  await expect(load.getByRole('heading',{name:'Training Load',exact:true})).toHaveCount(0);
   const period = page.getByRole('combobox',{name:'Training period',exact:true});
   await expect(period).toHaveValue('28');
   await load.getByLabel('Activity',{exact:true}).selectOption('cardio');

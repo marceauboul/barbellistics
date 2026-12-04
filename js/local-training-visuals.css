@@ -1,7 +1,5 @@
 .local-edition .training-map { --map-tint: #c75e2c; --map-fill: #dedbd7; --map-low: #ffdfc6; --map-high: #a02b08; }
 :root[data-theme="dark"] .training-map { --map-tint: #f09a65; --map-fill: #4d4b49; --map-low: #ffd3a7; --map-high: #e85519; }
-.training-map-header h2 { margin:7px 0; }
-.training-map-eyebrow { margin:0; }
 .training-map-note, .desktop-chart-hint, .training-map-caption, .training-map-footnote, .training-map-subtitle { color:var(--muted); font-size:12px; line-height:1.5; }
 .training-map-note { margin:0; max-width:580px; }
 .desktop-chart-hint { margin:8px 0 0; }
