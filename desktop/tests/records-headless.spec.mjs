@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const noop=async()=>({});
-    window.barbellisticsLocal=new Proxy({platform:'darwin',getPreferences:async()=>({}),loadWorkouts:async()=>[],
+    window.barbellisticsLocal=new Proxy({platform:'darwin',getPreferences:async()=>({onboarding_complete:true}),loadWorkouts:async()=>[],
       getStandards:async()=>({strength_standards:[],age_multipliers:[]}),
       getWindowState:async()=>({platform:'darwin',focused:true,fullScreen:false,dark:false,appearance:'light'}),
       getAIStatus:async()=>({configured:false}),getProviderStatus:async()=>[],

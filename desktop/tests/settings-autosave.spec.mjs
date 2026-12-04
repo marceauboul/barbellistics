@@ -1,4 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +20,7 @@ async function launch() {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
   await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await dismissFirstRun(page);
 }
 const saved = () => page.evaluate(() => barbellisticsLocal.getPreferences());
 async function logSquat() {

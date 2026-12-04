@@ -1,4 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -14,6 +15,7 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
     await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+    await dismissFirstRun(page);
     await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
     await page.setViewportSize({ width: 1920, height: 1080 });
     const overview = await page.evaluate(() => {
@@ -71,6 +73,7 @@ test('workout details keep navigation compact and show each recorded set', async
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
     await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+    await dismissFirstRun(page);
     await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
     await page.setViewportSize({ width: 1440, height: 900 });
     const sets = await page.evaluate(() => {

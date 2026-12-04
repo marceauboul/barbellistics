@@ -6,7 +6,7 @@ const appUrl = pathToFileURL(resolve('desktop/ui/app.html')).href;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    let preferences = {};
+    let preferences = { onboarding_complete:true };
     const noop = async () => ({});
     window.barbellisticsLocal = new Proxy({
       platform: 'darwin',
@@ -113,6 +113,17 @@ test('overview fits narrow and wide windows in both appearances', async ({page})
     await expect(page.locator('#athlete-overview')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   }
+});
+
+test('training story and muscle map follow the chosen desktop accent', async ({page})=>{
+  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
+  const ring = page.locator('.glance-orbit');
+  const orange = await ring.evaluate(el=>getComputedStyle(el).backgroundImage);
+  await page.evaluate(()=>{document.documentElement.dataset.accent='ocean';});
+  expect(await ring.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toBe(orange);
+  await page.getByRole('button',{name:'Muscle Map',exact:true}).click();
+  const blue = await page.locator('.training-map').evaluate(el=>getComputedStyle(el).getPropertyValue('--map-tint').trim());
+  expect(blue).toBe('#245cba');
 });
 test('each improvement opens its exact current or previous workout', async ({page})=>{
   await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();

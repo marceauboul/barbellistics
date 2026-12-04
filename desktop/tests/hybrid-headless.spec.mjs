@@ -6,7 +6,7 @@ const appUrl = pathToFileURL(resolve('desktop/ui/app.html')).href;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    let preferences = {};
+    let preferences = { onboarding_complete:true };
     const noop = async () => ({});
     window.barbellisticsLocal = new Proxy({
       platform: 'darwin',

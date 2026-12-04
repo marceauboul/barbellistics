@@ -1,4 +1,5 @@
 import {test,expect,_electron as electron} from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -9,6 +10,7 @@ async function launch(){
  app=await electron.launch({timeout:30000,...(process.env.BARBELLISTICS_TEST_EXECUTABLE?{executablePath:process.env.BARBELLISTICS_TEST_EXECUTABLE,args:[]}:{args:[root]}),env:{...process.env,BARBELLISTICS_TEST_DATA_DIR:directory}});
  page=await app.firstWindow();errors.length=0;page.on('pageerror',e=>errors.push(e.message));
  await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');await expect.poll(()=>page.evaluate(()=>_historyFullyLoaded)).toBe(true);
+ await dismissFirstRun(page);
  await page.evaluate(()=>setPeriod(null));
 }
 async function fixtures(){

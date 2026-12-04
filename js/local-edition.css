@@ -163,8 +163,8 @@ body.local-edition {
 .local-edition .header-period .custom-range { position: absolute; top: 58px; right: 22px; gap: 6px; border: 1px solid var(--border); padding: 10px; background: var(--surface); border-radius: 10px; box-shadow: 0 6px 25px rgba(0,0,0,.13); }
 .local-edition .header-right { flex: 0 0 auto; margin: 0; gap: 12px; -webkit-app-region: no-drag; }
 .local-edition .btn { border-radius: 7px; padding: 7px 13px; font-size: 12px; font-weight: 550; line-height: 1.35; }
-.local-edition .btn-primary { background: #d66a2b; color: #fff; border: 1px solid rgba(120,52,15,.12); box-shadow: 0 1px 2px rgba(100,45,20,.12), inset 0 1px rgba(255,255,255,.13); }
-.local-edition .btn-primary:hover { background: #c75d23; opacity: 1; }
+.local-edition .btn-primary { background: var(--accent-action); color: #fff; border: 1px solid rgba(120,52,15,.12); box-shadow: 0 1px 2px rgba(100,45,20,.12), inset 0 1px rgba(255,255,255,.13); }
+.local-edition .btn-primary:hover { background: color-mix(in srgb, var(--accent-action) 92%, black); opacity: 1; }
 .local-edition .btn-secondary { background: var(--desktop-control); color: var(--text); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
 .local-edition .btn-secondary:hover { background: var(--surface2); opacity: 1; }
 #desktop-new-workout { display: flex; align-items: center; gap: 6px; min-height: 31px; white-space: nowrap; }
@@ -209,7 +209,7 @@ body.local-edition {
 .local-edition :is(select, input[type="text"], input[type="number"], input[type="date"], textarea) { font-family: inherit; border-radius: 7px; }
 .local-edition .workout-card { border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); margin-bottom: 9px; overflow: hidden; }
 .local-edition .workout-header { padding: 16px 18px; }
-.local-edition .log-workout-btn { background: #d66a2b; border-color: transparent; border-radius: 7px; box-shadow: var(--shadow); }
+.local-edition .log-workout-btn { background: var(--accent-action); border-color: transparent; border-radius: 7px; box-shadow: var(--shadow); }
 .local-edition #workouts-stats { --metric-gap: 12px; }
 .local-edition .wk-filter-row { gap: 7px; }
 .local-edition .wk-filter-row .search-wrap { flex: 1 1 135px; min-width: 135px; }
@@ -254,11 +254,6 @@ body.local-edition {
 .local-edition .settings-section, .local-edition .settings-save-bar { padding: 23px; border-radius: 11px; box-shadow: var(--shadow); }
 .local-edition .settings-section h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
 .local-edition .local-note { font-size: 12px; line-height: 1.7; }
-.local-edition .desktop-appearance-section { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.desktop-appearance-section h3 { margin-bottom: 5px !important; }
-.desktop-appearance-section .local-note { margin: 0; font-size: 11px; }
-.desktop-appearance-label { display: flex; flex-direction: column; gap: 5px; font-size: 10px; color: var(--muted); }
-#desktop-appearance { min-width: 150px; padding: 6px 9px; font-size: 12px; border: 1px solid var(--border); background: var(--desktop-control); color: var(--text); }
 .local-edition .log-overlay { align-items: center; padding: 62px 24px 28px; background: rgba(20,20,25,.19); backdrop-filter: blur(4px); }
 .local-edition .local-sheet { width: min(760px, 92vw); max-height: calc(100vh - 100px); border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: 14px; box-shadow: 0 20px 70px rgba(0,0,0,.22), 0 2px 12px rgba(0,0,0,.1); }
 .local-edition .log-sheet-head { position: sticky; top: 0; z-index: 2; padding: 18px 22px; background: var(--surface); border-bottom: 1px solid var(--border); }

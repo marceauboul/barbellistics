@@ -10023,7 +10023,10 @@ async function initApp() {
     _historyFullyLoaded = true;
     hideHistoryLoadingPill();
     _updateLogBtnState();
-    if (_local) _local.ready().catch(error => window.BarbellisticsLocalUI.showError(error));
+    if (_local) {
+      window.BarbellisticsLocalPersonalization.maybeStartOnboarding();
+      _local.ready().catch(error => window.BarbellisticsLocalUI.showError(error));
+    }
   });
 
   // ── Phase 6: Deferred UI updates (settings panel, not visible on dashboard) ──

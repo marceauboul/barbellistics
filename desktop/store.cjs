@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
-const PREFS = new Set(['theme', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
+const PREFS = new Set(['theme', 'accent_palette', 'onboarding_complete', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
   'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
@@ -75,8 +75,9 @@ function preferences(input) {
       }
       if (key === 'resting_hr' && !(Number.isInteger(value) && value >= 25 && value <= 120)) throw new Error('Invalid resting heart rate.');
       if (key === 'max_hr' && !(Number.isInteger(value) && value >= 100 && value <= 240)) throw new Error('Invalid maximum heart rate.');
-      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
+      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates', 'onboarding_complete'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
       if (key === 'unit_pref' && !['lb', 'kg'].includes(value)) throw new Error('Unknown weight unit.');
+      if (key === 'accent_palette' && !['orange', 'ocean', 'forest', 'plum'].includes(value)) throw new Error('Unknown color palette.');
       if (key === 'theme' && !['light', 'dark'].includes(value)) throw new Error('Unknown theme.');
       if (['hiit_label', 'orm_formula', 'sex'].includes(key) && (typeof value !== 'string' || value.length > 100)) throw new Error(`Invalid preference: ${key}.`);
     }
