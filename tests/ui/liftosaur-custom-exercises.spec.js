@@ -12,7 +12,7 @@ const chartStub = `
 const supabaseStub = `
   (() => {
     const session = { access_token: 'pw', user: { id: 'pw-user', email: 'ui@example.com' } };
-    function resultFor(t){ if(t==='user_preferences') return {onboarding_complete:true}; if(t==='subscriptions') return null; return []; }
+    function resultFor(t){ if(t==='user_preferences'||t==='subscriptions') return null; return []; }
     function query(t){ const b={ select(){return this;},eq(){return this;},gte(){return this;},lt(){return this;},order(){return this;},range(){return this;},update(){return this;},delete(){return this;},upsert(){return Promise.resolve({data:null,error:null});},single(){return Promise.resolve({data:resultFor(t),error:null});},maybeSingle(){return Promise.resolve({data:resultFor(t),error:null});},then(r){return Promise.resolve({data:resultFor(t),error:null}).then(r);},catch(){return Promise.resolve({data:resultFor(t),error:null});} }; return b; }
     window.supabase={ createClient(){ return { auth:{ getSession:()=>Promise.resolve({data:{session},error:null}), onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}), signOut:()=>Promise.resolve({error:null}), updateUser:()=>Promise.resolve({data:{},error:null}) }, from:query, functions:{ invoke:()=>Promise.resolve({data:{},error:null}) } }; } };
   })();

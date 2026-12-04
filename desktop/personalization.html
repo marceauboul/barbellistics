@@ -1,0 +1,66 @@
+<template id="local-appearance-template">
+  <section class="settings-section" id="settings-appearance">
+    <h3>Appearance</h3>
+    <label class="appearance-mode" for="desktop-appearance">Color mode
+      <select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </label>
+    <fieldset class="accent-picker" id="accent-picker">
+      <legend>Color palette</legend>
+      <div class="accent-options">
+        <label class="accent-option"><input type="radio" name="accent-palette" value="orange" checked><span>Orange</span></label>
+        <label class="accent-option"><input type="radio" name="accent-palette" value="ocean"><span>Ocean</span></label>
+        <label class="accent-option"><input type="radio" name="accent-palette" value="forest"><span>Forest</span></label>
+        <label class="accent-option"><input type="radio" name="accent-palette" value="plum"><span>Plum</span></label>
+      </div>
+    </fieldset>
+    <p class="appearance-status" id="appearance-status" role="status"></p>
+  </section>
+</template>
+
+<template id="local-tour-template">
+  <section class="settings-section quick-tour-settings">
+    <div><h3>Quick tour</h3><p>Find imports, workouts, and your profile.</p></div>
+    <button class="btn btn-secondary" id="replay-app-tour" type="button">Replay tour</button>
+  </section>
+</template>
+
+<dialog class="setup-dialog" id="athlete-setup" aria-labelledby="athlete-setup-title" aria-describedby="athlete-setup-description">
+  <form id="athlete-setup-form">
+    <div class="setup-kicker">Welcome to Barbellistics</div>
+    <h2 id="athlete-setup-title" tabindex="-1">Set up your athlete profile</h2>
+    <p id="athlete-setup-description">Your answers personalize strength comparisons and weight displays. Every field is optional, and your profile stays on this computer.</p>
+    <div class="setup-fields">
+      <label>Sex for strength comparisons
+        <select id="setup-sex"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option></select>
+      </label>
+      <label>Age
+        <input id="setup-age" type="number" inputmode="numeric" min="10" max="120" step="1" placeholder="Optional">
+      </label>
+      <label>Weight unit
+        <select id="setup-unit"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select>
+      </label>
+      <label><span>Bodyweight (<span id="setup-weight-unit">lb</span>)</span>
+        <input id="setup-bodyweight" type="number" inputmode="decimal" min="20" max="1000" step="0.1" placeholder="Optional">
+      </label>
+    </div>
+    <p class="setup-error" id="setup-error" role="alert" hidden></p>
+    <div class="setup-actions">
+      <button class="btn btn-secondary" id="skip-athlete-setup" type="button">Skip profile</button>
+      <button class="btn btn-primary" type="submit">Continue to tour</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="setup-dialog tour-dialog" id="app-tour" aria-labelledby="tour-title" aria-describedby="tour-description">
+  <div class="tour-highlight" id="tour-highlight" aria-hidden="true" hidden></div>
+  <div class="tour-card">
+    <div class="setup-kicker" id="tour-progress"></div>
+    <h2 id="tour-title" tabindex="-1"></h2>
+    <p id="tour-description"></p>
+    <div class="setup-actions">
+      <button class="btn btn-secondary" id="skip-app-tour" type="button">Skip tour</button>
+      <button class="btn btn-secondary" id="tour-back" type="button" hidden>Back</button>
+      <button class="btn btn-primary" id="tour-next" type="button">Next</button>
+    </div>
+  </div>
+</dialog>

@@ -1,10 +1,10 @@
-// Shared by the hosted app and the offline desktop edition.
-window.BarbellisticsPersonalization = (() => {
+// Loaded only by the Barbellistics Local desktop bundle.
+window.BarbellisticsLocalPersonalization = (() => {
   const palettes = new Set(['orange', 'ocean', 'forest', 'plum']);
   const byId = id => document.getElementById(id);
-  const currentUser = () => _sbSession?.user?.id;
   let appTour;
-  let setupStarted = false;
+  let firstTime = false;
+  let savedPalette = 'orange';
   let savingProfile = false;
   let paletteWrites = Promise.resolve();
   let paletteRevision = 0;
@@ -16,63 +16,44 @@ window.BarbellisticsPersonalization = (() => {
     if (repaint) refreshAllCharts();
   }
 
-  function syncColorMode(mode) {
-    if (!_local) byId('appearance-mode').value = mode;
-  }
-
-  async function persist(updates) {
-    try {
-      const result = await savePreferencesToCloud(updates);
-      return result?.ok === true;
-    } catch {
-      return false;
-    }
+  function load(preferences) {
+    const { onboarding_complete, ...existingPreferences } = preferences;
+    firstTime = onboarding_complete !== true && !Object.keys(existingPreferences).length;
+    savedPalette = palettes.has(preferences.accent_palette) ? preferences.accent_palette : 'orange';
+    applyPalette(savedPalette);
   }
 
   function choosePalette(event) {
     const palette = event.target.value;
-    if (!palettes.has(palette)) return;
-    const user = currentUser();
-    const revision = ++paletteRevision;
     const status = byId('appearance-status');
+    const revision = ++paletteRevision;
     applyPalette(palette, true);
     status.textContent = 'Saving color palette…';
 
-    // Keep quick changes in the same order on disk and in the browser.
     paletteWrites = paletteWrites.then(async () => {
-      if (user !== currentUser()) return;
-      const saved = await persist({ accent_palette: palette });
-      if (user !== currentUser()) return;
-      if (saved) _prefs.accent_palette = palette;
+      const result = await savePreferencesToCloud({ accent_palette: palette });
+      if (result?.ok) savedPalette = palette;
       if (revision !== paletteRevision) return;
-      if (!saved) applyPalette(_prefs.accent_palette, true);
-      status.textContent = saved ? 'Color palette saved.' : 'Could not save the color palette. Try again.';
+      if (!result?.ok) applyPalette(savedPalette, true);
+      status.textContent = result?.ok ? 'Color palette saved.' : 'Could not save the color palette. Try again.';
     });
   }
 
   async function chooseMode(event) {
     const input = event.currentTarget;
-    const previous = _prefs.theme;
     const mode = input.value;
-    const user = currentUser();
     const status = byId('appearance-status');
     input.disabled = true;
     status.textContent = 'Saving color mode…';
-    const saved = await persist({ theme: mode === 'system' ? null : mode });
-    input.disabled = false;
-    if (user !== currentUser()) return;
-
-    if (_local) {
-      try {
-        await window.BarbellisticsLocalUI.applyAppearance();
-      } catch {
-        status.textContent = 'Could not refresh the color mode. Reopen the app to apply it.';
-        return;
-      }
-    } else {
-      applyTheme(saved ? mode : previous, false);
+    try {
+      const result = await savePreferencesToCloud({ theme: mode === 'system' ? null : mode });
+      await window.BarbellisticsLocalUI.applyAppearance();
+      status.textContent = result?.ok ? 'Color mode saved.' : 'Could not save the color mode. Try again.';
+    } catch {
+      status.textContent = 'Could not refresh the color mode. Reopen the app to apply it.';
+    } finally {
+      input.disabled = false;
     }
-    status.textContent = saved ? 'Color mode saved.' : 'Could not save the color mode. Try again.';
   }
 
   function syncWeightUnit() {
@@ -93,7 +74,6 @@ window.BarbellisticsPersonalization = (() => {
     const setup = byId('athlete-setup');
     const form = byId('athlete-setup-form');
     const error = byId('setup-error');
-    const user = currentUser();
     const updates = { onboarding_complete: true };
     if (!skip) {
       const unit = byId('setup-unit').value;
@@ -112,18 +92,18 @@ window.BarbellisticsPersonalization = (() => {
     const buttons = [...form.querySelectorAll('button')];
     buttons.forEach(button => { button.disabled = true; });
     error.hidden = true;
-    const saved = await persist(updates);
+    const result = await savePreferencesToCloud(updates);
     buttons.forEach(button => { button.disabled = false; });
     savingProfile = false;
-    if (user !== currentUser()) { setup.close(); return; }
-    if (!saved && !skip) {
+    if (!result?.ok && !skip) {
       error.textContent = 'Your profile could not be saved. Try again, or skip the profile to take the tour.';
       error.hidden = false;
       form.querySelector('[type="submit"]').focus();
       return;
     }
-    if (saved) {
-      Object.assign(_prefs, updates);
+    if (result?.ok && !skip) {
+      const { sex, age, bodyweight, unit_pref } = updates;
+      Object.assign(_prefs, { sex: sex ?? null, age: age ?? null, bodyweight: bodyweight ?? null, unit_pref });
       invalidateRenderCache();
     }
     setup.close();
@@ -131,10 +111,9 @@ window.BarbellisticsPersonalization = (() => {
   }
 
   function maybeStartOnboarding() {
-    if (setupStarted || _prefs.onboarding_complete || _prefs.sex || _prefs.age || getBodyweightKg() ||
-        allWorkouts.length || _usingSampleData || Object.values(_creds).some(credential => credential?.connected)) return;
+    if (!firstTime || allWorkouts.length || _usingSampleData) return;
     if (document.querySelector('dialog[open], .wd-overlay.open, .log-overlay.open') || document.body.dataset.activeTab === 'settings') return;
-    setupStarted = true;
+    firstTime = false;
     byId('setup-unit').value = dispUnit();
     syncWeightUnit();
     byId('athlete-setup').showModal();
@@ -145,20 +124,15 @@ window.BarbellisticsPersonalization = (() => {
     return [
       {
         title: 'Add your workouts',
-        text: _local
-          ? 'Import your workout history or choose New workout to log a session.'
-          : 'Open Settings → Connections to link a training app or import your workout history.',
-        targets: _local
-          ? ['#import-section .landing-ctas .btn-primary', '#desktop-import-workouts']
-          : ['#import-section .landing-ctas .btn-primary', '#header-settings'],
+        text: 'Import your workout history or choose New workout to log a session.',
+        targets: ['#import-section .landing-ctas .btn-primary', '#desktop-import-workouts'],
       },
       {
         title: 'Find your training history',
         text: welcome
           ? 'After you add workouts, use Overview for trends and Workouts for individual sessions. Try sample data to see both views right away.'
           : 'Use Overview for training trends and Workouts to open individual sessions. Personal Records shows your best lifts.',
-        targets: [_local ? '[data-desktop-nav="workouts"]' : '.mob-bar-btn[data-tab="workouts"]',
-          '#app-tour-workouts-tab', '#import-section .landing-ctas button:last-child'],
+        targets: ['[data-desktop-nav="workouts"]', '#import-section .landing-ctas button:last-child'],
       },
       {
         title: 'Make it yours in Settings',
@@ -183,12 +157,12 @@ window.BarbellisticsPersonalization = (() => {
       .find(box => box && box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth &&
         box.top >= 0 && box.bottom <= innerHeight);
     highlight.hidden = !rect;
+    byId('app-tour').classList.toggle('tour-at-top', !!rect && rect.top > innerHeight / 2);
     if (!rect) return;
     highlight.style.left = `${rect.left - 4}px`;
     highlight.style.top = `${rect.top - 4}px`;
     highlight.style.width = `${rect.width + 8}px`;
     highlight.style.height = `${rect.height + 8}px`;
-    byId('app-tour').classList.toggle('tour-at-top', rect.top > innerHeight / 2);
   }
 
   function showTourStep(index) {
@@ -209,7 +183,7 @@ window.BarbellisticsPersonalization = (() => {
 
   function startTour(trigger) {
     if (appTour) return;
-    const welcome = byId('dashboard').style.display === 'none' || (!allWorkouts.length && !_usingSampleData);
+    const welcome = !allWorkouts.length;
     appTour = {
       index: 0,
       steps: tourSteps(welcome),
@@ -236,8 +210,10 @@ window.BarbellisticsPersonalization = (() => {
   }
 
   function setup() {
-    const mode = byId('appearance-mode');
-    mode.addEventListener('change', chooseMode);
+    byId('settings-preferences').querySelector('.settings-section-heading')
+      .after(byId('local-appearance-template').content.cloneNode(true));
+    byId('settings-body-units').after(byId('local-tour-template').content.cloneNode(true));
+    byId('desktop-appearance').addEventListener('change', chooseMode);
     byId('accent-picker').addEventListener('change', choosePalette);
     byId('setup-unit').addEventListener('change', syncWeightUnit);
     byId('athlete-setup-form').addEventListener('submit', event => {
@@ -264,5 +240,5 @@ window.BarbellisticsPersonalization = (() => {
     document.addEventListener('scroll', placeHighlight, { capture: true, passive: true });
   }
 
-  return { setup, syncColorMode, applyPalette, maybeStartOnboarding };
+  return { setup, load, maybeStartOnboarding };
 })();

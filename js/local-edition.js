@@ -523,10 +523,7 @@
     sampleImport.removeAttribute('onclick');
     sampleImport.addEventListener('click', event => { event.preventDefault(); openImportPicker(); });
     const returnButton = button('Return to my data', returnToMyData); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
-    const appearance = document.getElementById('appearance-mode');
-    appearance.id = 'desktop-appearance';
-    appearance.parentElement.htmlFor = appearance.id;
-    appearance.insertAdjacentHTML('afterbegin', '<option value="system">Follow system</option>');
+    window.BarbellisticsLocalPersonalization.setup();
     const notice = document.createElement('div'); notice.id = 'desktop-notice'; notice.hidden = true; notice.setAttribute('aria-live', 'polite'); document.body.append(notice);
     if (typeof Chart !== 'undefined') {
       Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -916,12 +913,12 @@
     enhanceDesktopAccessibility();
     const loadPreferences = loadPreferencesFromCloud;
     loadPreferencesFromCloud = async function () {
-      const canShowOnboarding = await loadPreferences();
+      await loadPreferences();
       const saved = await bridge.getPreferences();
+      window.BarbellisticsLocalPersonalization.load(saved);
       effortAnnotations = saved.effort_annotations || {};
       effortHeartRate = { resting_hr:saved.resting_hr ?? null, max_hr:saved.max_hr ?? null };
       fillHeartRateSettings();
-      return canShowOnboarding;
     };
     setupEffort();
     const crossfitIntro = document.querySelector('#tab-crossfit .analysis-intro');

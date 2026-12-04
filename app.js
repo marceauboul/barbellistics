@@ -196,8 +196,6 @@ function escapeHtml(str) {
 // ── In-memory preferences (loaded from Supabase on init) ────
 let _prefs = {
   theme: 'light',
-  accent_palette: 'orange',
-  onboarding_complete: false,
   unit_pref: 'lb',
   hiit_label: 'Crossfit',
   bodyweight: null,
@@ -282,10 +280,8 @@ function showAppSection() {
 // ── Cloud sync helpers ───────────────────────────────────────
 async function loadPreferencesFromCloud() {
   if (!_local && !_sbSession) return;
-  const { data, error } = _local ? { data: await _local.getPreferences() } : await _sbClient.from('user_preferences')
-    .select('*').eq('user_id', _sbSession.user.id).maybeSingle();
-  _prefs.accent_palette = data?.accent_palette ?? 'orange';
-  _prefs.onboarding_complete = data?.onboarding_complete === true;
+  const { data } = _local ? { data: await _local.getPreferences() } : await _sbClient.from('user_preferences')
+    .select('*').eq('user_id', _sbSession.user.id).single();
   if (data) {
     if (data.theme) _prefs.theme = data.theme;
     if (data.unit_pref) _prefs.unit_pref = data.unit_pref;
@@ -307,7 +303,6 @@ async function loadPreferencesFromCloud() {
     if (data.workout_source_preferences) _prefs.workout_source_preferences = window.BarbellisticsWorkoutModel.preferences(data.workout_source_preferences);
   }
   if (_local) _localPreferencesLoaded = true;
-  return !error && (!_local || !Object.keys(data ?? {}).length);
 }
 
 // Cross-device last-sync timestamps (ms). Populated from connected_services
@@ -1444,7 +1439,6 @@ function applyTheme(theme, persist = true) {
     ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
     : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
   _prefs.theme = theme;
-  window.BarbellisticsPersonalization?.syncColorMode(theme);
   if (persist && ((_local && _localPreferencesLoaded) || _sbSession)) savePreferencesToCloud({ theme });
   // Update Chart.js global defaults for new theme colors
   updateChartDefaults();
@@ -7099,12 +7093,6 @@ function switchTab(name, pushState = true) {
   if (_local) window.BarbellisticsLocalUI.syncNavigation(name);
 }
 
-function openAppSettings(pushState = true) {
-  document.getElementById('import-section').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-  switchTab('settings', pushState);
-}
-
 function showProTeaser(tabName) {
   if (_proTeaserTimer) clearTimeout(_proTeaserTimer);
   const overlay = document.getElementById('pro-teaser-overlay');
@@ -7161,10 +7149,6 @@ document.addEventListener('click', function(e) {
 window.addEventListener('popstate', e => {
   const params = new URLSearchParams(window.location.search);
   const tab = (e.state && e.state.tab) || params.get('tab') || 'overview';
-  if (!_local && !allWorkouts.length) {
-    document.getElementById('import-section').style.display = tab === 'overview' ? '' : 'none';
-    document.getElementById('dashboard').style.display = tab === 'overview' ? 'none' : 'block';
-  }
   switchTab(tab, false);
   if (tab === 'settings') {
     const section = (e.state && e.state.section) || params.get('section') || 'sources';
@@ -9852,8 +9836,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Apply default theme (will be overridden by Supabase prefs after login)
-  applyTheme('light', false);
-  window.BarbellisticsPersonalization.setup();
+  applyTheme('light');
   applyHiitLabel();
 
   if (_local) {
@@ -9932,9 +9915,6 @@ async function initApp() {
   // ── Phase 1: Fire metadata + recent-workouts fetch in parallel ──
   // Recent window = last 12 months so default activePeriod (365d) is fully accurate on first paint.
   const sinceISO = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
-  const startupUser = _sbSession?.user?.id;
-  const startupParams = new URLSearchParams(window.location.search);
-  const returningFromCheckout = startupParams.has('subscription') || startupParams.has('plan');
   const prefsP  = loadPreferencesFromCloud();
   const credsP  = loadCredentialsFromCloud();
   const subP    = loadSubscriptionStatus();
@@ -9949,11 +9929,9 @@ async function initApp() {
   ]);
 
   // ── Phase 2: Apply theme as soon as prefs arrive ──
-  let canShowOnboarding = await prefsP;
-  canShowOnboarding = canShowOnboarding && !returningFromCheckout && !stravaJustConnected;
-  window.BarbellisticsPersonalization.applyPalette(_prefs.accent_palette);
+  await prefsP;
   if (_local) await window.BarbellisticsLocalUI.applyAppearance();
-  else applyTheme(_prefs.theme || 'light', false);
+  else applyTheme(_prefs.theme || 'light');
   applyHiitLabel();
   apply1RMFormulaSetting();
   syncMoreBtnHighlight();
@@ -9962,7 +9940,6 @@ async function initApp() {
   // ── Phase 3: Render recent-window dashboard as soon as it arrives ──
   const [recentLift, recentHevy, recentStrong, recentStrava, recentManual] = await recentP.catch(err => {
     if (_local) throw err;
-    canShowOnboarding = false;
     console.error('Recent workout fetch failed:', err);
     return [[], [], [], [], []];
   });
@@ -10014,15 +9991,14 @@ async function initApp() {
     updateHevyUI();
     updateStravaConnectUI();
   }).catch(err => {
-    canShowOnboarding = false;
     console.error('Background history load failed:', err);
   }).finally(() => {
     _historyFullyLoaded = true;
     hideHistoryLoadingPill();
     _updateLogBtnState();
-    if (_local) _local.ready().catch(error => window.BarbellisticsLocalUI.showError(error));
-    if (canShowOnboarding && startupUser === _sbSession?.user?.id) {
-      window.BarbellisticsPersonalization.maybeStartOnboarding();
+    if (_local) {
+      window.BarbellisticsLocalPersonalization.maybeStartOnboarding();
+      _local.ready().catch(error => window.BarbellisticsLocalUI.showError(error));
     }
   });
 
@@ -10071,10 +10047,7 @@ async function initApp() {
     window.history.replaceState({}, '', window.location.pathname + (urlParams.get('tab') ? '?tab=' + urlParams.get('tab') : ''));
     setTimeout(() => startCheckout(planParam === 'pro_yearly' ? 'yearly' : 'monthly'), 800);
   }
-  if (urlParams.get('tab') === 'settings') {
-    if (_local) switchTab('settings');
-    else openAppSettings(false);
-  }
+  if (urlParams.get('tab') === 'settings') switchTab('settings');
 }
 
 async function connectAPI() {

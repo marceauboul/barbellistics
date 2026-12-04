@@ -1,11 +1,8 @@
-/* Accent colors layer over the light or dark surfaces of each edition. */
-:root {
-  --accent-gradient: #f6ad55;
-  --accent-action: var(--accent);
-  --setup-action: #a9440d;
-}
+/* Accent colors layer over the desktop app's light or dark surfaces. */
 :root.local-app {
+  --accent-gradient: #f6ad55;
   --accent-action: #d66a2b;
+  --setup-action: #a9440d;
 }
 :root[data-accent="ocean"] {
   --accent: #245cba;
@@ -46,7 +43,13 @@
 :root[data-accent]:not([data-accent="orange"]) {
   --desktop-selection: color-mix(in srgb, var(--accent) 15%, transparent);
 }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-accent]:not([data-accent="orange"]) .landing-logo {
+  background-image: linear-gradient(135deg, var(--accent), var(--accent-gradient));
+}
+:root[data-accent]:not([data-accent="orange"]) :is(.unit-btn, .mtog, .filter-btn, .sort-btn, .combo-item).active,
+:root[data-accent]:not([data-accent="orange"]) .combo-item:hover {
+  background: var(--accent-action);
+}
 
 .appearance-mode {
   display: flex;

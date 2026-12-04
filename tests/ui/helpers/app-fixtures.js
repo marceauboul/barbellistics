@@ -22,8 +22,7 @@ export const supabaseStub = `
       user: { id: 'playwright-user', email: 'ui-test@example.com' }
     };
     function resultFor(table) {
-      if (table === 'user_preferences') return { onboarding_complete: true };
-      if (table === 'subscriptions') return null;
+      if (table === 'user_preferences' || table === 'subscriptions') return null;
       return [];
     }
     function query(table) {

@@ -12,7 +12,7 @@ const chartStub = `
 const supabaseStub = `
   (() => {
     const session = { access_token: 'pw-token', user: { id: 'pw-user', email: 'ui-test@example.com' } };
-    function resultFor(table) { if (table === 'user_preferences') return { onboarding_complete: true }; if (table === 'subscriptions') return null; return []; }
+    function resultFor(table) { if (table === 'user_preferences' || table === 'subscriptions') return null; return []; }
     function query(table) {
       const b = {
         select(){return this;}, eq(){return this;}, gte(){return this;}, lt(){return this;}, order(){return this;}, range(){return this;}, update(){return this;}, delete(){return this;},
