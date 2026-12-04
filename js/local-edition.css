@@ -556,10 +556,11 @@ body.local-edition {
 @media(max-width:650px) {
   #settings-exercise-aliases .local-alias-controls { grid-template-columns:minmax(0,1fr); }
 }
-/* Let quick choices wrap beneath the search when space runs out. */
-.local-edition .progress-exercise-bar { display:flex; flex-wrap:wrap; gap:10px 12px; min-width:0; padding:12px 14px; border:1px solid var(--border); border-radius:12px; box-shadow:none; }
-.local-edition .progress-exercise-bar .combo-box { flex:1 1 240px; min-width:100px; max-width:340px; }
+/* A compact search on the left and one row of quick picks beside it; picks that don't
+   fit scroll sideways instead of pushing the bar onto a second line. */
+.local-edition .progress-exercise-bar { display:flex; align-items:center; flex-wrap:nowrap; gap:12px; min-width:0; padding:12px 14px; border:1px solid var(--border); border-radius:12px; box-shadow:none; }
+.local-edition .progress-exercise-bar .combo-box { flex:0 1 220px; min-width:150px; }
 .local-edition .progress-exercise-bar .combo-box input { min-width:0; }
-.local-edition .quick-exercises { display:flex; flex:1 1 265px; min-width:0; margin-left:0; flex-wrap:wrap; padding:2px; }
-.local-edition .quick-ex-btn { max-width:100%; min-width:0; overflow:hidden; }
-@media(max-width:1000px) { .local-edition .progress-exercise-bar .combo-box { max-width:none; } }
+.local-edition .progress-exercise-bar .combo-list { right:auto; width:max-content; min-width:100%; max-width:360px; }
+.local-edition .quick-exercises { display:flex; flex:1 1 0; min-width:0; margin-left:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:2px; -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+.local-edition .quick-exercises::-webkit-scrollbar { display:none; }
