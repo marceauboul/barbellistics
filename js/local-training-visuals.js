@@ -61,8 +61,53 @@
   let map;
   let summary;
   let mapWorkouts;
-  let bodyShape = 'woman';
-  try { bodyShape = localStorage.getItem('muscle-map-body') === 'man' ? 'man' : 'woman'; } catch (_) { /* Display works even if storage is unavailable. */ }
+  let bodyChoice = 'auto';
+  let sampleBodyChoice = 'auto';
+  let renderedShape;
+  let bodySetting;
+  const profile = () => _usingSampleData ? {sex:'male', age:30, bodyweight:81.65} : _prefs;
+  function selectedShape() {
+    const choice = _usingSampleData ? sampleBodyChoice : bodyChoice;
+    return choice === 'auto' ? (profile().sex === 'female' ? 'woman' : 'man') : choice;
+  }
+  function profileSummary() {
+    const info = profile();
+    const sex = info.sex === 'male' ? 'Male' : info.sex === 'female' ? 'Female' : 'Sex not set';
+    const age = info.age ? `${info.age} yrs` : 'Age not set';
+    const kg = Number(info.bodyweight);
+    const weight = kg > 0 ? (dispUnit() === 'kg' ? `${Math.round(kg)} kg` : `${Math.round(kg * 2.205)} lbs`) : 'BW not set';
+    return `${sex} · ${age} · ${weight}`;
+  }
+  function setupBodySetting() {
+    const field = document.createElement('div');
+    field.className = 'settings-field';
+    field.innerHTML = `<div class="settings-field-label">Muscle map illustration</div>
+      <p class="local-note">Choose the body illustration shown in Muscle Map. Match profile uses your profile's sex, or the man illustration when sex is not set. This choice changes the picture only, not your profile or calculations.</p>
+      <label>Body illustration <select id="settings-muscle-map-body" class="local-unit">
+        <option value="auto">Match profile</option><option value="man">Man</option><option value="woman">Woman</option>
+      </select></label><p class="local-note" role="status"></p>`;
+    document.querySelector('#settings-sex').closest('.settings-field').after(field);
+    bodySetting = field.querySelector('select');
+    bodySetting.value = bodyChoice;
+    bodySetting.addEventListener('change', async () => {
+      const next = bodySetting.value;
+      if (_usingSampleData) { sampleBodyChoice = next; _tabDirty.musclemap = true; return; }
+      bodySetting.disabled = true;
+      try {
+        await window.barbellisticsLocal.savePreferences({muscle_map_body:next});
+        bodyChoice = next;
+        _tabDirty.musclemap = true;
+        field.querySelector('[role="status"]').textContent = 'Illustration saved.';
+      } catch (_) {
+        bodySetting.value = bodyChoice;
+        field.querySelector('[role="status"]').textContent = 'Could not save the illustration. Please try again.';
+      } finally { bodySetting.disabled = false; }
+    });
+  }
+  window.BarbellisticsMuscleMap = {
+    load: value => { bodyChoice = ['auto','man','woman'].includes(value) ? value : 'auto'; if (bodySetting) bodySetting.value = bodyChoice; },
+    setup: setupBodySetting,
+  };
 
   function showGroup(group, announce = false) {
     selection = group;
@@ -102,7 +147,8 @@
       map.setAttribute('aria-labelledby', 'training-map-title');
       map.innerHTML = `<header class="training-map-header"><div><p class="training-map-eyebrow">YOUR TRAINING · MUSCLE GROUPS</p><h2 id="training-map-title">Muscle map</h2><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
         <label class="training-map-filter">Count sets<select aria-label="Count sets"><option value="primary">Primary muscles</option><option value="both">Primary + secondary muscles</option></select></label></header>
-        <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-visual-header"><span>BODY VIEW</span><label>Illustration<select aria-label="Body illustration"><option value="woman">Woman</option><option value="man">Man</option></select></label></div><div class="training-map-figures">${bodyView('Front', bodyShape)}${bodyView('Back', bodyShape)}</div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>Most sets</span></p><p class="training-map-caption">Color shows sets relative to the most-logged group in this period. Gray means no sets. Not a measure of effort or recovery.</p></div>
+        <div class="training-map-profile"><span></span><button type="button">Edit in Settings</button></div>
+        <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-visual-header"><span>BODY VIEW</span></div><div class="training-map-figures"></div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>Most sets</span></p><p class="training-map-caption">Color shows sets relative to the most-logged group in this period. Gray means no sets. Not a measure of effort or recovery.</p></div>
         <div class="training-map-breakdown"><h3>Muscle groups</h3><p class="training-map-subtitle">Select a group for its exercise breakdown</p><div class="training-map-groups" aria-label="Muscle groups" role="group">
         ${groups.map(group => `<button type="button" data-map-group="${group}" aria-pressed="false"><span class="training-map-group-name">${group}</span><span class="training-map-track"><i></i></span><span class="training-map-count"></span></button>`).join('')}
         </div></div></div><div class="training-map-exercises"><div class="training-map-detail-heading"><h4 class="training-map-selected" id="training-map-selection"></h4><p class="training-map-selected-note"></p></div><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div><p class="training-map-footnote">Counts use completed sets and exclude marked warm-ups. Muscle classifications are approximate. Secondary sets can appear in multiple groups.</p>`;
@@ -114,16 +160,15 @@
         includeSecondary = event.target.value === 'both';
         renderMap(mapWorkouts);
       });
-      const bodySelector = map.querySelector('[aria-label="Body illustration"]');
-      bodySelector.value = bodyShape;
-      bodySelector.addEventListener('change', event => {
-        bodyShape = event.target.value === 'man' ? 'man' : 'woman';
-        try { localStorage.setItem('muscle-map-body', bodyShape); } catch (_) { /* Keep the selection for this session. */ }
-        map.querySelector('.training-map-figures').innerHTML = bodyView('Front', bodyShape) + bodyView('Back', bodyShape);
-        renderMap(mapWorkouts);
-      });
+      map.querySelector('.training-map-profile button').addEventListener('click', () => { switchTab('settings'); switchSettingsTab('preferences'); });
       tabPanel.append(map);
     }
+    const shape = selectedShape();
+    if (shape !== renderedShape) {
+      map.querySelector('.training-map-figures').innerHTML = bodyView('Front', shape) + bodyView('Back', shape);
+      renderedShape = shape;
+    }
+    map.querySelector('.training-map-profile span').textContent = profileSummary();
     mapWorkouts = workouts;
     summary = summarize(workouts);
     const highest = Math.max(1, ...[...summary.values()].map(total));

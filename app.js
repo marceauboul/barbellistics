@@ -304,6 +304,7 @@ async function loadPreferencesFromCloud() {
   }
   if (_local) {
     window.BarbellisticsExerciseAliases?.load(data?.exercise_aliases);
+    window.BarbellisticsMuscleMap?.load(data?.muscle_map_body);
     _localPreferencesLoaded = true;
   }
 }

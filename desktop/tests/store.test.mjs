@@ -58,6 +58,14 @@ test('reimport updates matching source IDs, preserves other sources, and filters
   assert.equal(store.loadWorkouts('hevy', { since: '2026-01-01', until: '2027-01-01' })[0].name, 'Updated');
 });
 
+test('muscle map illustration choice is validated and included in backups', t => {
+  const { store } = setup(t);
+  store.savePreferences({ muscle_map_body:'woman' });
+  assert.equal(store.getPreferences().muscle_map_body, 'woman');
+  assert.equal(store.exportData().preferences.muscle_map_body, 'woman');
+  assert.throws(() => store.savePreferences({ muscle_map_body:'invalid' }));
+});
+
 test('rejects the entire save if one workout is malformed', t => {
   const { store } = setup(t);
   assert.throws(() => store.saveWorkouts('manual', [workout(), { date: 'broken' }]));

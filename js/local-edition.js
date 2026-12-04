@@ -997,6 +997,7 @@
     window.BarbellisticsLocalUpdates.setup();
     window.BarbellisticsLocalSettings.setup();
     window.BarbellisticsExerciseAliases.setup();
+    window.BarbellisticsMuscleMap.setup();
     for (const [section, title, subtitle] of [['ai', 'AI', 'Workout parsing'], ['updates', 'Updates', 'App version']]) {
       const tab = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
       if (tab) tab.innerHTML = `<span class="settings-nav-copy"><span>${title}</span><small>${subtitle}</small></span>`;

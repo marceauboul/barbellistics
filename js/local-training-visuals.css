@@ -8,6 +8,9 @@
 .desktop-chart-hint { margin:8px 0 0; }
 .training-map-filter { display:grid; gap:6px; color:var(--muted); font-size:11px; font-weight:600; }
 .training-map-filter select { padding:8px 28px 8px 10px; border:1px solid var(--border); border-radius:8px; color:var(--text); background:var(--surface); font:inherit; font-size:12px; }
+.training-map-profile { display:flex; gap:12px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:12px; margin:-12px 0 20px; }
+.training-map-profile button { border:0; background:transparent; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; padding:4px; }
+.training-map-profile button:focus-visible { outline:2px solid var(--accent); border-radius:4px; }
 .training-map-layout { display:grid; grid-template-columns:minmax(260px, 1fr) minmax(320px, 1.15fr); gap:clamp(18px, 2vw, 28px); align-items:stretch; }
 .training-map-visual { display:flex; flex-direction:column; border-radius:16px; border:1px solid var(--border); background:var(--bg); padding:20px 24px; }
 .training-map-visual-header { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.08em; }
