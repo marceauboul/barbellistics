@@ -97,6 +97,14 @@ test('muscle map shows the logged exercises behind each region and clears an emp
   await expect(map.getByRole('button', { name: 'Chest, 1 set' })).toBeVisible();
   await expect(map.getByRole('figure', { name: 'Front' })).toBeVisible();
   await expect(map.getByRole('figure', { name: 'Back' })).toBeVisible();
+  const illustration = map.getByLabel('Body illustration');
+  await expect(illustration).toHaveValue('woman');
+  const womanOutline = await map.locator('.training-map-view .training-map-outline').nth(1).getAttribute('d');
+  await illustration.selectOption('man');
+  expect(await map.locator('.training-map-view .training-map-outline').nth(1).getAttribute('d')).not.toBe(womanOutline);
+  await expect(map.getByRole('button', { name: 'Chest, 1 set' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('muscle-map-body'))).toBe('man');
+  await illustration.selectOption('woman');
   await expect(map.getByRole('button', { name: 'Arms, 0 sets' })).toBeVisible();
   await map.getByLabel('Count sets').selectOption('both');
   const arms = map.getByRole('button', { name: 'Arms, 2 sets' });
@@ -114,6 +122,9 @@ test('muscle map shows the logged exercises behind each region and clears an emp
     await page.setViewportSize({ width, height: 940 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
+  await page.setViewportSize({ width: 1380, height: 940 });
+  const heights = await map.evaluate(el => ['.training-map-visual', '.training-map-breakdown'].map(selector => el.querySelector(selector).getBoundingClientRect().height));
+  expect(Math.abs(heights[0] - heights[1])).toBeLessThan(1);
 });
 
 test('drilldown hints match the buckets and chart motion honors the OS preference', async ({ page }) => {

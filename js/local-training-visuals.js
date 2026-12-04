@@ -15,28 +15,33 @@
   document.getElementById('tab-overview').after(tabPanel);
 
   const groups = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs', 'Other'];
-  const outline = 'M51 26v9L32 42Q22 47 19 66L7 117q-3 11 5 13l8-3 17-49 3 29-4 27-2 35 5 36-3 8q0 4 6 4h13l4-9-1-28 3-32 3 32-1 28 4 9h13q6 0 6-4l-3-8 5-36-2-35-4-27 3-29 17 49 8 3q8-2 5-13l-12-51q-3-19-13-24l-19-7v-9Z';
-  const shoulders = 'M33 43q-10 4-13 20l-1 5 14 4 7-20Z';
-  const arms = 'M19 69l-5 19-4 18 9 3 8-16 7-19Z';
-  const legs = 'M40 111l-4 24-1 27 4 9 1 29 13 3 4-25 3-32v-16Z';
+  // Stylized body illustrations are a visual preference, not a profile or a
+  // change to the underlying exercise-to-muscle classifications.
+  const bodyShapes = {
+    man: 'M52 29 Q52 36 46 38 L34 42 Q23 46 20 60 L13 85 6 111 Q4 119 9 123 Q14 126 18 119 L29 91 37 72 Q38 85 39 99 Q40 108 37 120 Q34 132 35 149 L37 171 Q39 180 40 197 L38 211 Q38 216 43 216 L54 216 Q58 215 57 210 L56 198 Q58 183 59 171 L61 146 L63 171 Q64 183 66 198 L65 210 Q64 215 68 216 L79 216 Q84 216 84 211 L82 197 Q83 180 85 171 L87 149 Q88 132 85 120 Q82 108 83 99 Q84 85 85 72 L93 91 104 119 Q108 126 113 123 Q118 119 116 111 L109 85 102 60 Q99 46 88 42 L76 38 Q70 36 70 29 Z',
+    woman: 'M53 29 Q53 36 48 38 L38 42 Q28 46 25 58 L18 82 10 108 Q7 116 12 120 Q17 124 21 116 L31 91 39 72 Q40 84 41 95 Q43 104 39 115 Q35 125 36 139 L38 158 Q39 175 41 190 L40 209 Q39 215 44 216 L54 216 Q58 215 57 210 L56 194 Q58 178 60 162 L61 145 L62 162 Q64 178 66 194 L65 210 Q64 215 68 216 L78 216 Q83 215 82 209 L81 190 Q83 175 84 158 L86 139 Q87 125 83 115 Q79 104 81 95 Q82 84 83 72 L91 91 101 116 Q105 124 110 120 Q115 116 112 108 L104 82 97 58 Q94 46 84 42 L74 38 Q69 36 69 29 Z',
+  };
+  const shoulders = 'M34 43 Q25 46 22 57 L20 67 Q25 71 33 72 Q35 61 41 52 L41 47 Z';
+  const arms = 'M20 69 Q25 73 33 74 L28 89 20 108 Q16 110 11 106 L15 87 Z';
+  const legs = 'M40 113 Q39 123 37 132 Q35 142 37 153 L39 169 Q41 177 42 191 L41 203 Q46 207 54 205 L54 191 Q56 177 58 165 L60 138 L60 127 Q49 124 40 113 Z';
   const front = {
     Shoulders: [shoulders],
     Arms: [arms],
-    Chest: ['M41 52l18 3v22q-11 2-21-3l-1-7Z'],
-    Core: ['M39 77q11 5 20 3v46l-18-16 2-11Z'],
+    Chest: ['M41 52 Q49 49 59 54 L59 76 Q50 79 39 73 Q36 67 41 52 Z'],
+    Core: ['M40 77 Q49 80 59 79 L59 123 Q52 121 41 111 Q43 99 40 77 Z'],
     Legs: [legs],
   };
   const back = {
     Shoulders: [shoulders],
     Arms: [arms],
-    Back: ['M51 37l8 6v67l-14-3 1-13-9-21 4-22Z'],
-    Legs: ['M43 111l17 2v15l-4 15-19 4 1-20Z', 'M38 149l18-3-1 32-3 25-12-3-1-29-4-9Z'],
+    Back: ['M50 39 Q54 42 59 44 L59 110 Q52 112 43 107 L44 94 Q38 83 37 73 L41 53 Z'],
+    Legs: ['M42 111 Q50 114 59 113 L59 128 Q55 140 37 145 L38 127 Z', 'M37 149 Q45 148 57 144 L56 167 Q55 183 53 204 Q47 207 42 203 L41 190 Q40 175 38 166 Z'],
   };
 
-  function bodyView(regions, view) {
+  function bodyView(regions, view, shape) {
     return `<figure class="training-map-view"><svg viewBox="0 0 122 223" aria-hidden="true">
-      <ellipse class="training-map-outline" cx="61" cy="18" rx="13" ry="16"/>
-      <path class="training-map-outline" d="${outline}"/>
+      <path class="training-map-outline" d="M49 16 Q49 3 61 3 Q73 3 73 16 Q73 28 66 32 Q61 35 56 32 Q49 28 49 16 Z"/>
+      <path class="training-map-outline" d="${bodyShapes[shape]}"/>
       ${Object.entries(regions).map(([group, paths]) => `<g data-map-group="${group}">
         ${paths.map(path => `<path d="${path}"/><path d="${path}" transform="translate(122 0) scale(-1 1)"/>`).join('')}
       </g>`).join('')}</svg><figcaption>${view}</figcaption></figure>`;
@@ -72,6 +77,8 @@
   let map;
   let summary;
   let mapWorkouts;
+  let bodyShape = 'woman';
+  try { bodyShape = localStorage.getItem('muscle-map-body') === 'man' ? 'man' : 'woman'; } catch (_) { /* Display works even if storage is unavailable. */ }
 
   function showGroup(group, announce = false) {
     selection = group;
@@ -111,16 +118,24 @@
       map.setAttribute('aria-labelledby', 'training-map-title');
       map.innerHTML = `<header class="training-map-header"><div><p class="training-map-eyebrow">YOUR TRAINING · MUSCLE GROUPS</p><h2 id="training-map-title">Muscle map</h2><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
         <label class="training-map-filter">Count sets<select aria-label="Count sets"><option value="primary">Primary muscles</option><option value="both">Primary + secondary muscles</option></select></label></header>
-        <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-figures">${bodyView(front, 'Front')}${bodyView(back, 'Back')}</div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>More sets</span></p><p class="training-map-caption">Colors compare groups in the selected period, not effort or recovery.</p></div>
+        <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-visual-header"><span>BODY VIEW</span><label>Illustration<select aria-label="Body illustration"><option value="woman">Woman</option><option value="man">Man</option></select></label></div><div class="training-map-figures">${bodyView(front, 'Front', bodyShape)}${bodyView(back, 'Back', bodyShape)}</div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>More sets</span></p><p class="training-map-caption">Colors compare groups in the selected period, not effort or recovery.</p></div>
         <div class="training-map-breakdown"><h3>Muscle groups</h3><p class="training-map-subtitle">Select a group for its exercise breakdown</p><div class="training-map-groups" aria-label="Muscle groups" role="group">
         ${groups.map(group => `<button type="button" data-map-group="${group}" aria-pressed="false"><span class="training-map-group-name">${group}</span><span class="training-map-track"><i></i></span><span class="training-map-count"></span></button>`).join('')}
-        </div><div class="training-map-detail-heading"><h4 class="training-map-selected" id="training-map-selection"></h4><p class="training-map-selected-note"></p></div><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div></div><p class="training-map-footnote">Counts use completed sets and exclude marked warm-ups. Muscle classifications are approximate. Secondary sets can appear in multiple groups.</p>`;
+        </div></div></div><div class="training-map-exercises"><div class="training-map-detail-heading"><h4 class="training-map-selected" id="training-map-selection"></h4><p class="training-map-selected-note"></p></div><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div><p class="training-map-footnote">Counts use completed sets and exclude marked warm-ups. Muscle classifications are approximate. Secondary sets can appear in multiple groups.</p>`;
       map.addEventListener('click', event => {
         const target = event.target.closest('[data-map-group]');
         if (target) showGroup(target.dataset.mapGroup, true);
       });
-      map.querySelector('select').addEventListener('change', event => {
+      map.querySelector('[aria-label="Count sets"]').addEventListener('change', event => {
         includeSecondary = event.target.value === 'both';
+        renderMap(mapWorkouts);
+      });
+      const bodySelector = map.querySelector('[aria-label="Body illustration"]');
+      bodySelector.value = bodyShape;
+      bodySelector.addEventListener('change', event => {
+        bodyShape = event.target.value === 'man' ? 'man' : 'woman';
+        try { localStorage.setItem('muscle-map-body', bodyShape); } catch (_) { /* Keep the selection for this session. */ }
+        map.querySelector('.training-map-figures').innerHTML = bodyView(front, 'Front', bodyShape) + bodyView(back, 'Back', bodyShape);
         renderMap(mapWorkouts);
       });
       tabPanel.append(map);
