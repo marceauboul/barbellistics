@@ -30,24 +30,24 @@
 }
 
 /* ── Type ─────────────────────────────────────────────────────────────── */
-.local-edition :is(.athlete-overview-heading h2, .training-map-header h2) {
+.local-edition :is(.athlete-overview-heading h2, .training-map-header h2, .local-load-heading h2) {
   font-size: var(--ds-font-page); font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
 }
 .local-edition :is(.section-heading, .settings-section-heading h3) {
   font-size: var(--ds-font-section); font-weight: 650; line-height: 1.3; letter-spacing: -.015em; color: var(--text);
 }
 .local-edition :is(.chart-card h3, .cal-outer h3, .settings-section > h3, .quick-tour-settings h3, .athlete-overview-card h3,
-  .training-map-breakdown h3, .training-map-selected, .local-records-heading h3,
+  .training-map-breakdown h3, .training-map-selected,
   .std-profile-head h4, .local-provider-heading h4, .local-import-advanced h3) {
   font-size: var(--ds-font-card); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; color: var(--text);
 }
-.local-edition :is(.local-records-grid h4, .settings-section h4, .settings-section .settings-field-label) {
+.local-edition :is(.settings-section h4, .settings-section .settings-field-label) {
   font-size: var(--ds-font-sub); font-weight: 600; line-height: 1.4;
 }
 .local-edition :is(.athlete-overview-eyebrow, .training-map-eyebrow, .glance-kicker, .glance-fun-label) {
   font-size: var(--ds-font-eyebrow); font-weight: 700; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
 }
-.local-edition :is(.training-map-filter, .athlete-overview-heading label, .local-records-cabinet label,
+.local-edition :is(.training-map-filter, .athlete-overview-heading label, .local-load-filter label,
   .std-profile-fields > label, .local-import-unit, .local-effort-fields label,
   .local-form label, .progress-exercise-bar > label, .cmp-filter-row label) {
   font-size: var(--ds-font-label); font-weight: 500; letter-spacing: 0; color: var(--muted);
@@ -55,11 +55,11 @@
 .local-edition .chart-subtitle { margin: -6px 0 12px; color: var(--muted); font-size: var(--ds-font-label); line-height: 1.5; }
 
 /* ── Page header: title left, controls right, the same on every view ─── */
-.local-edition :is(.athlete-overview-heading, .training-map-header) {
+.local-edition :is(.athlete-overview-heading, .training-map-header, .local-load-heading) {
   display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 20px;
 }
-.local-edition :is(.athlete-overview-heading label, .training-map-filter) { display: grid; gap: 6px; flex: 0 0 220px; }
-.local-edition :is(.athlete-overview-heading, .training-map-header) select { width: 100%; }
+.local-edition :is(.athlete-overview-heading label, .training-map-filter, .local-load-filter) { display: grid; gap: 6px; flex: 0 0 220px; }
+.local-edition :is(.athlete-overview-heading, .training-map-header, .local-load-heading) select { width: 100%; }
 
 /* ── Card header ─────────────────────────────────────────────────────── */
 .local-edition .chart-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 14px; }
@@ -71,11 +71,10 @@
 
 /* ── Cards and stat tiles ────────────────────────────────────────────── */
 .local-edition :is(.chart-card, .cal-outer, .settings-section, .athlete-overview-card, .training-map-visual,
-  .training-map-breakdown, .local-provider-card, .std-profile-editor, .local-records-grid article, .cmp-period-right) {
+  .training-map-breakdown, .local-provider-card, .std-profile-editor, .cmp-period-right) {
   border: 1px solid var(--border); border-radius: var(--ds-card-radius); background: var(--surface); box-shadow: var(--shadow);
 }
 .local-edition :is(.chart-card, .cal-outer, .athlete-overview-card, .training-map-visual, .training-map-breakdown, .cmp-period-right) { padding: var(--ds-card-padding); }
-.local-edition .local-records-grid article { box-shadow: none; }
 .local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card) {
   min-width: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--ds-card-radius);
   background: var(--ds-tile-surface); box-shadow: var(--shadow);

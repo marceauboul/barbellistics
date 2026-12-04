@@ -17,7 +17,7 @@
   const railQuery = window.matchMedia('(max-width: 999px)');
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-    highlights: '<path d="m12 3 1.8 5.4L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.6L12 3ZM19 16l.7 2.1L22 19l-2.3.8L19 22l-.7-2.2L16 19l2.3-.9L19 16Z"/>',
+    trainingload: '<path d="M3 13h4l3-8 4 14 3-6h4"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     volume: '<path d="M5 20V11M12 20V4M19 20V8"/>',
     musclemap: '<circle cx="12" cy="4" r="2"/><path d="M8 9l4-2 4 2 2 5M8 9l-2 5m2-5 1 6-1 6m8-12-1 6 1 6m-7-6h6"/>',
@@ -37,9 +37,10 @@
   };
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
   const navigation = [
-    ['highlights', 'Training at a Glance'],
     ['overview', 'Overview'],
+    ['trainingload', 'Training Load'],
     ['workouts', 'All Workouts'],
+    ['comparison', 'Period vs Period'],
     ['volume', 'Volume & Frequency'],
     ['musclemap', 'Muscle Map'],
     ['prs', 'Personal Records'],
@@ -48,7 +49,6 @@
     ['crossfit', 'CrossFit / HIIT'],
     ['endurance', 'Endurance'],
     ['cardio', 'Hybrid Balance'],
-    ['comparison', 'Period vs Period'],
     ['settings', 'Settings'],
   ];
   const button = (label, action, primary = false) => {
@@ -463,6 +463,7 @@
     else if (command === 'import') openImportPicker();
     else if (command === 'backup') exportBackup().catch(showError);
     else if (command === 'toggle-sidebar') toggleSidebar();
+    else if (command === 'year-review') window.BarbellisticsYearReview?.open();
     else if (command === 'search') { navigate('workouts'); document.getElementById('workout-search').focus(); }
     else if (navigation.some(([name]) => name === command)) navigate(command);
   }
@@ -479,7 +480,7 @@
       const item = button(label, () => navigate(name));
       item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
       item.innerHTML = `${icon(name)}<span>${label}</span>`;
-      const group = name === 'settings' ? 'settings' : ['overview','highlights','workouts','comparison'].includes(name) ? 'library' :
+      const group = name === 'settings' ? 'settings' : ['overview','trainingload','workouts','comparison'].includes(name) ? 'library' :
         ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
@@ -506,8 +507,26 @@
     leading.append(toggle);
     const title = document.createElement('span'); title.id = 'desktop-toolbar-title'; leading.append(title);
     header.prepend(leading);
-    document.getElementById('header-period-sel').setAttribute('aria-label', 'Training period');
+    const period = document.getElementById('header-period-sel');
+    period.setAttribute('aria-label', 'Training period');
+    period.querySelector('option[value="28"]').textContent = 'Last 28 days';
+    period.querySelector('option[value="28"]').before(new Option('Last 7 days', '7'));
+    const startDate = document.getElementById('custom-start-mobile');
+    const endDate = document.getElementById('custom-end-mobile');
+    startDate.setAttribute('aria-label', 'Training period start');
+    endDate.setAttribute('aria-label', 'Training period end');
+    syncPeriodSelect();
     document.getElementById('header-period').insertAdjacentHTML('afterbegin', icon('calendar'));
+    const trendHeader = document.getElementById('pr-trend-header');
+    trendHeader.textContent = `Trend (${PR_TREND_WEEKS} wks)`;
+    trendHeader.title = `Estimated 1RM trajectory over ${PR_TREND_LABEL}`;
+    const changeHeader = trendHeader.previousElementSibling;
+    changeHeader.textContent = `${PR_TREND_WEEKS}-wk Change`;
+    changeHeader.title = `Compares early and recent logged sessions over ${PR_TREND_LABEL}. Hover a value for the calculation.`;
+    const empty = document.createElement('p');
+    empty.className = 'desktop-period-empty-message cmp-no-data';
+    empty.textContent = 'No workouts in this period. Choose a wider training period to see more.';
+    document.getElementById('tab-volume').prepend(empty);
     const importButton = button('Import workouts', openImportPicker); importButton.id = 'desktop-import-workouts'; importButton.className = 'desktop-icon-button';
     importButton.innerHTML = icon('import'); importButton.title = 'Import workouts'; importButton.setAttribute('aria-label', 'Import workouts');
     const newWorkout = button('New workout', openWorkout, true); newWorkout.id = 'desktop-new-workout';
@@ -542,6 +561,8 @@
   // Desktop-only accessibility for shared analytics and workout details.
   function enhanceDesktopAccessibility() {
     document.querySelector('.progress-exercise-bar > label')?.setAttribute('for', 'exercise-combo-input');
+    _initExerciseCombo();
+    document.querySelector('label + #progress-metric')?.previousElementSibling.setAttribute('for', 'progress-metric');
     const labels = {
       'workout-search': 'Search workouts, exercises, and muscles',
       'exercise-combo-input': 'Search exercises',
@@ -753,53 +774,110 @@
       return result ? html.replace('class="effort-badge ', `aria-label="Effort ${result.score} out of 100, ${EFFORT_LABELS[result.source]}" class="effort-badge local-effort-${result.source} `) : html;
     };
 
-    const effortChart = document.getElementById('effortTrendChart')?.closest('.chart-card');
-    if (effortChart) {
-      const heading = effortChart.querySelector('h3');
-      heading.firstChild.textContent = 'Training load ';
-      // Same header as every chart card: title left, controls right, context below.
-      let header = heading.closest('.chart-hdr');
-      if (!header) {
-        header = document.createElement('div');
-        header.className = 'chart-hdr';
-        heading.replaceWith(header);
-        header.append(heading);
-      }
-      header.insertAdjacentHTML('beforeend', '<div class="chart-hdr-actions"><label class="desktop-check"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label></div>');
-      header.insertAdjacentHTML('afterend', '<p id="local-effort-history-summary" class="chart-subtitle"></p>');
-      document.getElementById('local-effort-show-estimates').addEventListener('change', () => renderEffortTrend(getFilteredWorkouts()));
+    const effortCanvas = document.getElementById('effortTrendChart');
+    const effortChart = effortCanvas.closest('.chart-card');
+    const effortWrap = effortCanvas.closest('.chart-wrap');
+    effortWrap.classList.add('tall');
+    _validTabs.add('trainingload');
+    _tabDirty.trainingload = true;
+    const tabButton = document.createElement('button');
+    tabButton.className = 'tab';
+    tabButton.hidden = true;
+    tabButton.setAttribute('onclick', "switchTab('trainingload')");
+    document.querySelector('.tabs').append(tabButton);
+    const tab = document.createElement('section');
+    tab.id = 'tab-trainingload';
+    tab.className = 'tab-content';
+    tab.innerHTML = `<div class="local-load-heading"><div><h2>Training Load</h2><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
+      <div class="local-load-filter"><label for="local-load-activity">Activity</label><select id="local-load-activity"><option value="all">All training</option><option value="weightlifting">Lifting</option><option value="hiit" class="hiit-label">CrossFit / HIIT</option><option value="cardio">Cardio</option><option value="other">Other</option></select></div></div>
+      <div class="stats-grid" id="local-load-stats"></div>
+      <section class="chart-card local-load-sessions" hidden><h3>Highest-load sessions</h3><ul class="glance-recent"></ul></section>`;
+    const stats = tab.querySelector('#local-load-stats');
+    const sessionsCard = tab.querySelector('.local-load-sessions');
+    const sessionList = sessionsCard.querySelector('ul');
+    stats.after(effortChart);
+    document.getElementById('tab-overview').after(tab);
+    const heading = effortChart.querySelector('h3');
+    heading.firstChild.textContent = 'Load and session intensity ';
+    // Same header as every chart card: title left, controls right, context below.
+    let header = heading.closest('.chart-hdr');
+    if (!header) {
+      header = document.createElement('div');
+      header.className = 'chart-hdr';
+      heading.replaceWith(header);
+      header.append(heading);
     }
+    header.insertAdjacentHTML('beforeend', '<div class="chart-hdr-actions"><label class="desktop-check"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label></div>');
+    header.after(Object.assign(document.createElement('p'), {id:'local-effort-history-summary', className:'chart-subtitle'}));
+    const summary = tab.querySelector('#local-effort-history-summary');
+    const activity = tab.querySelector('#local-load-activity');
+    const rough = tab.querySelector('#local-effort-show-estimates');
+    const weekLabel = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric'});
+    for (const control of [activity, rough]) control.addEventListener('change', () => renderEffortTrend(getFilteredWorkouts()));
+    let sessionEvidence = [];
+    sessionList.addEventListener('click', event => {
+      const item = event.target.closest('[data-load-workout]');
+      if (item) window.BarbellisticsLocalUI.openEvidence(sessionEvidence, Number(item.dataset.loadWorkout));
+    });
     const trendTip = document.getElementById('info-tip-effortTrend');
     if (trendTip) trendTip.textContent = 'Bars: total load (minutes × session intensity) per week or month, split by how each score was obtained. Line: average session intensity on the 0–10 session RPE scale.';
 
     renderEffortTrend = function (filtered) {
-      const includeRough = document.getElementById('local-effort-show-estimates')?.checked !== false;
+      const includeRough = rough.checked;
+      const workouts = filtered.filter(workout => activity.value === 'all' || workout.workoutType === activity.value);
       const counts = { rated:0, measured:0, rough:0 };
       const monthly = isMonthlyMode(filtered);
-      const buckets = new Map();
-      for (const workout of filtered) {
+      const {start, end} = getPeriodBounds(filtered);
+      const keys = workouts.length ? (monthly ? generateMonthKeys(start,end) : generateWeekKeys(start,end)) : [];
+      const buckets = new Map(keys.map(key => [key, { rated:null, measured:null, rough:null, intensity:0, n:0 }]));
+      const loaded = [];
+      let totalIntensity = 0;
+      for (const workout of workouts) {
         const result = effortOf(workout);
         if (!result || (!includeRough && result.source === 'rough')) continue;
         counts[result.source]++;
-        let key;
-        if (monthly) key = localMonthStr(workout.date);
-        else { const d = new Date(workout.date); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); key = localDateStr(d); }
-        if (!buckets.has(key)) buckets.set(key, { rated:0, measured:0, rough:0, intensity:0, n:0 });
-        const bucket = buckets.get(key);
-        if (result.load !== null) bucket[result.source] += result.load;
+        const date = workoutDisplayDate(workout);
+        const bucket = buckets.get(monthly ? localMonthStr(date) : getWeekKey(date));
+        if (result.load !== null) {
+          loaded.push({workout, load:result.load, source:result.source});
+          if (bucket) bucket[result.source] = (bucket[result.source] ?? 0) + result.load;
+        }
+        totalIntensity += result.intensity;
+        if (!bucket) continue;
         bucket.intensity += result.intensity; bucket.n++;
       }
-      const keys = [...buckets.keys()].sort();
-      const labels = keys.map(k => monthly ? fmtMonthLabel(k) : fmtDate(new Date(`${k}T00:00:00`)));
+      const labels = keys.map(key => {
+        if (monthly) return fmtMonthLabel(key);
+        const first = new Date(`${key}T00:00:00`);
+        const last = new Date(first);
+        last.setDate(last.getDate()+6);
+        last.setHours(23,59,59,999);
+        return weekLabel.formatRange(new Date(Math.max(start,first)), new Date(Math.min(end,last)));
+      });
       const shown = counts.rated + counts.measured + counts.rough;
-      const summary = document.getElementById('local-effort-history-summary');
-      if (summary) summary.textContent = `${counts.rated} rated · ${counts.measured} measured${includeRough ? ` · ${counts.rough} rough` : ''} · ${filtered.length - shown} not shown. ${monthly ? 'Monthly' : 'Weekly'} load = minutes × intensity.`;
-      const bar = (label, source, color) => ({ label, data:keys.map(k => buckets.get(k)[source] || 0), backgroundColor:color, stack:'load', yAxisID:'y', borderRadius:3, order:2 });
+      const totalLoad = loaded.reduce((sum,item) => sum + item.load, 0);
+      stats.innerHTML = `<div class="stat-card accent"><div class="label">Total training load</div><div class="value">${loaded.length ? fmtNum(totalLoad) : '—'}</div><div class="sub">From ${loaded.length} of ${workouts.length} sessions</div></div>
+        <div class="stat-card"><div class="label">Average session intensity</div><div class="value">${shown ? `${(totalIntensity/shown).toFixed(1)} / 10` : '—'}</div><div class="sub">${shown} scored sessions</div></div>`;
+      summary.textContent = !workouts.length ? 'No sessions match this period and activity.'
+        : !shown ? 'No session scores match these settings.'
+        : [`${counts.rated} rated`, `${counts.measured} measured`, includeRough ? `${counts.rough} rough` : '',
+          workouts.length > shown ? `${workouts.length - shown} excluded` : '',
+          shown > loaded.length ? `${shown - loaded.length} without recorded duration` : ''].filter(Boolean).join(' · ');
+      effortWrap.hidden = !shown;
+      const highestLoads = loaded.sort((a,b) => b.load-a.load || b.workout.date-a.workout.date).slice(0,3);
+      sessionEvidence = highestLoads.map(item => item.workout);
+      sessionsCard.hidden = !sessionEvidence.length;
+      sessionList.innerHTML = highestLoads.map(({workout,load,source},index) => `<li><button type="button" data-load-workout="${index}">
+        <span><strong>${escapeHtml(workout.dayName || workout.name || 'Workout')}</strong><small>${fmtDate(workoutDisplayDate(workout))} · ${EFFORT_LABELS[source]}</small></span><strong>${fmtNum(load)}</strong></button></li>`).join('');
+      const bar = (label, source, color) => ({ label, data:keys.map(k => buckets.get(k)[source]), backgroundColor:color, stack:'load', yAxisID:'y', borderRadius:3, order:2 });
       upsertChart('effortTrend', { type:'bar', data:{ labels, datasets:[
         bar('Your ratings', 'rated', BRAND.accent),
         bar('Measured', 'measured', '#6f85a0'),
         ...(includeRough ? [bar('Rough', 'rough', 'rgba(111,133,160,.35)')] : []),
-        { type:'line', label:'Avg intensity (0–10)', data:keys.map(k => Math.round(buckets.get(k).intensity / buckets.get(k).n * 10) / 10), yAxisID:'y1', borderColor:cv('--text'), backgroundColor:cv('--text'), borderWidth:2, pointRadius:2, tension:0.3, order:1 },
+        { type:'line', label:'Avg intensity (0–10)', data:keys.map(k => {
+          const bucket = buckets.get(k);
+          return bucket.n ? Math.round(bucket.intensity / bucket.n * 10) / 10 : null;
+        }), yAxisID:'y1', borderColor:cv('--text'), backgroundColor:cv('--text'), borderWidth:2, pointRadius:2, tension:0.3, order:1 },
       ] }, options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
         plugins:{ legend:{ display:true, labels:{ color:cv('--muted'), usePointStyle:true, pointStyle:'circle', font:{ size:11 } } } },
         scales:{ x:{ stacked:true, ticks:{ color:cv('--muted'), maxTicksLimit:12 } },
@@ -925,6 +1003,7 @@
 
   function setup() {
     document.body.classList.add('local-edition');
+    setupEffort();
     enhanceDesktopAccessibility();
     const loadPreferences = loadPreferencesFromCloud;
     loadPreferencesFromCloud = async function () {
@@ -935,7 +1014,6 @@
       effortHeartRate = { resting_hr:saved.resting_hr ?? null, max_hr:saved.max_hr ?? null };
       fillHeartRateSettings();
     };
-    setupEffort();
     const crossfitIntro = document.querySelector('#tab-crossfit .analysis-intro');
     if (crossfitIntro) crossfitIntro.textContent = 'Track session frequency, duration, heart rate and session effort. Open a workout to see how its effort was measured.';
     // Desktop-specific explanations: these describe the existing calculations,
@@ -1460,5 +1538,20 @@
     if (!exercises.length) throw new Error('This workout has no sets to repeat.');
     openWorkout({ title: 'Repeat workout', prefill: { name: workout.dayName || workout.name || '', workoutType: workout.workoutType === 'hiit' ? 'hiit' : 'weightlifting', exercises } });
   }
-  window.BarbellisticsLocalUI = { setup, status, openWorkout, addExercise, syncDetailActions, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
+  let previousWorkoutList = null;
+  const closeDetail = closeWorkoutDetail;
+  closeWorkoutDetail = function (...args) {
+    closeDetail.apply(this, args);
+    if (previousWorkoutList) {
+      _wlFiltered = previousWorkoutList;
+      previousWorkoutList = null;
+    }
+  };
+  function openEvidence(workouts, index = 0) {
+    if (!workouts[index]) return;
+    if (!previousWorkoutList) previousWorkoutList = _wlFiltered;
+    _wlFiltered = workouts;
+    openWorkoutDetail(index);
+  }
+  window.BarbellisticsLocalUI = { setup, status, openWorkout, openEvidence, addExercise, syncDetailActions, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
 })();

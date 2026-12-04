@@ -1077,7 +1077,8 @@ async function saveWorkoutDetailImage() {
   }
 }
 
-let activePeriod = 365;  // default 1 year; null = all, number = days back, or named string
+const DEFAULT_PERIOD = _local ? 28 : 365;
+let activePeriod = DEFAULT_PERIOD; // null = all, number = days, or named string
 let _customStart = null, _customEnd = null;  // for 'custom' period
 
 // ── Sample data mode ─────────────────────────────────────────
@@ -1101,6 +1102,7 @@ function invalidateRenderCache() {
   _statsCache = {};
   const tabs = ['overview','progress','prs','volume','cardio','crossfit','endurance','comparison','standards','workouts'];
   for (const t of tabs) _tabDirty[t] = true;
+  if (_local) _tabDirty.trainingload = true;
 }
 
 function _fwKey(fw) {
@@ -1622,6 +1624,17 @@ function syncPeriodSelect() {
 
 function setPeriodFromSelect(val) {
   const period = val === '' ? null : val === 'custom' ? 'custom' : isNaN(val) ? val : Number(val);
+  if (_local && period === 'custom') {
+    const { start, end } = getPeriodRange();
+    document.getElementById('custom-range').style.display = 'flex';
+    const startInput = document.getElementById('custom-start-mobile');
+    const endInput = document.getElementById('custom-end-mobile');
+    startInput.max = endInput.max = localDateStr(new Date());
+    startInput.value = localDateStr(_customStart || start || end);
+    endInput.value = localDateStr(_customEnd || end);
+    applyCustomRange();
+    return;
+  }
   activePeriod = period;
   invalidateRenderCache();
   document.querySelectorAll('.period-pill').forEach(b => {
@@ -1646,8 +1659,13 @@ function applyCustomRange() {
   // Mobile inputs
   const sm = document.getElementById('custom-start-mobile');
   const em = document.getElementById('custom-end-mobile');
-  const s = (sd && sd.value) || (sm && sm.value);
-  const e = (ed && ed.value) || (em && em.value);
+  const s = _local ? sm.value : (sd && sd.value) || (sm && sm.value);
+  const e = _local ? em.value : (ed && ed.value) || (em && em.value);
+  if (_local) {
+    sm.setCustomValidity(s ? '' : 'Choose a start date.');
+    em.setCustomValidity(e && e < s ? 'Choose an end date on or after the start date.' : '');
+    if (!sm.reportValidity() || !em.reportValidity()) return;
+  }
   if (!s) return;
   _customStart = new Date(s + 'T00:00:00');
   _customEnd = e ? new Date(e + 'T23:59:59.999') : null;
@@ -1667,13 +1685,13 @@ function getPeriodRange() {
   const now = new Date();
   now.setHours(23, 59, 59, 999);
 
-  if (!activePeriod) return { start: null, end: null };
+  if (!activePeriod) return { start: null, end: _local ? now : null };
 
   if (typeof activePeriod === 'number') {
     const start = new Date();
-    start.setDate(start.getDate() - activePeriod);
+    start.setDate(start.getDate() - activePeriod + (_local ? 1 : 0));
     start.setHours(0, 0, 0, 0);
-    return { start, end: null };
+    return { start, end: _local ? now : null };
   }
 
   // Week helpers — Monday-based
@@ -1693,7 +1711,7 @@ function getPeriodRange() {
   }
 
   if (activePeriod === 'this-week') {
-    return { start: startOfWeek(now), end: null };
+    return { start: startOfWeek(now), end: _local ? now : null };
   }
   if (activePeriod === 'last-week') {
     const prevMonday = startOfWeek(now);
@@ -1701,7 +1719,7 @@ function getPeriodRange() {
     return { start: prevMonday, end: endOfWeek(prevMonday) };
   }
   if (activePeriod === 'custom') {
-    return { start: _customStart || null, end: _customEnd || null };
+    return { start: _customStart || null, end: _customEnd || (_local ? now : null) };
   }
   return { start: null, end: null };
 }
@@ -1710,12 +1728,33 @@ function getPeriodStart() {
   return getPeriodRange().start;
 }
 
+function workoutCalendarDay(workout) {
+  return workout._calendarDay || localDateStr(workout.date);
+}
+
+function workoutDisplayDate(workout) {
+  return _local && workout._calendarDay ? new Date(`${workout._calendarDay}T12:00:00`) : workout.date;
+}
+
+function calendarDaySpan(start, end) {
+  return (Date.parse(end) - Date.parse(start)) / 86400000;
+}
+
+function workoutsInPeriod(workouts, start, end) {
+  if (!_local) return start ? workouts.filter(w => w.date >= start && (!end || w.date <= end)) : workouts;
+  const firstDay = start && localDateStr(start), lastDay = end && localDateStr(end);
+  return workouts.filter(workout => {
+    const day = workoutCalendarDay(workout);
+    return (!firstDay || day >= firstDay) && (!lastDay || day <= lastDay);
+  });
+}
+
 function getFilteredWorkouts() {
   const key = String(activePeriod) + '|' + activeWorkoutTypeFilter + '|' + activeWorkoutSourceFilter;
   if (_fwCache && _fwCacheKey === key) return _fwCache;
   const { start, end } = getPeriodRange();
   const src = allWorkouts.length ? allWorkouts : workouts;
-  _fwCache    = (!start) ? src : src.filter(w => w.date >= start && (!end || w.date <= end));
+  _fwCache    = workoutsInPeriod(src, start, end);
   _fwCacheKey = key;
   return _fwCache;
 }
@@ -1746,8 +1785,13 @@ function _getActiveTab() {
 }
 
 function _renderForTab(name, fw) {
+  if (_local && name === 'volume') {
+    const tab = document.getElementById(`tab-${name}`);
+    tab.classList.toggle('desktop-empty-period', !fw.length);
+    if (!fw.length) return;
+  }
   const lfw = fw.filter(w => w.exercises && w.exercises.length > 0);
-  if (name === 'overview') {
+  if (name === 'overview' && !_local) {
     renderWeeklyCharts(fw); renderMuscleChart(fw); renderTopExercises(fw); renderCalendar(fw); renderEffortTrend(fw);
   }
   if (name === 'progress')  renderProgressChart();
@@ -1755,6 +1799,7 @@ function _renderForTab(name, fw) {
   if (name === 'prs')       renderPRTable(lfw);
   if (name === 'workouts')  renderWorkoutsList(fw);
   if (name === 'cardio')    renderHybridSection();
+  if (_local && name === 'trainingload') renderEffortTrend(fw);
   if (name === 'crossfit')  renderCrossfitSection();
   if (name === 'endurance') renderCardioTab();
   if (name === 'comparison') renderComparisonTab(fw);
@@ -1766,8 +1811,8 @@ function refreshAllCharts() {
   updateHybridTabVisibility();
   const fw = getFilteredWorkouts();
   updatePeriodInfo();
-  if (!fw.length && !['cardio','crossfit','endurance','comparison','standards','prs','progress'].includes(_getActiveTab())) return;
-  if (fw.length) renderStats(fw);           // shared stats; each tab handles its empty state
+  if (!fw.length && !_local && !['cardio','crossfit','endurance','comparison','standards','prs','progress'].includes(_getActiveTab())) return;
+  if (fw.length && !_local) renderStats(fw);
   const activeTab = _getActiveTab();
   _tabDirty[activeTab] = false;
   _renderForTab(activeTab, fw);
@@ -2734,7 +2779,11 @@ function getExerciseHistory(exKey) {
       const maxRepsInSet = Math.max(...allSets.map(s => s.reps));
       const withRpe    = allSets.filter(s => s.rpe);
       const avgRpe     = withRpe.length ? withRpe.reduce((a, s) => a + s.rpe, 0) / withRpe.length : null;
-      sessions.push({ date: w.date, maxE1RM, maxE1RMReps, maxWeight, totalVolume, totalReps, maxRepsInSet, avgRpe, sets: allSets.length });
+      const hasExternalLoad = _local && group.some(ex =>
+        !/^(?:reps_only|bodyweight(?:_weighted|_assisted)?)$/i.test(ex.exerciseType || ex.type || '') &&
+        !/^(?:body ?weight|assisted body ?weight)$/i.test(ex.equipment || '') &&
+        ex.sets.some(s => s.weight > 0 && s.reps > 0 && s.isCompleted !== false));
+      sessions.push({ date: w.date, maxE1RM, maxE1RMReps, maxWeight, totalVolume, totalReps, maxRepsInSet, avgRpe, sets: allSets.length, hasExternalLoad });
     }
   }
   return sessions;
@@ -3098,6 +3147,36 @@ Chart.register({
   }
 });
 
+// ── Plugin: dashed crosshair at the hovered index, plus the gap between the
+// first two line datasets drawn as a vertical bar (Period vs Period). ──
+Chart.register({
+  id: 'bbCrosshair',
+  defaults: { enabled: false },
+  afterDatasetsDraw(chart, _args, options) {
+    if (!options?.enabled) return;
+    const active = chart.tooltip?.getActiveElements?.() || [];
+    if (!active.length || !chart.chartArea) return;
+    const { ctx, chartArea: { top, bottom } } = chart;
+    const x = active[0].element.x;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = cv('--muted');
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+    const a = active.find(e => e.datasetIndex === 0)?.element, b = active.find(e => e.datasetIndex === 1)?.element;
+    if (a && b && Math.abs(a.y - b.y) > 2) {
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = a.y < b.y ? cv('--green') : cv('--red');
+      ctx.beginPath(); ctx.moveTo(x, a.y); ctx.lineTo(x, b.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+});
+
 const CHART_COLORS = [BRAND.accent,'#2196f3','#4caf50','#9c27b0','#f59e0b','#00bcd4','#f44336','#ff9800'];
 const MUSCLE_COLORS = { Chest:BRAND.accent, Back:'#2196f3', Legs:'#4caf50', Shoulders:'#9c27b0', Arms:'#f59e0b', Core:'#00bcd4', Other:'#8892b0' };
 
@@ -3203,7 +3282,7 @@ function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete chart
 function getPeriodBounds(fw) {
   const { start, end } = getPeriodRange();
   const now = new Date(); now.setHours(23, 59, 59, 999);
-  return { start: start || (fw.length ? new Date(fw[0].date) : now), end: end || now };
+  return { start: start || (fw.length ? new Date(workoutDisplayDate(fw[0])) : now), end: end || now };
 }
 
 // Every Monday-based week-start key (YYYY-MM-DD) from start → end, inclusive.
@@ -3228,6 +3307,7 @@ function generateMonthKeys(start, end) {
 function isMonthlyMode(fw) {
   if (!fw.length) return false;
   const { start, end } = getPeriodBounds(fw);
+  if (_local) return calendarDaySpan(localDateStr(start), localDateStr(end)) + 1 >= 365;
   return (end - start) / 86400000 >= 365;
 }
 
@@ -3609,7 +3689,7 @@ function renderCalendar(fw) {
   const allSrc = allWorkouts.length ? allWorkouts : fw;
   const dayMap = {};
   for (const w of allSrc) {
-    const key = localDateStr(w.date);
+    const key = localDateStr(workoutDisplayDate(w));
     if (!dayMap[key]) dayMap[key] = [];
     dayMap[key].push(w);
   }
@@ -3988,7 +4068,7 @@ function populateProgressSelect() {
     const top = _comboExercises.slice(0, 5);
     qc.innerHTML = top.map(e => {
       const active = e.key === _selectedExercise ? ' active' : '';
-      const short = e.key.length > 20 ? e.key.slice(0, 18) + '…' : e.key;
+      const short = !_local && e.key.length > 20 ? e.key.slice(0, 18) + '…' : e.key;
       return `<button class="quick-ex-btn${active}" data-key="${escapeHtml(e.key)}" onclick="selectExercise(this.dataset.key)" title="${escapeHtml(e.key)} (${e.count}×)">${escapeHtml(short)}</button>`;
     }).join('');
   }
@@ -4017,7 +4097,7 @@ function selectExercise(key) {
   if (list) list.classList.remove('open');
   // Update quick-pick active state
   document.querySelectorAll('.quick-ex-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('title')?.startsWith(key));
+    btn.classList.toggle('active', btn.dataset.key === key);
   });
   renderProgressChart();
 }
@@ -4063,7 +4143,7 @@ function _getExAllSets(exKey) {
   return result;
 }
 
-function renderProgressStats(exKey, hist) {
+function renderProgressStats(exKey, hist, repBased) {
   if (!hist.length) { document.getElementById('progress-stats').innerHTML = ''; return; }
   const allSets = _getExAllSets(exKey).filter(s => s.weight > 0);
   const bestSession = hist.reduce((best, h) => !best || h.maxE1RM > best.maxE1RM ? h : best, null);
@@ -4075,15 +4155,17 @@ function renderProgressStats(exKey, hist) {
   const totalVol = hist.reduce((a, h) => a + h.totalVolume, 0);
   const totalReps = hist.reduce((a, h) => a + h.totalReps, 0);
   const avgSets = (hist.reduce((a, h) => a + h.sets, 0) / hist.length).toFixed(1);
-  const trend = periodTrend(hist, h => h.maxE1RM, PROGRESS_RANGES[_progressRange].label);
+  const trend = periodTrend(hist, h => repBased ? h.maxRepsInSet : h.maxE1RM, PROGRESS_RANGES[_progressRange].label);
+  const trendTitle = trend ? ` title="${escapeHtml(trend.basisLong)} (${trend.from.toFixed(0)} → ${trend.to.toFixed(0)} ${repBased ? 'reps' : dispUnit()})"` : '';
+  const bestReps = repBased ? Math.max(...hist.map(h => h.maxRepsInSet)) : null;
   const trendHtml = trend
     ? `<span style="color:${trend.pct > 0.05 ? 'var(--green)' : trend.pct < -0.05 ? 'var(--red)' : 'var(--muted)'}">${trend.pct >= 0 ? '+' : ''}${trend.pct.toFixed(1)}%</span> <span class="trend-basis">${escapeHtml(trend.basis)}</span>`
     : '';
 
   document.getElementById('progress-stats').innerHTML = `
     <div class="stat-card accent"><div class="label">Sessions</div><div class="value">${hist.length}</div><div class="sub">${avgSets} sets avg</div></div>
-    <div class="stat-card green"${trend ? ` title="e1RM trend: ${escapeHtml(trend.basisLong)} (${trend.from.toFixed(0)} → ${trend.to.toFixed(0)} ${dispUnit()})"` : ''}><div class="label">Best e1RM</div><div class="value">${e1rmApproxMark(bestSession.maxE1RMReps)}${bestE1RM.toFixed(0)} ${dispUnit()}</div><div class="sub">${trendHtml}</div></div>
-    <div class="stat-card blue"><div class="label">Best Set</div><div class="value">${bestSet ? bestSet.weight + ' ' + dispUnit() : '—'}</div><div class="sub">${bestSet ? `× ${bestSet.reps} reps` : ''}</div></div>
+    <div class="stat-card green"${trendTitle}><div class="label">${repBased ? 'Best Rep Count' : 'Best e1RM'}</div><div class="value">${repBased ? `${bestReps} reps` : `${e1rmApproxMark(bestSession.maxE1RMReps)}${bestE1RM.toFixed(0)} ${dispUnit()}`}</div><div class="sub">${trendHtml}</div></div>
+    ${repBased ? '' : `<div class="stat-card blue"><div class="label">Best Set</div><div class="value">${bestSet ? bestSet.weight + ' ' + dispUnit() : '—'}</div><div class="sub">${bestSet ? `× ${bestSet.reps} reps` : ''}</div></div>`}
     <div class="stat-card purple"><div class="label">Total Volume</div><div class="value">${fmtNum(totalVol)}</div><div class="sub">${dispUnit()} lifted</div></div>
     <div class="stat-card"><div class="label">Total Reps</div><div class="value">${fmtNum(totalReps)}</div><div class="sub">all sessions</div></div>
   `;
@@ -4099,9 +4181,9 @@ function progressRangeStart() {
   const days = PROGRESS_RANGES[_progressRange].days;
   return days ? new Date(Date.now() - days * 86400000) : null;
 }
-function progressHistory(exKey) {
+function progressHistory(exKey, history = getExerciseHistory(exKey)) {
   const start = progressRangeStart();
-  return start ? getExerciseHistory(exKey).filter(h => h.date >= start) : getExerciseHistory(exKey);
+  return start ? history.filter(h => h.date >= start) : history;
 }
 function syncProgressRangeButtons() {
   document.querySelectorAll('[data-progress-range]').forEach(b => {
@@ -4123,34 +4205,99 @@ document.addEventListener('click', event => {
   if (btn) setProgressRange(btn.dataset.progressRange);
 });
 
+// Sessions that beat every earlier session for this metric, keyed by history entry.
+const PROGRESS_RECORD_METRICS = { e1rm: h => h.maxE1RM, weight: h => h.maxWeight, maxRepsInSet: h => h.maxRepsInSet };
+function progressRecords(history, metric) {
+  const valueOf = PROGRESS_RECORD_METRICS[metric];
+  const records = new Map();
+  if (!valueOf) return records;
+  // Rounding lb/kg conversions can differ by a hair; that is a tie, not a record.
+  const tolerance = metric === 'maxRepsInSet' ? 0 : 0.05;
+  let best = null;
+  for (const h of [...history].sort((a, b) => a.date - b.date)) {
+    const value = valueOf(h);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    if (best && value > best.value + tolerance) records.set(h, { value, previous: best.value, previousDate: best.date });
+    if (!best || value > best.value + tolerance) best = { value, date: h.date };
+  }
+  return records;
+}
+function fmtRecordGain(n) { return Number(n.toFixed(n >= 10 ? 0 : 1)).toLocaleString(); }
+// Area fill that fades from the line colour to transparent (needs a 6-digit hex colour).
+function verticalFade(color, top = 0.24) {
+  const hex = /^#[0-9a-f]{6}$/i.test(String(color).trim()) ? String(color).trim() : null;
+  const alpha = a => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+  return ({ chart }) => {
+    const area = chart.chartArea;
+    if (!hex) return color;
+    if (!area) return alpha(top / 2);
+    const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    gradient.addColorStop(0, alpha(top));
+    gradient.addColorStop(1, alpha(0));
+    return gradient;
+  };
+}
+
+let _lastProgressExercise = '';
+let _lastProgressRepBased = false;
+
 function renderProgressChart() {
   const exKey = _selectedExercise;
-  const metric = document.getElementById('progress-metric').value;
+  const metricSelect = document.getElementById('progress-metric');
+  const history = getExerciseHistory(exKey);
+  const repBased = _local && history.some(h => h.maxRepsInSet > 0) && !history.some(h => h.hasExternalLoad);
+  if (_local && (exKey !== _lastProgressExercise || repBased !== _lastProgressRepBased)) {
+    if (repBased) metricSelect.value = 'maxRepsInSet';
+    else if (_lastProgressRepBased) metricSelect.value = 'e1rm';
+    _lastProgressExercise = exKey;
+    _lastProgressRepBased = repBased;
+  }
+  const metric = metricSelect.value;
   syncProgressRangeButtons();
-  const hist = progressHistory(exKey);
+  const hist = progressHistory(exKey, history);
   const labels = hist.map(h => localDateStr(h.date));
   const metricFn = { e1rm: h => +h.maxE1RM.toFixed(1), weight: h => h.maxWeight, volume: h => Math.round(h.totalVolume), reps: h => h.totalReps, maxRepsInSet: h => h.maxRepsInSet };
   const data = hist.map(metricFn[metric]);
   const unitLabel = _local ? dispUnit() : 'lbs';
   const yLabel = { e1rm: `Est. 1RM (${unitLabel})`, weight: `Max Weight (${unitLabel})`, volume: `Volume (${unitLabel})`, reps: 'Total Reps', maxRepsInSet: 'Max Reps in One Set' }[metric];
 
-  renderProgressStats(exKey, hist);
+  renderProgressStats(exKey, hist, repBased);
 
   // Shared click/hover for session-based charts (x-axis = workout dates)
-  const sessionOnClick = (e, elements) => { if (elements.length) gotoWorkout(labels[elements[0].index]); };
+  const sessionOnClick = (e, elements) => {
+    if (!elements.length) return;
+    const date = labels[elements[0].index];
+    if (!_local) return gotoWorkout(date);
+    const matches = allLiftWorkouts().filter(w => localDateStr(w.date) === date &&
+      w.exercises.some(ex => analyticsExerciseKey(ex) === exKey));
+    window.BarbellisticsLocalUI.openEvidence(matches);
+  };
   const progressOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
 
-  // Highlight PR (max) point
+  // Mark every session that beat all earlier sessions (full history, not just the
+  // visible range). Volume and total reps are workload, not records: only the max.
+  const records = progressRecords(history, metric);
   const maxVal = data.length ? Math.max(...data) : 0;
   const maxIdx = data.indexOf(maxVal);
-  const prRadius = data.map((_, i) => i === maxIdx ? 7 : 3);
-  const prHoverRadius = data.map((_, i) => i === maxIdx ? 9 : 6);
-  const prBorderColor = data.map((_, i) => i === maxIdx ? cv('--accent') : 'transparent');
-  const prBorderWidth = data.map((_, i) => i === maxIdx ? 2 : 0);
+  const bestIdx = records.size ? hist.reduce((best, h, i) => records.has(h) && (best < 0 || data[i] > data[best]) ? i : best, -1) : maxIdx;
+  const accent = cv('--accent'), ring = cv('--surface');
+  const isRecord = i => records.has(hist[i]);
+  const prRadius = data.map((_, i) => i === bestIdx ? 7 : isRecord(i) ? 5 : 2.5);
+  const prHoverRadius = data.map((_, i) => i === bestIdx || isRecord(i) ? 9 : 6);
+  const prBackground = data.map((_, i) => isRecord(i) && i !== bestIdx ? ring : accent);
+  const prBorderColor = data.map((_, i) => i === bestIdx ? ring : isRecord(i) ? accent : 'transparent');
+  const prBorderWidth = data.map((_, i) => i === bestIdx || isRecord(i) ? 2.5 : 0);
+  const recordUnit = metric === 'maxRepsInSet' ? 'reps' : unitLabel;
+  const recordNote = document.getElementById('progress-records-note');
+  if (recordNote) {
+    const shown = hist.filter(h => records.has(h)).length;
+    recordNote.hidden = !records.size;
+    recordNote.innerHTML = records.size ? `<span class="progress-record-key" aria-hidden="true"></span>${shown === 1 ? '1 new all-time best' : `${shown} new all-time bests`} in this range <span class="progress-record-sep">·</span> <span class="progress-record-key is-best" aria-hidden="true"></span>Best ever` : '';
+  }
 
   upsertChart('progress', {
     type: 'line',
-    data: { labels, datasets: [{ data, borderColor: cv('--accent'), backgroundColor: cv('--accent') + '22', fill: true, cubicInterpolationMode: 'monotone', pointRadius: prRadius, pointHoverRadius: prHoverRadius, pointBackgroundColor: cv('--accent'), pointBorderColor: prBorderColor, pointBorderWidth: prBorderWidth }] },
+    data: { labels, datasets: [{ data, borderColor: accent, backgroundColor: verticalFade(accent), fill: true, cubicInterpolationMode: 'monotone', pointRadius: prRadius, pointHoverRadius: prHoverRadius, pointBackgroundColor: prBackground, pointBorderColor: prBorderColor, pointBorderWidth: prBorderWidth }] },
     options: {
       ...chartOpts(),
       onClick: sessionOnClick, onHover: progressOnHover,
@@ -4158,7 +4305,12 @@ function renderProgressChart() {
         label: ctx => ` ${metric === 'e1rm' && hist[ctx.dataIndex]?.maxE1RMReps > E1RM_RELIABLE_MAX_REPS ? '~' : ''}${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : unitLabel}`,
         afterLabel: ctx => {
           const reps = hist[ctx.dataIndex]?.maxE1RMReps;
-          return metric === 'e1rm' && reps > E1RM_RELIABLE_MAX_REPS ? ` From a ${reps}-rep set (less reliable above ${E1RM_RELIABLE_MAX_REPS} reps)` : '';
+          const lines = [];
+          if (metric === 'e1rm' && reps > E1RM_RELIABLE_MAX_REPS) lines.push(` From a ${reps}-rep set (less reliable above ${E1RM_RELIABLE_MAX_REPS} reps)`);
+          const record = records.get(hist[ctx.dataIndex]);
+          if (record) lines.push(record.previous == null ? ' ★ First record'
+            : ` ★ New all-time best · +${fmtRecordGain(record.value - record.previous)} ${recordUnit} vs ${localDateStr(record.previousDate)}`);
+          return lines;
         },
       } } },
       scales: {
@@ -4278,10 +4430,10 @@ function renderPRStats(fw) {
   const top3 = muscles.slice(0, 3).join(', ');
   const metricLabel = isTrueMode ? 'True Max' : 'e1RM';
 
-  // Recent trend: the same robust comparison as the table, over the last 12 weeks
+  // Recent trend uses the same window as the table.
   let improving = 0, declining = 0, totalPct = 0, trendCount = 0;
   for (const p of prs) {
-    const trend = periodTrend(recentExerciseHistory(p.key), h => isTrueMode ? h.maxWeight : h.maxE1RM, STRENGTH_RECENT_LABEL);
+    const trend = periodTrend(recentExerciseHistory(p.key), h => isTrueMode ? h.maxWeight : h.maxE1RM, PR_TREND_LABEL);
     if (!trend) continue;
     totalPct += trend.pct;
     trendCount++;
@@ -4295,8 +4447,8 @@ function renderPRStats(fw) {
   document.getElementById('pr-stats').innerHTML = `
     <div class="stat-card accent"><div class="label">Exercises Tracked</div><div class="value">${totalExercises}</div><div class="sub">with records</div></div>
     <div class="stat-card green" title="${escapeHtml(headlineTitle)}"><div class="label">Highest ${metricLabel}</div><div class="value">${best ? `${isTrueMode ? '' : e1rmApproxMark(best.reps)}${bestVal} ${best.unit}` : '—'}</div><div class="sub">${best ? escapeHtml(best.name) + ' · compound lifts' : 'No free-weight compound lifts'}</div></div>
-    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining · ' : ''}last 12 weeks</div></div>
-    <div class="stat-card purple" title="Average across exercises of the median of the last 4 weeks vs the first 4 weeks of the last 12 weeks"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">last 12 weeks · all exercises</div></div>
+    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining · ' : ''}last ${PR_TREND_WEEKS} weeks</div></div>
+    <div class="stat-card purple" title="Average across exercises of the median of the last 4 weeks vs the first 4 weeks of ${PR_TREND_LABEL}"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">last ${PR_TREND_WEEKS} weeks · all exercises</div></div>
     <div class="stat-card"><div class="label">Muscle Groups</div><div class="value">${muscles.length}</div><div class="sub">${escapeHtml(top3)}</div></div>
   `;
 }
@@ -4311,9 +4463,9 @@ function setPRMode(mode, btn) {
   const header = document.getElementById('pr-rm-header');
   if (header) header.textContent = mode === 'true' ? 'True Max' : 'Est. 1RM';
   const trendHeader = document.getElementById('pr-trend-header');
-  if (trendHeader) trendHeader.title = (mode === 'true' ? 'True max' : 'e1RM') + ' trajectory over the selected period';
+  if (trendHeader) trendHeader.title = (mode === 'true' ? 'True max' : 'e1RM') + (_local ? ` trajectory over ${PR_TREND_LABEL}` : ' trajectory over the selected period');
   // Re-render with current filter
-  const fw = getFilteredWorkouts();
+  const fw = _local ? allLiftWorkouts() : getFilteredWorkouts();
   renderPRStats(fw);
   const prs = mode === 'true' ? getAllTrueMaxes(fw) : getAllPRs(fw);
   window._allPRs = prs;
@@ -4371,15 +4523,13 @@ function getFilteredExerciseHistory(exKey) {
   return getExerciseHistory(exKey).filter(h => (!start || h.date >= start) && (!end || h.date <= end));
 }
 
-// Strength tabs (Personal Records, Strength Progress, Strength Standards) use
-// fixed time bases instead of the toolbar period: a record is a record however
-// old it is, and "recent change" always means the last 12 weeks.
-const STRENGTH_RECENT_WEEKS = 12;
-const STRENGTH_RECENT_LABEL = 'the last 12 weeks';
+// Personal Records uses a fixed trend window independent of the toolbar.
+const PR_TREND_WEEKS = _local ? 26 : 12;
+const PR_TREND_LABEL = `the last ${PR_TREND_WEEKS} weeks`;
 function allLiftWorkouts() {
   return (allWorkouts.length ? allWorkouts : workouts).filter(w => w.exercises && w.exercises.length > 0);
 }
-function recentExerciseHistory(exKey, weeks = STRENGTH_RECENT_WEEKS) {
+function recentExerciseHistory(exKey, weeks = PR_TREND_WEEKS) {
   const start = new Date(Date.now() - weeks * 7 * 86400000);
   return getExerciseHistory(exKey).filter(h => h.date >= start);
 }
@@ -4388,7 +4538,7 @@ function renderPRRows(prs) {
   const isTrueMode = _prMode === 'true';
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
     const hist = recentExerciseHistory(p.key);
-    const trend = periodTrend(hist, h => isTrueMode ? h.maxWeight : h.maxE1RM, STRENGTH_RECENT_LABEL);
+    const trend = periodTrend(hist, h => isTrueMode ? h.maxWeight : h.maxE1RM, PR_TREND_LABEL);
     const pct = trend ? trend.pct.toFixed(1) : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const pctColor = pct !== null ? (+pct > 0 ? 'var(--green)' : +pct < 0 ? 'var(--red)' : 'var(--muted)') : '';
@@ -5078,9 +5228,10 @@ function _buildWorkoutCard(w, i) {
   const vol = workoutVolume(w);
   const sets = (w.exercises || []).reduce((a, ex) => a + ex.sets.length, 0);
   const muscles = _workoutMuscles(w);
-  const day = w.date.toLocaleDateString('en-US', { weekday: 'short' });
-  const dateNum = w.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const year = w.date.getFullYear();
+  const displayDate = workoutDisplayDate(w);
+  const day = displayDate.toLocaleDateString('en-US', { weekday: 'short' });
+  const dateNum = displayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const year = displayDate.getFullYear();
   const title = escapeHtml(w.dayName || w.name || w.program || 'Workout');
 
   let typeBadgeHtml = '';
@@ -5117,7 +5268,7 @@ function _buildWorkoutCard(w, i) {
     if (w.avgHeartRate) statsHtml += `<div class="workout-stat"><div class="ws-val">${Math.round(w.avgHeartRate)}</div><div class="ws-lbl">avg bpm</div></div>`;
   }
 
-  return `<div class="workout-item" id="wi-${i}" data-date="${localDateStr(w.date)}">
+  return `<div class="workout-item" id="wi-${i}" data-date="${localDateStr(displayDate)}">
     <div class="workout-header" role="button" tabindex="0" onclick="openWorkoutDetail(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWorkoutDetail(${i})}">
       <div class="workout-date-col">
         <div class="workout-date-day">${dateNum}</div>
@@ -5403,7 +5554,7 @@ function openWorkoutDetail(i, opts) {
 
   const overlay = document.getElementById('wd-overlay');
   const title = w.dayName || w.name || w.program || 'Workout';
-  const day = w.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const day = workoutDisplayDate(w).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   document.getElementById('wd-title').textContent = title;
   const total = _wlFiltered.length;
@@ -6989,7 +7140,7 @@ function renderSetsPerMuscleChart(fw) {
 function gotoWorkout(dateStr) {
   switchTab('workouts');
   requestAnimationFrame(() => {
-    const targetIdx = _wlFiltered.findIndex(w => localDateStr(w.date) === dateStr);
+    const targetIdx = _wlFiltered.findIndex(w => localDateStr(workoutDisplayDate(w)) === dateStr);
     if (targetIdx === -1) return;
     openWorkoutDetail(targetIdx);
   });
@@ -6999,7 +7150,7 @@ function gotoStrengthProgress(exKey, metric = 'weight') {
   switchTab('progress');
   if (_comboExercises.some(e => e.key === exKey)) selectExercise(exKey);
   const metricSel = document.getElementById('progress-metric');
-  if (metricSel) metricSel.value = metric;
+  if (metricSel && (!_local || !_lastProgressRepBased)) metricSel.value = metric;
   renderProgressChart();
   // Scroll chart into view
   document.getElementById('progressChart')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -7027,7 +7178,7 @@ function gotoWeek(weekKey) {
   switchTab('workouts');
   requestAnimationFrame(() => {
     const matchDates = new Set(
-      _workoutsListFW.filter(w => getWeekKey(w.date) === weekKey).map(w => localDateStr(w.date))
+      _workoutsListFW.filter(w => getWeekKey(w.date) === weekKey).map(w => localDateStr(workoutDisplayDate(w)))
     );
     _highlightWorkoutItems(matchDates);
   });
@@ -7037,7 +7188,7 @@ function gotoMonth(monthStr) {
   switchTab('workouts');
   requestAnimationFrame(() => {
     const matchDates = new Set(
-      _workoutsListFW.filter(w => localMonthStr(w.date) === monthStr).map(w => localDateStr(w.date))
+      _workoutsListFW.filter(w => localMonthStr(w.date) === monthStr).map(w => localDateStr(workoutDisplayDate(w)))
     );
     _highlightWorkoutItems(matchDates);
   });
@@ -7059,6 +7210,7 @@ const _proTeaserCopy = {
 };
 
 function switchTab(name, pushState = true) {
+  if (_local && name === 'highlights') name = 'overview';
   if (!_validTabs.has(name)) name = 'overview';
   // Changing section closes an open workout (desktop keeps the sidebar usable over it).
   // Same-tab calls (back/forward between workouts, refreshes) leave it alone.
@@ -7223,24 +7375,30 @@ function showDashboard() {
   document.getElementById('sample-data-banner').style.display = _usingSampleData ? 'flex' : 'none';
   if (_local) window.BarbellisticsLocalUI.syncNavigation(_getActiveTab());
   const fw = getFilteredWorkouts();
-  const lfw = getFilteredLiftWorkouts();
   updatePeriodInfo();
   if (fw.length) {
-    renderStats(fw);
-    renderWeeklyCharts(fw);
-    renderCalendar(fw);
-    renderMuscleChart(fw);
-    renderTopExercises(fw);
-    _initExerciseCombo();
-    populateProgressSelect();
+    if (!_local) {
+      renderStats(fw);
+      renderWeeklyCharts(fw);
+      renderCalendar(fw);
+      renderMuscleChart(fw);
+      renderTopExercises(fw);
+    }
     renderPRTable(fw);
+  }
+  if (_local || fw.length) {
+    if (!_local) _initExerciseCombo();
+    populateProgressSelect();
   }
   // Restore tab from URL (or default overview), replacing current history entry so
   // the initial state has tab info for popstate to fall back to.
   const urlParams = new URLSearchParams(window.location.search);
-  const urlTab = urlParams.get('tab') || (_local ? 'highlights' : 'overview');
+  const savedTab = urlParams.get('tab');
+  const urlTab = _local && savedTab === 'highlights' ? 'overview' : savedTab || 'overview';
   const urlSection = urlParams.get('section');
-  history.replaceState({ tab: urlTab, section: urlSection }, '', window.location.href);
+  const url = new URL(window.location.href);
+  if (_local && savedTab === 'highlights') url.searchParams.delete('tab');
+  history.replaceState({ tab: urlTab, section: urlSection }, '', url);
   switchTab(urlTab, false);
 }
 
@@ -7343,7 +7501,7 @@ async function clearHevyData() {
 }
 
 function resetApp() {
-  workouts = []; hevyWorkouts = []; strongWorkouts = []; allWorkouts = []; activePeriod = 365;
+  workouts = []; hevyWorkouts = []; strongWorkouts = []; allWorkouts = []; activePeriod = DEFAULT_PERIOD;
   Object.values(charts).forEach(c => c.destroy()); charts = {};
   document.getElementById('import-section').style.display = '';
   document.getElementById('dashboard').style.display = 'none';
@@ -8635,6 +8793,7 @@ function getAnalyticsActivities() {
 }
 
 function getFilteredStravaActivities() {
+  if (_local) return getFilteredWorkouts().map(window.BarbellisticsWorkoutModel.toActivity);
   const activities = getAnalyticsActivities();
   if (!activePeriod) return activities;
   const { start, end } = getPeriodRange();
@@ -8647,6 +8806,7 @@ function getFilteredStravaActivities() {
 
 // ── CrossFit / HIIT tab ───────────────────────────────────────
 function getFilteredHiitActivities() {
+  if (_local) return getFilteredStravaActivities().filter(a => STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
   const acts = getAnalyticsActivities().filter(a => STRAVA_HIIT_TYPES.has(a.sport_type || a.type || ''));
   if (!activePeriod) return acts;
   const { start, end } = getPeriodRange();
@@ -8793,6 +8953,17 @@ function getPreviousPeriodRange() {
 
   const { start, end } = getPeriodRange();
   if (!start) return null;
+  if (_local) {
+    const days = calendarDaySpan(localDateStr(start), localDateStr(end)) + 1;
+    if (days < 1) return null;
+    const prevStart = new Date(start);
+    // This week so far is compared with the same weekdays last week.
+    prevStart.setDate(prevStart.getDate() - (activePeriod === 'this-week' ? 7 : days));
+    const prevEnd = new Date(prevStart);
+    prevEnd.setDate(prevEnd.getDate() + days - 1);
+    prevEnd.setHours(23, 59, 59, 999);
+    return { start: prevStart, end: prevEnd };
+  }
 
   if (typeof activePeriod === 'number') {
     const prevStart = new Date(start);
@@ -8834,7 +9005,8 @@ function computeCumulativeMetrics(ws, periodStart, periodDays, muscleFilter, exe
     workouts: new Array(periodDays).fill(0), duration: new Array(periodDays).fill(0) };
 
   for (const w of ws) {
-    const dayOffset = Math.floor((w.date.getTime() - periodStart.getTime()) / 86400000);
+    const dayOffset = _local ? calendarDaySpan(localDateStr(periodStart), workoutCalendarDay(w))
+      : Math.floor((w.date.getTime() - periodStart.getTime()) / 86400000);
     if (dayOffset < 0 || dayOffset >= periodDays) continue;
 
     // If filtering by muscle/exercise, check if workout has matching exercises
@@ -8888,11 +9060,12 @@ function renderComparisonTab(fw) {
 
     const { start: curStart, end: curEnd } = getPeriodRange();
     const now = curEnd || new Date();
-    const periodDays = Math.ceil((now.getTime() - curStart.getTime()) / 86400000) + 1;
+    const periodDays = (_local ? calendarDaySpan(localDateStr(curStart), localDateStr(now))
+      : Math.ceil((now.getTime() - curStart.getTime()) / 86400000)) + 1;
 
     const src = allWorkouts.length ? allWorkouts : workouts;
-    const curWs = src.filter(w => w.date >= curStart && w.date <= now);
-    const prevWs = src.filter(w => w.date >= prevRange.start && w.date <= prevRange.end);
+    const curWs = workoutsInPeriod(src, curStart, now);
+    const prevWs = workoutsInPeriod(src, prevRange.start, prevRange.end);
 
     // Populate muscle group pills + exercise dropdown
     _populateCmpFilters(curWs.concat(prevWs));
@@ -8965,10 +9138,11 @@ function setCmpExerciseFilter(val) {
   if (!prevRange) return;
   const { start: curStart, end: curEnd } = getPeriodRange();
   const now = curEnd || new Date();
-  const periodDays = Math.ceil((now.getTime() - curStart.getTime()) / 86400000) + 1;
+  const periodDays = (_local ? calendarDaySpan(localDateStr(curStart), localDateStr(now))
+    : Math.ceil((now.getTime() - curStart.getTime()) / 86400000)) + 1;
   const src = allWorkouts.length ? allWorkouts : workouts;
-  const curWs = src.filter(w => w.date >= curStart && w.date <= now);
-  const prevWs = src.filter(w => w.date >= prevRange.start && w.date <= prevRange.end);
+  const curWs = workoutsInPeriod(src, curStart, now);
+  const prevWs = workoutsInPeriod(src, prevRange.start, prevRange.end);
   const curCumul = computeCumulativeMetrics(curWs, curStart, periodDays, _cmpMuscleFilter, _cmpExerciseFilter);
   const prevCumul = computeCumulativeMetrics(prevWs, prevRange.start, periodDays, _cmpMuscleFilter, _cmpExerciseFilter);
   _cmpCumulData = { curCumul, prevCumul, periodDays };
@@ -9041,7 +9215,7 @@ function renderCmpRaceChart() {
           label: 'Current Period',
           data: displayCur,
           borderColor: cv('--accent'),
-          backgroundColor: cv('--accent') + '1a',
+          backgroundColor: verticalFade(cv('--accent'), 0.2),
           fill: true,
           cubicInterpolationMode: 'monotone',
           pointRadius: 0,
@@ -9067,6 +9241,7 @@ function renderCmpRaceChart() {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
+        bbCrosshair: { enabled: true },
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
         tooltip: {
           callbacks: {
@@ -9083,10 +9258,14 @@ function renderCmpRaceChart() {
               return ctx.dataset.label + ': ' + fmtNum(val);
             },
             afterBody: ctx => {
-              if (ctx.length < 2) return '';
-              const diff = ctx[0].raw - ctx[1].raw;
-              const sign = diff >= 0 ? '+' : '';
-              return 'Gap: ' + sign + fmtNum(diff);
+              const cur = ctx.find(c => c.datasetIndex === 0), prev = ctx.find(c => c.datasetIndex === 1);
+              if (!cur || !prev) return '';
+              const diff = cur.raw - prev.raw;
+              const unitText = metric === 'volume' ? ' ' + unit : metric === 'duration' ? ' min' : '';
+              const day = `Day ${cur.dataIndex + 1} of ${periodDays}`;
+              if (Math.abs(diff) < 1e-9) return ['', day + ' · level with the previous period'];
+              const pct = prev.raw > 0 ? ` (${diff > 0 ? '+' : '−'}${Math.abs(diff / prev.raw * 100).toFixed(Math.abs(diff / prev.raw) < 0.1 ? 1 : 0)}%)` : '';
+              return ['', `${diff > 0 ? '▲' : '▼'} ${fmtNum(Math.abs(diff))}${unitText}${pct} ${diff > 0 ? 'ahead of' : 'behind'} the previous period`, day];
             }
           }
         }

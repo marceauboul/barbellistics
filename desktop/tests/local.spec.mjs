@@ -53,7 +53,7 @@ test('workout focus and confirmed session effort survive restart', async () => {
   await page.getByRole('button', { name:'Save focus and rating' }).click();
   await expect(page.locator('#wd-content')).toContainText('70 / 100 · Your rating');
   await expect(page.locator('#wd-content .local-effort-tiles')).toContainText('40 min × intensity');
-  await page.evaluate(() => { closeWorkoutDetail(); switchTab('overview'); });
+  await page.evaluate(() => { closeWorkoutDetail(); switchTab('trainingload'); });
   await expect(page.locator('#local-effort-history-summary')).toContainText('1 rated');
   await expect(page.locator('#local-effort-show-estimates')).toBeChecked();
   await page.evaluate(() => switchTab('workouts'));
@@ -253,7 +253,7 @@ test('native menu, system appearance, sidebar and narrow window remain usable', 
   await expect(page.locator('#workout-search')).toBeFocused();
   await page.locator('[data-desktop-nav="overview"]').focus();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('[data-desktop-nav="workouts"]')).toBeFocused();
+  await expect(page.locator('[data-desktop-nav="trainingload"]')).toBeFocused();
   if (process.platform === 'darwin') {
     expect(await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getWindowButtonPosition())).toEqual({ x:20, y:20 });
     await page.close();
@@ -263,5 +263,42 @@ test('native menu, system appearance, sidebar and narrow window remain usable', 
     page.on('pageerror', error => errors.push(error.message));
     await expect(page.locator('#local-workout-name')).toBeVisible();
   }
+  expect(errors).toEqual([]);
+});
+
+test('year in review saves a real PNG through the native dialog and rejects anything else', async () => {
+  const file = join(directory, 'my year.png');
+  let defaultPath;
+  await desktop.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async (_window, options) => { globalThis.__imageDefaultPath = options.defaultPath; return { canceled:false, filePath:path }; };
+  }, file);
+  await page.evaluate(() => loadSampleData());
+  await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBeGreaterThan(0);
+  await page.evaluate(() => window.BarbellisticsYearReview.open());
+  await page.getByRole('button', { name:'Summary' }).click();
+  await expect(page.locator('#desktop-notice')).toContainText('Saved “my year.png”');
+  defaultPath = await desktop.evaluate(() => globalThis.__imageDefaultPath);
+  expect(defaultPath).toMatch(/barbellistics-\d{4}-in-review\.png$/);
+  expect(defaultPath.startsWith(await desktop.evaluate(({ app }) => app.getPath('downloads')))).toBe(true);
+  const bytes = await readFile(file);
+  expect([...bytes.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const summarySize = bytes.length;
+  await page.evaluate(() => document.getElementById('desktop-notice')?.replaceChildren());
+  await page.getByRole('button', { name:'Full stats' }).click();
+  await expect.poll(() => desktop.evaluate(() => globalThis.__imageDefaultPath)).toMatch(/barbellistics-\d{4}-in-review-full\.png$/);
+  await expect.poll(async () => (await readFile(file)).readUInt32BE(20)).toBeGreaterThan(2500);
+  expect((await readFile(file)).length).toBeGreaterThan(summarySize);
+  expect((await readdir(directory)).some(name => name.endsWith('.tmp'))).toBe(false);
+  // Only PNG bytes of a sane size, with a sanitised file name.
+  const rejected = await page.evaluate(async () => {
+    const results = [];
+    for (const [name, bytes] of [['../../etc/passwd', new TextEncoder().encode('not an image at all')], ['x', new Uint8Array(21 * 1024 * 1024)], ['x', 'string']]) {
+      try { await window.barbellisticsLocal.saveImage(name, bytes); results.push('saved'); } catch (error) { results.push(error.message); }
+    }
+    return results;
+  });
+  expect(rejected[0]).toContain('Only PNG images can be saved.');
+  expect(rejected[1]).toContain('too large');
+  expect(rejected[2]).toContain('too large');
   expect(errors).toEqual([]);
 });

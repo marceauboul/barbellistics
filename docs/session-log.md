@@ -8,7 +8,7 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Goal**: one look for every text, field, chip, toggle, tile and card header across desktop tabs; same control placement everywhere.
 - **Design system** (`js/local-design-system.css`, injected last by `desktop/prepare.mjs`): tokens for 7 type sizes (page 30, section 17, card 15, sub 13, label 12, meta 11, eyebrow 10), 32px fields/buttons, 28px chips, 26px segmented toggles, 12px card radius. Module CSS files (`local-edition`, `local-overview`, `local-records`, `local-training-visuals`, `local-personalization`) now only describe layout; ~duplicated visual rules removed. Deleted unused `js/local-hybrid.css`.
 - **Placement**: page headers (Glance, Muscle Map) put title left and their dropdown right; card headers use `.chart-hdr` + `.chart-hdr-actions` (title left, controls right) — Strength Progression metric + range, Volume muscle select, Training load checkbox, PR toggle. Period vs Period chart now sits in a card; % badges sit on their own line.
-- **Shared markup**: `app.html` inline-styled settings fields → `.field-input`; inline section h3s → `.section-heading`. SW cache `v80` → `v81`.
+- **Shared markup**: `app.html` inline-styled settings fields → `.field-input`; inline section h3s → `.section-heading`. SW cache `v81` → `v82`.
 - **Gotchas**: ID-scoped module rules (`#athlete-overview p`) beat `.local-edition :is(...)`, so edit those in place. A `<header>` element picks up the global `header{}` chrome from app.css — use a div. Full-page Playwright screenshots catch Chart.js mid-resize (charts look squashed left); check chart element positions or take a viewport screenshot before calling it a bug.
 
 ## 2026-12-02 — Fold identical same-source copies
@@ -216,3 +216,11 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **CSS removal**: Deleted `.hero-badge` styles and `@keyframes slideDown` animation that powered the banner fade-in effect
 - **Rationale**: Sample data messaging may confuse new users or undermine trust in real analytics; cleaner hero without promotional badge
 - **No gotchas**: Straightforward removal; no dependent UI elements or state changes needed
+
+## 2026-12-04 — Year in review, record markers, Period vs Period gap (desktop 0.2.10)
+- **Year in review** (`js/local-year-review.js/.css`, desktop only): Overview hero button, View menu ⌘⇧Y. Sessions, time, tonnage, months, streak, favorite day, heaviest week, all-time bests, biggest e1RM gains, go-to lifts, conditioning, fun comparisons.
+- **Share images**: "Summary" (1080×1350) and "Full stats" (1080×tall) PNGs via `local:image:save` IPC → native dialog defaulting to Downloads; PNG signature + 20 MB cap + atomic write.
+- **Strength Progress**: rings on every new all-time best, filled dot on the best ever, "★ New all-time best" tooltip line.
+- **Period vs Period**: crosshair plugin (`bbCrosshair`) with live green/red gap and "ahead/behind" tooltip.
+- **Removed** the "record cabinet" panel and `js/local-records.css`; pure record helpers kept for the save-time PR celebration.
+- **Gotcha**: bodyweight lifts are excluded from % gains (added load ≠ total load gives +550% nonsense). Charts that moved to Volume/Training Load tabs needed tests to switch tab first.

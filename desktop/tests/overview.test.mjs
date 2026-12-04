@@ -66,3 +66,32 @@ test('cumulative load converts units and ignores unknown units, warm-ups and ass
   assert.equal(result.current.loadedSets,2);
   assert.equal(result.current.loggedSets,4);
 });
+
+test('rhythm buckets cover the selected days and distinguish missing durations',()=>{
+  const result = build([workout('2026-11-13'), workout('2026-12-03',{duration:1800})],{now});
+  assert.equal(result.timeline.unit,'week');
+  assert.equal(result.timeline.buckets.length,4);
+  const [first,,,last] = result.timeline.buckets;
+  assert.equal(first.start,'2026-11-06');
+  assert.equal(first.end,'2026-11-12');
+  assert.equal(result.timeline.buckets[1].count,1);
+  assert.equal(result.timeline.buckets[1].timed,0);
+  assert.equal(last.end,'2026-12-03');
+  assert.equal(last.minutes,30);
+});
+
+test('bodyweight and endurance highlights compare like-for-like recorded evidence',()=>{
+  const reps = (day, count, weight=0) => workout(day,{exercises:[{name:'Push-ups',equipment:'Bodyweight',sets:[{reps:count,weight}]}]});
+  const cardio = (day, stravaType, distance) => workout(day,{workoutType:'cardio', stravaType, distance});
+  const rows = [
+    reps('2026-11-01',10), reps('2026-12-02',16),
+    cardio('2026-11-02','Run',5000), cardio('2026-12-02','Run',6000), cardio('2026-12-02','Ride',25000),
+  ];
+  const result = build(rows,{now});
+  assert.equal(result.reps.value,16);
+  assert.equal(result.reps.previousValue,10);
+  assert.equal(result.distance.name,'Run');
+  assert.equal(result.distance.value,6000);
+  assert.equal(result.distance.previousValue,5000);
+  assert.equal(build([...rows,reps('2026-12-03',12,10)],{now}).reps,null);
+});

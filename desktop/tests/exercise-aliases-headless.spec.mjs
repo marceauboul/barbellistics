@@ -53,7 +53,8 @@ test('reviewed exercise links combine strength history and can be undone', async
   expect(await page.evaluate(() => getExerciseHistory('Bench Press, Barbell').map(session => session.sets).sort())).toEqual([1, 2]);
   expect(await page.evaluate(() => allWorkouts.flatMap(workout => workout.exercises).some(exercise => exercise.name === 'Bench-Press'))).toBe(true);
   await page.locator('[data-desktop-nav="prs"]').click();
-  await expect(page.locator('#local-records-exercise option')).toHaveCount(3);
+  await expect(page.locator('#pr-table-body')).toContainText('Bench Press, Barbell');
+  await expect(page.locator('#pr-table-body')).not.toContainText('Bench-Press');
   await page.locator('[data-desktop-nav="progress"]').click();
   await expect(page.locator('#exercise-combo-input')).toHaveValue(/Bench Press, Barbell/);
 

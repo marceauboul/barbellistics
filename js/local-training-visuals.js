@@ -13,6 +13,9 @@
   tabPanel.id = 'tab-musclemap';
   tabPanel.className = 'tab-content';
   document.getElementById('tab-overview').after(tabPanel);
+  const distributionCard = document.getElementById('muscleChart').closest('.chart-card');
+  distributionCard.classList.add('desktop-muscle-distribution');
+  tabPanel.append(distributionCard);
 
   const groups = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs', 'Other'];
   // Artwork is illustrative; its anatomical regions use the app's broad groups.
@@ -162,7 +165,7 @@
         renderMap(mapWorkouts);
       });
       map.querySelector('.training-map-profile button').addEventListener('click', () => { switchTab('settings'); switchSettingsTab('preferences'); });
-      tabPanel.append(map);
+      tabPanel.prepend(map);
     }
     const shape = selectedShape();
     if (shape !== renderedShape) {
@@ -189,7 +192,11 @@
 
   const renderTab = _renderForTab;
   _renderForTab = function (name, workouts) {
-    if (name === 'musclemap') renderMap(workouts);
+    if (name === 'musclemap') {
+      renderMap(workouts);
+      distributionCard.hidden = !workouts.some(workout => workout.exercises?.length);
+      if (!distributionCard.hidden) renderMuscleChart(workouts);
+    }
     else renderTab(name, workouts);
   };
   const invalidate = invalidateRenderCache;
@@ -198,13 +205,6 @@
     _tabDirty.musclemap = true;
   };
   _tabDirty.musclemap = true;
-  const refresh = refreshAllCharts;
-  refreshAllCharts = function (...args) {
-    refresh.apply(this, args);
-    // The shared renderer returns early for an empty toolbar period.
-    if (_getActiveTab() === 'musclemap' && !getFilteredWorkouts().length) renderMap([]);
-  };
-
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const chartActions = {
     weeklyVolume: 'Click a bar to highlight workouts that week.',
@@ -264,6 +264,7 @@
     // this render's date buckets as well as options that depend on the OS/theme.
     const existing = charts[id]?.config.options;
     if (existing) {
+      if (id === 'progress') existing.scales.y.title.text = options.scales.y.title.text;
       existing.animation = motion;
       if (typeof options.onClick === 'function') existing.onClick = options.onClick;
       else delete existing.onClick;

@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   deleteWorkouts: (source, id) => ipcRenderer.invoke('local:workouts:delete', source, id),
   getStandards: () => ipcRenderer.invoke('local:standards'),
   exportBackup: () => ipcRenderer.invoke('local:backup:export'),
+  saveImage: (name, bytes) => ipcRenderer.invoke('local:image:save', name, bytes),
   getBackupStatus: () => ipcRenderer.invoke('local:backup:status'),
   previewRestore: () => ipcRenderer.invoke('local:backup:preview'),
   restoreBackup: (token, mode) => ipcRenderer.invoke('local:backup:restore', token, mode),

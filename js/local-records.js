@@ -1,5 +1,6 @@
 // Logged-set records are independent of 1RM formulas and toolbar date filters.
-// Pure functions are also used by the headless tests. No storage or network I/O.
+// Used by the save-time PR celebration; pure functions are also used by the tests.
+// No storage or network I/O.
 (() => {
   function unitOf(unit) {
     const normalized = String(unit || '').toLowerCase().replace(/s$/, '');
@@ -75,94 +76,6 @@
   window.BarbellisticsLocalRecords = { collect, bestForReps, bestAtWeight, loads, weightIn, improvements };
   if (!window.barbellisticsLocal) return;
 
-  let selectedExercise = '', selectedReps = null, selectedLoad = null, days = 0;
-  let visibleRecords = [];
-  let previousWorkoutList = null;
-  const originalCloseDetail = closeWorkoutDetail;
-  closeWorkoutDetail = function(...args) {
-    const result = originalCloseDetail(...args);
-    if (previousWorkoutList) { _wlFiltered = previousWorkoutList; previousWorkoutList = null; }
-    return result;
-  };
-  const pretty = value => Number(value.toFixed(2)).toLocaleString();
-  const weightText = record => `${pretty(weightIn(record, dispUnit()))} ${dispUnit()}`;
-  let cabinet;
-  function mount() {
-    if (cabinet?.isConnected) return;
-    cabinet = document.createElement('section');
-    cabinet.id = 'local-records-cabinet';
-    cabinet.className = 'chart-card local-records-cabinet';
-    cabinet.setAttribute('aria-labelledby', 'local-records-title');
-    cabinet.innerHTML = `<div class="local-records-heading"><div><h3 id="local-records-title">Your record cabinet</h3><p>Real sets you logged. More ways to see your strength grow.</p></div><span class="local-records-tag">Logged · no estimates</span></div>
-      <div class="local-records-controls">
-        <label>Exercise<select id="local-records-exercise"></select></label>
-        <label>Records from<select id="local-records-period"><option value="0">All time</option><option value="90">Last 90 days</option></select></label>
-      </div><p id="local-records-scope" class="local-records-note"></p>
-      <div class="local-records-grid">
-        <article><h4>Heaviest set for your reps</h4><label>Exact reps<input id="local-records-reps" type="number" min="1" step="1" value="5"></label><div id="local-records-rep-result" aria-live="polite"></div></article>
-        <article><h4>Most reps at your weight</h4><label>Logged weight<select id="local-records-weight"></select></label><div id="local-records-weight-result" aria-live="polite"></div></article>
-      </div><p class="local-records-note">Weighted work sets only, with known lb/kg units and positive whole reps. Equipment stays separate unless you link exercise names in Settings. Assisted, bodyweight-only, warm-up, unfinished, invalid and future sets are excluded. Ties show the first achievement. Your 1RM estimates remain below.</p>`;
-    document.getElementById('tab-prs').append(cabinet);
-    cabinet.addEventListener('change', event => {
-      if (event.target.id === 'local-records-exercise') { selectedExercise = event.target.value; selectedLoad = null; selectedReps = null; render(); }
-      if (event.target.id === 'local-records-period') { days = Number(event.target.value); selectedLoad = null; render(); }
-      if (event.target.id === 'local-records-reps') {
-        selectedReps = Number(event.target.value);
-        renderResults();
-      }
-      if (event.target.id === 'local-records-weight') { selectedLoad = Number(event.target.value); renderResults(); }
-    });
-    cabinet.addEventListener('click', event => {
-      const button = event.target.closest('[data-record-workout]');
-      if (!button) return;
-      const workout = visibleRecords[Number(button.dataset.recordWorkout)]?.workout;
-      if (!workout) return;
-      // Open from the canonical library, even if the workouts tab has a date/search filter.
-      if (!previousWorkoutList) previousWorkoutList = _wlFiltered;
-      _wlFiltered = allWorkouts.slice().sort((a, b) => b.date - a.date);
-      const index = _wlFiltered.indexOf(workout);
-      if (index >= 0) openWorkoutDetail(index);
-    });
-  }
-  function resultHTML(record, empty) {
-    if (!record) return `<p class="local-records-empty">${empty}</p>`;
-    const index = visibleRecords.indexOf(record);
-    const original = record.unit !== dispUnit() ? `<span>Logged as ${pretty(record.weight)} ${record.unit}</span>` : '';
-    return `<div class="local-records-value">${weightText(record)} <span>× ${record.reps}</span></div><div class="local-records-evidence"><span>${escapeHtml(fmtDate(record.date))} · Logged set</span>${original}<button class="btn btn-secondary" type="button" data-record-workout="${index}">View workout</button></div>`;
-  }
-  function renderResults() {
-    const validReps = Number.isInteger(selectedReps) && selectedReps > 0;
-    document.getElementById('local-records-rep-result').innerHTML = resultHTML(validReps ? bestForReps(visibleRecords, selectedReps) : null,
-      validReps ? `No logged ${selectedReps}-rep set in this window. Try another rep count.` : 'Enter a positive whole rep count.');
-    document.getElementById('local-records-weight-result').innerHTML = resultHTML(selectedLoad === null ? null : bestAtWeight(visibleRecords, selectedLoad), 'No weighted sets recorded in this window.');
-  }
-  function render() {
-    mount();
-    const all = collect(allLiftWorkouts());
-    const keys = [...new Set(all.map(r => r.key))].sort((a, b) => a.localeCompare(b));
-    if (!keys.includes(selectedExercise)) { selectedExercise = keys[0] || ''; selectedReps = null; }
-    const exerciseSelect = document.getElementById('local-records-exercise');
-    exerciseSelect.innerHTML = keys.length ? keys.map(key => `<option value="${escapeHtml(key)}">${escapeHtml(key)}</option>`).join('') : '<option value="">No weighted records yet</option>';
-    exerciseSelect.value = selectedExercise;
-    exerciseSelect.disabled = !keys.length;
-    visibleRecords = collect(allLiftWorkouts(), { days }).filter(r => r.key === selectedExercise);
-    if (selectedReps === null) {
-      const counts = new Map();
-      for (const record of visibleRecords) counts.set(record.reps, (counts.get(record.reps) || 0) + 1);
-      selectedReps = [...counts.keys()].sort((a,b) => counts.get(b) - counts.get(a) || Math.abs(a-5) - Math.abs(b-5) || a-b)[0] ?? 5;
-    }
-    document.getElementById('local-records-reps').value = selectedReps;
-    document.getElementById('local-records-scope').textContent = `${days ? 'Last 90 days' : 'All time'} · ${visibleRecords.length} eligible logged sets for this exercise · independent of the toolbar period${_usingSampleData ? ' · Sample data' : ''}`;
-    const options = loads(visibleRecords);
-    if (selectedLoad === null || !options.some(kg => sameLoad(kg, selectedLoad))) selectedLoad = options.at(-1) ?? null;
-    const select = document.getElementById('local-records-weight');
-    select.innerHTML = options.length ? options.map(kg => `<option value="${kg}">${pretty(dispUnit() === 'lb' ? kg * 2.20462 : kg)} ${dispUnit()}</option>`).join('') : '<option value="">No logged weights</option>';
-    select.disabled = !options.length;
-    if (selectedLoad !== null) select.value = String(selectedLoad);
-    renderResults();
-  }
-  const originalRender = renderPRTable;
-  renderPRTable = function(...args) { const result = originalRender(...args); render(); return result; };
   // The existing True Max toggle must use the same all-time basis as the table.
   const originalSetMode = setPRMode;
   setPRMode = function(mode, button) {

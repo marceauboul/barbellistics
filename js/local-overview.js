@@ -12,13 +12,17 @@
     d.setDate(d.getDate() + amount);
     return dayOf({date:d});
   }
+  const span = (start, end) => (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+  const duration = workout => positive(workout.duration) ? workout.duration
+    : positive(workout.movingTime) ? workout.movingTime : 0;
+  const workSet = set => set.isCompleted !== false && set.type !== 'warmup' && set.set_type !== 'warmup';
   function summarize(rows) {
-    const timed = rows.filter(w => positive(w.duration) || positive(w.movingTime));
+    const timed = rows.filter(w => duration(w));
     const types = { weightlifting:0, cardio:0, hiit:0, other:0 };
     for (const w of rows) types[Object.hasOwn(types,w.workoutType) ? w.workoutType : 'other']++;
     let loadKg = 0, loadedSets = 0, loggedSets = 0;
     for (const w of rows) for (const ex of w.exercises || []) for (const set of ex.sets || []) {
-      if (set.isCompleted === false || set.type === 'warmup' || set.set_type === 'warmup') continue;
+      if (!workSet(set)) continue;
       if (!positive(set.reps)) continue;
       loggedSets++;
       const unit = String(set.unit || '').toLowerCase().replace(/s$/, '');
@@ -27,14 +31,14 @@
       loadedSets++;
     }
     return { count:rows.length, days:new Set(rows.map(dayOf)).size, dayKeys:[...new Set(rows.map(dayOf))],
-      minutes:timed.reduce((sum,w) => sum + (positive(w.duration) ? w.duration : w.movingTime)/60,0),
+      minutes:timed.reduce((sum,w) => sum + duration(w)/60,0),
       timed:timed.length, types, loadKg, loadedSets, loggedSets };
   }
   // Same exercise, equipment and rep count only; no cross-sport or estimated PR.
   function bestSets(rows) {
     const result = new Map();
     for (const w of rows) for (const ex of w.exercises || []) for (const set of ex.sets || []) {
-      if (!ex.name || !Number.isInteger(set.reps) || set.reps < 1 || set.reps > 12 || !positive(set.weight) || set.isCompleted === false || set.type === 'warmup' || set.set_type === 'warmup') continue;
+      if (!ex.name || !Number.isInteger(set.reps) || set.reps < 1 || set.reps > 12 || !positive(set.weight) || !workSet(set)) continue;
       if (/assisted/i.test(ex.exerciseType || ex.type || ex.name)) continue;
       const unit = String(set.unit || '').toLowerCase().replace('lbs','lb').replace('kgs','kg');
       if (!['kg','lb'].includes(unit)) continue;
@@ -44,13 +48,85 @@
     }
     return result;
   }
-  function build(workouts, {days = 28, now = new Date()} = {}) {
-    if (![7,28,84].includes(days)) days = 28;
+  function bodyweightSets(rows) {
+    const best = new Map(), externallyLoaded = new Set();
+    for (const workout of rows) for (const exercise of workout.exercises || []) {
+      const name = exercise.name?.trim();
+      const equipment = (exercise.equipment || '').trim().toLowerCase();
+      const type = (exercise.exerciseType || exercise.type || '').toLowerCase();
+      if (!name || /assist|duration|distance/.test(`${type} ${name.toLowerCase()} ${equipment}`)) continue;
+      const key = JSON.stringify([name.toLowerCase(), equipment]);
+      const sets = (exercise.sets || []).filter(workSet);
+      if (type === 'bodyweight_weighted' || sets.some(set => Number(set.weight) !== 0 && set.weight != null)) {
+        externallyLoaded.add(key);
+      }
+      const knownBodyweight = ['reps_only','bodyweight'].includes(type) || /^body ?weight$/.test(equipment);
+      if (!knownBodyweight && equipment) continue;
+      for (const set of sets) {
+        if (!Number.isInteger(set.reps) || set.reps <= 0 || (!knownBodyweight && set.weight !== 0)) continue;
+        if (!best.has(key) || best.get(key).value < set.reps) best.set(key, {name, value:set.reps, workout});
+      }
+    }
+    return {best, externallyLoaded};
+  }
+  // Compare the longest single recorded session within the same endurance sport.
+  const enduranceSports = {
+    Run:'Run', TrailRun:'Trail run', VirtualRun:'Virtual run', Ride:'Ride', VirtualRide:'Virtual ride',
+    MountainBikeRide:'Mountain bike ride', GravelRide:'Gravel ride', Swim:'Swim', Rowing:'Row', Walk:'Walk', Hike:'Hike',
+  };
+  function longestDistances(rows) {
+    const best = new Map();
+    for (const workout of rows) {
+      const sport = workout.stravaType;
+      if (workout.workoutType !== 'cardio' || !Object.hasOwn(enduranceSports,sport) || !positive(workout.distance)) continue;
+      if (!best.has(sport) || best.get(sport).value < workout.distance) {
+        best.set(sport, {name:enduranceSports[sport], value:workout.distance, workout});
+      }
+    }
+    return best;
+  }
+  function bestChange(current, previous, excluded = new Set()) {
+    let winner = null;
+    for (const [key, entry] of current) {
+      const prior = previous.get(key);
+      if (excluded.has(key) || !prior || entry.value <= prior.value) continue;
+      const change = (entry.value/prior.value - 1)*100;
+      if (!winner || change > winner.change) winner = {...entry, previousValue:prior.value, previousWorkout:prior.workout, change};
+    }
+    return winner;
+  }
+  function timeline(rows, start, end) {
+    const days = span(start, end);
+    const unit = days <= 84 ? 'week' : days <= 730 ? 'month' : 'year';
+    const buckets = [];
+    for (let first = start; first <= end;) {
+      const [year, month] = first.split('-').map(Number);
+      const next = unit === 'week' ? offset(first, 7) : unit === 'month'
+        ? dayOf({date:new Date(year, month, 1)}) : `${year + 1}-01-01`;
+      buckets.push({start:first, end:next > end ? end : offset(next, -1), count:0, timed:0, minutes:0});
+      first = next;
+    }
+    for (const workout of rows) {
+      const day = dayOf(workout);
+      const bucket = buckets.find(({start, end}) => day >= start && day <= end);
+      if (!bucket) continue;
+      bucket.count++;
+      const seconds = duration(workout);
+      if (seconds) { bucket.timed++; bucket.minutes += seconds/60; }
+    }
+    return {unit, buckets};
+  }
+  function build(workouts, {days = 28, now = new Date(), range, previousRange} = {}) {
     const today = dayOf({date:now});
-    const start = offset(today,1-days), previousStart = offset(start,-days), previousEnd = offset(start,-1);
     const valid = workouts.filter(w => dayOf(w) && dayOf(w) <= today);
-    const current = valid.filter(w => dayOf(w) >= start);
-    const previous = valid.filter(w => dayOf(w) >= previousStart && dayOf(w) < start);
+    const firstRecorded = valid.reduce((first, w) => dayOf(w) < first ? dayOf(w) : first, today);
+    const start = range ? range.start || firstRecorded : offset(today, 1 - days);
+    const end = range?.end || today;
+    days = span(start, end);
+    const comparison = range ? previousRange : { start:offset(start,-days), end:offset(start,-1) };
+    const previousStart = comparison?.start, previousEnd = comparison?.end;
+    const current = valid.filter(w => dayOf(w) >= start && dayOf(w) <= end);
+    const previous = comparison ? valid.filter(w => dayOf(w) >= previousStart && dayOf(w) <= previousEnd) : [];
     const priorSets = bestSets(previous), improvements = [];
     for (const [key, value] of bestSets(current)) {
       const prior = priorSets.get(key);
@@ -58,13 +134,18 @@
       if (prior && value.kg > prior.kg + .05) improvements.push({...value,previousKg:prior.kg,previousWorkout:prior.workout,change:(value.kg/prior.kg-1)*100});
     }
     improvements.sort((a,b) => b.change-a.change);
-    const latest = valid.reduce((last,w) => !last || dayOf(w)>dayOf(last) ? w : last,null);
-    return {days,start,end:today,previousStart,previousEnd,current:summarize(current),previous:summarize(previous),
-      improvements:improvements.slice(0,3), latest,
-      hasOlderHistory:valid.some(w=>dayOf(w)<start),
+    const currentReps = bodyweightSets(current), previousReps = bodyweightSets(previous);
+    const reps = bestChange(currentReps.best, previousReps.best,
+      new Set([...currentReps.externallyLoaded, ...previousReps.externallyLoaded]));
+    const distance = bestChange(longestDistances(current), longestDistances(previous));
+    const recent = [...current].sort((a,b) => dayOf(b).localeCompare(dayOf(a)) || b.date-a.date).slice(0,3);
+    return {days,start,end,previousStart,previousEnd,current:summarize(current),previous:summarize(previous),
+      improvements:improvements.slice(0,3), reps, distance, recent, latest:recent[0] || null,
+      timeline:timeline(current,start,end),
       missingDuration:current.filter(w=>!positive(w.duration)&&!positive(w.movingTime)).length,
       missingSets:current.filter(w=>w.workoutType==='weightlifting' && !(w.exercises||[]).some(ex=>(ex.sets||[]).length)).length,
-      reviewCategories:current.filter(w=>w._classification?.review).length };
+      reviewCategories:current.filter(w=>w._classification?.review).length,
+      reviewDuplicates:current.filter(w=>w._possibleDuplicates?.length).length };
   }
   // Everyday comparisons are illustrative examples, not universal measurements.
   // Titanic: Paramount+ (194 min); ISS orbit: NASA (~90 min); water: USGS (~1 kg/L).
@@ -108,55 +189,117 @@
   ].map(([name,icon,kg]) => ({name,icon,base:kg,assumption:`~${kg.toLocaleString()} kg each${/water/i.test(name) ? ' · water only' : ''}`}));
   window.BarbellisticsLocalOverview = {build, timeComparisons, weightComparisons};
   if (!window.barbellisticsLocal) return;
-  _validTabs.add('highlights');
-  const tabButton = document.createElement('button');
-  tabButton.className = 'tab'; tabButton.hidden = true;
-  tabButton.setAttribute('onclick', "switchTab('highlights')");
-  document.querySelector('.tabs').append(tabButton);
-  const tabPanel = document.createElement('section');
-  tabPanel.id = 'tab-highlights'; tabPanel.className = 'tab-content';
-  document.getElementById('tab-overview').after(tabPanel);
-  let days = 28;
+  const tab = document.getElementById('tab-overview');
+  const volumeStats = document.getElementById('volume-stats');
+  const weeklyCharts = document.getElementById('weeklyVolumeChart').closest('.charts-row');
+  const topExercises = document.getElementById('topExChart').closest('.chart-card');
+  volumeStats.after(weeklyCharts, topExercises);
+  topExercises.classList.add('desktop-volume-exercises');
   let evidenceWorkouts = [];
+  let recentWorkouts = [];
   let dayWorkouts = [];
-  let timeComparisonIndex = Math.floor(Math.random() * timeComparisons.length);
-  let weightComparisonIndex = Math.floor(Math.random() * weightComparisons.length);
-  const nextComparison = (index, size) => (index + 1 + Math.floor(Math.random() * (size - 1))) % size;
-  let previousWorkoutList = null;
-  const closeDetail = closeWorkoutDetail;
-  closeWorkoutDetail = function(...args) {
-    const result = closeDetail.apply(this, args);
-    if (previousWorkoutList) { _wlFiltered = previousWorkoutList; previousWorkoutList = null; }
-    return result;
-  };
+  let rhythmMetric = 'sessions';
+  let calendarOpen = false;
+  let comparisonWindow = '';
+  let timeComparisonIndex = -1;
+  let weightComparisonIndex = -1;
+  function nextComparison(examples, total, previous, sameWindow) {
+    const options = examples.map((_, index) => index);
+    const fits = options.filter(index => {
+      const ratio = total / examples[index].base;
+      return ratio >= 0.5 && ratio <= 100;
+    });
+    if (sameWindow && (fits.includes(previous) || !fits.length)) return previous;
+    const pool = (fits.length ? fits : options).filter(index => index !== previous);
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : previous;
+  }
   const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const format = n => n.toLocaleString(undefined,{maximumFractionDigits:1});
-  const date = day => new Date(`${day}T12:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  const change = (a,b) => b ? `${a-b>0?'+':''}${format(a-b)} vs previous ${days} days` : 'No previous-period baseline';
+  const atNoon = day => new Date(`${day}T12:00:00`);
+  const date = (day, weekday) => atNoon(day).toLocaleDateString(undefined,
+    {weekday, month:'short', day:'numeric', year:'numeric'});
+  const calendarDayNumber = new Intl.DateTimeFormat(undefined, {day:'numeric'});
+  const calendarMonth = new Intl.DateTimeFormat(undefined, {month:'short'});
+  const calendarWeekday = new Intl.DateTimeFormat(undefined, {weekday:'short'});
+  const rhythmDate = new Intl.DateTimeFormat(undefined, {month:'short',day:'numeric'});
+  const rhythmMonth = new Intl.DateTimeFormat(undefined, {month:'short',year:'2-digit'});
+  function approximateTime(minutes) {
+    if (minutes < 5) return 'Under 5 min';
+    if (minutes < 60) return `~${Math.round(minutes / 5) * 5} min`;
+    const hours = minutes / 60;
+    const step = hours < 10 ? 0.5 : hours < 50 ? 1 : 5;
+    return `~${format(Math.round(hours / step) * step)} hr`;
+  }
+  const roundWeight = new Intl.NumberFormat(undefined, {maximumSignificantDigits:2});
+  function reimagine(total, example) {
+    const ratio = total / example.base;
+    if (ratio < 0.25) return `A small fraction of ${example.name}`;
+    if (ratio < 0.75) return `About half of ${example.name}`;
+    if (ratio < 1.5) return `About ${example.name}`;
+    return `About ${roundWeight.format(Math.round(ratio))} × ${example.name}`;
+  }
+  function renderCalendarDays(model) {
+    const active = new Set(model.current.dayKeys);
+    const end = model.days > 84 && model.latest ? dayOf(model.latest) : model.end;
+    const start = model.days > 84 ? [model.start, offset(end,-83)].sort().at(-1) : model.start;
+    const startColumn = (atNoon(start).getDay() + 6) % 7;
+    const weekdays = Array.from({length:7}, (_, i) =>
+      `<span class="glance-weekday" aria-hidden="true">${calendarWeekday.format(atNoon(offset(start,i-startColumn)))}</span>`).join('');
+    const cells = Array.from({length:span(start,end)}, (_, i) => {
+      const day = offset(start,i), label = date(day,'long'), displayDate = atNoon(day);
+      const cell = `<time datetime="${day}"><span class="glance-day-number">${calendarDayNumber.format(displayDate)}</span><span class="glance-day-month">${calendarMonth.format(displayDate)}</span></time>`;
+      const column = i === 0 ? ` style="grid-column:${startColumn+1}"` : '';
+      return active.has(day)
+        ? `<button type="button" class="glance-day is-recorded" data-overview-day="${day}" title="${label}" aria-label="Open workouts from ${label}"${column}>${cell}</button>`
+        : `<span class="glance-day" title="${label} · no workout recorded"${column}>${cell}</span>`;
+    }).join('');
+    const caption = start !== model.start || end !== model.end ? `<p>Calendar shows ${date(start)} – ${date(end)}.</p>` : '';
+    return `${caption}<div class="glance-days" role="group" aria-label="Training calendar">${weekdays}${cells}</div>`;
+  }
+  function renderRhythm(model) {
+    const {unit, buckets} = model.timeline;
+    const title = unit === 'week' ? 'Week by week' : unit === 'month' ? 'Month by month' : 'Year by year';
+    const isTime = rhythmMetric === 'time';
+    const valueOf = bucket => isTime ? bucket.minutes : bucket.count;
+    const max = Math.max(1, ...buckets.map(valueOf));
+    const bars = buckets.map(bucket => {
+      const start = atNoon(bucket.start), end = atNoon(bucket.end);
+      const label = unit === 'year' ? start.getFullYear() : unit === 'month' ? rhythmMonth.format(start)
+        : bucket.start === bucket.end ? rhythmDate.format(start) : rhythmDate.formatRange(start,end);
+      const time = bucket.count ? bucket.timed ? approximateTime(bucket.minutes) : 'No time logged' : '0 min';
+      return `<li><span>${label}</span><strong>${isTime ? time : bucket.count}</strong>
+        <div class="glance-rhythm-track" aria-hidden="true"><span style="inline-size:${100*valueOf(bucket)/max}%"></span></div>
+        ${isTime && bucket.timed > 0 && bucket.timed < bucket.count ? `<small>${bucket.timed} of ${bucket.count} timed</small>` : ''}</li>`;
+    }).join('');
+    return `<div class="glance-section-title"><h3>${title}</h3><div class="glance-rhythm-choice" role="group" aria-label="Training rhythm metric">
+      <button type="button" class="mtog ${isTime ? '' : 'active'}" data-rhythm-metric="sessions" aria-pressed="${!isTime}">Sessions</button>
+      <button type="button" class="mtog ${isTime ? 'active' : ''}" data-rhythm-metric="time" aria-pressed="${isTime}">Time</button>
+      </div></div>${model.current.count ? `<ol class="glance-rhythm-bars">${bars}</ol>` : '<p>No workouts recorded in this period.</p>'}`;
+  }
+  let overviewModel;
   function render() {
-    const tab = document.getElementById('tab-highlights');
-    if (!tab) return;
     let panel = document.getElementById('athlete-overview');
     if (!panel) {
       panel = document.createElement('section'); panel.id = 'athlete-overview'; panel.setAttribute('aria-label','Athlete overview');
       tab.append(panel);
-      panel.addEventListener('change',e=>{if(e.target.id==='athlete-overview-period'){
-        days=Number(e.target.value);
-        timeComparisonIndex=nextComparison(timeComparisonIndex,timeComparisons.length);
-        weightComparisonIndex=nextComparison(weightComparisonIndex,weightComparisons.length);
-        render();
-      }});
       panel.addEventListener('click',e=>{
+        const metricButton = e.target.closest('[data-rhythm-metric]');
+        if (metricButton) {
+          rhythmMetric = metricButton.dataset.rhythmMetric;
+          const rhythm = panel.querySelector('.glance-rhythm');
+          rhythm.innerHTML = renderRhythm(overviewModel);
+          rhythm.querySelector(`[data-rhythm-metric="${rhythmMetric}"]`).focus();
+          return;
+        }
         const day = e.target.closest('[data-overview-day]');
         if (day) {
           dayWorkouts = allWorkouts.filter(w => dayOf(w) === day.dataset.overviewDay);
           if (dayWorkouts.length === 1) {
-            if (!previousWorkoutList) previousWorkoutList = _wlFiltered;
-            _wlFiltered = dayWorkouts; openWorkoutDetail(0);
+            window.BarbellisticsLocalUI.openEvidence(dayWorkouts);
           } else if (dayWorkouts.length > 1) {
             const picker = panel.querySelector('.glance-day-picker');
             picker.hidden = false;
-            picker.innerHTML = `<p>Workouts on ${date(day.dataset.overviewDay)}</p>${dayWorkouts.map((w,i)=>`<button type="button" data-day-workout="${i}">${escape(w.dayName || w.name || 'Workout')}</button>`).join('')}`;
+            picker.innerHTML = `<p>Workouts on ${date(day.dataset.overviewDay,'long')}</p>${dayWorkouts.map((w,i)=>`<button type="button" data-day-workout="${i}">${escape(w.dayName || w.name || 'Workout')}</button>`).join('')}`;
             picker.querySelector('button')?.focus();
           }
           return;
@@ -165,53 +308,134 @@
         if (selected) {
           const index = Number(selected.dataset.dayWorkout);
           if (!dayWorkouts[index] || !allWorkouts.includes(dayWorkouts[index])) return;
-          if (!previousWorkoutList) previousWorkoutList = _wlFiltered;
-          _wlFiltered = dayWorkouts; openWorkoutDetail(index); return;
+          window.BarbellisticsLocalUI.openEvidence(dayWorkouts, index);
+          return;
         }
         const evidence = e.target.closest('[data-overview-evidence]');
         if (evidence) {
           const workout = evidenceWorkouts[Number(evidence.dataset.overviewEvidence)];
           if (!workout || !allWorkouts.includes(workout)) return;
-          if (!previousWorkoutList) previousWorkoutList = _wlFiltered;
-          _wlFiltered = [workout];
-          openWorkoutDetail(0);
+          window.BarbellisticsLocalUI.openEvidence([workout]);
           return;
         }
-        const button=e.target.closest('[data-overview-tab]');if(button)switchTab(button.dataset.overviewTab);
+        const recent = e.target.closest('[data-overview-recent]');
+        if (recent) {
+          const index = Number(recent.dataset.overviewRecent);
+          if (allWorkouts.includes(recentWorkouts[index])) window.BarbellisticsLocalUI.openEvidence(recentWorkouts, index);
+          return;
+        }
+        const review = e.target.closest('[data-overview-review]');
+        if (review) {
+          switchTab('workouts');
+          renderWorkoutsList(getFilteredWorkouts());
+          document.getElementById('workout-review-filter').value = review.dataset.overviewReview;
+          filterWorkoutsList();
+          return;
+        }
+        const yearReview = e.target.closest('[data-year-review]');
+        if (yearReview) { window.BarbellisticsYearReview?.open(Number(yearReview.dataset.yearReview)); return; }
+        const button = e.target.closest('[data-overview-tab]');
+        if (button) switchTab(button.dataset.overviewTab);
       });
     }
-    const model = build(allWorkouts,{days});
+    const dayRange = ({start, end}) => ({start:start && dayOf({date:start}), end:end && dayOf({date:end})});
+    const previousRange = getPreviousPeriodRange();
+    const model = build(allWorkouts, {
+      range: dayRange(getPeriodRange()),
+      previousRange: previousRange && dayRange(previousRange),
+    });
+    overviewModel = model;
+    calendarOpen = panel.querySelector('.glance-calendar')?.open ?? calendarOpen;
+    const {days} = model;
     const current = model.current, previous = model.previous;
-    evidenceWorkouts = model.improvements.flatMap(item=>[item.previousWorkout,item.workout]);
-    const weight = kg => `${format(dispUnit()==='kg'?kg:kg*2.20462)} ${dispUnit()}`;
+    const windowKey = `${activePeriod}|${model.start}|${model.end}`;
+    const sameWindow = windowKey === comparisonWindow;
+    timeComparisonIndex = nextComparison(timeComparisons, current.minutes, timeComparisonIndex, sameWindow);
+    weightComparisonIndex = nextComparison(weightComparisons, current.loadKg, weightComparisonIndex, sameWindow);
+    comparisonWindow = windowKey;
+    recentWorkouts = model.recent;
+    const displayWeight = kg => dispUnit() === 'kg' ? kg : kg * 2.20462;
+    const weight = kg => `${format(displayWeight(kg))} ${dispUnit()}`;
     const timeExample = timeComparisons[timeComparisonIndex];
     const weightExample = weightComparisons[weightComparisonIndex];
-    const ratio = value => value < 0.01 ? 'less than 0.01' : `~${value < 0.1 ? value.toLocaleString(undefined,{maximumFractionDigits:2}) : format(value)}`;
-    const attention = [];
-    if (!current.count) attention.push('No workouts recorded in this window. Import history or log a workout to fill it.');
-    if (!previous.count) attention.push('No workouts in the previous window. A change cannot be calculated; missing history is not zero training.');
-    if (model.missingDuration) attention.push(`${model.missingDuration} of ${current.count} sessions have no recorded duration. Time totals are incomplete.`);
-    if (model.missingSets) attention.push(`${model.missingSets} lifting sessions have no individual sets. They count as sessions, but cannot support set comparisons.`);
-    if (model.reviewCategories) attention.push(`${model.reviewCategories} session categories need review in All Workouts → Sources.`);
-    if (!attention.length) attention.push('No missing durations or unclassified sessions in this window. This is a data check, not a recovery assessment.');
-    const mix = Object.entries(current.types).filter(([,n])=>n).map(([t,n])=>`<div class="glance-mix-item" data-kind="${t}"><span class="glance-mix-icon" aria-hidden="true">${{weightlifting:'◆',cardio:'●',hiit:'✦',other:'•'}[t]}</span><span>${{weightlifting:'Lifting',cardio:'Cardio',hiit:'HIIT',other:'Other'}[t]}</span><strong>${n}</strong></div>`).join('');
-    const active = new Set(current.dayKeys);
-    const dots = Array.from({length:days},(_,i)=>{const day=offset(model.start,i), recorded=active.has(day);return recorded ? `<button type="button" class="glance-day is-recorded" data-overview-day="${day}" title="Open workouts from ${date(day)}" aria-label="Open workouts from ${date(day)}"></button>` : `<span class="glance-day" title="${date(day)}: no workout recorded" aria-hidden="true"></span>`;}).join('');
-    const tiles = Object.entries(current.types).filter(([,n])=>n).map(([t,n])=>`<i data-kind="${t}" style="width:${(100*n/current.count).toFixed(2)}%"></i>`).join('');
-    panel.innerHTML = `<div class="athlete-overview-heading"><div><p class="athlete-overview-eyebrow">${_usingSampleData?'SAMPLE LIBRARY · ':''}YOUR TRAINING AT A GLANCE</p><h2>Your training story</h2><p>${date(model.start)} – ${date(model.end)}</p></div><label>Summary window<select class="local-unit" id="athlete-overview-period"><option value="7" ${days===7?'selected':''}>Last 7 days</option><option value="28" ${days===28?'selected':''}>Last 28 days</option><option value="84" ${days===84?'selected':''}>Last 84 days</option></select></label></div>
-      <section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">YOUR LAST ${days} DAYS</p><h3>Every session<br><span>adds to your story.</span></h3><p>A look at what you recorded, how you trained, and the progress your data can show.</p><p class="glance-hero-compare">Compared with ${date(model.previousStart)} – ${date(model.previousEnd)}. Includes today; more training is not always better.</p><button type="button" class="glance-hero-link" data-overview-tab="workouts">View all workouts <span aria-hidden="true">→</span></button></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
-      <div class="athlete-overview-metrics"><article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article><article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article><article><span>Approx. minutes</span><strong>${current.timed?`~${format(Math.round(current.minutes))}`:'—'}</strong><small>${current.timed} of ${current.count} sessions have duration${current.timed < current.count ? ' · incomplete' : ''}</small></article><article><span>Recorded weight × reps</span><strong>${current.loadedSets?`~${weight(current.loadKg)}`:'—'}</strong><small>${current.loadedSets} weighted ${current.loadedSets===1?'set':'sets'} · cumulative, not a single lift</small></article><article><span>Logged working sets</span><strong>${current.loggedSets || '—'}</strong><small>Completed sets with reps, excluding marked warm-ups</small></article></div>
-      <div class="glance-fun" aria-label="Fun comparisons"><article class="glance-fun-card" data-comparison-index="${timeComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${timeExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">TIME, REIMAGINED</span><strong>${current.timed ? `${ratio(current.minutes/timeExample.base)} × ${timeExample.name}` : 'No recorded minutes yet'}</strong><small>${current.timed ? `Example: ${timeExample.assumption}${current.timed < current.count ? ' · recorded time is incomplete' : ''}.` : 'Add workout duration to see a comparison.'}</small></div></article><article class="glance-fun-card" data-comparison-index="${weightComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${weightExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">WEIGHT, REIMAGINED</span><strong>${current.loadedSets ? `${ratio(current.loadKg/weightExample.base)} × ${weightExample.name}` : 'No weighted sets recorded yet'}</strong><small>${current.loadedSets ? `Example: ${weightExample.assumption}. Cumulative load × reps; not one lift.` : 'Log weighted sets with units to see a comparison.'}</small></div></article></div>
-      <div class="glance-activity"><section class="athlete-overview-card glance-calendar"><div class="glance-section-title"><div><p class="athlete-overview-eyebrow">YOUR RHYTHM</p><h3>Days you showed up</h3></div><strong>${current.days} <small>/ ${days} days</small></strong></div><div class="glance-days" role="group" aria-label="${current.days} ${current.days===1?'day':'days'} with training recorded out of ${days} days">${dots}</div><div class="glance-day-picker" hidden></div><p>Choose a highlighted day to open its workout. Empty dots mean no workout was recorded.</p></section><section class="athlete-overview-card glance-split"><p class="athlete-overview-eyebrow">YOUR MIX</p><h3>How you trained</h3><p>${current.count} recorded ${current.count===1?'session':'sessions'} in this window</p><div class="glance-split-bar" aria-hidden="true">${tiles}</div><div class="athlete-overview-mix">${mix || '<span>No sessions in this window</span>'}</div></section></div>
-      <div class="athlete-overview-details"><article class="athlete-overview-card"><p class="athlete-overview-eyebrow">YOUR WINS</p><h3>Heavier sets, same reps</h3><p>Best recorded load for the same exercise, equipment and rep count (1–12 reps) in each window. These are observed set results, not a strength or recovery diagnosis.</p>${model.improvements.length?`<ul class="athlete-overview-results">${model.improvements.map((item,index)=>`<li><div class="glance-win-medal" aria-hidden="true">✦</div><div class="glance-win-content"><div class="glance-win-heading"><strong>${escape(item.name)}</strong><span class="glance-win-badge">+${format(item.change)}%</span></div><span class="glance-win-lift">${weight(item.previousKg)} <i>→</i> <b>${weight(item.kg)}</b> <small>× ${item.reps} reps</small></span><small>${date(item.day)} · same exercise and reps</small><div class="athlete-overview-evidence"><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2}">Previous workout</button><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2+1}">Current workout</button></div></div></li>`).join('')}</ul>`:`<div class="athlete-overview-empty">${previous.count?'No higher comparable loaded sets recorded. Different exercises, missing sets or a different rep count may explain this.':'A previous window with matching loaded sets is needed to show improvements.'}</div>`}<button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button></article>
-      <article class="athlete-overview-card"><p class="athlete-overview-eyebrow">THE FULL PICTURE</p><h3>Know the limits of your data</h3><div class="glance-coverage"><div><span>Sessions with duration</span><strong>${current.timed} / ${current.count}</strong></div><div><span>Lifting sessions with sets</span><strong>${current.types.weightlifting-model.missingSets} / ${current.types.weightlifting}</strong></div><div><span>Sessions needing category review</span><strong>${model.reviewCategories}</strong></div></div><ul class="athlete-overview-attention">${attention.map(line=>`<li>${escape(line)}</li>`).join('')}</ul><p>Recovery, pain, sleep and readiness are not measured here. Session counts and time cannot establish their cause or tell you whether to train.</p><div class="glance-latest"><span>LATEST RECORDED SESSION</span><strong>${model.latest?escape(model.latest.dayName || model.latest.name || 'Workout'):'No workouts yet'}</strong><small>${model.latest?date(dayOf(model.latest)):'Import or log a workout to get started.'}</small></div><button type="button" class="btn btn-secondary" data-overview-tab="workouts">Review workouts</button></article></div>`;
+    const periodLabel = document.getElementById('header-period-sel').selectedOptions[0]?.textContent || `Last ${days} days`;
+    const change = (a,b) => !model.previousStart ? '' : previous.count
+      ? `${a-b>0?'+':''}${format(a-b)} vs previous period` : 'No previous-period baseline';
+    const compareLabel = model.previousStart ? `Previous period · ${date(model.previousStart)} – ${date(model.previousEnd)}` : '';
+    const categories = { weightlifting:'Lifting', cardio:'Cardio', hiit:getHiitLabel(), other:'Other' };
+    const mix = Object.entries(current.types).filter(([,count]) => count > 0)
+      .sort((a,b) => b[1] - a[1]).map(([type,count]) => {
+        const share = 100 * count / current.count;
+        return `<li class="glance-mix-item" data-kind="${type}"><span>${escape(categories[type])}</span><strong>${count} <small>· ${share < 1 ? '&lt;1' : Math.round(share)}%</small></strong><div class="glance-mix-track" aria-hidden="true"><span style="inline-size:${share}%"></span></div></li>`;
+      }).join('');
+    const moreReps = model.reps && {...model.reps, detail:'Best reps in one set', before:`${model.reps.previousValue} reps`, after:`${model.reps.value} reps`};
+    const farther = model.distance && {...model.distance, detail:'Longest recorded session in this sport', before:`${format(model.distance.previousValue/1000)} km`, after:`${format(model.distance.value/1000)} km`};
+    const heavier = model.improvements.map(item => ({...item, detail:`Same exercise and reps · × ${item.reps}`,
+      before:weight(item.previousKg), after:weight(item.kg)}));
+    const highlights = [moreReps, farther, ...heavier].filter(Boolean).slice(0,3);
+    evidenceWorkouts = highlights.flatMap(item => [item.previousWorkout,item.workout]);
+    const wins = highlights.map((item,index) => `<li><div class="glance-win-medal" aria-hidden="true">✦</div>
+      <div class="glance-win-content"><div class="glance-win-heading"><strong>${escape(item.name)}</strong><span class="glance-win-badge">+${format(item.change)}%</span></div>
+      <span class="glance-win-lift">${item.before} <i>→</i> <b>${item.after}</b></span><small>${date(dayOf(item.workout))} · ${item.detail}</small>
+      <div class="athlete-overview-evidence"><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2}">Previous workout</button><button type="button" class="btn btn-secondary" data-overview-evidence="${index*2+1}">Current workout</button></div></div>
+      </li>`).join('');
+    const recent = recentWorkouts.map((workout,index) => {
+      const type = categories[workout.workoutType] || categories.other;
+      const seconds = duration(workout);
+      const detail = positive(workout.distance) ? `${format(workout.distance/1000)} km` : seconds ? approximateTime(seconds/60) : '';
+      const name = workout.dayName || workout.name || 'Workout';
+      return `<li><button type="button" data-overview-recent="${index}"><span><strong>${escape(name)}</strong>
+        <small>${date(dayOf(workout),'short')} · ${escape(type)}${detail ? ` · ${detail}` : ''}</small></span><span aria-hidden="true">›</span></button></li>`;
+    }).join('');
+    const noWins = model.previousStart
+      ? previous.count ? 'No comparable improvements recorded in this period.' : 'Log workouts in both periods to compare your progress.'
+      : 'Choose a dated period to compare your progress.';
+    const reviewCount = count => count === 1 ? 'workout' : 'workouts';
+    const reviewYear = window.BarbellisticsYearReview?.defaultYear(allWorkouts);
+    panel.innerHTML = `<div class="athlete-overview-heading"><div><h2>Your training story</h2>${_usingSampleData ? '<p class="athlete-overview-eyebrow">SAMPLE LIBRARY</p>' : ''}</div></div>
+      <section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">TRAINING SUMMARY</p><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
+      <div class="athlete-overview-metrics">
+        <article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article>
+        <article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article>
+        <article><span>Time recorded</span><strong>${current.timed ? approximateTime(current.minutes) : '—'}</strong><small>${current.timed} of ${current.count} sessions have duration${model.missingDuration ? ' · incomplete' : ''}</small></article>
+      </div>
+      <div class="glance-activity">
+        <section class="athlete-overview-card glance-rhythm">${renderRhythm(model)}</section>
+        <section class="athlete-overview-card glance-split"><h3>How you trained</h3><p>${current.count} recorded ${current.count===1?'session':'sessions'}</p>${mix ? `<ul class="athlete-overview-mix">${mix}</ul>` : '<p>No sessions in this period.</p>'}</section>
+        <details class="athlete-overview-card glance-calendar"${calendarOpen ? ' open' : ''}>
+          <summary><strong>Days you showed up</strong><span>${current.days} / ${days} days</span></summary>
+          ${renderCalendarDays(model)}<div class="glance-day-picker" hidden></div><p>Select a highlighted date to open its workouts.</p>
+        </details>
+      </div>
+      <div class="athlete-overview-details">
+        <section class="athlete-overview-card"><p class="athlete-overview-eyebrow">YOUR WINS</p><h3>What changed</h3>
+          ${wins ? `<ul class="athlete-overview-results">${wins}</ul>` : `<p class="athlete-overview-empty">${noWins}</p>`}
+          ${model.missingSets ? `<p>${model.missingSets} lifting ${model.missingSets===1?'session lacks':'sessions lack'} logged sets.</p>` : ''}
+          <button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button>
+        </section>
+        <section class="athlete-overview-card"><h3>Recent workouts</h3>
+          ${recent ? `<ul class="glance-recent">${recent}</ul>` : '<p>No workouts recorded in this window.</p>'}
+          ${model.reviewCategories ? `<p><button type="button" class="btn btn-secondary" data-overview-review="category">Review ${model.reviewCategories} ${reviewCount(model.reviewCategories)} with uncertain categories</button></p>` : ''}
+          ${model.reviewDuplicates ? `<p><button type="button" class="btn btn-secondary" data-overview-review="duplicate">Review ${model.reviewDuplicates} ${reviewCount(model.reviewDuplicates)} for duplicates</button></p>` : ''}
+          <button type="button" class="btn btn-secondary" data-overview-tab="workouts">View all workouts</button>
+        </section>
+      </div>
+      <section class="glance-story" aria-label="Fun comparisons">
+        <h3>Training reimagined</h3>
+        <div class="glance-fun">
+          <article class="glance-fun-card" data-comparison-index="${timeComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${timeExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">TIME, REIMAGINED</span><strong>${current.timed ? reimagine(current.minutes,timeExample) : 'No recorded time yet'}</strong><small>${current.timed ? `Based on ${timeExample.assumption}${model.missingDuration ? ' · recorded time is incomplete' : ''}.` : 'Add workout duration to see a comparison.'}</small></div></article>
+          <article class="glance-fun-card" data-comparison-index="${weightComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${weightExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">WEIGHT, REIMAGINED</span><strong>${current.loadedSets ? reimagine(current.loadKg,weightExample) : 'No weighted sets recorded yet'}</strong><small>${current.loadedSets ? `Based on ${weightExample.assumption}. ~${roundWeight.format(displayWeight(current.loadKg))} ${dispUnit()} across ${current.loadedSets} weighted ${current.loadedSets===1?'set':'sets'}.` : 'Log weighted sets with units to see a comparison.'}</small></div></article>
+        </div>
+      </section>`;
   }
-  // Narrow desktop hooks: preserve the shared renderers and every existing chart.
+
   const renderTab = _renderForTab;
-  _renderForTab = function(name,fw) {const result=renderTab(name,fw);if(name==='highlights')render();return result;};
-  const invalidate = invalidateRenderCache;
-  invalidateRenderCache = function() { invalidate(); _tabDirty.highlights = true; };
-  _tabDirty.highlights = true;
-  const refresh = refreshAllCharts;
-  refreshAllCharts = function(...args) {const result=refresh.apply(this,args);if(_getActiveTab()==='highlights' && !getFilteredWorkouts().length)render();return result;};
+  _renderForTab = function (name, filtered) {
+    if (name === 'overview') return render();
+    renderTab(name, filtered);
+    if (name === 'volume' && filtered.length) {
+      renderWeeklyCharts(filtered);
+      renderTopExercises(filtered);
+    }
+  };
 })();
