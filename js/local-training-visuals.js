@@ -143,15 +143,16 @@
   function renderMap(workouts) {
     if (!map) {
       map = document.createElement('section');
-      map.className = 'chart-card training-map';
+      // A page section like Training at a Glance: header on the canvas, panels as cards.
+      map.className = 'training-map';
       map.setAttribute('aria-labelledby', 'training-map-title');
-      map.innerHTML = `<header class="training-map-header"><div><p class="training-map-eyebrow">YOUR TRAINING · MUSCLE GROUPS</p><h2 id="training-map-title">Muscle map</h2><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
-        <label class="training-map-filter">Count sets<select aria-label="Count sets"><option value="primary">Primary muscles</option><option value="both">Primary + secondary muscles</option></select></label></header>
+      map.innerHTML = `<div class="training-map-header"><div><p class="training-map-eyebrow">YOUR TRAINING · MUSCLE GROUPS</p><h2 id="training-map-title">Muscle map</h2><p class="training-map-note">Explore where your logged working sets are grouped. Select a muscle to see the exercises behind it.</p></div>
+        <label class="training-map-filter">Count sets<select aria-label="Count sets"><option value="primary">Primary muscles</option><option value="both">Primary + secondary muscles</option></select></label></div>
         <div class="training-map-profile"><span></span><button type="button">Edit in Settings</button></div>
         <div class="training-map-layout"><div class="training-map-visual"><div class="training-map-visual-header"><span>BODY VIEW</span></div><div class="training-map-figures"></div><p class="training-map-legend"><span>Fewer sets</span><i></i><span>Most sets</span></p><p class="training-map-caption">Color shows sets relative to the most-logged group in this period. Gray means no sets. Not a measure of effort or recovery.</p></div>
         <div class="training-map-breakdown"><h3>Muscle groups</h3><p class="training-map-subtitle">Select a group for its exercise breakdown</p><div class="training-map-groups" aria-label="Muscle groups" role="group">
         ${groups.map(group => `<button type="button" data-map-group="${group}" aria-pressed="false"><span class="training-map-group-name">${group}</span><span class="training-map-track"><i></i></span><span class="training-map-count"></span></button>`).join('')}
-        </div></div></div><div class="training-map-exercises"><div class="training-map-detail-heading"><h4 class="training-map-selected" id="training-map-selection"></h4><p class="training-map-selected-note"></p></div><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div><p class="training-map-footnote">Counts use completed sets and exclude marked warm-ups. Muscle classifications are approximate. Secondary sets can appear in multiple groups.</p>`;
+        </div></div></div><div class="chart-card training-map-table"><div class="training-map-exercises"><div class="training-map-detail-heading"><h4 class="training-map-selected" id="training-map-selection"></h4><p class="training-map-selected-note"></p></div><div class="training-map-details"></div><span class="training-map-status" role="status"></span></div><p class="training-map-footnote">Counts use completed sets and exclude marked warm-ups. Muscle classifications are approximate. Secondary sets can appear in multiple groups.</p></div>`;
       map.addEventListener('click', event => {
         const target = event.target.closest('[data-map-group]');
         if (target) showGroup(target.dataset.mapGroup, true);

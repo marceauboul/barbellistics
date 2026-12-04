@@ -8916,7 +8916,7 @@ function _populateCmpFilters(ws) {
   if (pillsCont && !pillsCont.dataset.init) {
     pillsCont.dataset.init = '1';
     const groups = Object.keys(MUSCLE_COLORS);
-    let h = '<button class="cmp-muscle-pill' + (!_cmpMuscleFilter ? ' active' : '') + '" onclick="setCmpMuscleFilter(\'\',this)" style="' + (!_cmpMuscleFilter ? 'background:var(--text);color:var(--bg)' : '') + '">All</button>';
+    let h = '<button class="cmp-muscle-pill' + (!_cmpMuscleFilter ? ' active' : '') + '" onclick="setCmpMuscleFilter(\'\',this)">All</button>';
     for (const g of groups) {
       const c = MUSCLE_COLORS[g];
       const isAct = _cmpMuscleFilter === g;

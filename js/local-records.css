@@ -3,16 +3,19 @@
 .local-records-heading h3 { margin-bottom:6px; }
 .local-records-heading p, .local-records-note { color:var(--muted); font-size:var(--fs-sm); line-height:1.5; }
 .local-records-tag { color:var(--green); background:color-mix(in srgb, var(--green) 9%, transparent); padding:6px 10px; border-radius:8px; font-size:var(--fs-sm); }
-.local-records-controls { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:16px; margin:18px 0 8px; }
-.local-records-cabinet label { display:flex; flex-direction:column; gap:6px; font-size:var(--fs-sm); color:var(--muted); }
-.local-records-cabinet select, .local-records-cabinet input { width:100%; min-width:0; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
-.local-records-cabinet input { max-width:140px; }
+/* Filter fields keep their own width, left-aligned like every other filter row. */
+.local-records-controls { display:flex; flex-wrap:wrap; gap:12px 16px; margin:18px 0 8px; }
+.local-records-controls > label { flex:0 1 320px; min-width:180px; }
+.local-records-controls > label:last-child { flex-basis:200px; }
+.local-records-cabinet label { display:flex; flex-direction:column; gap:6px; }
+.local-records-cabinet select { width:100%; min-width:0; }
+.local-records-cabinet input { width:100%; max-width:140px; }
 .local-records-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:16px 0; }
-.local-records-grid article { padding:18px; border:1px solid var(--border); border-radius:12px; min-width:0; }
-.local-records-grid h4 { margin:0 0 14px; font-size:var(--fs-md); }
+.local-records-grid article { padding:18px; min-width:0; }
+.local-records-grid h4 { margin:0 0 14px; }
 .local-records-value { font-size:clamp(24px,3vw,34px); font-weight:700; margin:20px 0 8px; overflow-wrap:anywhere; }
 .local-records-value span { color:var(--muted); font-size:.7em; }
 .local-records-evidence { display:flex; align-items:start; flex-direction:column; gap:8px; color:var(--muted); font-size:var(--fs-sm); }
 .local-records-evidence button { margin-top:4px; }
 .local-records-empty { color:var(--muted); padding:12px 0; line-height:1.5; }
-@media(max-width:650px) { .local-records-grid, .local-records-controls { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:650px) { .local-records-grid { grid-template-columns:minmax(0,1fr); } .local-records-controls > label { flex-basis:100%; } }

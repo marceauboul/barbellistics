@@ -757,7 +757,16 @@
     if (effortChart) {
       const heading = effortChart.querySelector('h3');
       heading.firstChild.textContent = 'Training load ';
-      heading.insertAdjacentHTML('afterend', '<label class="local-effort-history-toggle"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label><p id="local-effort-history-summary" class="local-note"></p>');
+      // Same header as every chart card: title left, controls right, context below.
+      let header = heading.closest('.chart-hdr');
+      if (!header) {
+        header = document.createElement('div');
+        header.className = 'chart-hdr';
+        heading.replaceWith(header);
+        header.append(heading);
+      }
+      header.insertAdjacentHTML('beforeend', '<div class="chart-hdr-actions"><label class="desktop-check"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label></div>');
+      header.insertAdjacentHTML('afterend', '<p id="local-effort-history-summary" class="chart-subtitle"></p>');
       document.getElementById('local-effort-show-estimates').addEventListener('change', () => renderEffortTrend(getFilteredWorkouts()));
     }
     const trendTip = document.getElementById('info-tip-effortTrend');
