@@ -113,7 +113,29 @@
 }
 .local-edition :is(select, input:is([type="text"], [type="number"], [type="search"], [type="email"],
   [type="password"], [type="date"], [type="url"], :not([type]))) { height: var(--ds-control-height); }
-.local-edition select { padding-right: 26px; cursor: default; }
+/* Dropdowns: every select is drawn like the Strength Progress exercise picker — the same field,
+   the same ▼ and, through js/local-select.js, the same list. */
+:root.local-app {
+  --ds-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath fill='%237a7a83' d='M0 0h8L4 6z'/%3E%3C/svg%3E");
+}
+:root.local-app[data-theme="dark"] {
+  --ds-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6' viewBox='0 0 8 6'%3E%3Cpath fill='%23a0a0aa' d='M0 0h8L4 6z'/%3E%3C/svg%3E");
+}
+.local-edition select {
+  -webkit-appearance: none; appearance: none; padding-right: 30px; cursor: pointer;
+  background-image: var(--ds-select-arrow); background-repeat: no-repeat; background-position: right 11px center; background-size: 8px 6px;
+}
+.local-edition select[aria-expanded="true"] { border-color: var(--desktop-focus); }
+.local-edition .combo-box .combo-arrow {
+  right: 11px; width: 8px; height: 6px; font-size: 0; background: var(--ds-select-arrow) no-repeat center / 8px 6px;
+}
+/* The list is placed by script against the window, above cards, dialogs and the drag area. */
+.ds-select-list {
+  position: fixed; right: auto; width: max-content; max-width: 360px; z-index: 3000;
+  -webkit-app-region: no-drag; overscroll-behavior: contain;
+}
+.ds-select-list .combo-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-select-list .combo-item[aria-disabled="true"] { color: var(--muted); opacity: .6; cursor: default; background: none; }
 .local-edition textarea { padding: 8px 10px; line-height: 1.5; }
 .local-edition :is(select, textarea, input):disabled { opacity: .55; }
 .local-edition :is(input, textarea)::placeholder { color: var(--muted); opacity: .8; }

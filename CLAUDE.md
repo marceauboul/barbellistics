@@ -166,6 +166,8 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 
 **One page title (desktop)**: the toolbar title (`#desktop-toolbar-title`) is the page title. Tab content never repeats it: no in-page h1/h2, eyebrow + page heading, or heading/card title that restates the tab name. Open on a description, controls or the first card; cards keep h3. Hosted-only headings that restate the tab name get `.tab-heading` (hidden on desktop). Guarded by `desktop/tests/page-titles-headless.spec.mjs`.
 
+**Dropdowns (desktop)**: use a plain `<select>`; `js/local-select.js` draws every one like the Strength Progress exercise picker (same field + ▼, same `.combo-list` list, keyboard, Escape closes only the list). Don't build one-off dropdowns or restyle a select's arrow/height. Guarded by `desktop/tests/dropdowns-headless.spec.mjs`.
+
 **Chart headers**: 3-dot menu inline in h3 (`position: relative`, not absolute). SVG 14px, `--text` at 45% opacity. All chart legends: `usePointStyle:true, pointStyle:'circle', font.size:11`.
 
 **Chart.js gotchas**:
