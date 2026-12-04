@@ -8,7 +8,7 @@ const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'accent_palette', 'onboarding_complete', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'resting_hr', 'max_hr', 'check_for_updates']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
 function plainObject(value) {
@@ -33,6 +33,20 @@ function preferences(input) {
   for (const [key, value] of Object.entries(input)) {
     if (!PREFS.has(key)) continue; // Cloud IDs, credentials, sync and billing are never restored.
     if (value !== null) {
+      if (key === 'muscle_map_body' && !['auto', 'man', 'woman'].includes(value)) throw new Error('Invalid muscle map illustration.');
+      if (key === 'exercise_aliases') {
+        const validIdentity = identity => Array.isArray(identity) && identity.length === 2
+          && typeof identity[0] === 'string' && identity[0].trim() && identity[0].length <= 500
+          && typeof identity[1] === 'string' && identity[1].length <= 500;
+        if (!Array.isArray(value) || value.length > 1000 || value.some(pair =>
+          !Array.isArray(pair) || pair.length !== 2 || !pair.every(validIdentity))) {
+          throw new Error('Invalid exercise aliases.');
+        }
+        const aliases = new Set(value.map(([alias]) => JSON.stringify(alias)));
+        if (aliases.size !== value.length || value.some(([, name]) => aliases.has(JSON.stringify(name)))) {
+          throw new Error('An exercise can only belong to one alias group.');
+        }
+      }
       if (key === 'effort_annotations') {
         if (!plainObject(value) || Object.keys(value).length > 10000 || JSON.stringify(value).length > 1500000) throw new Error('Invalid effort ratings.');
         for (const [record, entry] of Object.entries(value)) {

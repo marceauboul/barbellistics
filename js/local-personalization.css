@@ -201,3 +201,13 @@ html:has(.setup-dialog[open]) { overflow: hidden; }
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent);
   pointer-events: none;
 }
+
+/* Keep desktop story and muscle illustrations in the chosen palette. */
+:root[data-accent]:not([data-accent="orange"]) .glance-hero {
+  background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--accent-action) 45%, #222027), transparent 35%), linear-gradient(120deg, #222127, #302b35);
+}
+:root[data-accent]:not([data-accent="orange"]) #athlete-overview .glance-kicker,
+:root[data-accent]:not([data-accent="orange"]) .glance-hero h3 span { color:var(--accent-gradient); }
+:root[data-accent]:not([data-accent="orange"]) .glance-orbit { background:conic-gradient(var(--accent-gradient) var(--glance-progress), #ffffff20 0); }
+:root[data-accent]:not([data-accent="orange"]) .glance-day.is-recorded { background:var(--accent-action); border-color:var(--accent-action); }
+:root[data-accent]:not([data-accent="orange"]) .training-map { --map-tint:var(--accent-action); --map-low:color-mix(in srgb,var(--accent-gradient) 35%,#fff); --map-high:color-mix(in srgb,var(--accent-action) 85%,#160e1b); }

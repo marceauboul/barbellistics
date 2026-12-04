@@ -5,7 +5,7 @@ import { defineConfig } from '@playwright/test';
 // which stalls Playwright's "stable" check before clicks.
 process.env.BARBELLISTICS_HIDE_WINDOWS ??= process.env.CI ? '0' : '1';
 export default defineConfig({
-  testDir: './tests', testMatch: '**/*.spec.mjs', testIgnore: '*-headless.spec.mjs', timeout: 60000,
+  testDir: './tests', testMatch: '**/*.spec.mjs', testIgnore: '*headless.spec.mjs', timeout: 60000,
   workers: 1, reporter: 'list', outputDir: '../test-results/desktop',
   use: { trace: 'retain-on-failure' },
 });

@@ -17,8 +17,10 @@
   const railQuery = window.matchMedia('(max-width: 999px)');
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    highlights: '<path d="m12 3 1.8 5.4L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.6L12 3ZM19 16l.7 2.1L22 19l-2.3.8L19 22l-.7-2.2L16 19l2.3-.9L19 16Z"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     volume: '<path d="M5 20V11M12 20V4M19 20V8"/>',
+    musclemap: '<circle cx="12" cy="4" r="2"/><path d="M8 9l4-2 4 2 2 5M8 9l-2 5m2-5 1 6-1 6m8-12-1 6 1 6m-7-6h6"/>',
     prs: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
     progress: '<path d="M3 17 9 11l4 4 8-10M15 5h6v6"/>',
     cardio: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
@@ -35,9 +37,11 @@
   };
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
   const navigation = [
+    ['highlights', 'Training at a Glance'],
     ['overview', 'Overview'],
     ['workouts', 'All Workouts'],
     ['volume', 'Volume & Frequency'],
+    ['musclemap', 'Muscle Map'],
     ['prs', 'Personal Records'],
     ['progress', 'Strength Progress'],
     ['standards', 'Strength Standards'],
@@ -54,7 +58,7 @@
     el.addEventListener('click', () => Promise.resolve().then(action).catch(showError));
     return el;
   };
-  function status(message, error = false) {
+  function status(message, error = false, celebrate = false) {
     let el = document.getElementById('local-status');
     if (!el) { el = document.createElement('div'); el.id = 'local-status'; document.body.prepend(el); }
     el.className = `local-status${error ? ' local-error' : ''}`;
@@ -65,9 +69,10 @@
       notice.textContent = message;
       notice.setAttribute('role', error ? 'alert' : 'status');
       notice.classList.toggle('local-error', error);
+      notice.classList.toggle('local-pr-celebration', celebrate);
       notice.hidden = false;
       clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => { notice.hidden = true; }, error ? 12000 : 6000);
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, error ? 12000 : celebrate ? 10000 : 6000);
     }
   }
   function showError(error) { status(error?.message || String(error), true); }
@@ -474,7 +479,7 @@
       const item = button(label, () => navigate(name));
       item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
       item.innerHTML = `${icon(name)}<span>${label}</span>`;
-      const group = name === 'settings' ? 'settings' : ['overview','workouts','comparison'].includes(name) ? 'library' :
+      const group = name === 'settings' ? 'settings' : ['overview','highlights','workouts','comparison'].includes(name) ? 'library' :
         ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
@@ -536,6 +541,7 @@
 
   // Desktop-only accessibility for shared analytics and workout details.
   function enhanceDesktopAccessibility() {
+    document.querySelector('.progress-exercise-bar > label')?.setAttribute('for', 'exercise-combo-input');
     const labels = {
       'workout-search': 'Search workouts, exercises, and muscles',
       'exercise-combo-input': 'Search exercises',
@@ -986,6 +992,8 @@
     window.BarbellisticsLocalIntegrations.setup();
     window.BarbellisticsLocalUpdates.setup();
     window.BarbellisticsLocalSettings.setup();
+    window.BarbellisticsExerciseAliases.setup();
+    window.BarbellisticsMuscleMap.setup();
     for (const [section, title, subtitle] of [['ai', 'AI', 'Workout parsing'], ['updates', 'Updates', 'App version']]) {
       const tab = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
       if (tab) tab.innerHTML = `<span class="settings-nav-copy"><span>${title}</span><small>${subtitle}</small></span>`;
@@ -998,6 +1006,7 @@
       await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
     await window.BarbellisticsLocalIntegrations.load();
     buildAllWorkouts();
+    _localWorkoutHistoryReady = true;
     if (allWorkouts.length) showDashboard();
     showSources(); updateDataSection();
   }
@@ -1322,6 +1331,22 @@
     return value * METERS_PER[unit];
   }
 
+  function celebrateWorkoutRecord(sourceId, history) {
+    if (!_localWorkoutHistoryReady || !history) return false;
+    // A linked workout already existed in the collection. Only celebrate a new session.
+    const workout = allWorkouts.find(item => item._records?.length === 1 &&
+      item._records[0].source === 'manual' && item._records[0].sourceId === sourceId);
+    const records = workout && window.BarbellisticsLocalRecords?.improvements(workout, history);
+    if (!records?.length) return false;
+
+    const formatSet = ({ weight, unit, reps }) => `${weight.toLocaleString()} ${unit} × ${reps}`;
+    const details = records.slice(0, 3).map(({ record, prior }) =>
+      `${record.key} · ${formatSet(record)} (previously ${formatSet(prior)})`);
+    if (records.length > details.length) details.push(`Plus ${records.length - details.length} more in Personal Records.`);
+    status(['New personal ' + (records.length === 1 ? 'record!' : 'records!'), ...details].join('\n'), false, true);
+    return true;
+  }
+
   async function saveWorkout(form) {
     const save = form.querySelector('[type="submit"]'); save.disabled = true;
     const errorBox = document.getElementById('local-workout-error'); errorBox.textContent = '';
@@ -1348,6 +1373,7 @@
         ? { warmupSets: [], ...original, ...fields, _sourceId: original._sourceId ?? String(original.id), source: 'manual' }
         : { _sourceId: crypto.randomUUID(), source: 'manual', ...fields, warmupSets: [] };
       await syncWorkoutsToCloud('manual', [workout]); // Upsert by (source, source_id): an edit replaces the saved row.
+      const recordHistory = !original && _localWorkoutHistoryReady ? allWorkouts : null;
       if (original) {
         const index = manualWorkouts.findIndex(item => String(item._sourceId ?? item.id) === editId);
         if (index >= 0) manualWorkouts[index] = workout; else manualWorkouts.push(workout);
@@ -1360,7 +1386,7 @@
         const index = _wlFiltered.findIndex(item => item._records?.some(record => record.source === 'manual' && record.sourceId === editId) || (item.source === 'manual' && String(item._sourceId) === editId));
         if (detailOpen && index >= 0) openWorkoutDetail(index);
         status('Workout updated.');
-      } else status(`Saved “${name}”.`);
+      } else if (!celebrateWorkoutRecord(workout._sourceId, recordHistory)) status(`Saved “${name}”.`);
     } catch (error) {
       console.error('Barbellistics: saving the workout failed', error);
       showFormError(error.message || String(error), error.field);

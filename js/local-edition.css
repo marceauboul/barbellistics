@@ -320,6 +320,12 @@ body.local-edition {
 .local-edition :is(.wd-overlay,.log-overlay):not(.open) { visibility: hidden; }
 #desktop-notice { position: fixed; right: 24px; bottom: 24px; z-index: 1300; max-width: min(380px, calc(100vw - 48px)); padding: 14px 18px; font-size: 12px; line-height: 1.6; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 40px rgba(0,0,0,.15); }
 .local-edition #desktop-notice.local-error { color: var(--red); }
+.local-edition #desktop-notice.local-pr-celebration { border-inline-start: 4px solid var(--accent); white-space: pre-line; overflow-wrap: anywhere; }
+.local-edition #desktop-notice.local-pr-celebration::first-line { font-size: 14px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .local-pr-celebration { animation: local-pr-enter 220ms ease-out; }
+  @keyframes local-pr-enter { from { opacity: 0; transform: translateY(6px); } }
+}
 
 @media (max-width: 1160px) {
   :root.local-app { --desktop-sidebar-width: 208px; }
@@ -572,3 +578,32 @@ body.local-edition {
 :root.local-app[data-theme="dark"] { --cat-lifting: #ef9a62; --cat-cardio: #6ba8ed; --cat-hiit: #b19adb; }
 /* All Workouts summary strip: same surface as the desktop metric cards. */
 .local-edition .wk-summary-strip { border-radius: 12px; box-shadow: var(--shadow); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--accent) 6%)); }
+
+
+/* Local exercise name matching */
+#settings-exercise-aliases .local-alias-controls {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+}
+#settings-exercise-aliases .local-alias-controls label {
+  display:flex; flex-direction:column; gap:6px;
+}
+#settings-exercise-aliases select { width:100%; min-width:0; }
+#settings-exercise-aliases .local-alias-list { list-style:none; padding:0; margin:12px 0 18px; }
+#settings-exercise-aliases .local-alias-list li {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:8px; padding:8px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere;
+}
+#local-alias-confirmation { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); }
+#local-alias-status:empty { margin:0; }
+@media(max-width:650px) {
+  #settings-exercise-aliases .local-alias-controls { grid-template-columns:minmax(0,1fr); }
+}
+/* Strength Progress: keep the picker compact and the quick choices on one row. */
+.local-edition .progress-exercise-bar { display:flex; flex-wrap:nowrap; gap:12px; min-width:0; padding:12px 14px; border:1px solid var(--border); border-radius:12px; box-shadow:none; }
+.local-edition .progress-exercise-bar > label { color:var(--muted); font-size:12px; font-weight:650; }
+.local-edition .progress-exercise-bar .combo-box { flex:1 1 240px; min-width:100px; max-width:340px; }
+.local-edition .progress-exercise-bar .combo-box input { min-width:0; font-size:12px; background:var(--bg); border-color:var(--border); }
+.local-edition .progress-exercise-bar .combo-box input:focus-visible { outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent); outline-offset:1px; border-color:var(--accent); }
+.local-edition .quick-exercises { flex:0 1 auto; min-width:0; max-width:55%; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:thin; padding:2px 1px; }
+.local-edition .quick-ex-btn { flex:none; font-size:11px; }
+@media(max-width:700px) { .local-edition .quick-exercises { display:none; } .local-edition .progress-exercise-bar .combo-box { max-width:none; } }

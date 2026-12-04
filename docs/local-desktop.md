@@ -10,6 +10,11 @@ and the credentials required by each provider.
 ## What works
 
 - All existing analytics tabs, with no subscription locks.
+- Personal Records adds a logged-set cabinet: choose an exercise/equipment,
+  find the heaviest set for an exact rep count or the most reps at a logged
+  weight, and open the source workout. Choose all time or the last 90 days,
+  independently of the toolbar period. These are weighted work sets with known
+  lb/kg units, not estimated rep maxes; existing 1RM records stay below.
 - Read-only Hevy, Liftosaur, Strava and official Garmin Personal API connections.
   See [provider setup, requirements and limits](local-integrations.md).
 - Liftosaur JSON/history-text import and Strong CSV import (choose lb or kg).
@@ -37,6 +42,26 @@ and the credentials required by each provider.
 Email, automatic cross-device sync, mobile distribution and automatic
 update installation are later milestones. Provider sync is manual and read-only.
 Imported history retains its original source and source-priority decisions.
+
+## Athlete Overview
+
+Overview starts with a read-only summary of your canonical workout library (so
+combined recordings count once). Choose the last 7, 28 or 84 calendar days,
+including today, compared with the immediately preceding equal window. Session
+counts describe recorded history; missing history is never treated as proof of
+no training. Recorded minutes show how many sessions have a duration.
+
+The improvement panel compares the best loaded set for the same exercise,
+equipment and rep count (1–12 reps) between those windows, excluding assisted
+exercises. It normalizes lb/kg and shows up to three higher recorded loads.
+These are observed set results, not all-time records, estimated strength gains,
+or an explanation of what caused progress. Each result opens its exact previous
+or current workout; opening evidence switches the library period to all history.
+
+Attention highlights missing durations, lifting sessions without sets and
+categories needing review. It does not infer recovery, sleep, pain or readiness.
+The existing calendar and charts remain below the summary and follow the toolbar
+training period independently. Sample summaries are labeled and never saved.
 
 ## Session effort
 

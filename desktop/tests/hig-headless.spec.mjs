@@ -62,6 +62,7 @@ test('session effort can be rated and uses an editable focus', async ({ page }) 
 
 test('every sample workout gets an effort score with its evidence shown', async ({ page }) => {
   expect(await page.evaluate(() => allWorkouts.every(w => Number.isInteger(w.effortScore)))).toBe(true);
+  await page.locator('[data-desktop-nav="overview"]').click();
   await expect(page.locator('#local-effort-history-summary')).toContainText('measured');
   await page.locator('[data-desktop-nav="workouts"]').click();
   await expect(page.locator('[data-sort="effort"]')).toBeVisible();
@@ -105,6 +106,7 @@ test('session effort uses the card width without overflowing narrow windows', as
 });
 
 test('chart options work with keyboard and expose current data', async ({ page }) => {
+  await page.locator('[data-desktop-nav="overview"]').click();
   const card = page.locator('#tab-overview .chart-card').filter({ has: page.locator('canvas') }).first();
   const options = card.locator('.chart-info-btn');
   await options.focus();
@@ -117,6 +119,23 @@ test('chart options work with keyboard and expose current data', async ({ page }
   await card.locator('.desktop-chart-data summary').click();
   await expect(card.locator('.desktop-chart-data table tbody tr').first()).toBeVisible();
   expect(await card.locator('canvas').getAttribute('aria-label')).toContain('chart');
+});
+
+test('exercise picker stays on one line and works at narrow window sizes', async ({page}) => {
+  await page.locator('[data-desktop-nav="progress"]').click();
+  for (const width of [1380, 1000, 780, 520]) {
+    await page.setViewportSize({width,height:900});
+    const sizes = await page.locator('.progress-exercise-bar').evaluate(el => {
+      const label=el.querySelector('label').getBoundingClientRect(), input=el.querySelector('input').getBoundingClientRect();
+      return {offset:Math.abs((label.top+label.height/2)-(input.top+input.height/2)),fits:el.scrollWidth<=el.clientWidth+1};
+    });
+    expect(sizes.offset).toBeLessThan(4);
+    expect(sizes.fits).toBe(true);
+  }
+  const input=page.locator('#exercise-combo-input');
+  await input.focus();
+  await expect(page.locator('#exercise-combo-list')).toHaveClass(/open/);
+  await page.keyboard.press('Escape');
 });
 
 test('workout details take and return focus; key fields are named', async ({ page }) => {
@@ -239,6 +258,7 @@ test('sample dates are shifted by whole weeks so the newest session is recent', 
 });
 
 test('sample mode shows demo ratings and profile without saving them', async ({ page }) => {
+  await page.locator('[data-desktop-nav="overview"]').click();
   await expect(page.locator('#local-effort-history-summary')).toContainText(/[1-9]\d* rated/);
   await page.locator('[data-desktop-nav="standards"]').click();
   await expect(page.locator('#std-sex-display')).toHaveText('Male');

@@ -302,7 +302,11 @@ async function loadPreferencesFromCloud() {
     if (data.workout_goal_weekly != null) _prefs.workout_goal_weekly = data.workout_goal_weekly;
     if (data.workout_source_preferences) _prefs.workout_source_preferences = window.BarbellisticsWorkoutModel.preferences(data.workout_source_preferences);
   }
-  if (_local) _localPreferencesLoaded = true;
+  if (_local) {
+    window.BarbellisticsExerciseAliases?.load(data?.exercise_aliases);
+    window.BarbellisticsMuscleMap?.load(data?.muscle_map_body);
+    _localPreferencesLoaded = true;
+  }
 }
 
 // Cross-device last-sync timestamps (ms). Populated from connected_services
@@ -564,6 +568,7 @@ let stravaActivities = [];  // all synced Strava activities
 let manualWorkouts = [];    // AI-parsed workouts logged directly by the user
 let allWorkouts = [];       // merged Liftosaur + Hevy + Strong + Strava + Manual workouts
 let _historyFullyLoaded = false; // true after Phase 5 (background history load) completes
+let _localWorkoutHistoryReady = false; // PR celebrations require a successful read of older workouts.
 let charts   = {};
 // ARCH RISK: These globals are the app's informal state container. A future
 // refactor should move them gradually into an explicit AppState object instead
@@ -2686,12 +2691,18 @@ function calc1RM(weight, reps) {
   }
 }
 
+function analyticsExerciseKey(exercise) {
+  return window.BarbellisticsExerciseAliases?.keyFor(exercise)
+    ?? (exercise.equipment ? `${exercise.name}, ${exercise.equipment}` : exercise.name);
+}
+
 function getExerciseList(fw) {
-  const map = {};
+  const map = Object.create(null);
   for (const w of (fw || (_local ? allWorkouts : workouts))) {
     for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
-      if (!map[key]) map[key] = { name: ex.name, equipment: ex.equipment, key, muscleGroup: ex.muscleGroup };
+      const key = analyticsExerciseKey(ex);
+      const identity = window.BarbellisticsExerciseAliases?.resolve(ex) ?? ex;
+      if (!map[key]) map[key] = { name: identity.name, equipment: identity.equipment, key, muscleGroup: identity.muscleGroup };
     }
   }
   return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
@@ -2704,10 +2715,12 @@ function getExerciseHistory(exKey) {
     ? allWorkouts.filter(w => w.exercises && w.exercises.length)
     : workouts;
   for (const w of liftWs) {
-    for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
-      if (key !== exKey) continue;
-      const allSets = ex.sets.filter(s => s.weight > 0 || s.reps > 0);
+    const exercises = w.exercises.filter(ex => analyticsExerciseKey(ex) === exKey);
+    const aliases = window.BarbellisticsExerciseAliases;
+    const combine = exercises.length > 1 && aliases && exercises.some(ex => aliases.resolve(ex) !== ex);
+    const groups = combine ? [exercises] : exercises.map(ex => [ex]);
+    for (const group of groups) {
+      const allSets = group.flatMap(ex => ex.sets.filter(s => s.weight > 0 || s.reps > 0));
       if (!allSets.length) continue;
       let maxE1RM = -Infinity, maxE1RMReps = null;
       for (const s of allSets) {
@@ -2715,7 +2728,8 @@ function getExerciseHistory(exKey) {
         if (e > maxE1RM) { maxE1RM = e; maxE1RMReps = s.reps; }
       }
       const maxWeight  = Math.max(...allSets.map(s => toDisplayWeight(s.weight, s.unit)));
-      const totalVolume = allSets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
+      const totalVolume = group.reduce((sum, ex) => sum + ex.sets.reduce((a, s) =>
+        (s.weight > 0 || s.reps > 0) ? a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps : a, 0), 0);
       const totalReps  = allSets.reduce((a, s) => a + s.reps, 0);
       const maxRepsInSet = Math.max(...allSets.map(s => s.reps));
       const withRpe    = allSets.filter(s => s.rpe);
@@ -2789,18 +2803,19 @@ function periodTrend(hist, valueOf, windowLabel = 'the selected period') {
 function getAllPRs(fw) {
   const ck = _fwKey(fw || []);
   if (_statsCache[ck]?.allPRs) return _statsCache[ck].allPRs;
-  const prs = {};
+  const prs = Object.create(null);
   const src = fw || (allWorkouts.length ? allWorkouts.filter(w => w.exercises?.length) : workouts);
   for (const w of src) {
     for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+      const key = analyticsExerciseKey(ex);
       for (const s of ex.sets) {
         if (!s.weight) continue;
         const dw    = toDisplayWeight(s.weight, s.unit);
         const e1rm  = calc1RM(dw, s.reps);
         if (!prs[key] || e1rm > prs[key].e1rm) {
-          prs[key] = { key, name: ex.name, equipment: ex.equipment, muscleGroup: ex.muscleGroup,
-            secondaryMuscleGroups: ex.secondaryMuscleGroups || [],
+          const identity = window.BarbellisticsExerciseAliases?.resolve(ex) ?? ex;
+          prs[key] = { key, name: identity.name, equipment: identity.equipment, muscleGroup: identity.muscleGroup,
+            secondaryMuscleGroups: identity.secondaryMuscleGroups || [],
             e1rm, weight: dw, reps: s.reps, unit: dispUnit(), date: w.date,
             workoutDate: localDateStr(w.date) };
         }
@@ -2814,17 +2829,18 @@ function getAllPRs(fw) {
 }
 
 function getAllTrueMaxes(fw) {
-  const maxes = {};
+  const maxes = Object.create(null);
   const src = fw || (allWorkouts.length ? allWorkouts.filter(w => w.exercises?.length) : workouts);
   for (const w of src) {
     for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+      const key = analyticsExerciseKey(ex);
       for (const s of ex.sets) {
         if (!s.weight) continue;
         const dw = toDisplayWeight(s.weight, s.unit);
         if (!maxes[key] || dw > maxes[key].e1rm) {
-          maxes[key] = { key, name: ex.name, equipment: ex.equipment, muscleGroup: ex.muscleGroup,
-            secondaryMuscleGroups: ex.secondaryMuscleGroups || [],
+          const identity = window.BarbellisticsExerciseAliases?.resolve(ex) ?? ex;
+          maxes[key] = { key, name: identity.name, equipment: identity.equipment, muscleGroup: identity.muscleGroup,
+            secondaryMuscleGroups: identity.secondaryMuscleGroups || [],
             e1rm: dw, weight: dw, reps: s.reps, unit: dispUnit(), date: w.date };
         }
       }
@@ -3916,10 +3932,10 @@ function _applyTopExMetric(metric) {
 
 function renderTopExercises(fw) {
   _lastTopExfw = fw;
-  const map = {};
+  const map = Object.create(null);
   for (const w of fw) {
     for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+      const key = analyticsExerciseKey(ex);
       if (!map[key]) map[key] = { vol: 0, sets: 0 };
       map[key].sets += ex.sets.length;
       for (const s of ex.sets) map[key].vol += effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps;
@@ -3950,21 +3966,21 @@ let _comboExercises = []; // [{key, count}] sorted by freq
 let _selectedExercise = '';
 
 function populateProgressSelect() {
-  const counts = {};
+  const counts = Object.create(null);
   for (const w of (_local ? allWorkouts : workouts)) {
-    for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
-      counts[key] = (counts[key] || 0) + 1;
-    }
+    const keys = w.exercises.map(analyticsExerciseKey);
+    for (const key of (_local ? new Set(keys) : keys)) counts[key] = (counts[key] || 0) + 1;
   }
   const exercises = getExerciseList().sort((a, b) => (counts[b.key] || 0) - (counts[a.key] || 0));
   _comboExercises = exercises.map(e => ({ key: e.key, count: counts[e.key] || 0 }));
-  if (!_selectedExercise && _comboExercises.length) _selectedExercise = _comboExercises[0].key;
+  if (!_selectedExercise || (_local && !_comboExercises.some(exercise => exercise.key === _selectedExercise))) {
+    _selectedExercise = _comboExercises[0]?.key || '';
+  }
 
   // Set input display
   const inp = document.getElementById('exercise-combo-input');
   const cur = _comboExercises.find(e => e.key === _selectedExercise);
-  if (inp && cur) inp.value = `${cur.key} (${cur.count}×)`;
+  if (inp) inp.value = cur ? `${cur.key} (${cur.count}×)` : '';
 
   // Quick-pick pills (top 5)
   const qc = document.getElementById('quick-exercises');
@@ -4036,7 +4052,7 @@ function _getExAllSets(exKey) {
   for (const w of allLiftWorkouts()) {
     if (start && w.date < start) continue;
     for (const ex of w.exercises) {
-      const key = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
+      const key = analyticsExerciseKey(ex);
       if (key !== exKey) continue;
       for (const s of ex.sets) {
         const displaySet = _local ? { ...s, weight: toDisplayWeight(s.weight, s.unit), unit: dispUnit() } : s;
@@ -4837,9 +4853,9 @@ function renderWorkoutsStats(fw) {
   if (sortedDays.length <= 1) maxStreak = sortedDays.length;
 
   // Top exercise by volume
-  const exVols = {};
+  const exVols = Object.create(null);
   for (const w of lfw) for (const ex of w.exercises) {
-    const key = ex.name;
+    const key = _local ? analyticsExerciseKey(ex) : ex.name;
     exVols[key] = (exVols[key] || 0) + ex.sets.reduce((a, s) => a + effectiveSetWeight(ex.name, s.weight, s.unit) * s.reps, 0);
   }
   const topEx = Object.entries(exVols).sort((a, b) => b[1] - a[1])[0];
@@ -6998,7 +7014,10 @@ function _highlightWorkoutItems(matchDates) {
       if (!first) first = el;
     }
   });
-  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (first) {
+    const reducedMotion = _local && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    first.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'center' });
+  }
   setTimeout(() => {
     document.querySelectorAll('#workouts-list .workout-item').forEach(el => { el.style.outline = ''; el.style.outlineOffset = ''; });
   }, 2000);
@@ -7219,7 +7238,7 @@ function showDashboard() {
   // Restore tab from URL (or default overview), replacing current history entry so
   // the initial state has tab info for popstate to fall back to.
   const urlParams = new URLSearchParams(window.location.search);
-  const urlTab = urlParams.get('tab') || 'overview';
+  const urlTab = urlParams.get('tab') || (_local ? 'highlights' : 'overview');
   const urlSection = urlParams.get('section');
   history.replaceState({ tab: urlTab, section: urlSection }, '', window.location.href);
   switchTab(urlTab, false);
@@ -8805,6 +8824,10 @@ function getPreviousPeriodRange() {
   return null;
 }
 
+function comparisonExerciseKey(exercise) {
+  return _local ? analyticsExerciseKey(exercise) : exercise.name;
+}
+
 function computeCumulativeMetrics(ws, periodStart, periodDays, muscleFilter, exerciseFilter) {
   const buckets = { volume: new Array(periodDays).fill(0), sets: new Array(periodDays).fill(0),
     reps: new Array(periodDays).fill(0), effort: new Array(periodDays).fill(0),
@@ -8819,7 +8842,7 @@ function computeCumulativeMetrics(ws, periodStart, periodDays, muscleFilter, exe
     if (w.exercises && (muscleFilter || exerciseFilter)) {
       hasMatch = w.exercises.some(ex =>
         (!muscleFilter || ex.muscleGroup === muscleFilter || (ex.secondaryMuscleGroups || []).includes(muscleFilter)) &&
-        (!exerciseFilter || ex.name === exerciseFilter)
+        (!exerciseFilter || comparisonExerciseKey(ex) === exerciseFilter)
       );
     }
     if (!hasMatch && (muscleFilter || exerciseFilter)) continue;
@@ -8831,7 +8854,7 @@ function computeCumulativeMetrics(ws, periodStart, periodDays, muscleFilter, exe
     if (w.exercises) {
       for (const ex of w.exercises) {
         if (muscleFilter && ex.muscleGroup !== muscleFilter && !(ex.secondaryMuscleGroups || []).includes(muscleFilter)) continue;
-        if (exerciseFilter && ex.name !== exerciseFilter) continue;
+        if (exerciseFilter && comparisonExerciseKey(ex) !== exerciseFilter) continue;
         for (const s of ex.sets) {
           buckets.sets[dayOffset] += 1;
           buckets.reps[dayOffset] += (s.reps || 0);
@@ -8905,14 +8928,16 @@ function _populateCmpFilters(ws) {
   // Exercise dropdown sorted by frequency
   const sel = document.getElementById('cmp-exercise-filter');
   if (!sel) return;
-  const freq = {};
+  const freq = Object.create(null);
   for (const w of ws) {
     if (!w.exercises) continue;
     for (const ex of w.exercises) {
       if (_cmpMuscleFilter && ex.muscleGroup !== _cmpMuscleFilter && !(ex.secondaryMuscleGroups || []).includes(_cmpMuscleFilter)) continue;
-      freq[ex.name] = (freq[ex.name] || 0) + 1;
+      const key = comparisonExerciseKey(ex);
+      freq[key] = (freq[key] || 0) + 1;
     }
   }
+  if (_local && !freq[_cmpExerciseFilter]) _cmpExerciseFilter = '';
   const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);
   let opts = '<option value="">All exercises</option>';
   for (const [name, count] of sorted) {
@@ -9975,6 +10000,7 @@ async function initApp() {
     loadWorkoutsFromCloud('strava',    { until: sinceISO }),
     loadWorkoutsFromCloud('manual',    { until: sinceISO })
   ]).then(([oldLift, oldHevy, oldStrong, oldStrava, oldManual]) => {
+    if (_local) _localWorkoutHistoryReady = true;
     if (!oldLift.length && !oldHevy.length && !oldStrong.length && !oldStrava.length && !oldManual.length) return;
     // Prepend older (oldest-first) to recent, then dedup by source_id in case a
     // concurrent sync inserted a backdated workout that now appears in both sets.
@@ -9991,6 +10017,7 @@ async function initApp() {
     updateHevyUI();
     updateStravaConnectUI();
   }).catch(err => {
+    if (_local) _localWorkoutHistoryReady = false;
     console.error('Background history load failed:', err);
   }).finally(() => {
     _historyFullyLoaded = true;
@@ -11370,6 +11397,7 @@ function switchSettingsTab(section, pushState = true) {
   }
   const content = document.getElementById(`settings-${section}`);
   if (content) content.classList.add('active');
+  if (section === 'exercise-aliases') window.BarbellisticsExerciseAliases?.render();
   if (pushState) document.querySelector('.settings-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (pushState) {
     const url = new URL(window.location.href);

@@ -60,6 +60,14 @@ test('reimport updates matching source IDs, preserves other sources, and filters
   assert.equal(store.loadWorkouts('hevy', { since: '2026-01-01', until: '2027-01-01' })[0].name, 'Updated');
 });
 
+test('muscle map illustration choice is validated and included in backups', t => {
+  const { store } = setup(t);
+  store.savePreferences({ muscle_map_body:'woman' });
+  assert.equal(store.getPreferences().muscle_map_body, 'woman');
+  assert.equal(store.exportData().preferences.muscle_map_body, 'woman');
+  assert.throws(() => store.savePreferences({ muscle_map_body:'invalid' }));
+});
+
 test('rejects the entire save if one workout is malformed', t => {
   const { store } = setup(t);
   assert.throws(() => store.saveWorkouts('manual', [workout(), { date: 'broken' }]));
@@ -170,4 +178,20 @@ test('manual backup time survives restart and restore without storing the chosen
   assert.deepEqual(reopened.backupStatus(), { lastManualBackupAt: at.toISOString() });
   assert.throws(() => reopened.recordManualBackup(new Date('nope')), /Invalid backup time/);
   reopened.close();
+});
+
+test('exercise links persist in a backup and undo only changes preferences', t => {
+  const { store } = setup(t);
+  store.saveWorkouts('manual', [workout()]);
+  const links = [[['Squat', ''], ['Back Squat', 'Barbell']]];
+  store.savePreferences({ exercise_aliases: links });
+  const backup = parseBackup(JSON.stringify(store.exportData()));
+  assert.deepEqual(backup.preferences.exercise_aliases, links);
+  assert.throws(() => store.savePreferences({ exercise_aliases: [...links, links[0].slice().reverse()] }), /one alias group/);
+  assert.throws(() => store.savePreferences({ exercise_aliases: [[['Squat'], ['Back Squat', '']]] }), /Invalid exercise aliases/);
+  store.savePreferences({ exercise_aliases: [] });
+  assert.deepEqual(store.getPreferences().exercise_aliases, []);
+  assert.deepEqual(store.loadWorkouts('manual')[0].exercises, workout().exercises);
+  store.restore(backup, 'merge');
+  assert.deepEqual(store.getPreferences().exercise_aliases, links);
 });
