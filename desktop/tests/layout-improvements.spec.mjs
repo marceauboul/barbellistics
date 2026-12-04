@@ -19,13 +19,11 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
     await page.setViewportSize({ width: 1920, height: 1080 });
     const overview = await page.evaluate(() => {
-      const metrics = [...document.querySelectorAll('#stats-grid > *')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect().top);
-      return { metrics, next: document.querySelector('#stats-grid').nextElementSibling.className };
+      const metrics = [...document.querySelectorAll('.athlete-overview-metrics > article')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect().top);
+      return { metrics, next: document.querySelector('.athlete-overview-metrics').nextElementSibling.className };
     });
     expect(new Set(overview.metrics).size).toBe(1);
-    expect(overview.next).toContain('cal-outer');
-    const surface = el => { const css = getComputedStyle(el); return [css.borderRadius, css.backgroundImage]; };
-    const overviewSurface = await page.locator('#stats-grid .stat-card').first().evaluate(surface);
+    expect(overview.next).toContain('glance-activity');
     await page.evaluate(() => switchTab('workouts'));
     await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
     await expect(page.locator('#desktop-toolbar-title')).toHaveText('All Workouts');
@@ -36,7 +34,6 @@ test('desktop layouts expand and remain usable when the window narrows', async (
     await expect(strip.locator('.wk-sum-item')).toHaveCount(6);
     await expect(strip).toContainText('top exercise');
     expect(await strip.evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(90);
-    expect(await strip.evaluate(surface)).toEqual(overviewSurface);
     for (const width of [1440, 1920]) {
       await page.setViewportSize({ width, height: 1080 });
       const positions = await page.evaluate(() => ['#workout-review-filter', '.search-field', '.sort-group'].map(selector => document.querySelector(selector).getBoundingClientRect()));

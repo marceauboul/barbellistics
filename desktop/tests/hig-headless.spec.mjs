@@ -32,7 +32,7 @@ test('all desktop sections remain usable at two window sizes', async ({ page }) 
   page.on('pageerror', error => errors.push(error.message));
   for (const size of [{ width: 1380, height: 940 }, { width: 780, height: 600 }]) {
     await page.setViewportSize(size);
-    for (const name of ['overview', 'workouts', 'volume', 'prs', 'progress', 'standards', 'crossfit', 'endurance', 'cardio', 'comparison', 'settings']) {
+    for (const name of ['overview', 'trainingload', 'workouts', 'volume', 'prs', 'progress', 'standards', 'crossfit', 'endurance', 'cardio', 'comparison', 'settings']) {
       await page.locator(`[data-desktop-nav="${name}"]`).click();
       await expect(page.locator(`#tab-${name}`)).toBeVisible();
       await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
@@ -62,7 +62,7 @@ test('session effort can be rated and uses an editable focus', async ({ page }) 
 
 test('every sample workout gets an effort score with its evidence shown', async ({ page }) => {
   expect(await page.evaluate(() => allWorkouts.every(w => Number.isInteger(w.effortScore)))).toBe(true);
-  await page.locator('[data-desktop-nav="overview"]').click();
+  await page.locator('[data-desktop-nav="trainingload"]').click();
   await expect(page.locator('#local-effort-history-summary')).toContainText('measured');
   await page.locator('[data-desktop-nav="workouts"]').click();
   await expect(page.locator('[data-sort="effort"]')).toBeVisible();
@@ -106,8 +106,8 @@ test('session effort uses the card width without overflowing narrow windows', as
 });
 
 test('chart options work with keyboard and expose current data', async ({ page }) => {
-  await page.locator('[data-desktop-nav="overview"]').click();
-  const card = page.locator('#tab-overview .chart-card').filter({ has: page.locator('canvas') }).first();
+  await page.locator('[data-desktop-nav="volume"]').click();
+  const card = page.locator('#tab-volume .chart-card').filter({ has: page.locator('canvas') }).first();
   const options = card.locator('.chart-info-btn');
   await options.focus();
   await page.keyboard.press('Enter');
@@ -258,7 +258,7 @@ test('sample dates are shifted by whole weeks so the newest session is recent', 
 });
 
 test('sample mode shows demo ratings and profile without saving them', async ({ page }) => {
-  await page.locator('[data-desktop-nav="overview"]').click();
+  await page.locator('[data-desktop-nav="trainingload"]').click();
   await expect(page.locator('#local-effort-history-summary')).toContainText(/[1-9]\d* rated/);
   await page.locator('[data-desktop-nav="standards"]').click();
   await expect(page.locator('#std-sex-display')).toHaveText('Male');
@@ -365,7 +365,7 @@ test('strength tabs ignore the toolbar period and use fixed time bases', async (
     allTime: getAllPRs(allLiftWorkouts()).length,
   }));
   expect(counts.rows).toBe(counts.allTime);
-  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (12 wks)');
+  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (26 wks)');
 
   await page.locator('[data-desktop-nav="progress"]').click();
   await expect(page.locator('#header-period')).toBeHidden();
@@ -413,6 +413,36 @@ test('a strength standard card opens Strength Progress for that lift', async ({ 
   expect(await page.evaluate(() => _selectedExercise)).toBe(deadliftKey);
   await expect(page.locator('#progress-metric')).toHaveValue('weight');
   expect(errors).toEqual([]);
+});
+
+test('bodyweight strength progress defaults to reps and shows exercise shortcuts in narrow windows', async ({page}) => {
+  await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate()-100);
+    allWorkouts = [{date, dayName:'Older workout', workoutType:'weightlifting', exercises:[
+      {name:'Strict Push-up',sets:[{weight:0,reps:12,unit:'lb'}]},
+      {name:'Barbell Bench Press',equipment:'Barbell',sets:[{weight:100,reps:5,unit:'lb'}]},
+    ]}];
+    invalidateRenderCache();
+    populateProgressSelect();
+  });
+  await page.setViewportSize({width:650,height:650});
+  await page.locator('[data-desktop-nav="progress"]').click();
+  const pills = page.locator('#quick-exercises');
+  const metric = page.getByRole('combobox',{name:'Metric',exact:true});
+  await expect(pills.getByRole('button',{name:'Strict Push-up',exact:true})).toBeVisible();
+  await pills.getByRole('button',{name:'Strict Push-up',exact:true}).click();
+  await expect(metric).toHaveValue('maxRepsInSet');
+  await expect(page.locator('#progress-stats')).toContainText('12 reps');
+  expect(await page.evaluate(() => charts.progress.config.options.scales.y.title.text)).toBe('Max Reps in One Set');
+  await metric.selectOption('reps');
+  await page.locator('[data-progress-range="365"]').click();
+  await expect(metric).toHaveValue('reps');
+  await page.evaluate(() => charts.progress.config.options.onClick({}, [{index:0}]));
+  await expect(page.locator('#wd-title')).toHaveText('Older workout');
+  await page.locator('#wd-overlay .wd-back').click();
+  await pills.getByRole('button',{name:'Barbell Bench Press, Barbell',exact:true}).click();
+  await expect(metric).toHaveValue('e1rm');
 });
 
 test('the sidebar stays usable over an open workout and changing section closes it', async ({ page }) => {

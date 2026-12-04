@@ -72,6 +72,7 @@ function installMenu() {
         ['comparison','Period vs Period'], ['standards','Strength Standards'], ['crossfit','CrossFit / HIIT'], ['endurance','Endurance']]
         .map(([tab, label], index) => ({ label, ...(index < 9 ? { accelerator: `CmdOrCtrl+${index + 1}` } : {}),
           click: () => sendCommand(tab) })),
+      { label: 'Training Load', click: () => sendCommand('trainingload') },
       { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
       { type: 'separator' }, { role: 'togglefullscreen' },
       ...(!app.isPackaged ? [{ role: 'toggleDevTools' }] : []),

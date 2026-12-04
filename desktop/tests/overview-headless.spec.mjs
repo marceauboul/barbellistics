@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
 const appUrl = pathToFileURL(resolve('desktop/ui/app.html')).href;
+test.use({timezoneId:'America/Toronto'});
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -28,23 +29,37 @@ test.beforeEach(async ({ page }) => {
 });
 
 
-test('training at a glance has its own tab and preserves all original charts', async ({page})=>{
-  await expect(page.locator('#tab-highlights')).toBeVisible();
-  await expect(page.locator('[data-desktop-nav="highlights"]')).toHaveAttribute('aria-current','page');
-  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
-  await expect(page.locator('#athlete-overview')).toContainText('YOUR LAST 28 DAYS');
-  await expect(page.locator('#tab-overview #athlete-overview')).toHaveCount(0);
+test('training story follows the one toolbar date filter and strength views leave it out', async ({page})=>{
+  await expect(page.locator('#tab-overview')).toBeVisible();
+  await expect(page.locator('[data-desktop-nav="overview"]')).toHaveAttribute('aria-current','page');
+  await page.locator('[data-desktop-nav="overview"]').click();
+  const period = page.getByRole('combobox', {name:'Training period', exact:true});
+  await expect(period).toHaveValue('28');
+  await expect(page.locator('#athlete-overview')).toContainText('Last 28 days');
+  await expect(page.locator('#athlete-overview select')).toHaveCount(0);
+  await expect(page.locator('#tab-overview #athlete-overview')).toBeVisible();
+  await expect(page.locator('#tab-highlights, [data-desktop-nav="highlights"]')).toHaveCount(0);
   await expect(page.locator('#period-info')).toBeHidden();
   await expect(page.locator('#athlete-overview')).toContainText('SAMPLE LIBRARY');
-  await expect(page.locator('#weeklyVolumeChart')).toBeAttached();
-  await expect(page.locator('#calendar-wrap')).toBeAttached();
-  await page.locator('#athlete-overview-period').selectOption('7');
-  await expect(page.locator('#athlete-overview')).toContainText('YOUR LAST 7 DAYS');
+  await expect(page.locator('#tab-volume #weeklyVolumeChart')).toBeAttached();
+  await expect(page.locator('#tab-musclemap #muscleChart')).toBeAttached();
+  await expect(page.locator('#tab-trainingload #effortTrendChart')).toBeAttached();
+  await period.selectOption('7');
+  await expect(page.locator('#athlete-overview')).toContainText('Last 7 days');
   await expect(page.locator('.glance-day')).toHaveCount(7);
-  await page.locator('#athlete-overview-period').selectOption('84');
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await expect(period).toHaveValue('7');
+  await period.selectOption('84');
+  await page.locator('[data-desktop-nav="overview"]').click();
   await expect(page.locator('.glance-day')).toHaveCount(84);
   await page.getByRole('button',{name:'Explore strength progress',exact:true}).click();
   await expect(page.locator('#tab-progress')).toBeVisible();
+  for (const name of ['progress','prs','standards']) {
+    await page.locator(`[data-desktop-nav="${name}"]`).click();
+    await expect(period).toBeHidden();
+  }
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await expect(period).toHaveValue('84');
 });
 
 test('comparisons use known units and days open the correct one or multiple workouts', async ({page}) => {
@@ -54,42 +69,50 @@ test('comparisons use known units and days open the correct one or multiple work
     const exercise = {name:'Squat',equipment:'Barbell',muscleGroup:'Legs',sets:[
       {weight:100,unit:'kg',reps:10}, {weight:200,reps:5}, {weight:300,unit:'kg',reps:5,type:'warmup'},
     ]};
-    allWorkouts=[make(1,'Single workout',[exercise],60000),make(2,'Morning workout'),make(2,'Evening workout')];
+    allWorkouts=[make(1,'Single workout',[exercise],56803),make(2,'Morning workout'),{...make(2,'Evening workout'),workoutType:'cardio'}];
     _prefs.unit_pref='kg'; refreshAllCharts();
     return [localDateStr(at(1)), localDateStr(at(2))];
   });
   const summary = page.locator('#athlete-overview');
   await expect(summary).toContainText('~1,000');
+  await expect(summary).toContainText('~16 hr');
+  await expect(summary.locator('.glance-mix-item[data-kind="weightlifting"]')).toContainText('2 · 67%');
+  await expect(summary.locator('.glance-mix-item[data-kind="cardio"]')).toContainText('1 · 33%');
   const timeCard = summary.locator('.glance-fun-card').first(), weightCard = summary.locator('.glance-fun-card').last();
   const indexes = await summary.locator('.glance-fun-card').evaluateAll(els => els.map(el => Number(el.dataset.comparisonIndex)));
   const refs = await page.evaluate(indexes => [BarbellisticsLocalOverview.timeComparisons[indexes[0]], BarbellisticsLocalOverview.weightComparisons[indexes[1]]], indexes);
   await expect(timeCard).toContainText(refs[0].name);
   await expect(weightCard).toContainText(refs[1].name);
-  const expected = value => `~${value.toLocaleString(undefined,{maximumFractionDigits:value<0.1?2:1})} ×`;
-  await expect(timeCard).toContainText(expected(1000 / refs[0].base));
-  await expect(weightCard).toContainText(expected(1000 / refs[1].base));
+  await expect(timeCard.locator('strong')).toHaveText(/^About /);
+  await expect(weightCard.locator('strong')).toHaveText(/^About /);
   await expect(timeCard).toContainText(refs[0].assumption);
   await expect(weightCard).toContainText(refs[1].assumption);
   await expect(summary.locator('[data-comparison-kind]')).toHaveCount(0);
-  await page.locator('#athlete-overview-period').selectOption('7');
+  await page.getByRole('combobox',{name:'Training period',exact:true}).selectOption('7');
   const newIndexes = await summary.locator('.glance-fun-card').evaluateAll(els => els.map(el => Number(el.dataset.comparisonIndex)));
   expect(newIndexes[0]).not.toBe(indexes[0]);
   expect(newIndexes[1]).not.toBe(indexes[1]);
   await expect(summary).toContainText('1 of 3 sessions have duration · incomplete');
-  await expect(summary).toContainText('1 weighted set · cumulative, not a single lift');
+  await expect(summary).toContainText('across 1 weighted set');
+  await summary.getByRole('button',{name:'Time',exact:true}).click();
+  await expect(summary.locator('.glance-rhythm')).toContainText('1 of 3 timed');
+  await summary.locator('.glance-calendar summary').click();
+  await expect(summary.locator('.glance-weekday')).toHaveText(['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);
+  await expect(summary.locator(`[data-overview-day="${dates[0]}"] time`)).toHaveAttribute('datetime', dates[0]);
+  await expect(summary.locator(`[data-overview-day="${dates[0]}"]`)).toHaveAccessibleName(/Open workouts from \w+day, /);
   await summary.locator(`[data-overview-day="${dates[0]}"]`).click();
   await expect(page.locator('#wd-title')).toHaveText('Single workout');
   await page.evaluate(() => closeWorkoutDetail());
   await summary.locator(`[data-overview-day="${dates[1]}"]`).click();
   await expect(summary.locator('.glance-day-picker')).toBeVisible();
-  await summary.getByRole('button',{name:'Evening workout'}).click();
+  await summary.locator('.glance-day-picker').getByRole('button',{name:'Evening workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Evening workout');
   await page.evaluate(() => closeWorkoutDetail());
-  await summary.getByRole('button',{name:/View all workouts/}).click();
+  await summary.getByRole('button',{name:/View workouts/}).click();
   await expect(page.locator('#tab-workouts')).toBeVisible();
 });
-test('overview clears stale results, escapes names and keeps chart period separate', async ({page})=>{
-  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
+test('overview clears stale results and escapes workout names', async ({page})=>{
+  await page.locator('[data-desktop-nav="overview"]').click();
   await page.evaluate(()=>{
     const d=new Date();
     allWorkouts=[{date:d,name:'<img src=x onerror=alert(1)>',workoutType:'cardio',exercises:[]}];
@@ -99,24 +122,86 @@ test('overview clears stale results, escapes names and keeps chart period separa
   await expect(page.locator('.glance-day')).toHaveCount(28);
   await expect(page.locator('.glance-day.is-recorded')).toHaveCount(1);
   await expect(page.locator('.glance-orbit')).toHaveAttribute('aria-label', '1 day with training out of 28');
-  await expect(page.locator('#athlete-overview')).toContainText('1 of 1 sessions have no recorded duration');
-  await expect(page.locator('.glance-latest img')).toHaveCount(0);
+  await expect(page.locator('#athlete-overview')).toContainText('0 of 1 sessions have duration · incomplete');
+  await expect(page.locator('.glance-recent img')).toHaveCount(0);
   await page.evaluate(()=>{allWorkouts=[];refreshAllCharts();});
   await expect(page.locator('.athlete-overview-metrics article').first().locator('strong')).toHaveText('0');
   await expect(page.locator('#athlete-overview')).toContainText('No workouts recorded in this window');
 });
+
+test('date-only imports, custom ranges and empty periods agree across training tabs', async ({page}) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T16:00:00Z'));
+  await page.evaluate(() => {
+    const make = day => ({date:new Date(day), _calendarDay:day, dayName:day, source:'manual',
+      _sourceId:day, workoutType:'cardio', duration:1800, exercises:[]});
+    allWorkouts = ['2026-11-06','2026-11-07','2026-12-04','2026-12-05'].map(make);
+    refreshAllCharts();
+  });
+  const period = page.getByRole('combobox',{name:'Training period',exact:true});
+  const count = page.locator('.athlete-overview-metrics article').first().locator('strong');
+  await expect(count).toHaveText('2');
+  await page.locator('.glance-calendar summary').click();
+  await expect(page.locator('[data-overview-day="2026-11-07"]')).toBeVisible();
+  await expect(page.locator('[data-overview-day="2026-12-05"]')).toHaveCount(0);
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await expect(page.locator('#workouts-list .workout-item')).toHaveCount(2);
+  await period.selectOption('custom');
+  await page.getByLabel('Training period start').fill('2026-11-06');
+  await page.getByLabel('Training period end').fill('2026-11-06');
+  await expect(page.locator('#workouts-list .workout-item')).toHaveCount(1);
+  await expect(page.locator('#workouts-list .workout-date-day')).toHaveText('Nov 6');
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await expect(count).toHaveText('1');
+  await expect(page.locator('.glance-day.is-recorded')).toHaveAttribute('data-overview-day','2026-11-06');
+  await page.getByLabel('Training period start').fill('2026-11-05');
+  await page.getByLabel('Training period end').fill('2026-11-05');
+  await expect(count).toHaveText('0');
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await expect(page.locator('#workouts-list .workout-item')).toHaveCount(0);
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await expect(page.locator('#tab-overview').getByText('No workouts recorded in this period.',{exact:true})).toBeVisible();
+  await period.selectOption('');
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await expect(count).toHaveText('3');
+  await expect(page.locator('.glance-hero-compare')).toHaveCount(0);
+});
 test('overview fits narrow and wide windows in both appearances', async ({page})=>{
-  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
+  await page.locator('[data-desktop-nav="overview"]').click();
   for(const width of [1380,780,520]) for(const theme of ['light','dark']) {
     await page.setViewportSize({width,height:940});
     await page.evaluate(theme=>applyTheme(theme,false),theme);
     await expect(page.locator('#athlete-overview')).toBeVisible();
+    const period = await page.locator('#header-period-sel').boundingBox();
+    expect(period.x + period.width).toBeLessThan(width);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   }
 });
 
+test('training load filters evidence and opens its source workout from the shared period', async ({page}) => {
+  await page.locator('[data-desktop-nav="trainingload"]').click();
+  const load = page.locator('#tab-trainingload');
+  await expect(load.getByRole('heading',{name:'Training Load',exact:true})).toBeVisible();
+  const period = page.getByRole('combobox',{name:'Training period',exact:true});
+  await expect(period).toHaveValue('28');
+  await load.getByLabel('Activity',{exact:true}).selectOption('cardio');
+  await load.getByLabel('Include rough estimates').uncheck();
+  const series = await page.evaluate(() => charts.effortTrend.data.datasets.map(dataset => dataset.label));
+  expect(series).toEqual(['Your ratings','Measured','Avg intensity (0–10)']);
+  const first = load.locator('[data-load-workout]').first();
+  const name = await first.locator('strong').first().textContent();
+  await first.click();
+  await expect(page.locator('#wd-title')).toHaveText(name);
+  await page.locator('#wd-overlay .wd-back').click();
+  await load.getByLabel('Activity',{exact:true}).selectOption('other');
+  await expect(load.locator('#local-effort-history-summary')).toHaveText('No sessions match this period and activity.');
+  await expect(load.locator('#effortTrendChart')).toBeHidden();
+  await period.selectOption('7');
+  await page.locator('[data-desktop-nav="overview"]').click();
+  await expect(period).toHaveValue('7');
+});
+
 test('training story and muscle map follow the chosen desktop accent', async ({page})=>{
-  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
+  await page.locator('[data-desktop-nav="overview"]').click();
   const ring = page.locator('.glance-orbit');
   const orange = await ring.evaluate(el=>getComputedStyle(el).backgroundImage);
   await page.evaluate(()=>{document.documentElement.dataset.accent='ocean';});
@@ -126,19 +211,19 @@ test('training story and muscle map follow the chosen desktop accent', async ({p
   expect(blue).toBe('#245cba');
 });
 test('each improvement opens its exact current or previous workout', async ({page})=>{
-  await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
+  await page.locator('[data-desktop-nav="overview"]').click();
   await page.evaluate(()=>{
     const make=(ago,id,weight)=>{const date=new Date();date.setDate(date.getDate()-ago);return {date,source:'manual',_sourceId:id,name:id,dayName:id,workoutType:'weightlifting',duration:3600,exercises:[{name:'Back Squat',equipment:'Barbell',sets:[{reps:5,weight,unit:'kg'}]}]};};
     allWorkouts=[make(35,'Previous evidence',100),make(2,'Current evidence',110)];
     refreshAllCharts();
   });
-  await page.evaluate(()=>{ setPeriod(7); _wlFiltered=[{sentinel:true}]; });
+  await page.evaluate(()=>{ _wlFiltered=[{sentinel:true}]; });
   await page.getByRole('button',{name:'Current workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Current evidence');
   await page.evaluate(()=>closeWorkoutDetail());
-  expect(await page.evaluate(()=>activePeriod)).toBe(7);
+  expect(await page.evaluate(()=>activePeriod)).toBe(28);
   expect(await page.evaluate(()=>_wlFiltered[0].sentinel)).toBe(true);
-  await expect(page.locator('#tab-highlights')).toBeVisible();
+  await expect(page.locator('#tab-overview')).toBeVisible();
   await page.getByRole('button',{name:'Previous workout',exact:true}).click();
   await expect(page.locator('#wd-title')).toHaveText('Previous evidence');
 });
@@ -204,7 +289,7 @@ test('muscle map shows the logged exercises behind each region and clears an emp
 });
 
 test('drilldown hints match the buckets and chart motion honors the OS preference', async ({ page }) => {
-  await page.locator('[data-desktop-nav="overview"]').click();
+  await page.locator('[data-desktop-nav="volume"]').click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => setPeriod(30));
   const weekly = page.locator('.chart-card').filter({ has: page.locator('#weeklyVolumeChart') });

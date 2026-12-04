@@ -69,3 +69,16 @@ test('cabinet fits narrow desktop windows and invalid reps do not produce record
   await expect(page.locator('#local-records-exercise')).toBeDisabled();
   await expect(page.locator('#local-records-weight-result')).toContainText('No weighted sets');
 });
+
+test('the 26-week trend and all-time records stay independent of the toolbar in both modes', async ({page}) => {
+  const row = page.locator('#pr-table-body tr').filter({hasText:'Test Squat'});
+  await expect(page.getByRole('columnheader',{name:'26-wk Change'})).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:'Trend (26 wks)'})).toBeVisible();
+  await expect(row.locator('svg polyline')).toBeAttached();
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.getByRole('combobox',{name:'Training period',exact:true}).selectOption('7');
+  await page.locator('[data-desktop-nav="prs"]').click();
+  await page.locator('#tab-prs').getByRole('button',{name:'True Max',exact:true}).click();
+  await expect(row.locator('td').nth(2)).toHaveText('243 lb');
+  await expect(row.locator('svg polyline')).toBeAttached();
+});

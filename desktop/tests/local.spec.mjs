@@ -253,7 +253,7 @@ test('native menu, system appearance, sidebar and narrow window remain usable', 
   await expect(page.locator('#workout-search')).toBeFocused();
   await page.locator('[data-desktop-nav="overview"]').focus();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('[data-desktop-nav="workouts"]')).toBeFocused();
+  await expect(page.locator('[data-desktop-nav="trainingload"]')).toBeFocused();
   if (process.platform === 'darwin') {
     expect(await desktop.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getWindowButtonPosition())).toEqual({ x:20, y:20 });
     await page.close();
