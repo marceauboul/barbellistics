@@ -7238,7 +7238,7 @@ function showDashboard() {
   // Restore tab from URL (or default overview), replacing current history entry so
   // the initial state has tab info for popstate to fall back to.
   const urlParams = new URLSearchParams(window.location.search);
-  const urlTab = urlParams.get('tab') || 'overview';
+  const urlTab = urlParams.get('tab') || (_local ? 'highlights' : 'overview');
   const urlSection = urlParams.get('section');
   history.replaceState({ tab: urlTab, section: urlSection }, '', window.location.href);
   switchTab(urlTab, false);

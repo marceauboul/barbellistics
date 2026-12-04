@@ -29,6 +29,8 @@ test.beforeEach(async ({ page }) => {
 
 
 test('training at a glance has its own tab and preserves all original charts', async ({page})=>{
+  await expect(page.locator('#tab-highlights')).toBeVisible();
+  await expect(page.locator('[data-desktop-nav="highlights"]')).toHaveAttribute('aria-current','page');
   await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
   await expect(page.locator('#athlete-overview')).toContainText('YOUR LAST 28 DAYS');
   await expect(page.locator('#tab-overview #athlete-overview')).toHaveCount(0);
@@ -43,6 +45,48 @@ test('training at a glance has its own tab and preserves all original charts', a
   await expect(page.locator('.glance-day')).toHaveCount(84);
   await page.getByRole('button',{name:'Explore strength progress',exact:true}).click();
   await expect(page.locator('#tab-progress')).toBeVisible();
+});
+
+test('comparisons use known units and days open the correct one or multiple workouts', async ({page}) => {
+  const dates = await page.evaluate(() => {
+    const at = days => { const d = new Date(); d.setDate(d.getDate()-days); return d; };
+    const make = (days, name, exercises=[], duration=0) => ({date:at(days),name,dayName:name,source:'manual',_sourceId:name,workoutType:'weightlifting',duration,exercises});
+    const exercise = {name:'Squat',equipment:'Barbell',muscleGroup:'Legs',sets:[
+      {weight:100,unit:'kg',reps:10}, {weight:200,reps:5}, {weight:300,unit:'kg',reps:5,type:'warmup'},
+    ]};
+    allWorkouts=[make(1,'Single workout',[exercise],60000),make(2,'Morning workout'),make(2,'Evening workout')];
+    _prefs.unit_pref='kg'; refreshAllCharts();
+    return [localDateStr(at(1)), localDateStr(at(2))];
+  });
+  const summary = page.locator('#athlete-overview');
+  await expect(summary).toContainText('~1,000');
+  const timeCard = summary.locator('.glance-fun-card').first(), weightCard = summary.locator('.glance-fun-card').last();
+  const indexes = await summary.locator('.glance-fun-card').evaluateAll(els => els.map(el => Number(el.dataset.comparisonIndex)));
+  const refs = await page.evaluate(indexes => [BarbellisticsLocalOverview.timeComparisons[indexes[0]], BarbellisticsLocalOverview.weightComparisons[indexes[1]]], indexes);
+  await expect(timeCard).toContainText(refs[0].name);
+  await expect(weightCard).toContainText(refs[1].name);
+  const expected = value => `~${value.toLocaleString(undefined,{maximumFractionDigits:value<0.1?2:1})} ×`;
+  await expect(timeCard).toContainText(expected(1000 / refs[0].base));
+  await expect(weightCard).toContainText(expected(1000 / refs[1].base));
+  await expect(timeCard).toContainText(refs[0].assumption);
+  await expect(weightCard).toContainText(refs[1].assumption);
+  await expect(summary.locator('[data-comparison-kind]')).toHaveCount(0);
+  await page.locator('#athlete-overview-period').selectOption('7');
+  const newIndexes = await summary.locator('.glance-fun-card').evaluateAll(els => els.map(el => Number(el.dataset.comparisonIndex)));
+  expect(newIndexes[0]).not.toBe(indexes[0]);
+  expect(newIndexes[1]).not.toBe(indexes[1]);
+  await expect(summary).toContainText('1 of 3 sessions have duration · incomplete');
+  await expect(summary).toContainText('1 weighted set · cumulative, not a single lift');
+  await summary.locator(`[data-overview-day="${dates[0]}"]`).click();
+  await expect(page.locator('#wd-title')).toHaveText('Single workout');
+  await page.evaluate(() => closeWorkoutDetail());
+  await summary.locator(`[data-overview-day="${dates[1]}"]`).click();
+  await expect(summary.locator('.glance-day-picker')).toBeVisible();
+  await summary.getByRole('button',{name:'Evening workout'}).click();
+  await expect(page.locator('#wd-title')).toHaveText('Evening workout');
+  await page.evaluate(() => closeWorkoutDetail());
+  await summary.getByRole('button',{name:/View all workouts/}).click();
+  await expect(page.locator('#tab-workouts')).toBeVisible();
 });
 test('overview clears stale results, escapes names and keeps chart period separate', async ({page})=>{
   await page.getByRole('button',{name:'Training at a Glance',exact:true}).click();
@@ -149,6 +193,7 @@ test('muscle map shows the logged exercises behind each region and clears an emp
 });
 
 test('drilldown hints match the buckets and chart motion honors the OS preference', async ({ page }) => {
+  await page.locator('[data-desktop-nav="overview"]').click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => setPeriod(30));
   const weekly = page.locator('.chart-card').filter({ has: page.locator('#weeklyVolumeChart') });

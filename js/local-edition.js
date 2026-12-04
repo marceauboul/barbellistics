@@ -37,8 +37,8 @@
   };
   const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.overview}</svg>`;
   const navigation = [
-    ['overview', 'Overview'],
     ['highlights', 'Training at a Glance'],
+    ['overview', 'Overview'],
     ['workouts', 'All Workouts'],
     ['volume', 'Volume & Frequency'],
     ['musclemap', 'Muscle Map'],
@@ -549,6 +549,7 @@
 
   // Desktop-only accessibility for shared analytics and workout details.
   function enhanceDesktopAccessibility() {
+    document.querySelector('.progress-exercise-bar > label')?.setAttribute('for', 'exercise-combo-input');
     const labels = {
       'workout-search': 'Search workouts, exercises, and muscles',
       'exercise-combo-input': 'Search exercises',

@@ -603,3 +603,12 @@ body.local-edition {
 @media(max-width:650px) {
   #settings-exercise-aliases .local-alias-controls { grid-template-columns:minmax(0,1fr); }
 }
+/* Strength Progress: keep the picker compact and the quick choices on one row. */
+.local-edition .progress-exercise-bar { display:flex; flex-wrap:nowrap; gap:12px; min-width:0; padding:12px 14px; border:1px solid var(--border); border-radius:12px; box-shadow:none; }
+.local-edition .progress-exercise-bar > label { color:var(--muted); font-size:12px; font-weight:650; }
+.local-edition .progress-exercise-bar .combo-box { flex:1 1 240px; min-width:100px; max-width:340px; }
+.local-edition .progress-exercise-bar .combo-box input { min-width:0; font-size:12px; background:var(--bg); border-color:var(--border); }
+.local-edition .progress-exercise-bar .combo-box input:focus-visible { outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent); outline-offset:1px; border-color:var(--accent); }
+.local-edition .quick-exercises { flex:0 1 auto; min-width:0; max-width:55%; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:thin; padding:2px 1px; }
+.local-edition .quick-ex-btn { flex:none; font-size:11px; }
+@media(max-width:700px) { .local-edition .quick-exercises { display:none; } .local-edition .progress-exercise-bar .combo-box { max-width:none; } }
