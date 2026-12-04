@@ -120,8 +120,8 @@
     <p style="font-size:var(--fs-base);color:var(--muted);line-height:var(--lh-normal);margin-bottom:4px">
       This action <strong style="color:var(--red)">cannot be undone</strong>. Type <strong>DELETE</strong> below to confirm:
     </p>
-    <input type="text" id="delete-confirm-input" oninput="toggleDeleteConfirmBtn()" placeholder="Type DELETE to confirm"
-      style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-md);outline:none;margin-bottom:16px;letter-spacing:var(--ls-wider)"
+    <input type="text" id="delete-confirm-input" class="field-input" oninput="toggleDeleteConfirmBtn()" placeholder="Type DELETE to confirm"
+      style="width:100%;margin-bottom:16px;letter-spacing:var(--ls-wider)"
       onfocus="this.style.borderColor='var(--red)'" onblur="this.style.borderColor='var(--border)'" autocomplete="off" />
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button class="btn btn-secondary" onclick="hideDeleteAccountModal()" style="font-size:var(--fs-base)">Cancel</button>
@@ -374,20 +374,21 @@
     </div>
     <div class="stats-grid" id="progress-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
-      <h3>Strength Progression <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-progress">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</span></span></h3>
-      <div class="exercise-select-wrap">
-        <label>Metric</label>
-        <select id="progress-metric" onchange="renderProgressChart()">
-          <option value="e1rm">Est. 1RM</option>
-          <option value="weight">Max Weight</option>
-          <option value="volume">Session Volume</option>
-          <option value="reps">Total Reps</option>
-          <option value="maxRepsInSet">Max Reps in One Set</option>
-        </select>
-        <div class="metric-toggle progress-range" role="group" aria-label="Range" style="margin:0 0 0 auto">
-          <button type="button" class="mtog" data-progress-range="91">3M</button>
-          <button type="button" class="mtog" data-progress-range="365">1Y</button>
-          <button type="button" class="mtog active" data-progress-range="all">All</button>
+      <div class="chart-hdr">
+        <h3>Strength Progression <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-progress">Estimated 1RM tracks strength progress across varying rep schemes. Formula can be changed in Settings.</span></span></h3>
+        <div class="chart-hdr-actions">
+          <select id="progress-metric" aria-label="Metric" onchange="renderProgressChart()">
+            <option value="e1rm">Est. 1RM</option>
+            <option value="weight">Max Weight</option>
+            <option value="volume">Session Volume</option>
+            <option value="reps">Total Reps</option>
+            <option value="maxRepsInSet">Max Reps in One Set</option>
+          </select>
+          <div class="metric-toggle progress-range" role="group" aria-label="Range">
+            <button type="button" class="mtog" data-progress-range="91">3M</button>
+            <button type="button" class="mtog" data-progress-range="365">1Y</button>
+            <button type="button" class="mtog active" data-progress-range="all">All</button>
+          </div>
         </div>
       </div>
       <p id="progress-records-note" class="progress-records-note" hidden></p>
@@ -423,9 +424,9 @@
   <div class="tab-content" id="tab-prs">
     <div class="stats-grid" id="pr-stats" style="margin-bottom:16px"></div>
     <div class="chart-card" style="margin-bottom:16px">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
-        <h3 style="margin:0">All-Time Strength Records</h3>
-        <div class="metric-toggle" style="margin:0">
+      <div class="chart-hdr">
+        <h3>All-Time Strength Records</h3>
+        <div class="metric-toggle">
           <button class="mtog active" onclick="setPRMode('estimated',this)">Est. 1RM</button>
           <button class="mtog" onclick="setPRMode('true',this)">True Max</button>
         </div>
@@ -562,9 +563,9 @@
     <!-- KPI row -->
     <div class="stats-grid" id="volume-stats" style="margin-bottom:16px"></div>
 
-    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
-      <span style="font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--muted)">Muscles</span>
-      <div class="metric-toggle" id="secondary-toggle">
+    <div class="section-bar">
+      <h3 class="section-heading">Muscle groups</h3>
+      <div class="metric-toggle" id="secondary-toggle" role="group" aria-label="Muscles counted">
         <button class="mtog" onclick="setSecondaryMuscles(false,this)">Only Primary</button>
         <button class="mtog active" onclick="setSecondaryMuscles(true,this)">+ Secondary (50%)</button>
       </div>
@@ -591,10 +592,11 @@
 
     <div class="charts-row">
       <div class="chart-card">
-        <h3>Volume by Muscle Group per Week</h3>
-        <div class="exercise-select-wrap">
-          <label>Muscle</label>
-          <select id="muscle-select" onchange="renderMuscleVolumeChart()"></select>
+        <div class="chart-hdr">
+          <h3>Volume by Muscle Group per Week</h3>
+          <div class="chart-hdr-actions">
+            <select id="muscle-select" aria-label="Muscle group" onchange="renderMuscleVolumeChart()"></select>
+          </div>
         </div>
         <div class="chart-wrap"><canvas id="muscleVolChart"></canvas></div>
       </div>
@@ -624,7 +626,7 @@
     <div id="hybrid-empty" class="cmp-no-data" style="display:none">No sessions in this period. Choose a wider period or log a workout.</div>
     <!-- Overall section -->
     <div id="hybrid-section" style="display:none;margin-bottom:24px">
-      <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Training mix</h3>
+      <h3 class="section-heading">Training mix</h3>
       <div class="stats-grid" id="hybrid-stats" style="margin-bottom:16px"></div>
       <p class="analysis-intro" id="hybrid-data-note"></p>
       <div class="charts-row">
@@ -640,7 +642,7 @@
     <p class="analysis-intro">Track session frequency, duration and recorded heart rate. Effort compares sessions with your own history; it is not a benchmark WOD score.</p>
     <!-- CrossFit / HIIT section -->
     <div id="crossfit-section" style="display:none;margin-bottom:24px">
-      <h3 id="crossfit-section-title" style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Crossfit</h3>
+      <h3 id="crossfit-section-title" class="section-heading">Crossfit</h3>
       <div id="crossfit-content" style="display:none">
         <div class="stats-grid" id="crossfit-stats" style="margin-bottom:16px"></div>
         <div class="charts-row">
@@ -669,7 +671,7 @@
       <p style="color:var(--muted);font-size:var(--fs-md)">No endurance sessions in this period. Choose a wider period or import endurance activities from your data sources.</p>
     </div>
     <div id="cardio-content" style="display:none">
-      <h3 style="margin:0 0 12px;font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--text)">Endurance Activities</h3>
+      <h3 class="section-heading">Endurance Activities</h3>
       <div class="stats-grid" id="cardio-stats" style="margin-bottom:16px"></div>
       <div class="charts-row">
         <div class="chart-card"><h3>Activity Types <span class="chart-info-wrap"><span class="chart-info-btn" tabindex="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></span><span class="chart-info-tooltip" id="info-tip-stravaType">Distribution of your Strava activities by sport type (running, cycling, swimming, etc.).</span></span></h3><div class="chart-wrap"><canvas id="stravaTypeChart"></canvas></div></div>
@@ -1119,16 +1121,16 @@
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
                 <label style="font-size:var(--fs-base);color:var(--muted);font-weight:var(--fw-medium)">Sex
-                  <select id="settings-sex"
-                    style="display:block;margin-top:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:120px;cursor:pointer">
+                  <select id="settings-sex" class="field-input"
+                    style="display:block;margin-top:4px;min-width:120px">
                     <option value="">Select...</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                   </select>
                 </label>
                 <label style="font-size:var(--fs-base);color:var(--muted);font-weight:var(--fw-medium)">Age
-                  <input id="settings-age" type="number" inputmode="numeric" min="10" max="120" placeholder="e.g. 28"
-                    style="display:block;margin-top:4px;width:90px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+                  <input id="settings-age" class="field-input" type="number" inputmode="numeric" min="10" max="120" placeholder="e.g. 28"
+                    style="display:block;margin-top:4px;width:90px"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
               </div>
@@ -1144,8 +1146,8 @@
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Pull-ups</strong> and <strong>dips</strong> use 100% of bodyweight. <strong>Push-ups</strong> use ~64%. <strong>Weighted variants</strong> (e.g. +25<span id="bw-hint-unit">lb</span> dip) add the extra load on top. Exercise-specific multipliers are applied automatically.
               </p>
               <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-                <input id="settings-bodyweight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 180"
-                  style="width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+                <input id="settings-bodyweight" class="field-input" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 180"
+                  style="width:110px"
                   onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 <span id="bw-unit-label" style="font-size:var(--fs-base);color:var(--muted)">lb</span>
               </div>
@@ -1168,13 +1170,13 @@
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
                 <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">MEV (sets/week)
-                  <input id="settings-mev" type="number" inputmode="numeric" min="1" max="50" placeholder="10"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+                  <input id="settings-mev" class="field-input" type="number" inputmode="numeric" min="1" max="50" placeholder="10"
+                    style="width:80px"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
                 <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">MRV (sets/week)
-                  <input id="settings-mrv" type="number" inputmode="numeric" min="1" max="50" placeholder="20"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+                  <input id="settings-mrv" class="field-input" type="number" inputmode="numeric" min="1" max="50" placeholder="20"
+                    style="width:80px"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
               </div>
@@ -1188,13 +1190,13 @@
               </p>
               <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
                 <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">Monthly goal
-                  <input id="settings-goal-monthly" type="number" inputmode="numeric" min="1" max="60" placeholder="20"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+                  <input id="settings-goal-monthly" class="field-input" type="number" inputmode="numeric" min="1" max="60" placeholder="20"
+                    style="width:80px"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
                 <label style="font-size:var(--fs-base);color:var(--muted);display:flex;flex-direction:column;gap:4px">Weekly goal
-                  <input id="settings-goal-weekly" type="number" inputmode="numeric" min="1" max="14" placeholder="4"
-                    style="width:80px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+                  <input id="settings-goal-weekly" class="field-input" type="number" inputmode="numeric" min="1" max="14" placeholder="4"
+                    style="width:80px"
                     onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
                 </label>
               </div>
@@ -1210,8 +1212,8 @@
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> <strong>Epley</strong> is the most common default. <strong>Brzycki</strong> tends to estimate lower for higher reps. <strong>Lombardi</strong> and <strong>O'Conner</strong> are simpler power-based formulas.
             </p>
-            <select id="settings-1rm-formula"
-              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+            <select id="settings-1rm-formula" class="field-input"
+              style="min-width:220px">
               <option value="epley">Epley — weight × (1 + reps / 30)</option>
               <option value="brzycki">Brzycki — weight × 36 / (37 − reps)</option>
               <option value="lombardi">Lombardi — weight × reps ^ 0.10</option>
@@ -1230,8 +1232,8 @@
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal);background:var(--surface2);border-radius:8px;padding:8px 10px;border:1px solid var(--border)">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 015 11.9V17H7v-3.1A7 7 0 0112 2z"/></svg> Any Strava activity classified as <strong>HighIntensityIntervalTraining</strong> appears under this label throughout the app. Examples: <strong>Hyrox</strong>, <strong>HIIT</strong>, <strong>Crossfit</strong>.
             </p>
-            <input id="settings-hiit-label" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
-              style="max-width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none"
+            <input id="settings-hiit-label" class="field-input" type="text" placeholder="e.g. Crossfit, Hyrox, HIIT…"
+              style="max-width:280px"
               onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" />
           </div>
 
@@ -1241,8 +1243,8 @@
             <p style="font-size:var(--fs-base);color:var(--muted);margin-bottom:12px;line-height:var(--lh-normal)">
               Show or hide <strong>CrossFit / HIIT</strong>, <strong>Endurance</strong> and <strong>Hybrid Balance</strong>. <em>Auto</em> shows them when conditioning sessions are loaded or Strava is connected.
             </p>
-            <select id="settings-hybrid-tab"
-              style="background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:var(--fs-base);outline:none;font-family:inherit;min-width:220px;cursor:pointer">
+            <select id="settings-hybrid-tab" class="field-input"
+              style="min-width:220px">
               <option value="auto">Auto (based on activities or Strava)</option>
               <option value="true">Always show</option>
               <option value="false">Always hide</option>

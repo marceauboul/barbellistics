@@ -46,7 +46,7 @@
 :root[data-accent]:not([data-accent="orange"]) .landing-logo {
   background-image: linear-gradient(135deg, var(--accent), var(--accent-gradient));
 }
-:root[data-accent]:not([data-accent="orange"]) :is(.unit-btn, .mtog, .filter-btn, .sort-btn, .combo-item).active,
+:root[data-accent]:not([data-accent="orange"]) :is(.sort-btn, .combo-item).active,
 :root[data-accent]:not([data-accent="orange"]) .combo-item:hover {
   background: var(--accent-action);
 }
@@ -61,16 +61,6 @@
 }
 .appearance-mode, .accent-picker legend {
   font-weight: var(--fw-semibold);
-}
-.appearance-mode select, .setup-fields select, .setup-fields input {
-  height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  padding: 0 10px;
-  font: inherit;
-  font-weight: var(--fw-normal);
 }
 .accent-picker {
   min-width: 0;
@@ -166,10 +156,9 @@ html:has(.setup-dialog[open]) { overflow: hidden; }
   font-size: 13px;
   font-weight: var(--fw-semibold);
 }
-.setup-fields input, .setup-fields select { width: 100%; min-width: 0; font-size: 16px; }
+.setup-fields input, .setup-fields select { width: 100%; min-width: 0; }
 .setup-dialog .setup-error { margin-bottom: 12px; color: var(--red); }
 .setup-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
-.setup-actions .btn { min-height: 42px; }
 .setup-dialog .setup-actions .btn-primary { background: var(--setup-action); color: #fff; }
 .setup-dialog .setup-actions .btn-primary:hover { background: color-mix(in srgb, var(--setup-action) 88%, black); }
 .tour-dialog {

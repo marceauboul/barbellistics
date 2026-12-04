@@ -4,6 +4,14 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-04 — Desktop UI consistency pass
+- **Goal**: one look for every text, field, chip, toggle, tile and card header across desktop tabs; same control placement everywhere.
+- **Design system** (`js/local-design-system.css`, injected last by `desktop/prepare.mjs`): tokens for 7 type sizes (page 30, section 17, card 15, sub 13, label 12, meta 11, eyebrow 10), 32px fields/buttons, 28px chips, 26px segmented toggles, 12px card radius. Module CSS files (`local-edition`, `local-overview`, `local-records`, `local-training-visuals`, `local-personalization`) now only describe layout; ~duplicated visual rules removed. Deleted unused `js/local-hybrid.css`.
+- **Placement**: page headers (Glance, Muscle Map) put title left and their dropdown right; card headers use `.chart-hdr` + `.chart-hdr-actions` (title left, controls right) — Strength Progression metric + range, Volume muscle select, Training load checkbox, PR toggle. Period vs Period chart now sits in a card; % badges sit on their own line.
+- **Design challenge** (One Page Love metrics references): numbers use one ink and colour carries meaning, so desktop stat values are now `--text` (deltas, effort level and Hybrid category counts keep colour). Volume's floating Primary/Secondary toggle became a `.section-bar` row: "Muscle groups" heading left, toggle right.
+- **Shared markup**: `app.html` inline-styled settings fields → `.field-input`; inline section h3s → `.section-heading`. SW cache `v81` → `v82`.
+- **Gotchas**: ID-scoped module rules (`#athlete-overview p`) beat `.local-edition :is(...)`, so edit those in place. A `<header>` element picks up the global `header{}` chrome from app.css — use a div. Full-page Playwright screenshots catch Chart.js mid-resize (charts look squashed left); check chart element positions or take a viewport screenshot before calling it a bug.
+
 ## 2026-12-02 — Fold identical same-source copies
 - **Bug**: Strava often holds two uploads of the same Garmin recording. The merge refuses two records from one provider in a session, and `unambiguous()` needs exactly one partner per source, so the Garmin record and both Strava copies were each flagged "Possible duplicate" instead of merged.
 - **Fix** (`js/workout-model.js`, shared by hosted and desktop): `sameRecording()` folds a Strava or Garmin record into an earlier one from the same provider when both have recorded instant start times within 1 s, durations within 5 s, the same type and sport, and distances within max(10 m, 0.5%). Copies are left out of matching, then rejoin their original's group; the earliest copy keeps the provider ID. Hevy/manual duplicates, day-precision records, `keepSeparate` and `separatePairs` never fold. SW cache `v78` → `v79`.

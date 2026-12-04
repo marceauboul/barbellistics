@@ -1,0 +1,160 @@
+/* Barbellistics Local design system.
+   The single source of truth for type sizes, form controls, chips, segmented
+   toggles, buttons, cards and card headers on the desktop app. desktop/prepare.mjs
+   loads it after every other stylesheet; the local-*.css module files only
+   describe their own layout. The hosted app never loads this file.
+
+   Layout rules every view follows:
+   - A page header (eyebrow, title, context) sits on the canvas; its controls
+     sit at the right edge, label above the control.
+   - A card header puts the title on the left and the card's controls on the
+     right (.chart-hdr + .chart-hdr-actions); context text goes below it.
+   - Filter rows are left-aligned and fields keep their own width. */
+
+:root.local-app {
+  --ds-font-page: 30px;      /* in-page title: Training at a Glance, Muscle Map */
+  --ds-font-section: 17px;   /* heading above a group of cards */
+  --ds-font-card: 15px;      /* every card and chart title */
+  --ds-font-sub: 13px;       /* heading inside a card */
+  --ds-font-label: 12px;     /* field labels, stat labels, notes */
+  --ds-font-meta: 11px;      /* stat context lines */
+  --ds-font-eyebrow: 10px;   /* uppercase kicker above a title */
+  --ds-control-height: 32px;
+  --ds-control-radius: 8px;
+  --ds-control-font: 13px;
+  --ds-chip-height: 28px;
+  --ds-segment-height: 26px;
+  --ds-card-radius: 12px;
+  --ds-card-padding: 20px;
+  --ds-tile-surface: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--accent) 6%));
+}
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+.local-edition :is(.athlete-overview-heading h2, .training-map-header h2, .local-load-heading h2) {
+  font-size: var(--ds-font-page); font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
+}
+.local-edition :is(.section-heading, .settings-section-heading h3) {
+  font-size: var(--ds-font-section); font-weight: 650; line-height: 1.3; letter-spacing: -.015em; color: var(--text);
+}
+.local-edition :is(.chart-card h3, .cal-outer h3, .settings-section > h3, .quick-tour-settings h3, .athlete-overview-card h3,
+  .training-map-breakdown h3, .training-map-selected,
+  .std-profile-head h4, .local-provider-heading h4, .local-import-advanced h3) {
+  font-size: var(--ds-font-card); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; color: var(--text);
+}
+.local-edition :is(.settings-section h4, .settings-section .settings-field-label) {
+  font-size: var(--ds-font-sub); font-weight: 600; line-height: 1.4;
+}
+.local-edition :is(.athlete-overview-eyebrow, .training-map-eyebrow, .glance-kicker, .glance-fun-label) {
+  font-size: var(--ds-font-eyebrow); font-weight: 700; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+}
+.local-edition :is(.training-map-filter, .athlete-overview-heading label, .local-load-filter label,
+  .std-profile-fields > label, .local-import-unit, .local-effort-fields label,
+  .local-form label, .progress-exercise-bar > label, .cmp-filter-row label) {
+  font-size: var(--ds-font-label); font-weight: 500; letter-spacing: 0; color: var(--muted);
+}
+.local-edition .chart-subtitle { margin: -6px 0 12px; color: var(--muted); font-size: var(--ds-font-label); line-height: 1.5; }
+
+/* ── Page header: title left, controls right, the same on every view ─── */
+.local-edition :is(.athlete-overview-heading, .training-map-header, .local-load-heading) {
+  display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 20px;
+}
+.local-edition :is(.athlete-overview-heading label, .training-map-filter, .local-load-filter) { display: grid; gap: 6px; flex: 0 0 220px; }
+.local-edition :is(.athlete-overview-heading, .training-map-header, .local-load-heading) select { width: 100%; }
+
+/* ── Card header ─────────────────────────────────────────────────────── */
+.local-edition .chart-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 14px; }
+.local-edition .chart-hdr h3 { margin: 0; }
+.local-edition .chart-hdr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.local-edition .chart-hdr-actions select { width: auto; max-width: 220px; }
+.local-edition .desktop-check { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--ds-font-label); font-weight: 500; white-space: nowrap; }
+.local-edition .desktop-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent-action); }
+
+/* ── Cards and stat tiles ────────────────────────────────────────────── */
+.local-edition :is(.chart-card, .cal-outer, .settings-section, .athlete-overview-card, .training-map-visual,
+  .training-map-breakdown, .local-provider-card, .std-profile-editor, .cmp-period-right) {
+  border: 1px solid var(--border); border-radius: var(--ds-card-radius); background: var(--surface); box-shadow: var(--shadow);
+}
+.local-edition :is(.chart-card, .cal-outer, .athlete-overview-card, .training-map-visual, .training-map-breakdown, .cmp-period-right) { padding: var(--ds-card-padding); }
+.local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card) {
+  min-width: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--ds-card-radius);
+  background: var(--ds-tile-surface); box-shadow: var(--shadow);
+}
+.local-edition :is(.stat-card .label, .athlete-overview-metrics article > span, .cmp-summary-label) {
+  margin-bottom: 8px; color: var(--muted); font-size: var(--ds-font-label); font-weight: 500; line-height: 1.35; letter-spacing: 0; text-transform: none;
+}
+.local-edition :is(.stat-card .value, .athlete-overview-metrics strong, .cmp-summary-value) {
+  font-size: clamp(20px, 1.9vw, 26px); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+/* One ink for every number. Color is kept for meaning: deltas, effort level and the
+   per-category counts on Hybrid Balance that match their chart series. */
+.local-edition :is(.stat-card.accent, .stat-card.green, .stat-card.blue, .stat-card.purple) .value { color: var(--text); }
+.local-edition :is(#crossfit-stats, #cardio-stats) .stat-card { border-color: var(--border) !important; }
+.local-edition :is(#crossfit-stats, #cardio-stats) .stat-card .value { color: var(--text) !important; }
+.local-edition :is(.stat-card .sub, .athlete-overview-metrics small, .cmp-summary-sub) {
+  margin-top: 6px; color: var(--muted); font-size: var(--ds-font-meta); line-height: 1.5;
+}
+.local-edition .cmp-summary-card:hover:not(.active) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.local-edition .cmp-summary-value .cmp-change { display: flex; width: fit-content; margin: 6px 0 0; padding: 1px 7px; font-size: var(--ds-font-meta); font-weight: 600; letter-spacing: 0; }
+.local-edition .cmp-summary-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.local-edition .athlete-overview-metrics article { display: block; }
+.local-edition .athlete-overview-metrics article > span { display: block; }
+.local-edition .athlete-overview-metrics small { display: block; }
+
+/* ── Form controls: one height, font and surface ─────────────────────── */
+.local-edition :is(select, textarea, input:is([type="text"], [type="number"], [type="search"], [type="email"],
+  [type="password"], [type="date"], [type="url"], :not([type]))) {
+  box-sizing: border-box; min-height: var(--ds-control-height); padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--ds-control-radius); box-shadow: none; outline: none;
+  background-color: var(--desktop-control); color: var(--text);
+  font-family: inherit; font-size: var(--ds-control-font); font-weight: 400; line-height: 1.3; letter-spacing: normal;
+}
+.local-edition :is(select, input:is([type="text"], [type="number"], [type="search"], [type="email"],
+  [type="password"], [type="date"], [type="url"], :not([type]))) { height: var(--ds-control-height); }
+.local-edition select { padding-right: 26px; cursor: default; }
+.local-edition textarea { padding: 8px 10px; line-height: 1.5; }
+.local-edition :is(select, textarea, input):disabled { opacity: .55; }
+.local-edition :is(input, textarea)::placeholder { color: var(--muted); opacity: .8; }
+.local-edition :is(select, textarea, input):focus-visible { border-color: var(--desktop-focus); }
+/* Controls drawn inside another bordered control keep that control's frame. */
+.local-edition .search-field input { height: auto; min-height: 0; padding: 0; border: 0; background: transparent; }
+.local-edition .search-field { min-height: var(--ds-control-height); padding: 0 10px; border-radius: var(--ds-control-radius); background: var(--desktop-control); }
+.local-edition .combo-box input { padding-right: 30px; }
+.local-edition .sort-dir-btn { width: var(--ds-control-height); height: var(--ds-control-height); border-radius: var(--ds-control-radius); background: var(--desktop-control); }
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+.local-edition :is(.btn, .btn-outline) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--ds-control-height); padding: 0 13px; border-radius: var(--ds-control-radius);
+  font-size: var(--ds-font-label); font-weight: 600; line-height: 1.2;
+}
+.local-edition .btn-outline { background: var(--desktop-control); color: var(--text); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.local-edition .btn-outline:hover:not(:disabled) { background: var(--surface2); border-color: var(--border); color: var(--text); }
+
+/* ── Chips: filters you pick one of ──────────────────────────────────── */
+.local-edition :is(.filter-btn, .cmp-muscle-pill, .quick-ex-btn, .cal-legend-item) {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  height: var(--ds-chip-height); padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--desktop-control); color: var(--muted); opacity: 1;
+  font-size: var(--ds-font-label); font-weight: 500; white-space: nowrap; box-shadow: none;
+}
+.local-edition :is(.filter-btn, .cmp-muscle-pill, .quick-ex-btn, .cal-legend-item):hover:not(.active) { color: var(--text); border-color: color-mix(in srgb, var(--muted) 45%, var(--border)); }
+.local-edition :is(.filter-btn, .cmp-muscle-pill, .quick-ex-btn, .cal-legend-item).active { background: var(--accent-action); border-color: transparent; color: #fff; font-weight: 600; }
+.local-edition :is(.cmp-muscle-pills, .filter-row, .quick-exercises, .cal-legend) { gap: 6px; }
+.local-edition .cal-legend-item.active .cal-legend-swatch { box-shadow: 0 0 0 1.5px #fff; }
+
+/* ── Segmented toggles: switch how one thing is shown ────────────────── */
+.local-edition :is(.metric-toggle, .segmented, .unit-toggle) {
+  display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; width: fit-content;
+  padding: 2px; border: 0; border-radius: var(--ds-control-radius); background: var(--surface2); overflow: visible;
+}
+.local-edition :is(.mtog, .segmented-item, .unit-btn) {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: var(--ds-segment-height); padding: 0 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); box-shadow: none;
+  font-size: var(--ds-font-label); font-weight: 500; white-space: nowrap;
+}
+.local-edition :is(.mtog, .segmented-item, .unit-btn):hover:not(.active) { color: var(--text); }
+.local-edition :is(.mtog, .segmented-item, .unit-btn).active {
+  background: var(--desktop-control); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.05);
+}

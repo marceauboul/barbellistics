@@ -799,8 +799,16 @@
     document.getElementById('tab-overview').after(tab);
     const heading = effortChart.querySelector('h3');
     heading.firstChild.textContent = 'Load and session intensity ';
-    heading.insertAdjacentHTML('afterend', '<label class="local-effort-history-toggle"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label>');
-    effortWrap.before(Object.assign(document.createElement('p'), {id:'local-effort-history-summary', className:'local-note'}));
+    // Same header as every chart card: title left, controls right, context below.
+    let header = heading.closest('.chart-hdr');
+    if (!header) {
+      header = document.createElement('div');
+      header.className = 'chart-hdr';
+      heading.replaceWith(header);
+      header.append(heading);
+    }
+    header.insertAdjacentHTML('beforeend', '<div class="chart-hdr-actions"><label class="desktop-check"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label></div>');
+    header.after(Object.assign(document.createElement('p'), {id:'local-effort-history-summary', className:'chart-subtitle'}));
     const summary = tab.querySelector('#local-effort-history-summary');
     const activity = tab.querySelector('#local-load-activity');
     const rough = tab.querySelector('#local-effort-show-estimates');
