@@ -38,6 +38,9 @@ test('training at a glance has its own tab and preserves all original charts', a
   await expect(page.locator('#calendar-wrap')).toBeAttached();
   await page.locator('#athlete-overview-period').selectOption('7');
   await expect(page.locator('#athlete-overview')).toContainText('YOUR LAST 7 DAYS');
+  await expect(page.locator('.glance-day')).toHaveCount(7);
+  await page.locator('#athlete-overview-period').selectOption('84');
+  await expect(page.locator('.glance-day')).toHaveCount(84);
   await page.getByRole('button',{name:'Explore strength progress',exact:true}).click();
   await expect(page.locator('#tab-progress')).toBeVisible();
 });
