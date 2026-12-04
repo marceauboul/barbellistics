@@ -96,7 +96,13 @@
     for (const item of list.children) item.classList.toggle('active', Number(item.dataset.index) === active);
     const current = list.children[active];
     owner.setAttribute('aria-activedescendant', current.id);
-    if (scroll) current.scrollIntoView({ block: 'nearest' });
+    // Scroll the list itself only: scrollIntoView would also scroll the page or dialog behind it.
+    if (scroll) {
+      const top = current.offsetTop;
+      const bottom = top + current.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
   }
 
   // Step over disabled options; stay put at either end.
@@ -174,7 +180,13 @@
   }, true);
 
   window.addEventListener('focusout', event => { if (event.target === owner) close(); }, true);
-  window.addEventListener('scroll', event => { if (owner && event.target !== list) close(); }, true);
+  // When the page or a dialog scrolls, the list follows its field, and closes once the field is out of view.
+  window.addEventListener('scroll', event => {
+    if (!owner || event.target === list) return;
+    const field = owner.getBoundingClientRect();
+    if (field.bottom < 0 || field.top > innerHeight) close();
+    else place();
+  }, true);
   window.addEventListener('resize', close);
   window.addEventListener('blur', close);
 })();

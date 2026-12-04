@@ -127,8 +127,17 @@ test('Escape closes only the list inside the workout detail, and the list sits a
   await focus.click();
   const list = page.locator('#ds-select-list');
   await expect(list).toBeVisible();
-  const onTop = await list.evaluate(el => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.bottom - 12)?.closest('#ds-select-list') === el; });
-  expect(onTop).toBe(true);
+  // Scrolling the detail keeps the list open and attached to its field.
+  await page.locator('#wd-overlay').evaluate(el => { const scroller = [el, ...el.querySelectorAll('*')].find(node => node.scrollHeight > node.clientHeight + 4 && getComputedStyle(node).overflowY !== 'visible'); if (scroller) scroller.scrollTop -= 6; });
+  await expect(list).toBeVisible();
+  const [fieldBox, listBox] = [await focus.boundingBox(), await list.boundingBox()];
+  expect(Math.min(Math.abs(listBox.y - (fieldBox.y + fieldBox.height + 4)), Math.abs(listBox.y + listBox.height + 4 - fieldBox.y))).toBeLessThanOrEqual(1);
+  // The list is drawn above the detail: the middle of its last option is the list itself.
+  await expect.poll(() => list.evaluate(el => {
+    const item = el.lastElementChild.getBoundingClientRect();
+    const hit = document.elementFromPoint(item.left + item.width / 2, item.top + item.height / 2);
+    return hit?.closest('#ds-select-list') === el ? 'list' : `${hit?.tagName}#${hit?.id}.${hit?.className} at ${Math.round(item.top)} of ${innerHeight}`;
+  })).toBe('list');
   // The detail closes on Escape; with the list open, Escape closes only the list.
   await page.keyboard.press('Escape');
   await expect(list).toBeHidden();
