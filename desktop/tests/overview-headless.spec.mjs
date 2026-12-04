@@ -99,9 +99,9 @@ test('muscle map shows the logged exercises behind each region and clears an emp
   await expect(map.getByRole('figure', { name: 'Back' })).toBeVisible();
   const illustration = map.getByLabel('Body illustration');
   await expect(illustration).toHaveValue('woman');
-  const womanOutline = await map.locator('.training-map-view .training-map-outline').nth(1).getAttribute('d');
+  const womanOutline = await map.locator('.training-map-view .training-map-outline').first().getAttribute('d');
   await illustration.selectOption('man');
-  expect(await map.locator('.training-map-view .training-map-outline').nth(1).getAttribute('d')).not.toBe(womanOutline);
+  expect(await map.locator('.training-map-view .training-map-outline').first().getAttribute('d')).not.toBe(womanOutline);
   await expect(map.getByRole('button', { name: 'Chest, 1 set' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('muscle-map-body'))).toBe('man');
   await illustration.selectOption('woman');
@@ -112,7 +112,17 @@ test('muscle map shows the logged exercises behind each region and clears an emp
   await page.keyboard.press('Enter');
   await expect(arms).toHaveAttribute('aria-pressed', 'true');
   await expect(map.getByRole('row', { name: 'Bench Press · Barbell 0 1' })).toBeVisible();
-  await map.getByRole('figure', { name: 'Back' }).locator('[data-map-group="Back"] path').first().click();
+  const backPoint = await map.getByRole('figure', { name: 'Back' }).evaluate(figure => {
+    for (const path of figure.querySelectorAll('[data-map-group="Back"] path')) {
+      const box = path.getBoundingClientRect();
+      for (let x = box.left + 1; x < box.right; x += 2) for (let y = box.top + 1; y < box.bottom; y += 2) {
+        if (document.elementFromPoint(x, y) === path) return {x, y};
+      }
+    }
+    return null;
+  });
+  expect(backPoint).not.toBeNull();
+  await page.mouse.click(backPoint.x, backPoint.y);
   await expect(map.getByRole('button', { name: 'Back, 1 set' })).toHaveAttribute('aria-pressed', 'true');
   await expect(map.getByRole('row', { name: 'Pull-up 1 0' })).toBeVisible();
   await page.evaluate(() => setPeriod(7));
@@ -143,4 +153,22 @@ test('drilldown hints match the buckets and chart motion honors the OS preferenc
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.locator('.training-map-groups button').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
   expect(await page.locator('.training-map-view [data-map-group] path').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
+});
+
+test('muscle-map colors distinguish no sets, lower and higher counts in both themes', async ({ page }) => {
+  await page.getByRole('button', { name: 'Muscle Map', exact: true }).click();
+  await page.evaluate(() => {
+    allWorkouts = [{ date: new Date(), workoutType: 'weightlifting', exercises: [
+      { name: 'Press', muscleGroup: 'Chest', sets: Array.from({length: 2}, () => ({reps: 5})) },
+      { name: 'Row', muscleGroup: 'Back', sets: Array.from({length: 10}, () => ({reps: 5})) },
+    ] }];
+    refreshAllCharts();
+  });
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(theme => applyTheme(theme, false), theme);
+    const colors = await page.locator('.training-map-figures').evaluate(figures =>
+      ['Chest', 'Back', 'Shoulders'].map(group => getComputedStyle(figures.querySelector(`[data-map-group="${group}"] path`)).fill));
+    expect(new Set(colors).size).toBe(3);
+    await expect(page.getByText(/Gray means no sets/)).toBeVisible();
+  }
 });
