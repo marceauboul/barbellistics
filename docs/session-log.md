@@ -209,3 +209,11 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **CSS removal**: Deleted `.hero-badge` styles and `@keyframes slideDown` animation that powered the banner fade-in effect
 - **Rationale**: Sample data messaging may confuse new users or undermine trust in real analytics; cleaner hero without promotional badge
 - **No gotchas**: Straightforward removal; no dependent UI elements or state changes needed
+
+## 2026-12-04 — Year in review, record markers, Period vs Period gap (desktop 0.2.10)
+- **Year in review** (`js/local-year-review.js/.css`, desktop only): Overview hero button, View menu ⌘⇧Y. Sessions, time, tonnage, months, streak, favorite day, heaviest week, all-time bests, biggest e1RM gains, go-to lifts, conditioning, fun comparisons.
+- **Share images**: "Summary" (1080×1350) and "Full stats" (1080×tall) PNGs via `local:image:save` IPC → native dialog defaulting to Downloads; PNG signature + 20 MB cap + atomic write.
+- **Strength Progress**: rings on every new all-time best, filled dot on the best ever, "★ New all-time best" tooltip line.
+- **Period vs Period**: crosshair plugin (`bbCrosshair`) with live green/red gap and "ahead/behind" tooltip.
+- **Removed** the "record cabinet" panel and `js/local-records.css`; pure record helpers kept for the save-time PR celebration.
+- **Gotcha**: bodyweight lifts are excluded from % gains (added load ≠ total load gives +550% nonsense). Charts that moved to Volume/Training Load tabs needed tests to switch tab first.

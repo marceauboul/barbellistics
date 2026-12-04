@@ -3147,6 +3147,36 @@ Chart.register({
   }
 });
 
+// ── Plugin: dashed crosshair at the hovered index, plus the gap between the
+// first two line datasets drawn as a vertical bar (Period vs Period). ──
+Chart.register({
+  id: 'bbCrosshair',
+  defaults: { enabled: false },
+  afterDatasetsDraw(chart, _args, options) {
+    if (!options?.enabled) return;
+    const active = chart.tooltip?.getActiveElements?.() || [];
+    if (!active.length || !chart.chartArea) return;
+    const { ctx, chartArea: { top, bottom } } = chart;
+    const x = active[0].element.x;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = cv('--muted');
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+    const a = active.find(e => e.datasetIndex === 0)?.element, b = active.find(e => e.datasetIndex === 1)?.element;
+    if (a && b && Math.abs(a.y - b.y) > 2) {
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = a.y < b.y ? cv('--green') : cv('--red');
+      ctx.beginPath(); ctx.moveTo(x, a.y); ctx.lineTo(x, b.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+});
+
 const CHART_COLORS = [BRAND.accent,'#2196f3','#4caf50','#9c27b0','#f59e0b','#00bcd4','#f44336','#ff9800'];
 const MUSCLE_COLORS = { Chest:BRAND.accent, Back:'#2196f3', Legs:'#4caf50', Shoulders:'#9c27b0', Arms:'#f59e0b', Core:'#00bcd4', Other:'#8892b0' };
 
@@ -4175,6 +4205,39 @@ document.addEventListener('click', event => {
   if (btn) setProgressRange(btn.dataset.progressRange);
 });
 
+// Sessions that beat every earlier session for this metric, keyed by history entry.
+const PROGRESS_RECORD_METRICS = { e1rm: h => h.maxE1RM, weight: h => h.maxWeight, maxRepsInSet: h => h.maxRepsInSet };
+function progressRecords(history, metric) {
+  const valueOf = PROGRESS_RECORD_METRICS[metric];
+  const records = new Map();
+  if (!valueOf) return records;
+  // Rounding lb/kg conversions can differ by a hair; that is a tie, not a record.
+  const tolerance = metric === 'maxRepsInSet' ? 0 : 0.05;
+  let best = null;
+  for (const h of [...history].sort((a, b) => a.date - b.date)) {
+    const value = valueOf(h);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    if (best && value > best.value + tolerance) records.set(h, { value, previous: best.value, previousDate: best.date });
+    if (!best || value > best.value + tolerance) best = { value, date: h.date };
+  }
+  return records;
+}
+function fmtRecordGain(n) { return Number(n.toFixed(n >= 10 ? 0 : 1)).toLocaleString(); }
+// Area fill that fades from the line colour to transparent (needs a 6-digit hex colour).
+function verticalFade(color, top = 0.24) {
+  const hex = /^#[0-9a-f]{6}$/i.test(String(color).trim()) ? String(color).trim() : null;
+  const alpha = a => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+  return ({ chart }) => {
+    const area = chart.chartArea;
+    if (!hex) return color;
+    if (!area) return alpha(top / 2);
+    const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    gradient.addColorStop(0, alpha(top));
+    gradient.addColorStop(1, alpha(0));
+    return gradient;
+  };
+}
+
 let _lastProgressExercise = '';
 let _lastProgressRepBased = false;
 
@@ -4211,17 +4274,30 @@ function renderProgressChart() {
   };
   const progressOnHover = (e, elements) => { e.native.target.style.cursor = elements.length ? 'pointer' : 'default'; };
 
-  // Highlight PR (max) point
+  // Mark every session that beat all earlier sessions (full history, not just the
+  // visible range). Volume and total reps are workload, not records: only the max.
+  const records = progressRecords(history, metric);
   const maxVal = data.length ? Math.max(...data) : 0;
   const maxIdx = data.indexOf(maxVal);
-  const prRadius = data.map((_, i) => i === maxIdx ? 7 : 3);
-  const prHoverRadius = data.map((_, i) => i === maxIdx ? 9 : 6);
-  const prBorderColor = data.map((_, i) => i === maxIdx ? cv('--accent') : 'transparent');
-  const prBorderWidth = data.map((_, i) => i === maxIdx ? 2 : 0);
+  const bestIdx = records.size ? hist.reduce((best, h, i) => records.has(h) && (best < 0 || data[i] > data[best]) ? i : best, -1) : maxIdx;
+  const accent = cv('--accent'), ring = cv('--surface');
+  const isRecord = i => records.has(hist[i]);
+  const prRadius = data.map((_, i) => i === bestIdx ? 7 : isRecord(i) ? 5 : 2.5);
+  const prHoverRadius = data.map((_, i) => i === bestIdx || isRecord(i) ? 9 : 6);
+  const prBackground = data.map((_, i) => isRecord(i) && i !== bestIdx ? ring : accent);
+  const prBorderColor = data.map((_, i) => i === bestIdx ? ring : isRecord(i) ? accent : 'transparent');
+  const prBorderWidth = data.map((_, i) => i === bestIdx || isRecord(i) ? 2.5 : 0);
+  const recordUnit = metric === 'maxRepsInSet' ? 'reps' : unitLabel;
+  const recordNote = document.getElementById('progress-records-note');
+  if (recordNote) {
+    const shown = hist.filter(h => records.has(h)).length;
+    recordNote.hidden = !records.size;
+    recordNote.innerHTML = records.size ? `<span class="progress-record-key" aria-hidden="true"></span>${shown === 1 ? '1 new all-time best' : `${shown} new all-time bests`} in this range <span class="progress-record-sep">·</span> <span class="progress-record-key is-best" aria-hidden="true"></span>Best ever` : '';
+  }
 
   upsertChart('progress', {
     type: 'line',
-    data: { labels, datasets: [{ data, borderColor: cv('--accent'), backgroundColor: cv('--accent') + '22', fill: true, cubicInterpolationMode: 'monotone', pointRadius: prRadius, pointHoverRadius: prHoverRadius, pointBackgroundColor: cv('--accent'), pointBorderColor: prBorderColor, pointBorderWidth: prBorderWidth }] },
+    data: { labels, datasets: [{ data, borderColor: accent, backgroundColor: verticalFade(accent), fill: true, cubicInterpolationMode: 'monotone', pointRadius: prRadius, pointHoverRadius: prHoverRadius, pointBackgroundColor: prBackground, pointBorderColor: prBorderColor, pointBorderWidth: prBorderWidth }] },
     options: {
       ...chartOpts(),
       onClick: sessionOnClick, onHover: progressOnHover,
@@ -4229,7 +4305,12 @@ function renderProgressChart() {
         label: ctx => ` ${metric === 'e1rm' && hist[ctx.dataIndex]?.maxE1RMReps > E1RM_RELIABLE_MAX_REPS ? '~' : ''}${ctx.raw} ${yLabel.includes('Reps') ? 'reps' : unitLabel}`,
         afterLabel: ctx => {
           const reps = hist[ctx.dataIndex]?.maxE1RMReps;
-          return metric === 'e1rm' && reps > E1RM_RELIABLE_MAX_REPS ? ` From a ${reps}-rep set (less reliable above ${E1RM_RELIABLE_MAX_REPS} reps)` : '';
+          const lines = [];
+          if (metric === 'e1rm' && reps > E1RM_RELIABLE_MAX_REPS) lines.push(` From a ${reps}-rep set (less reliable above ${E1RM_RELIABLE_MAX_REPS} reps)`);
+          const record = records.get(hist[ctx.dataIndex]);
+          if (record) lines.push(record.previous == null ? ' ★ First record'
+            : ` ★ New all-time best · +${fmtRecordGain(record.value - record.previous)} ${recordUnit} vs ${localDateStr(record.previousDate)}`);
+          return lines;
         },
       } } },
       scales: {
@@ -9134,7 +9215,7 @@ function renderCmpRaceChart() {
           label: 'Current Period',
           data: displayCur,
           borderColor: cv('--accent'),
-          backgroundColor: cv('--accent') + '1a',
+          backgroundColor: verticalFade(cv('--accent'), 0.2),
           fill: true,
           cubicInterpolationMode: 'monotone',
           pointRadius: 0,
@@ -9160,6 +9241,7 @@ function renderCmpRaceChart() {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
+        bbCrosshair: { enabled: true },
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },
         tooltip: {
           callbacks: {
@@ -9176,10 +9258,14 @@ function renderCmpRaceChart() {
               return ctx.dataset.label + ': ' + fmtNum(val);
             },
             afterBody: ctx => {
-              if (ctx.length < 2) return '';
-              const diff = ctx[0].raw - ctx[1].raw;
-              const sign = diff >= 0 ? '+' : '';
-              return 'Gap: ' + sign + fmtNum(diff);
+              const cur = ctx.find(c => c.datasetIndex === 0), prev = ctx.find(c => c.datasetIndex === 1);
+              if (!cur || !prev) return '';
+              const diff = cur.raw - prev.raw;
+              const unitText = metric === 'volume' ? ' ' + unit : metric === 'duration' ? ' min' : '';
+              const day = `Day ${cur.dataIndex + 1} of ${periodDays}`;
+              if (Math.abs(diff) < 1e-9) return ['', day + ' · level with the previous period'];
+              const pct = prev.raw > 0 ? ` (${diff > 0 ? '+' : '−'}${Math.abs(diff / prev.raw * 100).toFixed(Math.abs(diff / prev.raw) < 0.1 ? 1 : 0)}%)` : '';
+              return ['', `${diff > 0 ? '▲' : '▼'} ${fmtNum(Math.abs(diff))}${unitText}${pct} ${diff > 0 ? 'ahead of' : 'behind'} the previous period`, day];
             }
           }
         }

@@ -332,6 +332,8 @@
           filterWorkoutsList();
           return;
         }
+        const yearReview = e.target.closest('[data-year-review]');
+        if (yearReview) { window.BarbellisticsYearReview?.open(Number(yearReview.dataset.yearReview)); return; }
         const button = e.target.closest('[data-overview-tab]');
         if (button) switchTab(button.dataset.overviewTab);
       });
@@ -389,8 +391,9 @@
       ? previous.count ? 'No comparable improvements recorded in this period.' : 'Log workouts in both periods to compare your progress.'
       : 'Choose a dated period to compare your progress.';
     const reviewCount = count => count === 1 ? 'workout' : 'workouts';
+    const reviewYear = window.BarbellisticsYearReview?.defaultYear(allWorkouts);
     panel.innerHTML = `<div class="athlete-overview-heading"><div><h2>Your training story</h2>${_usingSampleData ? '<p class="athlete-overview-eyebrow">SAMPLE LIBRARY</p>' : ''}</div></div>
-      <section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">TRAINING SUMMARY</p><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
+      <section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">TRAINING SUMMARY</p><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
       <div class="athlete-overview-metrics">
         <article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article>
         <article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article>

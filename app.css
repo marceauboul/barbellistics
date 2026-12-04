@@ -1650,3 +1650,10 @@ body[data-active-tab="standards"] #period-info { display: none; }
 .std-card.std-card-link:active { transform: scale(.99); }
 .std-card.std-card-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .std-card.std-card-link, .std-card-go { transition: none; } .std-card.std-card-link:active { transform: none; } }
+
+/* Strength Progress: record markers legend */
+.progress-records-note { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 8px; font-size:var(--fs-sm, 11px); color:var(--muted); }
+.progress-records-note[hidden] { display:none; }
+.progress-record-key { display:inline-block; box-sizing:border-box; width:10px; height:10px; border-radius:50%; border:2px solid var(--accent); background:var(--surface); }
+.progress-record-key.is-best { width:12px; height:12px; background:var(--accent); box-shadow:0 0 0 2px var(--surface) inset; }
+.progress-record-sep { opacity:.5; margin:0 2px; }

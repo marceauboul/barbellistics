@@ -30,7 +30,8 @@ test.beforeEach(async () => {
   // Freeze the date only. Chart.js needs real animation frames and timers to
   // resize after a native window change, including on slower CI machines.
   await page.clock.setFixedTime(new Date(latestWorkout + 86_400_000));
-  await page.evaluate(() => { applyTheme('light'); setPeriod(84); });
+  // Weekly volume charts live on Volume & Frequency since Overview became the training story.
+  await page.evaluate(() => { applyTheme('light'); setPeriod(84); switchTab('volume'); });
   expect(await page.evaluate(() => charts.weeklyVolume.data.datasets.some(dataset => dataset.data.some(value => value > 0)))).toBe(true);
 });
 
@@ -81,7 +82,7 @@ test('all desktop pages keep real charts inside the panel through resizing and z
   test.setTimeout(120_000);
   for (const [width, height, zoom] of [[1440, 950, 1], [1180, 800, 1], [780, 680, 1], [780, 680, 1.25], [1440, 950, 1]]) {
     await resize(width, height, zoom);
-    for (const tab of ['overview', 'volume', 'progress', 'standards', 'crossfit', 'endurance', 'cardio', 'comparison', 'workouts', 'prs', 'settings']) {
+    for (const tab of ['overview', 'trainingload', 'volume', 'progress', 'standards', 'crossfit', 'endurance', 'cardio', 'comparison', 'workouts', 'prs', 'settings']) {
       await page.locator(`[data-desktop-nav="${tab}"]`).click();
       await expect(page.locator(`#tab-${tab}`)).toBeVisible();
       await expectFittingCharts(`${tab}, ${width}px window, ${zoom}× zoom`);
@@ -112,7 +113,7 @@ test('all desktop pages keep real charts inside the panel through resizing and z
 });
 
 test('chart height grows with the window and stays within its limits', async () => {
-  for (const tab of ['overview', 'volume', 'progress', 'crossfit', 'endurance', 'cardio']) {
+  for (const tab of ['trainingload', 'volume', 'progress', 'crossfit', 'endurance', 'cardio']) {
     // Emulate the viewport here: hosted Mac runners may have a screen smaller
     // than the requested window, even though CSS can support larger windows.
     await page.setViewportSize({ width: 1440, height: 680 });

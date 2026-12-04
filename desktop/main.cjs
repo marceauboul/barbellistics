@@ -1,6 +1,6 @@
 const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu, nativeTheme, safeStorage } = require('electron');
 const { readFileSync, writeFileSync, renameSync, statSync, mkdirSync } = require('node:fs');
-const { join, resolve, sep } = require('node:path');
+const { join, resolve, sep, basename } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
@@ -12,6 +12,8 @@ const { DesktopUpdates } = require('./updates.cjs');
 const UI = join(__dirname, 'ui');
 const APP_ICON = app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(UI, 'app-icon.png');
 const HOME = 'barbellistics://app/app.html';
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'";
 protocol.registerSchemesAsPrivileged([{ scheme: 'barbellistics', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -73,6 +75,8 @@ function installMenu() {
         .map(([tab, label], index) => ({ label, ...(index < 9 ? { accelerator: `CmdOrCtrl+${index + 1}` } : {}),
           click: () => sendCommand(tab) })),
       { label: 'Training Load', click: () => sendCommand('trainingload') },
+      { type: 'separator' },
+      { id: 'local-year-review', label: 'Year in Review', accelerator: 'CmdOrCtrl+Shift+Y', click: () => sendCommand('year-review') },
       { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
       { type: 'separator' }, { role: 'togglefullscreen' },
       ...(!app.isPackaged ? [{ role: 'toggleDevTools' }] : []),
@@ -160,6 +164,19 @@ function installHandlers() {
     // The backup itself succeeded; a status write failure only affects the reminder.
     try { return { canceled: false, ...store.recordManualBackup() }; }
     catch (error) { console.error('Could not record backup time:', error); return { canceled: false, lastManualBackupAt: new Date().toISOString() }; }
+  });
+  register('local:image:save', async (name, bytes) => {
+    if (!(bytes instanceof Uint8Array) || bytes.length < 8 || bytes.length > MAX_IMAGE_BYTES) throw new Error('The image is empty or too large.');
+    if (!PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) throw new Error('Only PNG images can be saved.');
+    const safeName = String(name || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'barbellistics';
+    const result = await dialog.showSaveDialog(window, { title: 'Save image',
+      defaultPath: join(app.getPath('downloads'), `${safeName.replace(/-png$/, '')}.png`),
+      filters: [{ name: 'PNG image', extensions: ['png'] }] });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    const temporary = result.filePath + '.' + randomUUID() + '.tmp';
+    writeFileSync(temporary, bytes);
+    renameSync(temporary, result.filePath);
+    return { canceled: false, name: basename(result.filePath) };
   });
   register('local:backup:status', () => store.backupStatus());
   register('local:backup:preview', async () => {

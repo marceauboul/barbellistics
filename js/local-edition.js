@@ -463,6 +463,7 @@
     else if (command === 'import') openImportPicker();
     else if (command === 'backup') exportBackup().catch(showError);
     else if (command === 'toggle-sidebar') toggleSidebar();
+    else if (command === 'year-review') window.BarbellisticsYearReview?.open();
     else if (command === 'search') { navigate('workouts'); document.getElementById('workout-search').focus(); }
     else if (navigation.some(([name]) => name === command)) navigate(command);
   }
