@@ -143,6 +143,10 @@ body.local-edition {
   background: var(--desktop-toolbar); border-bottom: 1px solid var(--border);
   box-shadow: none; backdrop-filter: blur(24px); -webkit-app-region: drag;
 }
+/* Electron lets a drag region win over anything drawn on top of it, so an open popup
+   must opt out or its buttons over the toolbar (e.g. the Year in review close button)
+   start a window drag instead of clicking. Only open popups opt out. */
+.local-edition :is(.yr-overlay:not([hidden]), .wd-overlay.open, .log-overlay.open, dialog[open]) { -webkit-app-region: no-drag; }
 .local-edition #app-header > .logo-group, .local-edition #app-header .header-right > .theme-btn,
 .local-edition #header-actions, .local-edition .period-pills, .local-edition .period-label { display: none !important; }
 .desktop-toolbar-leading { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1; }

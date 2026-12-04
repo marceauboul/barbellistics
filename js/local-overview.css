@@ -80,7 +80,9 @@
 @media(max-width:420px) { .glance-hero { flex-direction:column; align-items:start; } }
 /* A compact insight strip keeps comparisons informative without implying a goal. */
 .glance-hero-link { margin-top:18px; border:1px solid #ffffff4a; border-radius:9px; background:#ffffff10; color:#fff8f1; padding:9px 13px; font:inherit; font-size:12px; font-weight:650; cursor:pointer; }
-.glance-hero-link:hover { background:#ffffff24; }
+.glance-hero-link { transition:background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+.glance-hero-link:hover { background:#ffffff2e; border-color:#ffffff8c; }
+.glance-hero-link:active { background:#ffffff3d; }
 .glance-hero-link:focus-visible,.glance-day:focus-visible,.glance-day-picker button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .glance-fun { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:0 0 14px; }
 .glance-story { margin-top:20px; }

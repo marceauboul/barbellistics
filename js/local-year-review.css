@@ -11,7 +11,9 @@
 .yr-toolbar .yr-year { min-width:92px; }
 .yr-toolbar .yr-year[hidden] { display:none; }
 .yr-close { width:30px; height:30px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-size:13px; }
-.yr-close:hover { color:var(--text); }
+.yr-close { cursor:pointer; transition:background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out; }
+.yr-close:hover { color:var(--text); background:var(--surface2); border-color:color-mix(in srgb, var(--muted) 45%, var(--border)); }
+.yr-close:active { background:color-mix(in srgb, var(--surface2) 80%, var(--text) 8%); }
 .yr-close:focus-visible, .yr-link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .yr-body { padding:18px 22px 26px; }
 .yr-empty { color:var(--muted); padding:60px 0; text-align:center; }
@@ -92,7 +94,7 @@
 .glance-hero-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
 .glance-hero-actions .glance-hero-link { margin-top:0; }
 .glance-hero-link.is-year-review { border-color:#f19b6466; color:#ffd3b6; }
-.glance-hero-link.is-year-review:hover { background:#f19b641f; }
+.glance-hero-link.is-year-review:hover { background:#f19b643d; border-color:#f19b64; color:#fff1e6; }
 
 @media (max-width: 860px) {
   .yr-grid { grid-template-columns:1fr; }
