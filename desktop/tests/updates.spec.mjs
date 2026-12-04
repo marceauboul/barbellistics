@@ -1,4 +1,5 @@
 import {test,expect,_electron as electron} from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import {mkdtemp,rm,readdir,readFile,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -10,6 +11,7 @@ let app,page,directory;const errors=[];
 async function launch(){
  app=await electron.launch({timeout:30000,...(process.env.BARBELLISTICS_TEST_EXECUTABLE?{executablePath:process.env.BARBELLISTICS_TEST_EXECUTABLE,args:[]}:{args:[root]}),env:{...process.env,BARBELLISTICS_TEST_DATA_DIR:directory}});
  page=await app.firstWindow();errors.length=0;page.on('pageerror',e=>errors.push(e.message));await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');await expect.poll(()=>page.evaluate(()=>_historyFullyLoaded)).toBe(true);await expect(page.locator('#app-loading')).toBeHidden();
+ await dismissFirstRun(page);
  await app.evaluate(({shell},version)=>{
   const https=process.getBuiltinModule('node:https'),{EventEmitter}=process.getBuiltinModule('node:events'),{PassThrough}=process.getBuiltinModule('node:stream');
   const base=`https://github.com/marceauboul/barbellistics/releases/download/v${version}/`;

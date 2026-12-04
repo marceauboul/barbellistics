@@ -1,4 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -18,6 +19,7 @@ async function launch() {
   page.on('pageerror', error => errors.push(error.message));
   await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
   await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await dismissFirstRun(page);
 }
 async function sources() {
   await page.evaluate(() => { document.getElementById('import-section').style.display='none'; document.getElementById('dashboard').style.display='block'; switchTab('settings'); switchSettingsTab('sources'); });

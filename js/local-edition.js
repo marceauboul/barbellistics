@@ -503,7 +503,7 @@
     header.prepend(leading);
     document.getElementById('header-period-sel').setAttribute('aria-label', 'Training period');
     document.getElementById('header-period').insertAdjacentHTML('afterbegin', icon('calendar'));
-    const importButton = button('Import workouts', openImportPicker); importButton.className = 'desktop-icon-button';
+    const importButton = button('Import workouts', openImportPicker); importButton.id = 'desktop-import-workouts'; importButton.className = 'desktop-icon-button';
     importButton.innerHTML = icon('import'); importButton.title = 'Import workouts'; importButton.setAttribute('aria-label', 'Import workouts');
     const newWorkout = button('New workout', openWorkout, true); newWorkout.id = 'desktop-new-workout';
     newWorkout.setAttribute('aria-label', 'Log a workout'); newWorkout.innerHTML = `${icon('plus')}<span>New workout</span>`;
@@ -523,15 +523,7 @@
     sampleImport.removeAttribute('onclick');
     sampleImport.addEventListener('click', event => { event.preventDefault(); openImportPicker(); });
     const returnButton = button('Return to my data', returnToMyData); returnButton.className = 'desktop-demo-return'; sample.append(returnButton);
-    const appearance = document.createElement('section'); appearance.className = 'settings-section desktop-appearance-section';
-    appearance.innerHTML = `<div><h3>Appearance</h3><p class="local-note">Choose a color theme.</p></div><label class="desktop-appearance-label" for="desktop-appearance"><span>Color theme</span><select id="desktop-appearance"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>`;
-    appearance.querySelector('select').addEventListener('change', async event => {
-      const indicate = (...args) => window.BarbellisticsLocalSettings?.indicate(...args);
-      indicate('saving', appearance);
-      try { await bridge.savePreferences({ theme: event.target.value === 'system' ? null : event.target.value }); await applyAppearance(); indicate('saved', appearance); }
-      catch (error) { indicate('error', appearance, "Couldn't save"); showError(error); }
-    });
-    document.querySelector('#settings-preferences .settings-section-heading').after(appearance);
+    window.BarbellisticsLocalPersonalization.setup();
     const notice = document.createElement('div'); notice.id = 'desktop-notice'; notice.hidden = true; notice.setAttribute('aria-live', 'polite'); document.body.append(notice);
     if (typeof Chart !== 'undefined') {
       Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -923,6 +915,7 @@
     loadPreferencesFromCloud = async function () {
       await loadPreferences();
       const saved = await bridge.getPreferences();
+      window.BarbellisticsLocalPersonalization.load(saved);
       effortAnnotations = saved.effort_annotations || {};
       effortHeartRate = { resting_hr:saved.resting_hr ?? null, max_hr:saved.max_hr ?? null };
       fillHeartRateSettings();

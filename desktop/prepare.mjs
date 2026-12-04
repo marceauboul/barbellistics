@@ -11,11 +11,14 @@ const target = join(root, 'desktop/ui');
 await rm(target, { recursive: true, force: true });
 await mkdir(join(target, 'js'), { recursive: true });
 await mkdir(join(target, 'vendor'), { recursive: true });
-for (const file of ['app.js', 'app.css', 'icon.svg', 'js/workout-model.js', 'js/workout-activity-data.js', 'js/workout-activity.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-updates.js', 'js/local-effort.js', 'js/local-settings.js', 'js/local-edition.js', 'js/local-edition.css']) {
+for (const file of ['app.js', 'app.css', 'icon.svg', 'js/local-personalization.js', 'js/local-personalization.css', 'js/workout-model.js', 'js/workout-activity-data.js', 'js/workout-activity.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-updates.js', 'js/local-effort.js', 'js/local-settings.js', 'js/local-edition.js', 'js/local-edition.css']) {
   await copyFile(join(root, file), join(target, file));
 }
 await copyFile(join(root, 'public/logo-hd.png'), join(target, 'app-icon.png'));
 let html = await readFile(join(root, 'app.html'), 'utf8');
+const personalization = await readFile(join(root, 'desktop/personalization.html'), 'utf8');
+html = html.replace('<link rel="stylesheet" href="js/local-edition.css">', '$&\n<link rel="stylesheet" href="js/local-personalization.css">');
+html = html.replace('<script src="app.js"></script>', () => `${personalization}\n<script src="app.js"></script>\n<script src="js/local-personalization.js"></script>`);
 html = html.replace('<script src="js/local-edition.js"></script>', '<script src="js/local-effort.js"></script>\n<script src="js/local-settings.js"></script>\n<script src="js/local-edition.js"></script>');
 html = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.0\/dist\/chart\.umd\.min\.js"[^>]*><\/script>/,
   '<script src="vendor/chart.umd.js"></script>');
