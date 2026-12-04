@@ -21,11 +21,13 @@ function setup(t) {
 
 test('workouts, unit preferences and source identity survive a real database restart', t => {
   const { store, file } = setup(t);
-  store.saveWorkouts('manual', [workout()]); store.savePreferences({ unit_pref: 'kg', theme: 'dark' });
+  store.saveWorkouts('manual', [workout()]); store.savePreferences({ unit_pref: 'kg', theme: 'dark', accent_palette: 'ocean', onboarding_complete: true });
   store.close();
   const reopened = new LocalStore(file);
   assert.equal(reopened.loadWorkouts('manual')[0].exercises[0].sets[0].weight, 100);
-  assert.deepEqual(reopened.getPreferences(), { unit_pref: 'kg', theme: 'dark' });
+  assert.deepEqual(reopened.getPreferences(), { unit_pref: 'kg', theme: 'dark', accent_palette: 'ocean', onboarding_complete: true });
+  assert.throws(() => reopened.savePreferences({ accent_palette: 'invalid' }), /Unknown color palette/);
+  assert.throws(() => reopened.savePreferences({ onboarding_complete: 'true' }), /Invalid preference/);
   reopened.close();
 });
 

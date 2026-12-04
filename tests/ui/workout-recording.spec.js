@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const chartCode = await readFile(new URL('../../node_modules/chart.js/dist/chart.umd.js',import.meta.url),'utf8');
 const supabase = `(() => {
   const session={access_token:'test-session',user:{id:'recording-test-user',email:'test@example.com'}};
-  function query(table) { const value=table==='user_preferences'||table==='subscriptions'?null:[];return {
+  function query(table) { const value=table==='user_preferences'?{onboarding_complete:true}:table==='subscriptions'?null:[];return {
     select(){return this},eq(){return this},gte(){return this},lt(){return this},order(){return this},range(){return this},update(){return this},delete(){return this},catch(){return Promise.resolve({data:value,error:null})},
     upsert(){return Promise.resolve({data:null,error:null})},single(){return Promise.resolve({data:value,error:null})},maybeSingle(){return Promise.resolve({data:value,error:null})},then(resolve){return Promise.resolve({data:value,error:null}).then(resolve)}}; }
   window.supabase = {

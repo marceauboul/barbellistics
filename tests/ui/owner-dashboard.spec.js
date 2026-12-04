@@ -24,7 +24,7 @@ const appSupabaseStub = `
       user: { id: 'owner-test-user', email: 'owner@example.test' }
     };
     function resultFor(table) {
-      if (table === 'user_preferences' || table === 'subscriptions') return null;
+      if (table === 'user_preferences') return { onboarding_complete: true }; if (table === 'subscriptions') return null;
       return [];
     }
     function query(table) {

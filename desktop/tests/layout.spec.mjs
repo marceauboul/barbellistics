@@ -1,4 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +20,7 @@ test.beforeEach(async () => {
   page.on('pageerror', error => errors.push(error.message));
   await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
   await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await dismissFirstRun(page);
   await expect(page.locator('#app-loading')).toBeHidden();
   await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
   // Demo dates are fixed. Anchor the test clock to them so populated plots are

@@ -6,7 +6,7 @@ const appUrl = pathToFileURL(resolve('desktop/ui/app.html')).href;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    let preferences = {};
+    let preferences = { onboarding_complete: true };
     const noop = async () => ({});
     window.barbellisticsLocal = new Proxy({
       platform: 'darwin',
@@ -47,8 +47,8 @@ test('session effort can be rated and uses an editable focus', async ({ page }) 
   await page.locator('[data-desktop-nav="workouts"]').click();
   await page.locator('.workout-header').first().click();
   const summary = page.locator('.wd-effort-summary');
-  // Sample workouts carry in-memory demo ratings; the line stays compact either way.
-  await expect(summary).toContainText(/Not rated|Your rating|Estimate/);
+  // The newest sample workout can start with measured effort, an estimate, or a rating.
+  await expect(summary).toContainText(/Not rated|Your rating|Estimate|Measured/);
   await expect(page.locator('#local-effort-focus')).toBeHidden();
   await summary.click();
   await page.locator('#local-effort-focus').selectOption('mixed');

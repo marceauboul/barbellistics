@@ -1,14 +1,13 @@
-const CACHE = 'barbellistics-v79';
+const CACHE = 'barbellistics-v80';
+// Every URL must exist for the app shell to be cached on install.
 const STATIC = [
   '/',
   '/index.html',
   '/app.html',
-  '/wods/',
-  '/wods/wod-common.css',
-  '/wods/wod-common.js',
-  '/wods/fran/',
   '/app.css',
   '/app.js',
+  '/js/personalization.js',
+  '/js/personalization.css',
   '/js/workout-model.js',
   '/js/workout-activity-data.js',
   '/js/workout-activity.js',

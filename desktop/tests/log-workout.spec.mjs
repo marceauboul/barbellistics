@@ -1,4 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -16,6 +17,7 @@ async function launch() {
   page.on('pageerror', error => errors.push(error.message));
   await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
   await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await dismissFirstRun(page);
 }
 const today = () => page.evaluate(() => localDateStr(new Date()));
 const card = index => page.locator('#local-exercises .local-exercise').nth(index);

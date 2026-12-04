@@ -1,4 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test';
+import { dismissFirstRun } from './helpers/first-run.mjs';
 import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -17,6 +18,7 @@ async function launch() {
   page.on('pageerror', error => errors.push(error.message));
   await expect(page.locator('.local-badge')).toHaveText('LOCAL · FREE');
   await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await dismissFirstRun(page);
   await desktop.evaluate(async ({ safeStorage }) => {
     const https = process.getBuiltinModule('node:https');
     const { EventEmitter } = process.getBuiltinModule('node:events');
