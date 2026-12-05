@@ -1,21 +1,15 @@
-.local-edition .training-map { --map-tint: #c75e2c; --map-fill: #dedbd7; --map-low: #ffdfc6; --map-high: #a02b08; padding: clamp(20px, 3vw, 36px); }
+.local-edition .training-map { --map-tint: #c75e2c; --map-fill: #dedbd7; --map-low: #ffdfc6; --map-high: #a02b08; }
 :root[data-theme="dark"] .training-map { --map-tint: #f09a65; --map-fill: #4d4b49; --map-low: #ffd3a7; --map-high: #e85519; }
-.training-map-header { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:18px; margin-bottom:28px; }
-.training-map-header h2 { margin:3px 0 6px; font-size:clamp(25px, 3vw, 34px); letter-spacing:-.035em; }
-.training-map-eyebrow { margin:0; color:var(--map-tint); font-size:10px; font-weight:750; letter-spacing:.12em; }
 .training-map-note, .desktop-chart-hint, .training-map-caption, .training-map-footnote, .training-map-subtitle { color:var(--muted); font-size:12px; line-height:1.5; }
 .training-map-note { margin:0; max-width:580px; }
 .desktop-chart-hint { margin:8px 0 0; }
-.training-map-filter { display:grid; gap:6px; color:var(--muted); font-size:11px; font-weight:600; }
-.training-map-filter select { padding:8px 28px 8px 10px; border:1px solid var(--border); border-radius:8px; color:var(--text); background:var(--surface); font:inherit; font-size:12px; }
-.training-map-profile { display:flex; gap:12px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:12px; margin:-12px 0 20px; }
+.training-map-profile { display:flex; gap:12px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:12px; margin:-8px 0 16px; }
 .training-map-profile button { border:0; background:transparent; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; padding:4px; }
 .training-map-profile button:focus-visible { outline:2px solid var(--accent); border-radius:4px; }
 .training-map-layout { display:grid; grid-template-columns:minmax(260px, 1fr) minmax(320px, 1.15fr); gap:clamp(18px, 2vw, 28px); align-items:stretch; }
-.training-map-visual { display:flex; flex-direction:column; border-radius:16px; border:1px solid var(--border); background:var(--bg); padding:20px 24px; }
+.training-map-visual { display:flex; flex-direction:column; }
 .training-map-visual-header { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.08em; }
 .training-map-visual-header label { display:flex; align-items:center; gap:8px; font-weight:500; letter-spacing:0; }
-.training-map-visual-header select { padding:6px 23px 6px 8px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); font:inherit; font-size:11px; }
 .training-map-figures { display:flex; justify-content:center; gap:clamp(20px, 4vw, 55px); }
 .training-map-view { margin:0; width:37%; max-width:120px; text-align:center; font-size:11px; color:var(--muted); font-weight:650; letter-spacing:.05em; text-transform:uppercase; }
 .training-map-view svg { display:block; width:100%; height:auto; margin-bottom:12px; }
@@ -26,8 +20,8 @@
 .training-map-legend { display:flex; align-items:center; justify-content:center; gap:9px; margin:25px 0 0; color:var(--muted); font-size:10px; }
 .training-map-legend i { width:110px; height:7px; border-radius:10px; background:linear-gradient(90deg,var(--map-low),var(--map-high)); }
 .training-map-caption { margin:10px 0 0; text-align:center; }
-.training-map-breakdown { display:flex; flex-direction:column; border:1px solid var(--border); border-radius:16px; padding:22px 24px; }
-.training-map-breakdown h3 { margin:0; font-size:17px; }
+.training-map-breakdown { display:flex; flex-direction:column; }
+.training-map-breakdown h3 { margin:0; }
 .training-map-subtitle { margin:4px 0 15px; }
 .training-map-groups { display:grid; gap:5px; flex:1; align-content:space-evenly; }
 .local-edition .training-map-groups button { display:grid; grid-template-columns:minmax(80px, 1fr) minmax(60px, 2fr) 45px; align-items:center; gap:12px; width:100%; padding:9px 11px; border:1px solid transparent; border-radius:9px; color:var(--text); background:transparent; font:inherit; font-size:12px; text-align:left; cursor:pointer; transition:background-color 150ms ease-out,border-color 150ms ease-out; }
@@ -36,9 +30,9 @@
 .training-map-track { height:6px; overflow:hidden; border-radius:20px; background:var(--border); }
 .training-map-track i { display:block; width:var(--map-width,0%); height:100%; border-radius:20px; background:var(--map-tint); }
 .training-map-count { color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
-.training-map-exercises { margin-top:24px; }
+.training-map-table { margin-top:16px; }
 .training-map-detail-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:baseline; margin:0 0 8px; }
-.training-map-selected { font-size:14px; margin:0; }
+.training-map-selected { margin:0; }
 .training-map-selected-note { color:var(--muted); font-size:11px; margin:0; }
 .training-map-details { max-height:280px; overflow:auto; font-size:12px; }
 .training-map-details p { color:var(--muted); margin:0; }
@@ -46,9 +40,9 @@
 .training-map-details th, .training-map-details td { border-bottom:1px solid var(--border); padding:9px 5px; vertical-align:top; }
 .training-map-details thead th { position:sticky; top:0; background:var(--surface); color:var(--muted); text-align:right; font-weight:550; }
 .training-map-details tr > :first-child { overflow-wrap:anywhere; text-align:left; }
-.training-map-details tbody th { font-weight:500; }
+.training-map-details tbody th { color:var(--text); font-size:inherit; font-weight:500; letter-spacing:0; text-transform:none; }
 .training-map-details td { text-align:right; font-variant-numeric:tabular-nums; }
-.training-map-footnote { margin:22px 0 0; border-top:1px solid var(--border); padding-top:14px; }
+.training-map-footnote { margin:16px 0 0; border-top:1px solid var(--border); padding-top:12px; }
 .training-map-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media (prefers-reduced-motion:reduce) { .training-map-view [data-map-group] path, .local-edition .training-map-groups button { transition:none; } }
 @media (max-width:800px) { .training-map-layout { grid-template-columns:1fr; } .training-map-view { max-width:140px; } }

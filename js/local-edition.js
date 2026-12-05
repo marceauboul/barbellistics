@@ -792,7 +792,7 @@
     const tab = document.createElement('section');
     tab.id = 'tab-trainingload';
     tab.className = 'tab-content';
-    tab.innerHTML = `<div class="local-load-heading"><div><h2>Training Load</h2><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
+    tab.innerHTML = `<div class="local-load-heading"><div><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
       <div class="local-load-filter"><label for="local-load-activity">Activity</label><select id="local-load-activity"><option value="all">All training</option><option value="weightlifting">Lifting</option><option value="hiit" class="hiit-label">CrossFit / HIIT</option><option value="cardio">Cardio</option><option value="other">Other</option></select></div></div>
       <div class="stats-grid" id="local-load-stats"></div>
       <section class="chart-card local-load-sessions" hidden><h3>Highest-load sessions</h3><ul class="glance-recent"></ul></section>`;
@@ -803,8 +803,16 @@
     document.getElementById('tab-overview').after(tab);
     const heading = effortChart.querySelector('h3');
     heading.firstChild.textContent = 'Load and session intensity ';
-    heading.insertAdjacentHTML('afterend', '<label class="local-effort-history-toggle"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label>');
-    effortWrap.before(Object.assign(document.createElement('p'), {id:'local-effort-history-summary', className:'local-note'}));
+    // Same header as every chart card: title left, controls right, context below.
+    let header = heading.closest('.chart-hdr');
+    if (!header) {
+      header = document.createElement('div');
+      header.className = 'chart-hdr';
+      heading.replaceWith(header);
+      header.append(heading);
+    }
+    header.insertAdjacentHTML('beforeend', '<div class="chart-hdr-actions"><label class="desktop-check"><input type="checkbox" id="local-effort-show-estimates" checked> Include rough estimates</label></div>');
+    header.after(Object.assign(document.createElement('p'), {id:'local-effort-history-summary', className:'chart-subtitle'}));
     const summary = tab.querySelector('#local-effort-history-summary');
     const activity = tab.querySelector('#local-load-activity');
     const rough = tab.querySelector('#local-effort-show-estimates');
