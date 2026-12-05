@@ -113,6 +113,23 @@
     if (action === 'connect' || action === 'settings') return openSources();
     return sync.syncAll('manual');
   }
+  // Replace one part of the sync bar only when its markup changed. `after` lists the siblings
+  // it follows, nearest first, so a part that reappears returns to its place.
+  function place(parent, cls, html, after) {
+    const current = parent.querySelector(`:scope > .${cls}`);
+    if (current ? current.dataset.drawn === html : !html) return;
+    let next = null;
+    if (html) {
+      const template = document.createElement('template'); template.innerHTML = html.trim();
+      next = template.content.firstElementChild; next.dataset.drawn = html;
+    }
+    if (current && next) current.replaceWith(next);
+    else if (current) current.remove();
+    else {
+      const anchor = after.map(name => parent.querySelector(`:scope > .${name}`)).find(Boolean);
+      if (anchor) anchor.after(next); else parent.prepend(next);
+    }
+  }
   function renderStrip(state) {
     const tab = document.getElementById('tab-overview');
     if (!tab) return;
@@ -134,13 +151,18 @@
     const items = view.result?.items?.length
       ? `<ul class="sync-strip-new">${view.result.items.map(item => `<li title="${esc(item.name || 'Workout')}"><strong>${esc(item.name || 'Workout')}</strong><span>${esc(item.source)} · ${esc(new Date(item.date).toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' }))}</span></li>`).join('')}</ul>` : '';
     const hadFocus = strip.contains(document.activeElement) ? (document.activeElement.dataset.syncAction ? '[data-sync-action]' : `[data-sync-source="${document.activeElement.dataset.syncSource}"]`) : null;
-    strip.innerHTML = `<div class="sync-strip-main">
-        <span class="sync-strip-icon" aria-hidden="true">${SYNC_ICON}</span>
-        <div class="sync-strip-copy"><strong>${esc(view.title)}</strong><span>${esc(view.detail)}</span></div>
-        ${view.action ? `<button type="button" class="btn ${['cancel'].includes(view.action) || view.tone === 'synced' ? 'btn-secondary' : 'btn-primary'} sync-strip-action" data-sync-action="${esc(view.action)}">${view.action === 'sync' ? SYNC_ICON : ''}<span>${esc(view.actionLabel)}</span></button>` : ''}
-      </div>
-      ${view.sources.length ? `<ul class="sync-strip-sources" aria-label="Connected apps">${view.sources.map(s => `<li><button type="button" class="sync-source" data-tone="${esc(s.tone)}" data-sync-source="${esc(s.provider)}" title="${esc(s.title)}"><span class="sync-source-dot" aria-hidden="true"></span><strong>${esc(s.label)}</strong><span>${esc(s.text)}</span></button></li>`).join('')}</ul>` : ''}
-      ${view.result ? `<div class="sync-strip-result"><p>${esc(view.result.text)}</p>${items}</div>` : ''}`;
+    // Progress text changes every second while a sync runs. Only the parts that changed are
+    // replaced, so the Cancel button (and anything focused or being clicked) stays put.
+    let main = strip.querySelector(':scope > .sync-strip-main');
+    if (!main) {
+      main = document.createElement('div'); main.className = 'sync-strip-main';
+      main.innerHTML = `<span class="sync-strip-icon" aria-hidden="true">${SYNC_ICON}</span>`;
+      strip.prepend(main);
+    }
+    place(main, 'sync-strip-copy', `<div class="sync-strip-copy"><strong>${esc(view.title)}</strong><span>${esc(view.detail)}</span></div>`, ['sync-strip-icon']);
+    place(main, 'sync-strip-action', view.action ? `<button type="button" class="btn ${['cancel'].includes(view.action) || view.tone === 'synced' ? 'btn-secondary' : 'btn-primary'} sync-strip-action" data-sync-action="${esc(view.action)}">${view.action === 'sync' ? SYNC_ICON : ''}<span>${esc(view.actionLabel)}</span></button>` : '', ['sync-strip-copy']);
+    place(strip, 'sync-strip-sources', view.sources.length ? `<ul class="sync-strip-sources" aria-label="Connected apps">${view.sources.map(s => `<li><button type="button" class="sync-source" data-tone="${esc(s.tone)}" data-sync-source="${esc(s.provider)}" title="${esc(s.title)}"><span class="sync-source-dot" aria-hidden="true"></span><strong>${esc(s.label)}</strong><span>${esc(s.text)}</span></button></li>`).join('')}</ul>` : '', ['sync-strip-main']);
+    place(strip, 'sync-strip-result', view.result ? `<div class="sync-strip-result"><p>${esc(view.result.text)}</p>${items}</div>` : '', ['sync-strip-sources', 'sync-strip-main']);
     strip.setAttribute('aria-busy', String(view.tone === 'syncing'));
     if (hadFocus) strip.querySelector(hadFocus)?.focus(); // Live updates must not steal keyboard focus.
   }

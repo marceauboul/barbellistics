@@ -48,6 +48,10 @@ test('Overview shows what synced, from which app and when, with a one-click refr
   await expect(strip().locator('.sync-strip-copy strong')).toHaveText(/Syncing Hevy and Garmin/);
   await expect(page.locator('#desktop-sync-now')).toHaveAttribute('aria-busy','true');
   await page.screenshot({ path:info.outputPath('overview-syncing.png') });
+  // Status polls every second; the Cancel button must stay the same element so a click lands.
+  await strip().getByRole('button',{ name:'Cancel' }).evaluate(button => { button.dataset.probe = 'kept'; });
+  await page.waitForTimeout(2500);
+  await expect(strip().locator('[data-probe="kept"]')).toHaveCount(1);
   await strip().getByRole('button',{ name:'Cancel' }).click();
   await expect(strip()).toHaveAttribute('data-tone','synced');
   expect(await page.evaluate(() => hevyWorkouts.length)).toBe(1);
