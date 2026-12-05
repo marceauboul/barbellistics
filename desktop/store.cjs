@@ -8,7 +8,7 @@ const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'accent_palette', 'onboarding_complete', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates', 'auto_sync']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
 function plainObject(value) {
@@ -75,7 +75,7 @@ function preferences(input) {
       }
       if (key === 'resting_hr' && !(Number.isInteger(value) && value >= 25 && value <= 120)) throw new Error('Invalid resting heart rate.');
       if (key === 'max_hr' && !(Number.isInteger(value) && value >= 100 && value <= 240)) throw new Error('Invalid maximum heart rate.');
-      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates', 'onboarding_complete'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
+      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates', 'onboarding_complete', 'auto_sync'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
       if (key === 'unit_pref' && !['lb', 'kg'].includes(value)) throw new Error('Unknown weight unit.');
       if (key === 'accent_palette' && !['orange', 'ocean', 'forest', 'plum'].includes(value)) throw new Error('Unknown color palette.');
       if (key === 'theme' && !['light', 'dark'].includes(value)) throw new Error('Unknown theme.');
@@ -182,8 +182,47 @@ class LocalStore {
   saveWorkouts(source, workouts) {
     if (!Array.isArray(workouts) || workouts.length > 100000) throw new Error('Invalid workout list.');
     const rows = workouts.map(w => workoutRow(source, w)); // Validate everything before writing anything.
-    this.transaction(() => this.writeRows(rows));
-    return { saved: rows.length };
+    return this.transaction(() => {
+      // Classify against what is saved so sync can say what actually changed.
+      const existing = new Map(this.db.prepare('SELECT source_id,workout_date,data FROM workouts WHERE source=?').all(source)
+        .map(row => [row.source_id, row.workout_date + '\u0000' + row.data]));
+      let added = 0, updated = 0;
+      const fresh = [];
+      for (const row of rows) {
+        const before = existing.get(row.source_id);
+        if (before === undefined) { added++; fresh.push(row); }
+        else if (before !== row.workout_date + '\u0000' + JSON.stringify(row.data)) updated++;
+      }
+      this.writeRows(rows);
+      const newest = fresh.sort((a, b) => b.workout_date.localeCompare(a.workout_date)).slice(0, 5).map(row => ({
+        date: row.workout_date, name: String(row.data.name || row.data.title || row.data.dayName || '').slice(0, 120) }));
+      return { saved: rows.length, added, updated, unchanged: rows.length - added - updated, newest };
+    });
+  }
+
+  latestWorkoutDate(source) {
+    if (!SOURCES.has(source)) throw new Error('Unsupported source.');
+    return this.db.prepare('SELECT MAX(workout_date) AS value FROM workouts WHERE source=?').get(source)?.value || null;
+  }
+
+  countWorkouts(source) {
+    if (!SOURCES.has(source)) throw new Error('Unsupported source.');
+    return this.db.prepare('SELECT COUNT(*) AS value FROM workouts WHERE source=?').get(source).value;
+  }
+
+  syncState(provider) {
+    if (!SOURCES.has(provider)) throw new Error('Unsupported source.');
+    const raw = this.db.prepare('SELECT data FROM sync_state WHERE provider=?').get(provider)?.data;
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch { console.error(`Ignoring unreadable sync state for ${provider}.`); return null; }
+  }
+
+  saveSyncState(provider, patch) {
+    if (!SOURCES.has(provider)) throw new Error('Unsupported source.');
+    const value = patch === null ? null : { ...(this.syncState(provider) || {}), ...patch };
+    if (value === null) this.db.prepare('DELETE FROM sync_state WHERE provider=?').run(provider);
+    else this.db.prepare('INSERT INTO sync_state(provider,data) VALUES(?,?) ON CONFLICT(provider) DO UPDATE SET data=excluded.data').run(provider, JSON.stringify(value));
+    return value;
   }
 
   deleteWorkouts(source, sourceId = null) {

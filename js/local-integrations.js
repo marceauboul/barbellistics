@@ -24,13 +24,15 @@
       button.style.display = present.has(name) ? '' : 'none';
     }
   }
+  const sync = () => window.BarbellisticsLocalSync;
+  const clean = error => sync().plainMessage(error);
   function message(name, text, error = false) {
     const el = document.getElementById(`local-${name}-message`);
     el.textContent = text; el.classList.toggle('local-error', error);
     el.setAttribute('role', error ? 'alert' : 'status');
   }
-  async function refreshStatus() {
-    const statuses = await bridge.getProviderStatus();
+  async function refreshStatus() { await sync().refresh(); }
+  function renderStatus({ statuses }) {
     for (const state of statuses) {
       const card = document.getElementById(`local-provider-${state.provider}`);
       if (!card) continue;
@@ -52,10 +54,20 @@
       card.querySelector('[data-disconnect]').hidden = !state.connected;
       card.querySelector('[data-disconnect]').disabled = active;
       card.querySelector('[data-cancel]').hidden = !active;
-      card.querySelector('[data-last-sync]').textContent = state.lastSync ? `Last successful sync: ${new Date(state.lastSync).toLocaleString()}` : 'Not synced yet';
-      if (state.error) message(state.provider, state.error, true);
-      else if (state.progress) message(state.provider, state.progress);
+      const line = card.querySelector('[data-last-sync]');
+      line.textContent = window.BarbellisticsLocalSyncStatus.sourceLine(state);
+      if (state.lastSync) line.title = `Last successful sync: ${new Date(state.lastSync).toLocaleString()}`;
+      card.querySelector('[data-full-sync]')?.toggleAttribute('hidden', !state.connected);
+      card.querySelectorAll('[data-full-sync]').forEach(button => { button.disabled = active || _usingSampleData; });
+      if (active && state.progress) message(state.provider, state.progress);
+      else if (!active && !busy.has(state.provider) && state.error && state.connected) {
+        const retry = ['auth', 'locked'].includes(state.errorKind) ? ' Automatic sync is paused until you reconnect.'
+          : state.nextAutoAt ? ` Automatic sync tries again at ${new Date(state.nextAutoAt).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}.` : '';
+        message(state.provider, `${state.error}${retry}`, true);
+      }
     }
+    const auto = document.getElementById('local-auto-sync');
+    if (auto) { auto.checked = window.BarbellisticsLocalSync.snapshot().autoEnabled; auto.disabled = _usingSampleData; }
   }
   function action(label, handler, attribute) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary'; button.textContent = label;
@@ -75,39 +87,39 @@
       finally { polling = false; }
     }, 1500);
     try {
-      message(name, 'Connecting…'); await refreshStatus();
+      message(name, kind === 'syncing' ? 'Starting sync…' : 'Connecting…'); await refreshStatus();
       await operation(() => generations.get(name) === generation && !_usingSampleData);
-    } catch (error) { await bridge.cancelProvider(name).catch(() => {}); message(name, error.message, true); }
+    } catch (error) {
+      // A "busy" refusal belongs to another operation (often an automatic sync); never cancel that one.
+      if (!/busy/i.test(clean(error))) await bridge.cancelProvider(name).catch(cancelError => console.error(`Could not cancel ${name}:`, cancelError));
+      message(name, sync().isCanceled(error) ? 'Canceled. Saved workouts remain.' : clean(error), !sync().isCanceled(error));
+    }
     finally { busy.delete(name); operations.delete(name); clearInterval(poll); await refreshStatus().catch(window.BarbellisticsLocalUI.showError); }
   }
   async function connect(name) {
     const card = document.getElementById(`local-provider-${name}`);
     const input = {};
     card.querySelectorAll('[data-credential]').forEach(field => { input[field.dataset.credential] = field.value.trim(); if (field.type === 'password') field.value = ''; });
+    let connected = false;
     await run(name, async current => {
       await bridge.connectProvider(name, input);
-      if (current()) message(name, 'Connected. Choose Sync workouts to download your history.');
+      connected = current();
+      if (connected) message(name, 'Connected. Downloading your history now…');
     });
+    // Download straight away: connecting is only useful once the history is here.
+    if (connected) await syncNow(name, 'full');
   }
-  async function sync(name) {
+  async function syncNow(name, mode = 'manual') {
     await run(name, async current => {
-      message(name, 'Downloading workout history…');
-      const { ticket, records } = await bridge.prepareProviderSync(name);
-      if (!current()) { await bridge.cancelProvider(name); return; }
-      let workouts;
-      if (name === 'hevy') {
-        workouts = parseHevyWorkouts(records);
-      } else if (name === 'liftosaur') {
-        workouts = records.map(record => {
-          const parsed = parseLiftoHistory(record.text);
-          if (parsed.length !== 1) throw new Error('A Liftosaur workout could not be read. Nothing was imported.');
-          return { ...parsed[0], _providerId:String(record.id) };
-        });
-      } else workouts = records;
-      if (!current()) { await bridge.cancelProvider(name); return; }
-      const result = await bridge.commitProviderSync(name, ticket, workouts);
-      await window.BarbellisticsLocalUI.reloadSavedData();
-      message(name, result.warning || `Synced ${result.count.toLocaleString()} workout${result.count === 1 ? '' : 's'}. Matching source IDs were updated.`);
+      message(name, mode === 'full' ? 'Downloading your full history…' : 'Downloading new workouts…');
+      const { results } = await sync().syncAll(mode, [name]);
+      const result = results[name];
+      if (!current() || !result) return;
+      if (result.error) throw new Error(result.error);
+      const parts = [result.added ? `${result.added.toLocaleString()} new` : 'nothing new'];
+      if (result.updated) parts.push(`${result.updated.toLocaleString()} updated`);
+      const scope = result.lastResult?.scope === 'recent' ? 'recent activities' : 'full history';
+      message(name, result.warning || `Synced: ${parts.join(', ')} (checked ${result.count.toLocaleString()} workout${result.count === 1 ? '' : 's'} in your ${scope}).`);
     }, 'syncing');
   }
   async function cancel(name) {
@@ -121,7 +133,10 @@
   }
   function setup() {
     const section = document.createElement('section'); section.id = 'local-connections'; section.className = 'settings-section';
-    section.innerHTML = '<h3>Connected apps</h3><p class="local-note">Bring your history together. Sync reads your workouts and saves them on this computer. Nothing is written back to a provider. Keys stay in protected storage and are excluded from backups.</p><div class="local-provider-grid"></div>';
+    section.innerHTML = '<h3>Connected apps</h3><p class="local-note">Bring your history together. Sync reads your workouts and saves them on this computer. Nothing is written back to a provider. Keys stay in protected storage and are excluded from backups.</p><label class="local-auto-sync"><input type="checkbox" id="local-auto-sync" checked><span><strong>Sync automatically</strong><small>When the app opens, when you come back to it, and every hour while it is open. Sync now on Overview (⌘R) works any time.</small></span></label><div class="local-provider-grid"></div>';
+    section.querySelector('#local-auto-sync').addEventListener('change', event => {
+      sync().setAutoEnabled(event.target.checked).catch(window.BarbellisticsLocalUI.showError);
+    });
     const descriptions = {
       hevy:'Requires Hevy Pro. Create a personal API key on the Hevy developer page, then paste it here.',
       liftosaur:'Requires Liftosaur Premium. Open Liftosaur → Settings → API Keys → Create API Key.',
@@ -142,7 +157,7 @@
           'Choose Setup help to open Strava’s My API Application page, and sign in.',
           'Create an application. Any name works, for example “My Barbellistics”. Set Website to https://www.barbellistics.com and Authorization Callback Domain to 127.0.0.1.',
           'Copy the Client ID and Client Secret from that page into the fields below.',
-          'Choose Connect in browser and approve access. Back here, choose Sync workouts.',
+          'Choose Connect in browser and approve access. Your history downloads straight away, then keeps syncing by itself.',
         ]) { const item = document.createElement('li'); item.textContent = text; steps.append(item); }
         intro.after(steps);
       }
@@ -162,8 +177,14 @@
       const tools = card.querySelector('.local-tools');
       const connectButton = action(name === 'strava' ? 'Connect in browser' : 'Save and test key', () => {}, 'data-connect');
       connectButton.type = 'submit'; connectButton.onclick = null;
-      tools.append(connectButton, action('Sync workouts', () => sync(name), 'data-sync'), action('Cancel', () => cancel(name), 'data-cancel'),
+      tools.append(connectButton, action('Sync now', () => syncNow(name), 'data-sync'), action('Cancel', () => cancel(name), 'data-cancel'),
         action('Disconnect', () => disconnect(name), 'data-disconnect'), action('Setup help', () => bridge.openProviderHelp(name)));
+      if (name === 'strava') {
+        // Routine Strava syncs read the last 30 days; a full pass also runs weekly by itself.
+        const full = action('Re-download full history', () => syncNow(name, 'full'), 'data-full-sync');
+        full.hidden = true; full.title = 'Strava normally re-reads only the last 30 days of activities. Use this after editing older activities on Strava.';
+        tools.append(full);
+      }
       card.querySelector('form').onsubmit = event => { event.preventDefault(); connect(name).catch(window.BarbellisticsLocalUI.showError); };
       section.querySelector('.local-provider-grid').append(card);
     }
@@ -172,7 +193,7 @@
     strong.textContent = 'Strong uses CSV export: Settings → Export Strong Data (iOS), or Export Data (Android). Import below, choosing the weight unit in your export. Import it again to update your history; Strong has no connected sync here.';
     section.append(strong);
     document.getElementById('settings-sources').prepend(section);
-    refreshStatus().catch(window.BarbellisticsLocalUI.showError);
+    sync().subscribe(renderStatus);
   }
   window.BarbellisticsLocalIntegrations = { setup, load, rows, remove, refreshStatus, updateSourceFilters };
 })();

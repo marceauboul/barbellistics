@@ -220,3 +220,74 @@ test('Strava denial, incomplete scope, cancel and timeout clean up the temporary
     await assert.rejects(localGet(callback),/ECONNREFUSED/);
   }
 });
+test('sync reports new, updated and unchanged workouts and records status without reading credentials', async () => {
+  let pageRows = [RAW];
+  const { service:s, store, vaults } = service(async (url, options) => { options.onResponse?.(200,{}); return pageRows; },
+    { strava:{ clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600 } });
+  let prepared = await s.prepare('strava','full');
+  let result = await s.commit('strava', prepared.ticket, prepared.records);
+  assert.deepEqual([result.added,result.updated,result.unchanged],[1,0,0]);
+  assert.equal(result.newest[0].name,'Morning run');
+  pageRows = [{ ...RAW, name:'Renamed run' }, { ...RAW, id:18, start_date:'2026-11-30T10:00:00Z' }];
+  prepared = await s.prepare('strava','manual');
+  result = await s.commit('strava', prepared.ticket, prepared.records);
+  assert.deepEqual([result.added,result.updated,result.unchanged],[1,1,0]);
+  vaults.strava.read = async () => { throw new Error('status must not decrypt'); };
+  const status = (await s.status()).find(x => x.provider === 'strava');
+  assert.equal(status.savedCount,2); assert.equal(status.lastResult.added,1); assert.ok(status.lastSync);
+  assert.equal(JSON.stringify(await s.status()).includes('access-token'),false);
+  assert.equal(store.syncState('strava').lastFullSync !== undefined,true);
+});
+test('Strava routine syncs read only recent activities; a full pass runs when asked or weekly', async () => {
+  const calls = [];
+  const { service:s, store } = service(async (url, options) => { calls.push(url); options.onResponse?.(200,{}); return [RAW]; },
+    { strava:{ clientId:'123',clientSecret:'client-secret',accessToken:'access-token',refreshToken:'refresh-token',expiresAt:Date.now()/1000+3600 } });
+  let prepared = await s.prepare('strava','manual'); assert.equal(prepared.scope,'full'); await s.commit('strava',prepared.ticket,prepared.records);
+  prepared = await s.prepare('strava','manual'); assert.equal(prepared.scope,'recent');
+  const after = Number(new URL(calls.at(-1)).searchParams.get('after'));
+  assert.equal(after, Math.floor((Date.parse(RAW.start_date) - 30*86400000)/1000));
+  await s.commit('strava',prepared.ticket,prepared.records);
+  assert.equal((await s.prepare('strava','full')).scope,'full'); s.pending.clear();
+  store.saveSyncState('strava',{ lastFullSync:new Date(Date.now()-8*86400000).toISOString() });
+  assert.equal((await s.prepare('strava','manual')).scope,'full');
+});
+test('automatic sync runs only when due, backs off after failures and stops on a refused key', async () => {
+  let status = 200;
+  const { service:s, store } = service(async (url, options) => {
+    if (status !== 200) throw Object.assign(new Error('Provider denied access.'), { status });
+    return { page:1,page_count:1,workouts:[] };
+  }, { hevy:{ key:'synthetic-hevy-key' } });
+  assert.equal(s.autoDue('hevy'),true);
+  let prepared = await s.prepare('hevy','auto'); await s.commit('hevy',prepared.ticket,[]);
+  assert.deepEqual(await s.prepare('hevy','auto'),{ skipped:true });
+  store.saveSyncState('hevy',{ lastSuccess:new Date(Date.now()-2*3600000).toISOString() });
+  status = 500;
+  await assert.rejects(s.prepare('hevy','auto'));
+  let state = store.syncState('hevy'); assert.equal(state.errorKind,'error'); assert.equal(state.failCount,1);
+  assert.ok(Date.parse(state.nextAutoAt) - Date.now() > 14*60000);
+  assert.deepEqual(await s.prepare('hevy','auto'),{ skipped:true });
+  status = 401; await assert.rejects(s.prepare('hevy','manual'));
+  state = store.syncState('hevy'); assert.equal(state.errorKind,'auth'); assert.equal(s.autoDue('hevy'),false);
+  // A busy refusal is not a failure and never cancels the running sync.
+  s.active.set('hevy', new AbortController());
+  await assert.rejects(s.prepare('hevy','manual'), /busy/); assert.equal(store.syncState('hevy').failCount, state.failCount);
+  s.active.delete('hevy');
+  status = 200; await s.connect('hevy',{ key:'synthetic-hevy-key' });
+  assert.equal(store.syncState('hevy').errorKind,null); assert.equal(s.autoDue('hevy'),true);
+});
+test('a refreshed Strava token is kept even when the sync is canceled during the refresh', async () => {
+  const controller = new AbortController();
+  const { service:s, vaults } = service(async url => {
+    if (url.includes('/oauth/token')) { controller.abort(); return { access_token:'new-access-token',refresh_token:'new-refresh-token',expires_at:Date.now()/1000+3600 }; }
+    return [];
+  }, { strava:{ clientId:'123',clientSecret:'client-secret',accessToken:'old-access',refreshToken:'old-refresh',expiresAt:0 } });
+  const saved = await vaults.strava.read();
+  await s.stravaToken(saved, controller.signal);
+  assert.equal(vaults.strava.value.refreshToken,'new-refresh-token');
+});
+test('a key that cannot be unlocked is reported as locked, not as the provider refusing access', async () => {
+  const { service:s, store, vaults } = service(async () => ({ page:1,page_count:1,workouts:[] }), { hevy:{ key:'synthetic-hevy-key' } });
+  vaults.hevy.read = async () => { throw new Error('The saved credentials could not be unlocked.'); };
+  await assert.rejects(s.prepare('hevy','manual'), /unlocked/);
+  assert.equal(store.syncState('hevy').errorKind,'locked'); assert.equal(s.autoDue('hevy'),false);
+});

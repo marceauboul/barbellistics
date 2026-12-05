@@ -1,5 +1,5 @@
 // SQLite changes are ordered, backed up before the first change, and atomic.
-// The current release retains schema 1. Future changes append a numbered step.
+// Each change appends a numbered step.
 const { mkdirSync, chmodSync, existsSync, statSync } = require('node:fs');
 const { join, dirname } = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -7,7 +7,9 @@ const MIGRATIONS = [{ version:1, sql:`CREATE TABLE IF NOT EXISTS workouts (
   source TEXT NOT NULL, source_id TEXT NOT NULL, workout_date TEXT NOT NULL,
   data TEXT NOT NULL, PRIMARY KEY (source, source_id));
   CREATE INDEX IF NOT EXISTS workouts_date ON workouts(workout_date);
-  CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);` }];
+  CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);` },
+// Non-secret sync bookkeeping (last result, errors, backoff). Never exported or restored.
+{ version:2, sql:`CREATE TABLE IF NOT EXISTS sync_state (provider TEXT PRIMARY KEY, data TEXT NOT NULL);` }];
 const SCHEMA_VERSION = MIGRATIONS.at(-1).version;
 
 function migrate(db, file, { migrations = MIGRATIONS, existed = existsSync(file) && statSync(file).size>0 } = {}) {

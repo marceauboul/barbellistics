@@ -47,7 +47,7 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   getProviderStatus: () => ipcRenderer.invoke('local:providers:status'),
   getActivityDetails: (id, kind) => ipcRenderer.invoke('local:providers:activity-details', id, kind),
   connectProvider: (name, input) => ipcRenderer.invoke('local:providers:connect', name, input),
-  prepareProviderSync: name => ipcRenderer.invoke('local:providers:prepare', name),
+  prepareProviderSync: (name, mode) => ipcRenderer.invoke('local:providers:prepare', name, mode),
   commitProviderSync: (name, ticket, workouts) => ipcRenderer.invoke('local:providers:commit', name, ticket, workouts),
   removeProvider: name => ipcRenderer.invoke('local:providers:remove', name),
   cancelProvider: name => ipcRenderer.invoke('local:providers:cancel', name),

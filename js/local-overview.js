@@ -198,8 +198,13 @@
   let evidenceWorkouts = [];
   let recentWorkouts = [];
   let dayWorkouts = [];
+  // The Workout Calendar (type colours, effort shading, type filter) lives in the shared markup.
+  // Overview hosts that one card, full width, instead of drawing a second calendar.
+  const calendarCard = tab.querySelector(':scope > .cal-outer');
+  calendarCard?.classList.add('glance-calendar');
+  const dayPicker = Object.assign(document.createElement('div'), {className:'glance-day-picker', hidden:true});
+  calendarCard?.append(dayPicker);
   let rhythmMetric = 'sessions';
-  let calendarOpen = false;
   let comparisonWindow = '';
   let timeComparisonIndex = -1;
   let weightComparisonIndex = -1;
@@ -218,9 +223,6 @@
   const atNoon = day => new Date(`${day}T12:00:00`);
   const date = (day, weekday) => atNoon(day).toLocaleDateString(undefined,
     {weekday, month:'short', day:'numeric', year:'numeric'});
-  const calendarDayNumber = new Intl.DateTimeFormat(undefined, {day:'numeric'});
-  const calendarMonth = new Intl.DateTimeFormat(undefined, {month:'short'});
-  const calendarWeekday = new Intl.DateTimeFormat(undefined, {weekday:'short'});
   const rhythmDate = new Intl.DateTimeFormat(undefined, {month:'short',day:'numeric'});
   const rhythmMonth = new Intl.DateTimeFormat(undefined, {month:'short',year:'2-digit'});
   function approximateTime(minutes) {
@@ -237,24 +239,6 @@
     if (ratio < 0.75) return `About half of ${example.name}`;
     if (ratio < 1.5) return `About ${example.name}`;
     return `About ${roundWeight.format(Math.round(ratio))} × ${example.name}`;
-  }
-  function renderCalendarDays(model) {
-    const active = new Set(model.current.dayKeys);
-    const end = model.days > 84 && model.latest ? dayOf(model.latest) : model.end;
-    const start = model.days > 84 ? [model.start, offset(end,-83)].sort().at(-1) : model.start;
-    const startColumn = (atNoon(start).getDay() + 6) % 7;
-    const weekdays = Array.from({length:7}, (_, i) =>
-      `<span class="glance-weekday" aria-hidden="true">${calendarWeekday.format(atNoon(offset(start,i-startColumn)))}</span>`).join('');
-    const cells = Array.from({length:span(start,end)}, (_, i) => {
-      const day = offset(start,i), label = date(day,'long'), displayDate = atNoon(day);
-      const cell = `<time datetime="${day}"><span class="glance-day-number">${calendarDayNumber.format(displayDate)}</span><span class="glance-day-month">${calendarMonth.format(displayDate)}</span></time>`;
-      const column = i === 0 ? ` style="grid-column:${startColumn+1}"` : '';
-      return active.has(day)
-        ? `<button type="button" class="glance-day is-recorded" data-overview-day="${day}" title="${label}" aria-label="Open workouts from ${label}"${column}>${cell}</button>`
-        : `<span class="glance-day" title="${label} · no workout recorded"${column}>${cell}</span>`;
-    }).join('');
-    const caption = start !== model.start || end !== model.end ? `<p>Calendar shows ${date(start)} – ${date(end)}.</p>` : '';
-    return `${caption}<div class="glance-days" role="group" aria-label="Training calendar">${weekdays}${cells}</div>`;
   }
   function renderRhythm(model) {
     const {unit, buckets} = model.timeline;
@@ -291,15 +275,17 @@
           rhythm.querySelector(`[data-rhythm-metric="${rhythmMetric}"]`).focus();
           return;
         }
-        const day = e.target.closest('[data-overview-day]');
+        const day = e.target.closest('.glance-calendar [data-goto-date]');
         if (day) {
-          dayWorkouts = allWorkouts.filter(w => dayOf(w) === day.dataset.overviewDay);
+          // Stay on Overview: one workout opens directly, several offer a choice.
+          e.stopPropagation();
+          dayWorkouts = allWorkouts.filter(w => dayOf(w) === day.dataset.gotoDate);
           if (dayWorkouts.length === 1) {
             window.BarbellisticsLocalUI.openEvidence(dayWorkouts);
           } else if (dayWorkouts.length > 1) {
             const picker = panel.querySelector('.glance-day-picker');
             picker.hidden = false;
-            picker.innerHTML = `<p>Workouts on ${date(day.dataset.overviewDay,'long')}</p>${dayWorkouts.map((w,i)=>`<button type="button" data-day-workout="${i}">${escape(w.dayName || w.name || 'Workout')}</button>`).join('')}`;
+            picker.innerHTML = `<p>Workouts on ${date(day.dataset.gotoDate,'long')}</p>${dayWorkouts.map((w,i)=>`<button type="button" data-day-workout="${i}">${escape(w.dayName || w.name || 'Workout')}</button>`).join('')}`;
             picker.querySelector('button')?.focus();
           }
           return;
@@ -345,7 +331,6 @@
       previousRange: previousRange && dayRange(previousRange),
     });
     overviewModel = model;
-    calendarOpen = panel.querySelector('.glance-calendar')?.open ?? calendarOpen;
     const {days} = model;
     const current = model.current, previous = model.previous;
     const windowKey = `${activePeriod}|${model.start}|${model.end}`;
@@ -392,8 +377,10 @@
       : 'Choose a dated period to compare your progress.';
     const reviewCount = count => count === 1 ? 'workout' : 'workouts';
     const reviewYear = window.BarbellisticsYearReview?.defaultYear(allWorkouts);
-    panel.innerHTML = `<div class="athlete-overview-heading"><div><h2>Your training story</h2>${_usingSampleData ? '<p class="athlete-overview-eyebrow">SAMPLE LIBRARY</p>' : ''}</div></div>
-      <section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">TRAINING SUMMARY</p><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
+    // The toolbar already names the page, so the panel opens straight on the summary.
+    // Keep the calendar card attached while the panel is rebuilt; it moves back into its slot below.
+    if (calendarCard) tab.append(calendarCard);
+    panel.innerHTML = `<section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">TRAINING SUMMARY</p><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
       <div class="athlete-overview-metrics">
         <article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article>
         <article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article>
@@ -402,10 +389,7 @@
       <div class="glance-activity">
         <section class="athlete-overview-card glance-rhythm">${renderRhythm(model)}</section>
         <section class="athlete-overview-card glance-split"><h3>How you trained</h3><p>${current.count} recorded ${current.count===1?'session':'sessions'}</p>${mix ? `<ul class="athlete-overview-mix">${mix}</ul>` : '<p>No sessions in this period.</p>'}</section>
-        <details class="athlete-overview-card glance-calendar"${calendarOpen ? ' open' : ''}>
-          <summary><strong>Days you showed up</strong><span>${current.days} / ${days} days</span></summary>
-          ${renderCalendarDays(model)}<div class="glance-day-picker" hidden></div><p>Select a highlighted date to open its workouts.</p>
-        </details>
+        <div id="glance-calendar-slot"></div>
       </div>
       <div class="athlete-overview-details">
         <section class="athlete-overview-card"><p class="athlete-overview-eyebrow">YOUR WINS</p><h3>What changed</h3>
@@ -427,10 +411,19 @@
           <article class="glance-fun-card" data-comparison-index="${weightComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${weightExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">WEIGHT, REIMAGINED</span><strong>${current.loadedSets ? reimagine(current.loadKg,weightExample) : 'No weighted sets recorded yet'}</strong><small>${current.loadedSets ? `Based on ${weightExample.assumption}. ~${roundWeight.format(displayWeight(current.loadKg))} ${dispUnit()} across ${current.loadedSets} weighted ${current.loadedSets===1?'set':'sets'}.` : 'Log weighted sets with units to see a comparison.'}</small></div></article>
         </div>
       </section>`;
+    const slot = panel.querySelector('#glance-calendar-slot');
+    if (calendarCard && slot) {
+      slot.replaceWith(calendarCard);
+      dayPicker.hidden = true;
+      dayPicker.replaceChildren();
+      renderCalendar(getFilteredWorkouts());
+    }
   }
 
   const renderTab = _renderForTab;
   _renderForTab = function (name, filtered) {
+    // Sample data and returning to real data both pass through here; keep sync status in step.
+    if (window.BarbellisticsLocalSync) window.BarbellisticsLocalSyncStatus.render(window.BarbellisticsLocalSync.snapshot());
     if (name === 'overview') return render();
     renderTab(name, filtered);
     if (name === 'volume' && filtered.length) {

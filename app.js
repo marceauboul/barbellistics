@@ -3684,6 +3684,12 @@ function renderWeeklyCharts(fw) {
 // ─────────────────────────────────────────────────────────────
 // RENDER — CALENDAR (monthly grid)
 // ─────────────────────────────────────────────────────────────
+// "Wednesday, November 25, 2026" for a YYYY-MM-DD calendar day, read in local time.
+function _calDayLabel(ds) {
+  const [y, m, d] = ds.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+}
+
 function renderCalendar(fw) {
   // Use all workouts for context (out-of-period days still shown, just dimmed)
   const allSrc = allWorkouts.length ? allWorkouts : fw;
@@ -3775,7 +3781,7 @@ function renderCalendar(fw) {
         innerHtml = displayLabel;
       }
 
-      return `<div class="cal-day ${extraCls}${singleCls} ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${escapeHtml(tip)}"${clickable ? ` data-goto-date="${ds}" style="cursor:pointer"` : ''}>${innerHtml}</div>`;
+      return `<div class="cal-day ${extraCls}${singleCls} ${cls}${dimDay ? ' cal-dim' : ''}${oopClass}" data-tip="${escapeHtml(tip)}"${clickable ? ` data-goto-date="${ds}" role="button" tabindex="0" aria-label="Open workouts from ${escapeHtml(_calDayLabel(ds))}" style="cursor:pointer"` : ''}>${innerHtml}</div>`;
     } else {
       const dimRest = calTypeFilter !== 'all' && calTypeFilter !== 'rest';
       const oopClass = !inPeriod ? ' cal-oop' : '';
@@ -3785,7 +3791,7 @@ function renderCalendar(fw) {
   }
 
   // Use weekly view for short periods
-  const useWeekly = activePeriod === 'this-week' || activePeriod === 'last-week' || activePeriod === 28;
+  const useWeekly = activePeriod === 'this-week' || activePeriod === 'last-week' || activePeriod === 7 || activePeriod === 28;
 
   let html;
 
@@ -3821,7 +3827,10 @@ function renderCalendar(fw) {
     while (cur <= weekEnd) {
       const wkLabelStart = cur.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const wkEndDate = new Date(cur); wkEndDate.setDate(wkEndDate.getDate() + 6);
-      const wkLabelEnd = wkEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      // "Nov 23–29" within a month, "Nov 30–Dec 6" across two, so the label fits its column.
+      const wkLabelEnd = wkEndDate.getMonth() === cur.getMonth()
+        ? String(wkEndDate.getDate())
+        : wkEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
       html += `<div class="cal-week-row${noLabel ? ' no-label' : ''}">`;
       if (!noLabel) html += `<div class="cal-wk-label">${wkLabelStart}–${wkLabelEnd}</div>`;
@@ -9089,7 +9098,7 @@ function _populateCmpFilters(ws) {
   if (pillsCont && !pillsCont.dataset.init) {
     pillsCont.dataset.init = '1';
     const groups = Object.keys(MUSCLE_COLORS);
-    let h = '<button class="cmp-muscle-pill' + (!_cmpMuscleFilter ? ' active' : '') + '" onclick="setCmpMuscleFilter(\'\',this)" style="' + (!_cmpMuscleFilter ? 'background:var(--text);color:var(--bg)' : '') + '">All</button>';
+    let h = '<button class="cmp-muscle-pill' + (!_cmpMuscleFilter ? ' active' : '') + '" onclick="setCmpMuscleFilter(\'\',this)">All</button>';
     for (const g of groups) {
       const c = MUSCLE_COLORS[g];
       const isAct = _cmpMuscleFilter === g;
@@ -10037,6 +10046,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-goto-date]');
     if (el) gotoWorkout(el.dataset.gotoDate);
+  });
+  // Calendar days are focusable; Enter and Space open them like a click.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest?.('[data-goto-date][role="button"]');
+    if (!el) return;
+    e.preventDefault();
+    el.click();
   });
 
   // Apply default theme (will be overridden by Supabase prefs after login)

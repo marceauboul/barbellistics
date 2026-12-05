@@ -49,6 +49,31 @@ test('overview opens the year in review, which closes with Escape and returns fo
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
 });
 
+test('the close button is clickable over the window drag area and buttons show hover', async ({ page }) => {
+  const appRegion = selector => page.evaluate(sel => getComputedStyle(document.querySelector(sel)).getPropertyValue('-webkit-app-region'), selector);
+  const entry = page.getByRole('button', { name: `Your ${year()} in review` });
+  const restingEntry = await entry.evaluate(el => getComputedStyle(el).backgroundColor);
+  await entry.hover();
+  await expect.poll(() => entry.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(restingEntry);
+  await entry.click();
+  const dialog = page.getByRole('dialog', { name: 'Year in review' });
+  await expect(dialog).toBeVisible();
+  // Electron gives drag regions priority over content drawn on top; the open popup must opt out.
+  expect(await appRegion('#app-header')).toBe('drag');
+  expect(await appRegion('#local-year-review')).toBe('no-drag');
+  const close = dialog.getByRole('button', { name: 'Close year in review' });
+  const restingClose = await close.evaluate(el => getComputedStyle(el).backgroundColor);
+  await close.hover();
+  await expect.poll(() => close.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(restingClose);
+  await close.click();
+  await expect(dialog).toBeHidden();
+  await expect(entry).toBeFocused();
+  // Once closed, nothing covers the toolbar, so the window drags again.
+  expect(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.offsetParent !== null || getComputedStyle(el).position === 'fixed')
+    .filter(el => getComputedStyle(el).getPropertyValue('-webkit-app-region') === 'no-drag' && getComputedStyle(el).display !== 'none')
+    .filter(el => { const r = el.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; }).length)).toBe(0);
+});
+
 test('the menu command opens the review and a gain opens its exact workout', async ({ page }) => {
   await page.evaluate(() => window.__command('year-review'));
   const dialog = page.getByRole('dialog', { name: 'Year in review' });
