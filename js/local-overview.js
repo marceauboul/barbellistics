@@ -138,7 +138,7 @@
     const reps = bestChange(currentReps.best, previousReps.best,
       new Set([...currentReps.externallyLoaded, ...previousReps.externallyLoaded]));
     const distance = bestChange(longestDistances(current), longestDistances(previous));
-    const recent = [...current].sort((a,b) => dayOf(b).localeCompare(dayOf(a)) || b.date-a.date).slice(0,3);
+    const recent = [...current].sort((a,b) => dayOf(b).localeCompare(dayOf(a)) || b.date-a.date).slice(0,10);
     return {days,start,end,previousStart,previousEnd,current:summarize(current),previous:summarize(previous),
       improvements:improvements.slice(0,3), reps, distance, recent, latest:recent[0] || null,
       timeline:timeline(current,start,end),
@@ -260,6 +260,59 @@
       <button type="button" class="mtog ${isTime ? 'active' : ''}" data-rhythm-metric="time" aria-pressed="${isTime}">Time</button>
       </div></div>${model.current.count ? `<ol class="glance-rhythm-bars">${bars}</ol>` : '<p>No workouts recorded in this period.</p>'}`;
   }
+  // Recent workouts fills the height of Your Wins beside it, so neither card ends in a blank.
+  function balanceRecent(panel) {
+    const details = panel.querySelector('.athlete-overview-details');
+    const wins = details?.querySelector('.glance-wins'), recent = details?.querySelector('.glance-recent-card');
+    const list = recent?.querySelector('.glance-recent');
+    if (!list) return;
+    const items = [...list.children];
+    const sideBySide = getComputedStyle(details).gridTemplateColumns.trim().split(/\s+/).length > 1;
+    wins.style.alignSelf = recent.style.alignSelf = 'start';
+    const target = wins.offsetHeight;
+    if (!sideBySide || !target) items.splice(5).forEach(item => item.remove());
+    else while (items.length > 3 && recent.offsetHeight > target) items.pop().remove();
+    wins.style.alignSelf = recent.style.alignSelf = '';
+  }
+  // Long periods show more months than fit; arrows, a range label and edge fades say so.
+  const calScroller = calendarCard?.querySelector('.cal-scroll');
+  const calNav = Object.assign(document.createElement('div'), {className:'glance-cal-nav', hidden:true});
+  calNav.innerHTML = `<span class="glance-cal-range" aria-live="polite"></span><button type="button" class="glance-cal-step" data-cal-step="-1" aria-label="Earlier months" title="Earlier months">‹</button><button type="button" class="glance-cal-step" data-cal-step="1" aria-label="Later months" title="Later months">›</button>`;
+  if (calScroller) {
+    calScroller.before(calNav);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    calNav.addEventListener('click', event => {
+      const step = event.target.closest('[data-cal-step]');
+      if (step) calScroller.scrollBy({left:Number(step.dataset.calStep) * calScroller.clientWidth, behavior:reduced.matches ? 'auto' : 'smooth'});
+    });
+    let queued = false;
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; updateCalendarNav(); }); } };
+    calScroller.addEventListener('scroll', queue, {passive:true});
+    new ResizeObserver(queue).observe(calScroller);
+    new MutationObserver(queue).observe(calScroller, {childList:true, subtree:true});
+  }
+  const shortMonth = name => { const [month, year] = name.split(' '); return {month:month.slice(0,3), year}; };
+  function updateCalendarNav() {
+    const max = calScroller.scrollWidth - calScroller.clientWidth;
+    const months = [...calScroller.querySelectorAll('.cal-month')];
+    const scrollable = max > 2 && months.length > 1;
+    calNav.hidden = !scrollable;
+    calScroller.classList.toggle('has-before', scrollable && calScroller.scrollLeft > 2);
+    calScroller.classList.toggle('has-after', scrollable && calScroller.scrollLeft < max - 2);
+    if (!scrollable) return;
+    const left = calScroller.scrollLeft, right = left + calScroller.clientWidth;
+    const origin = calScroller.getBoundingClientRect().left - left;
+    const visible = months.filter(m => { const box = m.getBoundingClientRect(); return box.left - origin >= left - 4 && box.right - origin <= right + 4; });
+    const first = visible[0] || months[0], last = visible.at(-1) || first;
+    const earlier = months.indexOf(first), later = months.length - 1 - months.indexOf(last);
+    const a = shortMonth(first.querySelector('.cal-month-name')?.textContent || ''), b = shortMonth(last.querySelector('.cal-month-name')?.textContent || '');
+    const range = first === last ? `${a.month} ${a.year}` : a.year === b.year ? `${a.month} – ${b.month} ${b.year}` : `${a.month} ${a.year} – ${b.month} ${b.year}`;
+    const months_ = n => `${n} ${n === 1 ? 'month' : 'months'}`;
+    const more = [earlier ? `${months_(earlier)} earlier` : '', later ? `${months_(later)} later` : ''].filter(Boolean).join(' · ');
+    calNav.querySelector('.glance-cal-range').textContent = more ? `${range} · ${more}` : range;
+    calNav.querySelector('[data-cal-step="-1"]').disabled = !earlier;
+    calNav.querySelector('[data-cal-step="1"]').disabled = !later;
+  }
   let overviewModel;
   function render() {
     let panel = document.getElementById('athlete-overview');
@@ -380,29 +433,13 @@
     // The toolbar already names the page, so the panel opens straight on the summary.
     // Keep the calendar card attached while the panel is rebuilt; it moves back into its slot below.
     if (calendarCard) tab.append(calendarCard);
-    panel.innerHTML = `<section class="glance-hero" aria-label="Training summary"><div class="glance-hero-copy"><p class="glance-kicker">TRAINING SUMMARY</p><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></section>
+    const syncStrip = document.getElementById('local-sync-strip');
+    if (syncStrip) tab.prepend(syncStrip);
+    panel.innerHTML = `<section class="glance-hero" aria-label="Training summary"><div class="glance-hero-top"><p class="glance-kicker">TRAINING SUMMARY</p><div id="glance-sync-slot"></div></div><div class="glance-hero-body"><div class="glance-hero-copy"><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></div></section>
       <div class="athlete-overview-metrics">
         <article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article>
         <article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article>
         <article><span>Time recorded</span><strong>${current.timed ? approximateTime(current.minutes) : '—'}</strong><small>${current.timed} of ${current.count} sessions have duration${model.missingDuration ? ' · incomplete' : ''}</small></article>
-      </div>
-      <div class="glance-activity">
-        <section class="athlete-overview-card glance-rhythm">${renderRhythm(model)}</section>
-        <section class="athlete-overview-card glance-split"><h3>How you trained</h3><p>${current.count} recorded ${current.count===1?'session':'sessions'}</p>${mix ? `<ul class="athlete-overview-mix">${mix}</ul>` : '<p>No sessions in this period.</p>'}</section>
-        <div id="glance-calendar-slot"></div>
-      </div>
-      <div class="athlete-overview-details">
-        <section class="athlete-overview-card"><p class="athlete-overview-eyebrow">YOUR WINS</p><h3>What changed</h3>
-          ${wins ? `<ul class="athlete-overview-results">${wins}</ul>` : `<p class="athlete-overview-empty">${noWins}</p>`}
-          ${model.missingSets ? `<p>${model.missingSets} lifting ${model.missingSets===1?'session lacks':'sessions lack'} logged sets.</p>` : ''}
-          <button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button>
-        </section>
-        <section class="athlete-overview-card"><h3>Recent workouts</h3>
-          ${recent ? `<ul class="glance-recent">${recent}</ul>` : '<p>No workouts recorded in this window.</p>'}
-          ${model.reviewCategories ? `<p><button type="button" class="btn btn-secondary" data-overview-review="category">Review ${model.reviewCategories} ${reviewCount(model.reviewCategories)} with uncertain categories</button></p>` : ''}
-          ${model.reviewDuplicates ? `<p><button type="button" class="btn btn-secondary" data-overview-review="duplicate">Review ${model.reviewDuplicates} ${reviewCount(model.reviewDuplicates)} for duplicates</button></p>` : ''}
-          <button type="button" class="btn btn-secondary" data-overview-tab="workouts">View all workouts</button>
-        </section>
       </div>
       <section class="glance-story" aria-label="Fun comparisons">
         <h3>Training reimagined</h3>
@@ -410,7 +447,28 @@
           <article class="glance-fun-card" data-comparison-index="${timeComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${timeExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">TIME, REIMAGINED</span><strong>${current.timed ? reimagine(current.minutes,timeExample) : 'No recorded time yet'}</strong><small>${current.timed ? `Based on ${timeExample.assumption}${model.missingDuration ? ' · recorded time is incomplete' : ''}.` : 'Add workout duration to see a comparison.'}</small></div></article>
           <article class="glance-fun-card" data-comparison-index="${weightComparisonIndex}"><span class="glance-fun-icon" aria-hidden="true">${weightExample.icon}</span><div class="glance-fun-content"><span class="glance-fun-label">WEIGHT, REIMAGINED</span><strong>${current.loadedSets ? reimagine(current.loadKg,weightExample) : 'No weighted sets recorded yet'}</strong><small>${current.loadedSets ? `Based on ${weightExample.assumption}. ~${roundWeight.format(displayWeight(current.loadKg))} ${dispUnit()} across ${current.loadedSets} weighted ${current.loadedSets===1?'set':'sets'}.` : 'Log weighted sets with units to see a comparison.'}</small></div></article>
         </div>
-      </section>`;
+      </section>
+      <div class="glance-activity">
+        <section class="athlete-overview-card glance-rhythm">${renderRhythm(model)}</section>
+        <section class="athlete-overview-card glance-split"><h3>How you trained</h3><p>${current.count} recorded ${current.count===1?'session':'sessions'}</p>${mix ? `<ul class="athlete-overview-mix">${mix}</ul>` : '<p>No sessions in this period.</p>'}</section>
+        <div id="glance-calendar-slot"></div>
+      </div>
+      <div class="athlete-overview-details">
+        <section class="athlete-overview-card glance-wins"><p class="athlete-overview-eyebrow">YOUR WINS</p><h3>What changed</h3>
+          ${wins ? `<ul class="athlete-overview-results">${wins}</ul>` : `<p class="athlete-overview-empty">${noWins}</p>`}
+          ${model.missingSets ? `<p>${model.missingSets} lifting ${model.missingSets===1?'session lacks':'sessions lack'} logged sets.</p>` : ''}
+          <button type="button" class="btn btn-secondary" data-overview-tab="progress">Explore strength progress</button>
+        </section>
+        <section class="athlete-overview-card glance-recent-card"><h3>Recent workouts</h3>
+          ${recent ? `<ul class="glance-recent">${recent}</ul>` : '<p>No workouts recorded in this window.</p>'}
+          ${model.reviewCategories ? `<p><button type="button" class="btn btn-secondary" data-overview-review="category">Review ${model.reviewCategories} ${reviewCount(model.reviewCategories)} with uncertain categories</button></p>` : ''}
+          ${model.reviewDuplicates ? `<p><button type="button" class="btn btn-secondary" data-overview-review="duplicate">Review ${model.reviewDuplicates} ${reviewCount(model.reviewDuplicates)} for duplicates</button></p>` : ''}
+          <button type="button" class="btn btn-secondary" data-overview-tab="workouts">View all workouts</button>
+        </section>
+      </div>`;
+    const syncSlot = panel.querySelector('#glance-sync-slot');
+    if (syncStrip && syncSlot) syncSlot.replaceWith(syncStrip);
+    balanceRecent(panel);
     const slot = panel.querySelector('#glance-calendar-slot');
     if (calendarCard && slot) {
       slot.replaceWith(calendarCard);
