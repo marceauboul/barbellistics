@@ -431,6 +431,8 @@
 
   const renderTab = _renderForTab;
   _renderForTab = function (name, filtered) {
+    // Sample data and returning to real data both pass through here; keep sync status in step.
+    if (window.BarbellisticsLocalSync) window.BarbellisticsLocalSyncStatus.render(window.BarbellisticsLocalSync.snapshot());
     if (name === 'overview') return render();
     renderTab(name, filtered);
     if (name === 'volume' && filtered.length) {

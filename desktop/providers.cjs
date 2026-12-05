@@ -11,7 +11,24 @@ const HELP = {
   strong: 'https://help.strongapp.io/article/235-export-workout-data',
 };
 const MAX_RECORDS = 10000;
-const canceled = () => new Error('Connection or sync canceled. No workouts were imported.');
+const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+// Automatic sync policy lives here, not in the page: a source is synced again
+// once it is this old, and failures back off so provider limits are respected.
+const AUTO_SYNC_AFTER = HOUR;
+const FULL_SYNC_EVERY = 7 * DAY; // Strava quick syncs read recent activities only; a weekly full pass catches older edits.
+const QUICK_OVERLAP = 30 * DAY;
+const TICKET_LIFETIME = 5 * MINUTE;
+const MODES = ['auto', 'manual', 'full'];
+const canceled = () => Object.assign(new Error('Connection or sync canceled. No workouts were imported.'), { canceled: true });
+function errorKind(error) {
+  if (error.canceled) return 'canceled';
+  if (error.busy) return 'busy';
+  if (error.locked) return 'locked'; // The saved key could not be unlocked on this computer.
+  if ([401, 403].includes(error.status) || error.auth) return 'auth';
+  if (error.status === 429 || error.rateLimited) return 'rate';
+  if (error.offline) return 'offline';
+  return 'error';
+}
 function provider(value) { if (!PROVIDERS.includes(value)) throw new Error('Unknown workout provider.'); return value; }
 function secret(value, label = 'API key') {
   if (typeof value !== 'string' || !/^[\x21-\x7e]{8,8192}$/.test(value.trim())) throw new Error(`Paste a valid ${label}.`);
@@ -57,6 +74,7 @@ function request(url, { headers = {}, method = 'GET', body, text = false, signal
           : [401,403].includes(status) ? 'Provider denied access. Check your key, subscription or authorization, then reconnect.'
           : `Provider request failed (HTTP ${status}). Try again later.`;
         const error = new Error(message); error.status = status;
+        if (status === 429) error.retryAfter = Number(response.headers?.['retry-after']) || null;
         finish(error); return;
       }
       let size = 0; const chunks = [];
@@ -70,8 +88,8 @@ function request(url, { headers = {}, method = 'GET', body, text = false, signal
         catch { finish(new Error('Provider returned an unreadable response. No workouts were imported.')); }
       });
     });
-    req.on('error', () => finish(new Error('Could not reach the provider. Check your internet connection and try again.')));
-    timer = setTimeout(() => { finish(new Error('Provider request timed out. Try again.')); req.destroy(); }, 30000);
+    req.on('error', () => finish(Object.assign(new Error('Could not reach the provider. Check your internet connection and try again.'), { offline: true })));
+    timer = setTimeout(() => { finish(Object.assign(new Error('Provider request timed out. Try again.'), { offline: true })); req.destroy(); }, 30000);
     signal?.addEventListener('abort', abort, { once: true });
     if (body) req.write(body); req.end();
   });
@@ -105,29 +123,63 @@ function garminActivity(raw) {
 class WorkoutProviders {
   constructor(vaults, store, openExternal, transport = request) {
     this.vaults = vaults; this.store = store; this.openExternal = openExternal; this.request = transport;
-    this.active = new Map(); this.pending = new Map(); this.progress = new Map();
+    this.active = new Map(); this.pending = new Map(); this.progress = new Map(); this.kinds = new Map(); this.seeded = new Set();
   }
+  // Reads only non-secret bookkeeping from SQLite, so polling never touches the keychain.
   async status() {
     return Promise.all(PROVIDERS.map(async name => {
-      let saved, error;
-      try { if (this.vaults[name].configured()) saved = await this.vaults[name].read(); } catch (e) { error = e.message; }
-      return { provider: name, connected: this.vaults[name].configured(), lastSync: saved?.lastSync || null,
-        busy: this.active.has(name), progress: this.progress.get(name) || '', error };
+      const connected = this.vaults[name].configured();
+      const state = this.store.syncState(name) || {};
+      if (connected && !state.lastSuccess && !this.seeded.has(name)) {
+        // Versions before 0.2.11 kept the last sync time inside the credential file. Read it in
+        // the background: the Keychain may be waiting for the person to approve access.
+        this.seeded.add(name);
+        this.vaults[name].read().then(saved => {
+          if (saved.lastSync && !this.store.syncState(name)?.lastSuccess) this.store.saveSyncState(name, { lastSuccess: saved.lastSync });
+        }).catch(error => console.error(`Could not read the saved ${name} sync time:`, error.message));
+      }
+      return { provider: name, connected, busy: this.active.has(name), operation: this.kinds.get(name) || null,
+        progress: this.progress.get(name) || '', lastSync: state.lastSuccess || null, lastAttempt: state.lastAttempt || null,
+        lastResult: state.lastResult || null, lastFullSync: state.lastFullSync || null,
+        error: connected ? state.error || null : null, errorKind: connected ? state.errorKind || null : null,
+        nextAutoAt: state.nextAutoAt || null, savedCount: this.store.countWorkouts(name) };
     }));
+  }
+  // Decides whether an automatic sync is due. Manual syncs ignore staleness but never the
+  // provider's own rate limit, which stravaRead enforces from the saved budget.
+  autoDue(name, now = Date.now()) {
+    if (!this.vaults[name].configured()) return false;
+    const state = this.store.syncState(name) || {};
+    if (['auth', 'locked'].includes(state.errorKind)) return false; // Wait for the person to reconnect.
+    if (state.nextAutoAt && Date.parse(state.nextAutoAt) > now) return false;
+    const last = Date.parse(state.lastSuccess || '') || 0;
+    return now - last >= AUTO_SYNC_AFTER;
+  }
+  recordFailure(name, error) {
+    const kind = errorKind(error);
+    if (['canceled', 'busy'].includes(kind) || !this.vaults[name].configured()) return;
+    const state = this.store.syncState(name) || {}, now = Date.now();
+    const failCount = kind === 'offline' ? state.failCount || 0 : (state.failCount || 0) + 1;
+    let wait = kind === 'offline' ? 15 * MINUTE : Math.min(DAY, 15 * MINUTE * 2 ** Math.max(0, failCount - 1));
+    if (kind === 'rate') wait = Math.max(wait, (error.retryAfter || 0) * 1000, (error.until || 0) - now, 15 * MINUTE);
+    try {
+      this.store.saveSyncState(name, { lastAttempt: new Date(now).toISOString(), error: String(error.message).slice(0, 300), errorKind: kind,
+        failCount, nextAutoAt: ['auth', 'locked'].includes(kind) ? null : new Date(now + wait).toISOString() });
+    } catch (saveError) { console.error(`Could not record the ${name} sync failure:`, saveError); }
   }
   cancel(name) {
     provider(name); this.active.get(name)?.abort(); this.pending.delete(name);
   }
   cancelAll() { for (const name of PROVIDERS) this.cancel(name); }
-  async remove(name) { this.cancel(name); this.vaults[name].remove(); return { disconnected: true }; }
-  async operation(name, action) {
+  async remove(name) { this.cancel(name); this.vaults[name].remove(); this.store.saveSyncState(name, null); this.seeded.delete(name); return { disconnected: true }; }
+  async operation(name, action, kind = 'details') {
     provider(name);
-    if (this.active.has(name)) throw new Error('This provider is busy. Cancel its current operation first.');
+    if (this.active.has(name)) throw Object.assign(new Error('This provider is busy. Cancel its current operation first.'), { busy: true });
     this.pending.delete(name);
-    const controller = new AbortController(); this.active.set(name, controller);
+    const controller = new AbortController(); this.active.set(name, controller); this.kinds.set(name, kind);
     const deadline = setTimeout(() => controller.abort(), 10 * 60 * 1000);
     try { return await action(controller.signal); }
-    finally { clearTimeout(deadline); this.active.delete(name); this.progress.delete(name); }
+    finally { clearTimeout(deadline); this.active.delete(name); this.progress.delete(name); this.kinds.delete(name); }
   }
   async connect(name, input) {
     return this.operation(name, async signal => {
@@ -143,8 +195,10 @@ class WorkoutProviders {
       }
       await this.fetch(name, value, signal, true);
       await this.vaults[name].save(value, signal);
+      // A fresh key or authorization clears an earlier "reconnect" state.
+      this.store.saveSyncState(name, { error: null, errorKind: null, failCount: 0, nextAutoAt: null });
       return { connected: true };
-    });
+    }, 'connecting');
   }
   tokens(result) {
     if (!Number.isFinite(result.expires_at)) throw new Error('Strava did not return a valid token expiry.');
@@ -155,14 +209,16 @@ class WorkoutProviders {
       const result = await this.request('https://www.strava.com/oauth/token', { method:'POST', signal,
         body:new URLSearchParams({ client_id:saved.clientId, client_secret:saved.clientSecret, refresh_token:saved.refreshToken, grant_type:'refresh_token' }).toString() });
       Object.assign(saved, this.tokens(result));
-      if (!test) await this.vaults.strava.save(saved, signal);
+      // Strava may have retired the old refresh token: keep the new one even if the sync is
+      // canceled right now. Only a disconnect (vault generation change) discards it.
+      if (!test) await this.vaults.strava.save(saved);
     }
     return saved.accessToken;
   }
   async stravaRead(url, saved, signal, { detail = false, test = false } = {}) {
     const now = Date.now(), state = saved.readBudget || {};
     const until = Math.max(state.readUntil || 0, detail ? state.detailsUntil || 0 : 0);
-    if (until > now) throw new Error(`Strava API budget paused until ${new Date(until).toLocaleString()}. Saved workout details remain available.`);
+    if (until > now) throw Object.assign(new Error(`Strava API budget paused until ${new Date(until).toLocaleString()}. Saved workout details remain available.`), { rateLimited: true, until });
     // A second, conservative ceiling protects sync even when headers are absent.
     const quarter = Math.floor(now / 900000), day = Math.floor(now / 86400000);
     if (detail && ((state.quarter === quarter && state.quarterCount >= 20) || (state.day === day && state.dayCount >= 100))) throw new Error('Strava detail request budget reached. Wait for the next limit window; saved details remain available.');
@@ -174,7 +230,8 @@ class WorkoutProviders {
       return await this.request(url, { headers:{ Authorization:`Bearer ${token}` }, signal,
         onResponse:(status, headers) => { Object.assign(saved.readBudget, stravaDetails.budget(headers, status)); } });
     } finally {
-      if (!test && !signal.aborted) await this.vaults.strava.save(saved, signal);
+      // Never let a bookkeeping failure hide the request's own result or error.
+      if (!test) await this.vaults.strava.save(saved).catch(error => console.error('Could not save the Strava request budget:', error.message));
     }
   }
   async activityDetails(id, kind) {
@@ -194,7 +251,7 @@ class WorkoutProviders {
       }
     });
   }
-  async fetch(name, saved, signal, test = false) {
+  async fetch(name, saved, signal, test = false, { after = null } = {}) {
     let headers, base;
     if (name === 'strava') {
       await this.stravaToken(saved, signal, test);
@@ -209,7 +266,7 @@ class WorkoutProviders {
     const records = [], seen = new Set(); let page = 1, cursor, bytes = 0;
     while (true) {
       if (signal.aborted) throw canceled();
-      const query = name === 'hevy' ? { page, pageSize:10 } : name === 'strava' ? { page, per_page:200 }
+      const query = name === 'hevy' ? { page, pageSize:10 } : name === 'strava' ? { ...(after ? { after } : {}), page, per_page:200 }
         : name === 'garmin' ? { start:records.length, limit:99 } : { limit:200, ...(cursor != null ? { cursor } : {}) };
       const url = `${base}?${new URLSearchParams(query)}`;
       const result = name === 'strava' ? await this.stravaRead(url, saved, signal, { test }) : await this.request(url, { headers, signal });
@@ -219,14 +276,15 @@ class WorkoutProviders {
       for (const raw of rows) {
         if (!raw || raw.id == null && raw.activityId == null) throw new Error('A provider workout is missing its ID. No workouts were imported.');
         const id = String(raw.id ?? raw.activityId);
-        if (seen.has(id)) throw new Error('Provider pagination repeated a workout. Try syncing again.');
+        // A workout logged during the sync shifts page-numbered lists by one; keep the first copy.
+        if (seen.has(id)) continue;
         seen.add(id);
         const row = name === 'garmin' ? garminActivity(raw) : name === 'strava' ? activity(raw) : raw;
         bytes += Buffer.byteLength(JSON.stringify(row));
         if (records.length >= MAX_RECORDS || bytes > 50 * 1024 * 1024) throw new Error('History exceeds the sync limit (10,000 workouts / 50 MB). Use a file import. No workouts were imported.');
         records.push(row);
       }
-      this.progress.set(name, `Downloaded ${records.length.toLocaleString()} workouts…`);
+      this.progress.set(name, `Downloading… ${records.length.toLocaleString()} ${records.length === 1 ? 'workout' : 'workouts'} so far`);
       if (name === 'hevy') {
         if (!Number.isInteger(result.page_count) || result.page_count < 0 || result.page !== page) throw new Error('Hevy returned invalid pagination.');
         if (page >= result.page_count) break;
@@ -241,21 +299,38 @@ class WorkoutProviders {
     }
     return records;
   }
-  async prepare(name) {
+  // mode: 'manual' (person asked), 'auto' (skipped unless due) or 'full' (whole history).
+  async prepare(name, mode = 'manual') {
+    provider(name);
+    if (!MODES.includes(mode)) throw new Error('Unknown sync mode.');
+    if (mode === 'auto' && (!this.autoDue(name) || this.active.has(name))) return { skipped: true };
     return this.operation(name, async signal => {
-      const saved = await this.vaults[name].read();
+      // macOS may show a Keychain dialog here (for example right after an app update).
+      this.progress.set(name, 'Unlocking your saved key…');
+      let saved;
+      try { saved = await this.vaults[name].read(); }
+      catch (error) { throw Object.assign(error, { locked: true }); }
+      this.progress.set(name, 'Contacting provider…');
       const generation = this.vaults[name].generation;
-      const records = await this.fetch(name, saved, signal);
+      const state = this.store.syncState(name) || {};
+      const latest = this.store.latestWorkoutDate(name);
+      // Strava's full history is the slow, budgeted read; other providers are quick enough to read whole.
+      const quick = name === 'strava' && mode !== 'full' && latest
+        && Date.now() - (Date.parse(state.lastFullSync || '') || 0) < FULL_SYNC_EVERY;
+      const after = quick ? Math.max(0, Math.floor((Date.parse(latest) - QUICK_OVERLAP) / 1000)) : null;
+      const records = await this.fetch(name, saved, signal, false, { after });
       if (signal.aborted || generation !== this.vaults[name].generation) throw canceled();
       const ticket = randomUUID();
-      this.pending.set(name, { ticket, generation, count: records.length, saved, expires:Date.now() + 120000 });
-      return { ticket, records };
-    });
+      this.pending.set(name, { ticket, generation, count: records.length, full: !quick, mode, expires:Date.now() + TICKET_LIFETIME });
+      return { ticket, records, scope: quick ? 'recent' : 'full' };
+    }, 'syncing').catch(error => { this.recordFailure(name, error); throw error; });
   }
   async commit(name, ticket, workouts) {
     provider(name);
-    const pending = this.pending.get(name); this.pending.delete(name);
-    if (!pending || pending.ticket !== ticket || pending.expires < Date.now() || pending.generation !== this.vaults[name].generation) throw canceled();
+    const pending = this.pending.get(name);
+    if (!pending || pending.ticket !== ticket || pending.generation !== this.vaults[name].generation) throw canceled();
+    this.pending.delete(name);
+    if (pending.expires < Date.now()) throw new Error('The downloaded workouts expired before they could be saved. Sync again.');
     if (!Array.isArray(workouts) || workouts.length !== pending.count) throw new Error('Some workouts could not be read. Nothing was imported.');
     // Validate the complete batch before the store's single atomic transaction.
     if (name === 'strava') {
@@ -272,12 +347,17 @@ class WorkoutProviders {
         return { ...row, ...preserved };
       });
     }
+    // Synchronous from here: no await, so no other operation can interleave with the write.
     const result = this.store.saveWorkouts(name, workouts);
     const lastSync = new Date().toISOString();
+    const lastResult = { added: result.added, updated: result.updated, unchanged: result.unchanged, downloaded: workouts.length,
+      scope: pending.full ? 'full' : 'recent', mode: pending.mode, newest: result.newest };
     let warning;
-    try { await this.vaults[name].save({ ...pending.saved, lastSync }); }
-    catch { warning = 'Workouts saved, but connection status could not be updated. Reconnect before syncing again.'; }
-    return { ...result, count: workouts.length, lastSync, warning };
+    try {
+      this.store.saveSyncState(name, { lastSuccess: lastSync, lastAttempt: lastSync, lastResult, error: null, errorKind: null,
+        failCount: 0, nextAutoAt: null, ...(pending.full ? { lastFullSync: lastSync } : {}) });
+    } catch (error) { console.error('Could not record sync status:', error); warning = 'Workouts saved, but the sync time could not be recorded.'; }
+    return { ...result, count: workouts.length, lastSync, lastResult, warning };
   }
 }
-module.exports = { WorkoutProviders, credentials, request, activity, garminActivity, PROVIDERS, HELP };
+module.exports = { WorkoutProviders, credentials, request, activity, garminActivity, PROVIDERS, HELP, AUTO_SYNC_AFTER };

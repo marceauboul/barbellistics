@@ -59,6 +59,7 @@ function installMenu() {
       { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] }] : []),
     { label: 'File', submenu: [
       { id: 'local-new-workout', label: 'New Workout', accelerator: 'CmdOrCtrl+N', click: () => sendCommand('new-workout') },
+      { id: 'local-sync', label: 'Sync Now', accelerator: 'CmdOrCtrl+R', click: () => sendCommand('sync') },
       { id: 'local-import', label: 'Import Workouts…', accelerator: 'CmdOrCtrl+O', click: () => sendCommand('import') },
       { id: 'local-backup', label: 'Save Backup…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendCommand('backup') },
       { id: 'local-search', label: 'Find Workout…', accelerator: 'CmdOrCtrl+F', click: () => sendCommand('search') },
@@ -107,7 +108,7 @@ function installHandlers() {
   register('local:providers:status', () => providers.status());
   register('local:providers:activity-details', (id, kind) => providers.activityDetails(id, kind));
   register('local:providers:connect', (name, input) => providers.connect(name, input));
-  register('local:providers:prepare', name => providers.prepare(name));
+  register('local:providers:prepare', (name, mode) => providers.prepare(name, mode));
   register('local:providers:commit', (name, ticket, workouts) => providers.commit(name, ticket, workouts));
   register('local:providers:remove', name => providers.remove(name));
   register('local:providers:cancel', name => providers.cancel(name));

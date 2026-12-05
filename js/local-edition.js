@@ -184,7 +184,7 @@
       intro:'Hevy’s own file export can’t be read yet, so the quickest route is Hevy’s API. It needs Hevy Pro and takes about 2 minutes.',
       steps:['Choose Connect Hevy below, then Setup help on the Hevy card to open Hevy’s developer page.',
         'Sign in and create a personal API key.',
-        'Paste the key, choose Save and test key, then Sync workouts.'],
+        'Paste the key and choose Save and test key. Your history downloads straight away, and new workouts sync by themselves after that.'],
       action:['Connect Hevy', () => openProviderSetup('hevy')],
       note:'Used Hevy with the Barbellistics web app? Its export already contains that history: choose Barbellistics export instead.' },
     { id:'liftosaur', name:'Liftosaur', summary:'Export a history file', title:'Import from Liftosaur',
@@ -193,18 +193,18 @@
         'Save the downloaded .json file (or the copied history text) to this computer.',
         'Choose the file below.'],
       action:['Choose Liftosaur file…', () => importFile('liftosaur')],
-      advanced:['Liftosaur Premium members can connect a personal API key, then download new workouts with one click.', 'Set up Liftosaur sync', 'liftosaur'] },
+      advanced:['Liftosaur Premium members can connect a personal API key so new workouts sync automatically.', 'Set up Liftosaur sync', 'liftosaur'] },
     { id:'strava', name:'Strava', summary:'Advanced · about 10 minutes', title:'Connect Strava',
       intro:'Strava files can’t be imported here. Connecting uses your own free Strava API application: a one-time setup of about 10 minutes, with no coding.',
       steps:['Choose Set up Strava below to open the Strava card in Settings.',
         'Follow its numbered steps to create your Strava API application, then paste its Client ID and Client Secret.',
-        'Choose Connect in browser, approve access, then Sync workouts.'],
+        'Choose Connect in browser and approve access. Your history downloads straight away, and new activities sync by themselves after that.'],
       action:['Set up Strava', () => openProviderSetup('strava')] },
     { id:'garmin', name:'Garmin', summary:'Personal API key · about 5 minutes', title:'Connect Garmin',
       intro:'Garmin activity files can’t be imported here. Garmin’s official Personal API key brings in your activity summaries.',
       steps:['Choose Set up Garmin below, then Setup help on the Garmin card to open Garmin Connect’s Personal API page.',
         'Accept Garmin’s terms and create a key for your own data.',
-        'Paste the key, pick your account region, choose Save and test key, then Sync workouts.'],
+        'Paste the key, pick your account region and choose Save and test key. Your history downloads straight away and keeps syncing by itself.'],
       action:['Set up Garmin', () => openProviderSetup('garmin')] },
     { id:'barbellistics', name:'Barbellistics export', summary:'Web app export or a local backup', title:'Import a Barbellistics export',
       intro:'Bring over everything you stored in the Barbellistics web app, from any source.',
@@ -464,6 +464,10 @@
     else if (command === 'backup') exportBackup().catch(showError);
     else if (command === 'toggle-sidebar') toggleSidebar();
     else if (command === 'year-review') window.BarbellisticsYearReview?.open();
+    else if (command === 'sync') {
+      if (_usingSampleData) status('Return to your data before syncing.');
+      else window.BarbellisticsLocalSync.syncAll('manual').catch(showError);
+    }
     else if (command === 'search') { navigate('workouts'); document.getElementById('workout-search').focus(); }
     else if (navigation.some(([name]) => name === command)) navigate(command);
   }
@@ -1069,6 +1073,8 @@
     mountDesktopShell();
     window.BarbellisticsLocalAI.setup();
     window.BarbellisticsLocalIntegrations.setup();
+    window.BarbellisticsLocalSyncStatus.setup();
+    window.BarbellisticsLocalSync.start().catch(error => console.error('Sync could not start:', error));
     window.BarbellisticsLocalUpdates.setup();
     window.BarbellisticsLocalSettings.setup();
     window.BarbellisticsExerciseAliases.setup();
@@ -1079,7 +1085,7 @@
     }
   }
 
-  async function reloadSavedData() {
+  async function reloadSavedData({ keepView = false } = {}) {
     // Reload through the same hydration path used on startup after an atomic sync.
     [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts] =
       await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
@@ -1087,7 +1093,9 @@
     buildAllWorkouts();
     _localWorkoutHistoryReady = true;
     if (allWorkouts.length) showDashboard();
-    showSources(); updateDataSection();
+    // Background syncs keep the person where they are; imports open Sources to show the result.
+    if (!keepView || !allWorkouts.length) showSources();
+    updateDataSection();
   }
 
   // ── Log-workout sheet: one card per exercise, each with its own set table ──
