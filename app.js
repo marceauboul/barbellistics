@@ -597,15 +597,19 @@ const goalLinePlugin = {
     if (label) {
       ctx.setLineDash([]);
       ctx.font = '600 10px system-ui, sans-serif';
-      const pad = 5, w = ctx.measureText(label).width + pad * 2;
-      const lx = chart.chartArea.left;
-      const ly = yPixel - 12;
+      // Chart.js leaves its own text alignment on the context; set ours so the text
+      // sits centred in the pill instead of riding up and being clipped.
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const pad = 6, h = 16, w = ctx.measureText(label).width + pad * 2;
+      const lx = chart.chartArea.left + 4;
+      const ly = Math.max(chart.chartArea.top - h / 2, yPixel - h - 2);
       ctx.fillStyle = chart.options.plugins.goalLine.color || cv('--accent');
       ctx.beginPath();
-      ctx.roundRect(lx, ly, w, 16, 3);
+      ctx.roundRect(lx, ly, w, h, 4);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.fillText(label, lx + pad, ly + 12);
+      ctx.fillText(label, lx + pad, ly + h / 2 + 0.5);
     }
     ctx.restore();
   }
@@ -4442,7 +4446,7 @@ function renderPRStats(fw) {
   // Recent trend uses the same window as the table.
   let improving = 0, declining = 0, totalPct = 0, trendCount = 0;
   for (const p of prs) {
-    const trend = periodTrend(recentExerciseHistory(p.key), h => isTrueMode ? h.maxWeight : h.maxE1RM, PR_TREND_LABEL);
+    const trend = periodTrend(recentExerciseHistory(p.key), h => isTrueMode ? h.maxWeight : h.maxE1RM, prTrendLabel());
     if (!trend) continue;
     totalPct += trend.pct;
     trendCount++;
@@ -4456,8 +4460,8 @@ function renderPRStats(fw) {
   document.getElementById('pr-stats').innerHTML = `
     <div class="stat-card accent"><div class="label">Exercises Tracked</div><div class="value">${totalExercises}</div><div class="sub">with records</div></div>
     <div class="stat-card green" title="${escapeHtml(headlineTitle)}"><div class="label">Highest ${metricLabel}</div><div class="value">${best ? `${isTrueMode ? '' : e1rmApproxMark(best.reps)}${bestVal} ${best.unit}` : '—'}</div><div class="sub">${best ? escapeHtml(best.name) + ' · compound lifts' : 'No free-weight compound lifts'}</div></div>
-    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining · ' : ''}last ${PR_TREND_WEEKS} weeks</div></div>
-    <div class="stat-card purple" title="Average across exercises of the median of the last 4 weeks vs the first 4 weeks of ${PR_TREND_LABEL}"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">last ${PR_TREND_WEEKS} weeks · all exercises</div></div>
+    <div class="stat-card blue"><div class="label">PRs Improving</div><div class="value">${improving}</div><div class="sub">${declining ? declining + ' declining · ' : ''}${prTrendShort()}</div></div>
+    <div class="stat-card purple" title="Average across exercises of the median of the last 4 weeks vs the first 4 weeks of ${prTrendLabel()}"><div class="label">Avg ${metricLabel} Change</div><div class="value">${avgChange !== null ? (avgChange > 0 ? '+' : '') + avgChange + '%' : '—'}</div><div class="sub" style="${avgChange !== null ? 'color:' + changeColor : ''}">${prTrendShort()} · all exercises</div></div>
     <div class="stat-card"><div class="label">Muscle Groups</div><div class="value">${muscles.length}</div><div class="sub">${escapeHtml(top3)}</div></div>
   `;
 }
@@ -4472,7 +4476,7 @@ function setPRMode(mode, btn) {
   const header = document.getElementById('pr-rm-header');
   if (header) header.textContent = mode === 'true' ? 'True Max' : 'Est. 1RM';
   const trendHeader = document.getElementById('pr-trend-header');
-  if (trendHeader) trendHeader.title = (mode === 'true' ? 'True max' : 'e1RM') + (_local ? ` trajectory over ${PR_TREND_LABEL}` : ' trajectory over the selected period');
+  if (trendHeader) trendHeader.title = (mode === 'true' ? 'True max' : 'e1RM') + (_local ? ` trajectory over ${prTrendLabel()}` : ' trajectory over the selected period');
   // Re-render with current filter
   const fw = _local ? allLiftWorkouts() : getFilteredWorkouts();
   renderPRStats(fw);
@@ -4533,12 +4537,40 @@ function getFilteredExerciseHistory(exKey) {
 }
 
 // Personal Records uses a fixed trend window independent of the toolbar.
-const PR_TREND_WEEKS = _local ? 26 : 12;
-const PR_TREND_LABEL = `the last ${PR_TREND_WEEKS} weeks`;
+// Desktop chooses 1 year (52 weeks) or all time; the hosted app keeps 12 weeks.
+let _prTrendRange = '12w';
+try { if (_local) _prTrendRange = localStorage.getItem('bb_pr_trend_range') === 'all' ? 'all' : '1y'; }
+catch (e) { console.warn('PR trend window preference unavailable:', e); _prTrendRange = '1y'; }
+function prTrendWeeks() { return _prTrendRange === 'all' ? null : _prTrendRange === '1y' ? 52 : 12; }
+function prTrendLabel() { const w = prTrendWeeks(); return w ? `the last ${w} weeks` : 'your full history'; }
+function prTrendShort() { const w = prTrendWeeks(); return w ? `last ${w} weeks` : 'all time'; }
+function syncPRTrendHeaders() {
+  const trendHeader = document.getElementById('pr-trend-header');
+  if (!trendHeader) return;
+  const w = prTrendWeeks();
+  trendHeader.textContent = w ? `Trend (${w} wks)` : 'Trend (all time)';
+  trendHeader.title = `${_prMode === 'true' ? 'True max' : 'Estimated 1RM'} trajectory over ${prTrendLabel()}`;
+  const changeHeader = trendHeader.previousElementSibling;
+  changeHeader.textContent = w ? `${w}-wk Change` : 'All-time Change';
+  changeHeader.title = `Compares early and recent logged sessions over ${prTrendLabel()}. Hover a value for the calculation.`;
+  document.querySelectorAll('[data-pr-trend]').forEach(b => {
+    b.classList.toggle('active', b.dataset.prTrend === _prTrendRange);
+    b.setAttribute('aria-pressed', String(b.dataset.prTrend === _prTrendRange));
+  });
+}
+function setPRTrendRange(range) {
+  if (!['1y', 'all'].includes(range) || range === _prTrendRange) return;
+  _prTrendRange = range;
+  try { localStorage.setItem('bb_pr_trend_range', range); }
+  catch (e) { console.warn('Could not save the PR trend window:', e); }
+  syncPRTrendHeaders();
+  setPRMode(_prMode);
+}
 function allLiftWorkouts() {
   return (allWorkouts.length ? allWorkouts : workouts).filter(w => w.exercises && w.exercises.length > 0);
 }
-function recentExerciseHistory(exKey, weeks = PR_TREND_WEEKS) {
+function recentExerciseHistory(exKey, weeks = prTrendWeeks()) {
+  if (!weeks) return getExerciseHistory(exKey);
   const start = new Date(Date.now() - weeks * 7 * 86400000);
   return getExerciseHistory(exKey).filter(h => h.date >= start);
 }
@@ -4547,7 +4579,7 @@ function renderPRRows(prs) {
   const isTrueMode = _prMode === 'true';
   document.getElementById('pr-table-body').innerHTML = prs.map(p => {
     const hist = recentExerciseHistory(p.key);
-    const trend = periodTrend(hist, h => isTrueMode ? h.maxWeight : h.maxE1RM, PR_TREND_LABEL);
+    const trend = periodTrend(hist, h => isTrueMode ? h.maxWeight : h.maxE1RM, prTrendLabel());
     const pct = trend ? trend.pct.toFixed(1) : null;
     const color = MUSCLE_COLORS[p.muscleGroup] || '#8892b0';
     const pctColor = pct !== null ? (+pct > 0 ? 'var(--green)' : +pct < 0 ? 'var(--red)' : 'var(--muted)') : '';
@@ -4656,7 +4688,7 @@ function renderMevMrvChart(fw) {
       },
       scales: {
         x: { grid: { display: false }, ticks: { color: cv('--text'), font: { size: 11 } } },
-        y: { grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') },
+        y: { suggestedMax: Math.ceil(mrv * 1.15), grid: { color: cv('--chart-grid') }, ticks: { color: cv('--muted') },
           title: { display: true, text: 'Sets / week', color: cv('--muted'), font: { size: 10 } } }
       }
     },
@@ -4671,7 +4703,10 @@ function renderMevMrvChart(fw) {
           ctx.beginPath(); ctx.moveTo(left, yPos); ctx.lineTo(right, yPos);
           ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke();
           ctx.fillStyle = color; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
-          ctx.fillText(label, right - 4, yPos - 3);
+          // Above the line when there is room, otherwise just below it; never clipped.
+          const above = yPos - 14 >= y.top;
+          ctx.textBaseline = above ? 'bottom' : 'top';
+          ctx.fillText(label, right - 4, above ? yPos - 3 : yPos + 3);
           ctx.restore();
         });
       }
@@ -9154,7 +9189,7 @@ function setCmpExerciseFilter(val) {
   const prevWs = workoutsInPeriod(src, prevRange.start, prevRange.end);
   const curCumul = computeCumulativeMetrics(curWs, curStart, periodDays, _cmpMuscleFilter, _cmpExerciseFilter);
   const prevCumul = computeCumulativeMetrics(prevWs, prevRange.start, periodDays, _cmpMuscleFilter, _cmpExerciseFilter);
-  _cmpCumulData = { curCumul, prevCumul, periodDays };
+  _cmpCumulData = { curCumul, prevCumul, periodDays, curStart, prevStart: prevRange.start };
   renderCmpSummaryCards(curCumul, prevCumul, periodDays);
   renderCmpRaceChart();
 }
@@ -9249,6 +9284,22 @@ function renderCmpRaceChart() {
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
+      // Desktop: a day opens the workouts recorded that day (the current period first,
+      // otherwise the matching day of the previous period).
+      ...(_local ? {
+        onClick: (e, els) => {
+          if (!els.length) return;
+          const i = els[0].index;
+          const dayIn = start => { const d = new Date(start); d.setDate(d.getDate() + i); return localDateStr(d); };
+          const src = allWorkouts.length ? allWorkouts : workouts;
+          const on = ds => src.filter(w => localDateStr(workoutDisplayDate(w)) === ds)
+            .sort((a, b) => workoutDisplayDate(a) - workoutDisplayDate(b));
+          const matches = on(dayIn(curStart));
+          const fallback = matches.length ? matches : (prevStart ? on(dayIn(prevStart)) : []);
+          if (fallback.length) window.BarbellisticsLocalUI.openEvidence(fallback);
+        },
+        onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      } : {}),
       plugins: {
         bbCrosshair: { enabled: true },
         legend: { display: true, position: 'bottom', labels: { color: cv('--muted'), font: { size: 11 }, padding: 10, usePointStyle: true, pointStyle: 'circle' } },

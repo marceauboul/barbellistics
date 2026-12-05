@@ -521,12 +521,14 @@
     endDate.setAttribute('aria-label', 'Training period end');
     syncPeriodSelect();
     document.getElementById('header-period').insertAdjacentHTML('afterbegin', icon('calendar'));
-    const trendHeader = document.getElementById('pr-trend-header');
-    trendHeader.textContent = `Trend (${PR_TREND_WEEKS} wks)`;
-    trendHeader.title = `Estimated 1RM trajectory over ${PR_TREND_LABEL}`;
-    const changeHeader = trendHeader.previousElementSibling;
-    changeHeader.textContent = `${PR_TREND_WEEKS}-wk Change`;
-    changeHeader.title = `Compares early and recent logged sessions over ${PR_TREND_LABEL}. Hover a value for the calculation.`;
+    // Personal Records: the trend and change columns cover the last year or the full history.
+    const prModeToggle = document.querySelector('#tab-prs .chart-hdr .metric-toggle');
+    const prActions = document.createElement('div'); prActions.className = 'chart-hdr-actions';
+    prModeToggle.replaceWith(prActions);
+    prActions.insertAdjacentHTML('beforeend', '<div class="metric-toggle pr-trend-range" role="group" aria-label="Trend window"><button type="button" class="mtog" data-pr-trend="1y" aria-pressed="false">1 year</button><button type="button" class="mtog" data-pr-trend="all" aria-pressed="false">All time</button></div>');
+    prActions.append(prModeToggle);
+    prActions.addEventListener('click', event => { const b = event.target.closest('[data-pr-trend]'); if (b) setPRTrendRange(b.dataset.prTrend); });
+    syncPRTrendHeaders();
     const empty = document.createElement('p');
     empty.className = 'desktop-period-empty-message cmp-no-data';
     empty.textContent = 'No workouts in this period. Choose a wider training period to see more.';
@@ -795,7 +797,7 @@
     tab.innerHTML = `<div class="local-load-heading"><div><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
       <div class="local-load-filter"><label for="local-load-activity">Activity</label><select id="local-load-activity"><option value="all">All training</option><option value="weightlifting">Lifting</option><option value="hiit" class="hiit-label">CrossFit / HIIT</option><option value="cardio">Cardio</option><option value="other">Other</option></select></div></div>
       <div class="stats-grid" id="local-load-stats"></div>
-      <section class="chart-card local-load-sessions" hidden><h3>Highest-load sessions</h3><ul class="glance-recent"></ul></section>`;
+      <section class="chart-card local-load-sessions" hidden><div class="chart-hdr"><h3>Highest-load sessions <span class="local-load-scope"></span></h3><div class="chart-hdr-actions"><button type="button" class="btn btn-secondary local-load-all" hidden>Show whole period</button></div></div><ul class="glance-recent"></ul></section>`;
     const stats = tab.querySelector('#local-load-stats');
     const sessionsCard = tab.querySelector('.local-load-sessions');
     const sessionList = sessionsCard.querySelector('ul');
@@ -819,6 +821,11 @@
     const weekLabel = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric'});
     for (const control of [activity, rough]) control.addEventListener('change', () => renderEffortTrend(getFilteredWorkouts()));
     let sessionEvidence = [];
+    // A clicked bar narrows the list to that week or month; the key survives re-renders while it exists.
+    let loadBucket = null;
+    const scopeLabel = sessionsCard.querySelector('.local-load-scope');
+    const showAll = sessionsCard.querySelector('.local-load-all');
+    showAll.addEventListener('click', () => { loadBucket = null; renderEffortTrend(getFilteredWorkouts()); });
     sessionList.addEventListener('click', event => {
       const item = event.target.closest('[data-load-workout]');
       if (item) window.BarbellisticsLocalUI.openEvidence(sessionEvidence, Number(item.dataset.loadWorkout));
@@ -868,12 +875,25 @@
           workouts.length > shown ? `${workouts.length - shown} excluded` : '',
           shown > loaded.length ? `${shown - loaded.length} without recorded duration` : ''].filter(Boolean).join(' · ');
       effortWrap.hidden = !shown;
-      const highestLoads = loaded.sort((a,b) => b.load-a.load || b.workout.date-a.workout.date).slice(0,3);
+      if (loadBucket && !buckets.has(loadBucket)) loadBucket = null;
+      const bucketOf = workout => { const date = workoutDisplayDate(workout); return monthly ? localMonthStr(date) : getWeekKey(date); };
+      const inScope = loadBucket ? loaded.filter(item => bucketOf(item.workout) === loadBucket) : loaded;
+      const highestLoads = inScope.sort((a,b) => b.load-a.load || b.workout.date-a.workout.date).slice(0,5);
       sessionEvidence = highestLoads.map(item => item.workout);
-      sessionsCard.hidden = !sessionEvidence.length;
-      sessionList.innerHTML = highestLoads.map(({workout,load,source},index) => `<li><button type="button" data-load-workout="${index}">
-        <span><strong>${escapeHtml(workout.dayName || workout.name || 'Workout')}</strong><small>${fmtDate(workoutDisplayDate(workout))} · ${EFFORT_LABELS[source]}</small></span><strong>${fmtNum(load)}</strong></button></li>`).join('');
+      sessionsCard.hidden = !loaded.length;
+      scopeLabel.textContent = loadBucket ? `· ${labels[keys.indexOf(loadBucket)]}` : '';
+      showAll.hidden = !loadBucket;
+      if (!highestLoads.length) sessionList.innerHTML = `<li class="local-load-empty">No sessions with a load in this ${monthly ? 'month' : 'week'}.</li>`;
       const bar = (label, source, color) => ({ label, data:keys.map(k => buckets.get(k)[source]), backgroundColor:color, stack:'load', yAxisID:'y', borderRadius:3, order:2 });
+      if (highestLoads.length) sessionList.innerHTML = highestLoads.map(({workout,load,source},index) => `<li><button type="button" data-load-workout="${index}">
+        <span><strong>${escapeHtml(workout.dayName || workout.name || 'Workout')}</strong><small>${fmtDate(workoutDisplayDate(workout))} · ${EFFORT_LABELS[source]}</small></span><strong>${fmtNum(load)}</strong></button></li>`).join('');
+      const onBar = (event, elements) => {
+        if (!elements.length) return;
+        const key = keys[elements[0].index];
+        loadBucket = loadBucket === key ? null : key;
+        renderEffortTrend(getFilteredWorkouts());
+        if (loadBucket) sessionsCard.scrollIntoView({block:'nearest', behavior:'smooth'});
+      };
       upsertChart('effortTrend', { type:'bar', data:{ labels, datasets:[
         bar('Your ratings', 'rated', BRAND.accent),
         bar('Measured', 'measured', '#6f85a0'),
@@ -882,7 +902,8 @@
           const bucket = buckets.get(k);
           return bucket.n ? Math.round(bucket.intensity / bucket.n * 10) / 10 : null;
         }), yAxisID:'y1', borderColor:cv('--text'), backgroundColor:cv('--text'), borderWidth:2, pointRadius:2, tension:0.3, order:1 },
-      ] }, options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      ] }, options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false }, onClick:onBar,
+        onHover:(event, elements) => { event.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
         plugins:{ legend:{ display:true, labels:{ color:cv('--muted'), usePointStyle:true, pointStyle:'circle', font:{ size:11 } } } },
         scales:{ x:{ stacked:true, ticks:{ color:cv('--muted'), maxTicksLimit:12 } },
           y:{ stacked:true, beginAtZero:true, title:{ display:true, text:'Load', color:cv('--muted') }, ticks:{ color:cv('--muted') } },

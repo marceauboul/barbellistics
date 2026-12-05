@@ -365,7 +365,7 @@ test('strength tabs ignore the toolbar period and use fixed time bases', async (
     allTime: getAllPRs(allLiftWorkouts()).length,
   }));
   expect(counts.rows).toBe(counts.allTime);
-  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (26 wks)');
+  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (52 wks)');
 
   await page.locator('[data-desktop-nav="progress"]').click();
   await expect(page.locator('#header-period')).toBeHidden();

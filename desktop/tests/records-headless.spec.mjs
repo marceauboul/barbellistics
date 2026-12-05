@@ -25,10 +25,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('the 26-week trend and all-time records stay independent of the toolbar in both modes', async ({page}) => {
+test('the 1-year trend and all-time records stay independent of the toolbar in both modes', async ({page}) => {
   const row = page.locator('#pr-table-body tr').filter({hasText:'Test Squat'});
-  await expect(page.getByRole('columnheader',{name:'26-wk Change'})).toBeVisible();
-  await expect(page.getByRole('columnheader',{name:'Trend (26 wks)'})).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:'52-wk Change'})).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:'Trend (52 wks)'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'1 year',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(row.locator('svg polyline')).toBeAttached();
   await page.locator('[data-desktop-nav="workouts"]').click();
   await page.getByRole('combobox',{name:'Training period',exact:true}).selectOption('7');
@@ -36,4 +37,16 @@ test('the 26-week trend and all-time records stay independent of the toolbar in 
   await page.locator('#tab-prs').getByRole('button',{name:'True Max',exact:true}).click();
   await expect(row.locator('td').nth(2)).toHaveText('243 lb');
   await expect(row.locator('svg polyline')).toBeAttached();
+});
+
+test('the trend window switches between one year and all time and is remembered', async ({page}) => {
+  const row = page.locator('#pr-table-body tr').filter({hasText:'Test Squat'});
+  await page.getByRole('button',{name:'All time',exact:true}).click();
+  await expect(page.getByRole('columnheader',{name:'All-time Change'})).toBeVisible();
+  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (all time)');
+  await expect(page.locator('#pr-stats')).toContainText('all time · all exercises');
+  await expect(row.locator('svg polyline')).toBeAttached();
+  expect(await page.evaluate(() => localStorage.getItem('bb_pr_trend_range'))).toBe('all');
+  await page.getByRole('button',{name:'1 year',exact:true}).click();
+  await expect(page.locator('#pr-trend-header')).toHaveText('Trend (52 wks)');
 });
