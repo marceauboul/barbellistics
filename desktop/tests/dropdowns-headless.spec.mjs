@@ -7,7 +7,8 @@ const appUrl = pathToFileURL(resolve('desktop/ui/app.html')).href;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const preferences = { onboarding_complete: true };
+    // Hyrox shows only when the library mentions it; switch it on so it is checked too.
+    const preferences = { onboarding_complete: true, crossfit_tab: 'on', hyrox_tab: 'on' };
     const noop = async () => ({});
     window.barbellisticsLocal = new Proxy({
       platform: 'darwin',
@@ -130,7 +131,7 @@ test('Escape closes only the list inside the workout detail, and the list sits a
   // Scrolling the detail keeps the list open and attached to its field.
   await page.locator('#wd-overlay').evaluate(el => { const scroller = [el, ...el.querySelectorAll('*')].find(node => node.scrollHeight > node.clientHeight + 4 && getComputedStyle(node).overflowY !== 'visible'); if (scroller) scroller.scrollTop -= 6; });
   await expect(list).toBeVisible();
-  // The list follows on the scroll event (next frame), so wait for it rather than measure at once.
+  // The list follows its field on the next frame after a scroll.
   await expect.poll(async () => {
     const [fieldBox, listBox] = [await focus.boundingBox(), await list.boundingBox()];
     return Math.min(Math.abs(listBox.y - (fieldBox.y + fieldBox.height + 4)), Math.abs(listBox.y + listBox.height + 4 - fieldBox.y));

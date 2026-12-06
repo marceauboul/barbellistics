@@ -1,4 +1,4 @@
-const CACHE = 'barbellistics-v83';
+const CACHE = 'barbellistics-v85';
 const STATIC = [
   '/',
   '/index.html',

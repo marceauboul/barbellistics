@@ -305,6 +305,7 @@ async function loadPreferencesFromCloud() {
   if (_local) {
     window.BarbellisticsExerciseAliases?.load(data?.exercise_aliases);
     window.BarbellisticsMuscleMap?.load(data?.muscle_map_body);
+    window.BarbellisticsSports?.load(data);
     _localPreferencesLoaded = true;
   }
 }
@@ -1312,16 +1313,23 @@ function shouldShowHybridTab() {
     !!(c && (c.connected || c.access_token || c.expires_at || c.athlete));
 }
 
+// The desktop adds tabs to this list and replaces the visibility rule (js/local-sports.js).
+let CONDITIONING_TABS = ['cardio', 'crossfit', 'endurance'];
+function isConditioningTabVisible(name) { return shouldShowHybridTab(); }
+
 function updateHybridTabVisibility() {
-  const show = shouldShowHybridTab();
-  for (const name of ['cardio', 'crossfit', 'endurance']) {
+  for (const name of CONDITIONING_TABS) {
+    const show = isConditioningTabVisible(name);
     const tabBtn = document.querySelector(`.tab[onclick="switchTab('${name}')"]`);
     if (tabBtn) tabBtn.style.display = show ? '' : 'none';
     const mobBtn = document.querySelector(`.mob-more-item[data-tab="${name}"]`);
     if (mobBtn) mobBtn.style.display = show ? '' : 'none';
   }
-  document.querySelectorAll('[data-conditioning-nav]').forEach(group => { group.hidden = !show; });
-  if (!show && ['cardio', 'crossfit', 'endurance'].includes(_getActiveTab())) switchTab('overview');
+  const anyShown = CONDITIONING_TABS.some(isConditioningTabVisible);
+  document.querySelectorAll('[data-conditioning-nav]').forEach(group => { group.hidden = !anyShown; });
+  // Don't leave a tab while older history is still loading: Auto may show it once everything is in.
+  const active = _getActiveTab();
+  if (CONDITIONING_TABS.includes(active) && !isConditioningTabVisible(active) && (!_local || _historyFullyLoaded)) switchTab('overview');
   if (_local) window.BarbellisticsLocalUI?.syncNavigation(_getActiveTab());
 }
 
