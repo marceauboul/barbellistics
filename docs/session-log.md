@@ -4,6 +4,14 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-06 — Auto-combine catches obvious duplicates (real library: 44 → 6 review pairs)
+- `js/workout-model.js` same-app copies (`sameRecording`, Strava/Garmin only): one sport (or the same provider type, so a "CrossFit" title can't split a WeightTraining twin), start ≤150 s, the shorter recording ≥90% inside the longer, durations within max(5 min, 10%). Distance ignored indoors (Virtual*, trainer, Garmin indoor/treadmill) or on an identical clock (≤2 s, ≤5 s); otherwise ≤1%.
+- Cross-app matching counts evidence from every folded copy (links point at the representative, deduped). A watch copy that starts 2 min early no longer hides an exact Strava match.
+- Indoor pairs skip the 5% distance check. Pool swims with elapsed time within 5 s and distance within 3% combine with a start shifted by up to 10 min (old Strava swims). The match and grouping windows are 10 min.
+- Real library: 1,746 → 1,686 workouts. 48 new groups were audited and all are the same session; several had been silently counted twice (same-source copies are never badged). Still for review: 5 JEFIT/Hevy lifts (Hevy 25–30% shorter) and one Peloton ride (Garmin has no distance).
+- Overview training calendar (weekly cells and tooltips): a session with no `name` (Hevy-titled merged CrossFit) fell back to the raw type "HighIntensityIntervalTraining". `activityTypeLabel()` in `app.js` now shows the HIIT label ("Crossfit") and spaced names for other types ("Virtual ride").
+- **Gotcha**: same-source twins never get a "Possible duplicate" badge (review skips same-source pairs), so missed copies are invisible double counts. Audit them with an overlap scan, not the badge count.
+
 ## 2026-12-06 — Strength Progress technique card and workout detail order
 - Technique card: guides without drawings get `.no-frames`, so steps and tips fill the row instead of the steps landing in the 170px drawing column. The drawing column is `auto` now (side-by-side crops are 260px).
 - Technique card has a Hide/Show button (`.ex-guide-progress-toggle`), remembered in `localStorage` `barbellistics_technique_collapsed` across exercises and launches.

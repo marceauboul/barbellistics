@@ -53,8 +53,8 @@ test('ambiguous matches stay separate rather than arbitrarily selecting a copy',
  const list=model.build({hevy:[hevyRun({_sourceId:'h1'}),hevyRun({_sourceId:'h2'})],garmin:[run(7)]});assert.equal(list.length,3);assert.ok(list.every(w=>w._records.length===1));
 });
 test('one provider never contributes two different recordings to the same merged session',()=>{
- // Two Garmin recordings 40 s apart could be two sessions, so the Strava match is ambiguous.
- const list=model.build({garmin:[run(7),run(8,{start_date:'2026-01-12T10:00:40Z'})],strava:[run(17)]});assert.equal(list.length,3);
+ // Two overlapping Garmin runs whose distances disagree may be two recordings, so the Strava match is ambiguous.
+ const list=model.build({garmin:[run(7),run(8,{start_date:'2026-01-12T10:01:40Z',elapsed_time:1560,distance:5150})],strava:[run(17)]});assert.equal(list.length,3);
  // An identical second upload is the same recording and folds in first.
  assert.equal(model.build({garmin:[run(7),run(8)],strava:[run(17)]}).length,1);
 });
@@ -227,12 +227,56 @@ test('a recording uploaded twice to one provider folds into one session and no l
  // Turning combining off shows every recording.
  assert.equal(model.build(input,{deduplicate:false}).length,3);
 });
-test('same-source recordings fold only when start, duration, distance and sport are identical',()=>{
+test('same-source recordings fold only when one lies inside the other, durations are close and sport and distance agree',()=>{
  const base=run(1);
- for (const [label,patch] of [['start one minute later',{start_date:'2026-01-12T10:01:00Z'}],['longer',{elapsed_time:1830}],['farther',{distance:5100}],['another sport',{type:'Ride',sport_type:'Ride'}]]) {
+ for (const [label,patch] of [['start three minutes later',{start_date:'2026-01-12T10:03:00Z'}],['25% longer',{elapsed_time:2250}],['three minutes earlier and longer',{start_date:'2026-01-12T09:57:00Z',elapsed_time:1980}],['outdoor nested but 3% farther',{start_date:'2026-01-12T10:01:00Z',elapsed_time:1700,distance:5150}],['30 s later and 2% farther outdoors',{start_date:'2026-01-12T10:00:30Z',distance:5100}],['another sport',{type:'Ride',sport_type:'Ride'}]]) {
   assert.equal(model.build({strava:[base,run(2,patch)]}).length,2,label);
  }
  assert.equal(model.build({garmin:[run(1),run(2,{elapsed_time:1803,distance:5004})]}).length,1);
+ // A Strava re-upload 42 s later with the same elapsed time and distance.
+ assert.equal(model.build({strava:[run(1),run(2,{start_date:'2026-01-12T10:00:42Z',name:'St-Basile-le-Grand'})]}).length,1);
+ // A retitled copy turns HIIT by its title but is still the same run.
+ const retitled=model.build({strava:[run(1),run(2,{name:'CrossFit running evaluation 1 mile',elapsed_time:1799})]});
+ assert.equal(retitled.length,1);
+ // Two strength uploads, one titled for CrossFit, share the provider type WeightTraining.
+ const strength=patch=>({type:'WeightTraining',sport_type:'WeightTraining',distance:0,elapsed_time:2639,...patch});
+ assert.equal(model.build({strava:[run(1,strength({name:'Full body routine for CrossFit'})),run(2,strength({start_date:'2026-01-12T10:00:28Z',elapsed_time:2610,name:'Weight training'}))]}).length,1);
+ // A generic Workout and a strength session are different kinds and stay apart.
+ assert.equal(model.build({strava:[run(1,strength({})),run(2,{type:'Workout',sport_type:'Workout',distance:0,elapsed_time:2639})]}).length,2);
+ // An identical clock folds two ski uploads whose processed distances differ by 5%.
+ const ski=patch=>run(0,{type:'AlpineSki',sport_type:'AlpineSki',elapsed_time:19879,distance:31995,...patch});
+ assert.equal(model.build({strava:[ski({id:1}),ski({id:2,start_date:'2026-01-12T10:00:01Z',distance:30431})]}).length,1);
+});
+test('a watch and an indoor app saving the same ride to one provider fold, despite computed distance',()=>{
+ // The watch starts 147 s before the app and both stop together (real 2020 data). Strava matches
+ // only the app's copy exactly, which is enough even though the watch copy is the earliest.
+ const vride=(id,patch)=>run(id,{type:'VirtualRide',sport_type:'VirtualRide',garminType:'indoor_cycling',...patch});
+ const nested=model.build({garmin:[vride(1,{name:'Power Workout',start_date:'2026-01-12T09:57:33Z',elapsed_time:3648,distance:36264}),vride(2,{name:'Indoor Cycling',elapsed_time:3493,distance:35095})],
+  strava:[run(17,{type:'Ride',sport_type:'Ride',elapsed_time:3494,distance:35086})]});
+ assert.equal(nested.length,1);assert.equal(nested[0]._records.length,3);
+ // A watch workout that starts 111 s late and runs past the class still overlaps 93% of it.
+ const late=model.build({garmin:[vride(1,{name:'Indoor Cycling',elapsed_time:1647,distance:12163}),vride(2,{name:'Slope Workout',start_date:'2026-01-12T10:01:51Z',elapsed_time:1792,distance:13202})],
+  strava:[run(17,{type:'Ride',sport_type:'Ride',elapsed_time:1647,distance:12155})]});
+ assert.equal(late.length,1);assert.equal(late[0]._records.length,3);
+ const ride=(id,patch)=>run(id,{type:'VirtualRide',sport_type:'VirtualRide',garminType:'indoor_cycling',elapsed_time:2440,distance:19224,...patch});
+ const list=model.build({garmin:[ride(1,{name:'Slope Workout'}),ride(2,{name:'Indoor Cycling',start_date:'2026-01-12T10:00:54Z',elapsed_time:2382,distance:18782})],
+  strava:[run(17,{type:'Ride',sport_type:'Ride',start_date:'2026-01-12T10:00:54Z',elapsed_time:2382,distance:18782})]});
+ assert.equal(list.length,1);assert.equal(list[0]._records.length,3);
+});
+test('indoor recordings with an identical clock combine across providers even when their distances disagree',()=>{
+ const list=model.build({garmin:[run(7,{type:'VirtualRun',sport_type:'VirtualRun',garminType:'treadmill_running',distance:6770})],strava:[run(17,{distance:5920})]});
+ assert.equal(list.length,1);assert.equal(list[0].distance,6770); // Garmin keeps metric priority.
+ // Outdoors the same disagreement still keeps them apart.
+ assert.equal(model.build({garmin:[run(7,{distance:6770})],strava:[run(17,{distance:5920})]}).length,2);
+});
+test('a pool swim with a shifted start but identical elapsed time and distance combines; other swims stay apart',()=>{
+ const swim=(id,patch)=>run(id,{type:'Swim',sport_type:'Swim',elapsed_time:3481,distance:1440,...patch});
+ assert.equal(model.build({garmin:[swim(7)],strava:[swim(17,{start_date:'2026-01-12T10:06:52Z',elapsed_time:3480})]}).length,1);
+ for (const [label,patch] of [['11 min later',{start_date:'2026-01-12T10:11:00Z'}],['a minute shorter',{start_date:'2026-01-12T10:04:00Z',elapsed_time:3420}],['another distance',{start_date:'2026-01-12T10:04:00Z',distance:1600}]]) {
+  assert.equal(model.build({garmin:[swim(7)],strava:[swim(17,patch)]}).length,2,label);
+ }
+ // Only swims get the shifted-clock allowance.
+ assert.equal(model.build({garmin:[run(7)],strava:[run(17,{start_date:'2026-01-12T10:04:00Z'})]}).length,2);
 });
 test('keep separate and separate decisions split folded copies; logged sessions from one app never fold',()=>{
  const input={strava:[run(1),run(2)]};

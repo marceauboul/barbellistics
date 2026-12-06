@@ -137,10 +137,24 @@
     }
     return true;
   }
+  // Indoor distance is computed (treadmill calibration, virtual-world speed),
+  // so two devices disagree on it for the same session. It is not evidence.
+  function indoor(w) {
+    return w.trainer === true || /^virtual/i.test(w.stravaType || '') || /indoor|treadmill|virtual/i.test(w.garminType || '');
+  }
+  // Older pool swims synced to Strava carry a start shifted by minutes while
+  // elapsed time and pool distance are identical. That pair is one swim.
+  const SWIM_CLOCK_WINDOW = 600;
+  function shiftedSwim(a, b) {
+    return a._sport==='swim' && b._sport==='swim' && positive(a.duration) && positive(b.duration) && Math.abs(a.duration-b.duration)<=5 &&
+      positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance)<=Math.max(25,Math.max(a.distance,b.distance)*0.03) &&
+      Math.abs(a.date-b.date)<=SWIM_CLOCK_WINDOW*1000;
+  }
   function match(a, b) {
     if (!compatible(a,b)) return false;
     // A precise-looking, manually entered clock is not evidence of identity.
     if (a.timePrecision==='day' || b.timePrecision==='day' || a._timing==='approximate' || b._timing==='approximate') return false;
+    if (shiftedSwim(a,b)) return true;
     const at=a.date.getTime(), bt=b.date.getTime(), delta=Math.abs(at-bt)/1000;
     if (delta>300 || !positive(a.duration) || !positive(b.duration)) return false;
     const longest=Math.max(a.duration,b.duration), shortest=Math.min(a.duration,b.duration);
@@ -148,21 +162,33 @@
     const overlap=Math.max(0,Math.min(at+a.duration*1000,bt+b.duration*1000)-Math.max(at,bt))/1000;
     if (overlap/shortest<0.85) return false;
     if ((a.workoutType==='cardio' || b.workoutType==='cardio') && delta>120) return false;
-    if (positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance)>Math.max(100,Math.max(a.distance,b.distance)*0.05)) return false;
+    if (!indoor(a) && !indoor(b) && positive(a.distance) && positive(b.distance) && Math.abs(a.distance-b.distance)>Math.max(100,Math.max(a.distance,b.distance)*0.05)) return false;
     return true;
   }
-  // The same device recording uploaded twice to one provider (a re-sync or bulk
-  // re-upload gives it a new activity ID). Only device-timed activities qualify:
-  // an identical start to the second, duration and distance cannot be a second
-  // session. Logged lifting sessions from one app stay separate.
+  // The same session recorded twice in one provider: a re-sync or re-upload
+  // with a new activity ID, or a watch and an indoor app both saving the ride.
+  // One person cannot do two sessions of one sport at once, so device-timed
+  // recordings of one sport where the shorter lies inside the longer (a watch
+  // often starts a minute or two before the app) are one session. Logged
+  // lifting sessions from one app stay separate.
   const DEVICE_SOURCES = new Set(['strava', 'garmin']);
+  const COPY_START_WINDOW = 150;
   function sameRecording(a, b) {
     if (a.source !== b.source || !DEVICE_SOURCES.has(a.source)) return false;
     if (a._timing !== 'recorded' || b._timing !== 'recorded' || a.timePrecision !== 'instant' || b.timePrecision !== 'instant') return false;
-    if (Math.abs(a.date - b.date) > 1000 || !positive(a.duration) || !positive(b.duration) || Math.abs(a.duration - b.duration) > 5) return false;
-    if (a.workoutType !== b.workoutType || (a._sport || null) !== (b._sport || null)) return false;
+    if (Math.abs(a.date - b.date) > COPY_START_WINDOW*1000 || !positive(a.duration) || !positive(b.duration)) return false;
+    const at=a.date.getTime(), bt=b.date.getTime();
+    const overlap=Math.max(0,Math.min(at+a.duration*1000,bt+b.duration*1000)-Math.max(at,bt))/1000;
+    const longest=Math.max(a.duration,b.duration), shortest=Math.min(a.duration,b.duration);
+    if (overlap < shortest*0.9 || longest-shortest > Math.max(300, longest*0.1)) return false;
+    // The same sport or provider activity type is enough (a title can make one
+    // copy HIIT); without either, the category must agree.
+    const sameKind = a._sport || b._sport ? a._sport === b._sport : a.workoutType === b.workoutType || (!!a.stravaType && a.stravaType === b.stravaType);
+    if (!sameKind) return false;
+    // Computed distance (indoor) or an identical clock makes a distance mismatch processing, not a second session.
+    if (indoor(a) || indoor(b) || (Math.abs(a.date - b.date) <= 2000 && Math.abs(a.duration - b.duration) <= 5)) return true;
     const ad = positive(a.distance) ? a.distance : 0, bd = positive(b.distance) ? b.distance : 0;
-    return Math.abs(ad - bd) <= Math.max(10, Math.max(ad, bd) * 0.005);
+    return Math.abs(ad - bd) <= Math.max(10, Math.max(ad, bd) * 0.01);
   }
   const localDay = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   // These wider rules only offer a comparison. They NEVER combine recordings.
@@ -258,27 +284,31 @@
     // Fold identical same-source copies into their earliest recording first, so
     // a copy cannot make the cross-source match ambiguous.
     const copies = new Map(); // representative key -> copy rows
-    const copyKeys = new Set();
+    const copyKeys = new Set(), representatives = new Map(); // copy key -> representative row
     if (prefs.deduplicate) for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      for (let j = i - 1; j >= 0 && row.date - rows[j].date <= 1000; j--) {
+      for (let j = i - 1; j >= 0 && row.date - rows[j].date <= COPY_START_WINDOW*1000; j--) {
         const earlier = rows[j];
         if (copyKeys.has(earlier._recordKey) || blocked(row, earlier) || !sameRecording(row, earlier)) continue;
         if (!copies.has(earlier._recordKey)) copies.set(earlier._recordKey, []);
-        copies.get(earlier._recordKey).push(row); copyKeys.add(row._recordKey);
+        copies.get(earlier._recordKey).push(row); copyKeys.add(row._recordKey); representatives.set(row._recordKey, earlier);
         break;
       }
     }
+    // Any recording of a folded session is evidence for it, so a link always
+    // points at the representative and counts once however many copies match.
+    const rep = row => representatives.get(row._recordKey) || row;
     function addLink(a,b) {
+      a=rep(a); b=rep(b);
       if (!links.has(a._recordKey)) links.set(a._recordKey,new Map());
       const map = links.get(a._recordKey); if (!map.has(b.source)) map.set(b.source,[]);
-      map.get(b.source).push(b._recordKey);
+      const list = map.get(b.source); if (!list.includes(b._recordKey)) list.push(b._recordKey);
     }
     const matchRows = rows.filter(row => !copyKeys.has(row._recordKey));
-    if (prefs.deduplicate) for (const row of matchRows) {
-      while (windowRows.length && row.date-windowRows[0].date>300000) windowRows.shift();
+    if (prefs.deduplicate) for (const row of rows) {
+      while (windowRows.length && row.date-windowRows[0].date>SWIM_CLOCK_WINDOW*1000) windowRows.shift();
       if (excluded.has(row._recordKey) || row.timePrecision === 'day') continue;
-      for (const other of windowRows) if (!blocked(row,other) && match(row,other)) { addLink(row,other);addLink(other,row); }
+      for (const other of windowRows) if (rep(row)!==rep(other) && !blocked(row,other) && !blocked(rep(row),rep(other)) && match(row,other)) { addLink(row,other);addLink(other,row); }
       windowRows.push(row);
     }
     function unambiguous(a,b) {
@@ -287,7 +317,7 @@
     }
     const groups = [], active = [];
     for (const row of matchRows) {
-      while (active.length && row.date-active[0][0].date>300000) active.shift();
+      while (active.length && row.date-active[0][0].date>SWIM_CLOCK_WINDOW*1000) active.shift();
       const candidates = links.has(row._recordKey) ? active.filter(group => group.every(other => unambiguous(row,other))) : [];
       if (candidates.length === 1) candidates[0].push(row);
       else { const group=[row]; groups.push(group);active.push(group); }
