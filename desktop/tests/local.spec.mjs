@@ -276,7 +276,8 @@ test('year in review saves a real PNG through the native dialog and rejects anyt
   await expect.poll(() => page.evaluate(() => allWorkouts.length)).toBeGreaterThan(0);
   await page.evaluate(() => window.BarbellisticsYearReview.open());
   await page.getByRole('button', { name:'Summary' }).click();
-  await expect(page.locator('#desktop-notice')).toContainText('Saved “my year.png”');
+  // Rendering the 1080×1350 image takes several seconds on hosted macOS runners.
+  await expect(page.locator('#desktop-notice')).toContainText('Saved “my year.png”', { timeout: 20000 });
   defaultPath = await desktop.evaluate(() => globalThis.__imageDefaultPath);
   expect(defaultPath).toMatch(/barbellistics-\d{4}-in-review\.png$/);
   expect(defaultPath.startsWith(await desktop.evaluate(({ app }) => app.getPath('downloads')))).toBe(true);

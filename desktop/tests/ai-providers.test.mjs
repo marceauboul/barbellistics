@@ -135,7 +135,7 @@ test('the daily note budget is enforced in the desktop process, survives restart
   assert.throws(() => budget.reserve(3), /Daily AI note limit reached \(3\)/);
   budget.record({ input_tokens: 1500, output_tokens: 40 });
   assert.deepEqual(budget.snapshot(3).today, { notes: 3, input: 1500, output: 40 });
-  assert.equal((statSync(file).mode & 0o777).toString(8), '600');
+  if (process.platform !== 'win32') assert.equal((statSync(file).mode & 0o777).toString(8), '600'); // Windows has no POSIX modes.
   assert.equal(readFileSync(file, 'utf8').includes('Squat'), false);
   // Restart keeps today's count; a clock set back does not reset it.
   const again = new NoteBudget(file, () => new Date(2026, 11, 4, 9, 0, 0));
