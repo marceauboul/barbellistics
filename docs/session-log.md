@@ -9,6 +9,7 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - Cross-app matching counts evidence from every folded copy (links point at the representative, deduped). A watch copy that starts 2 min early no longer hides an exact Strava match.
 - Indoor pairs skip the 5% distance check. Pool swims with elapsed time within 5 s and distance within 3% combine with a start shifted by up to 10 min (old Strava swims). The match and grouping windows are 10 min.
 - Real library: 1,746 → 1,686 workouts. 48 new groups were audited and all are the same session; several had been silently counted twice (same-source copies are never badged). Still for review: 5 JEFIT/Hevy lifts (Hevy 25–30% shorter) and one Peloton ride (Garmin has no distance).
+- Overview training calendar (weekly cells and tooltips): a session with no `name` (Hevy-titled merged CrossFit) fell back to the raw type "HighIntensityIntervalTraining". `activityTypeLabel()` in `app.js` now shows the HIIT label ("Crossfit") and spaced names for other types ("Virtual ride").
 - **Gotcha**: same-source twins never get a "Possible duplicate" badge (review skips same-source pairs), so missed copies are invisible double counts. Audit them with an overlap scan, not the badge count.
 
 ## 2026-12-06 — Strength Progress technique card and workout detail order
