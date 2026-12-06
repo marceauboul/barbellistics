@@ -1,0 +1,25 @@
+/* GPS route maps (desktop). Drawn from your own recording, no map tiles. */
+.wd-route { margin: 4px 0 16px; }
+.wd-route-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.wd-route-head .wd-recording-tabs { margin: 0; }
+.wd-route-title { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.wd-route-canvas, .race-event-map { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface2); }
+.route-svg { display: block; width: 100%; height: auto; touch-action: none; }
+.route-bg { fill: transparent; }
+.route-grid-line { fill: none; stroke: var(--border); stroke-width: .6; opacity: .55; }
+.route-casing { fill: none; stroke: var(--surface); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.route-line { fill: none; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.route-start { fill: #10b981; stroke: var(--surface); stroke-width: 2.5; }
+.route-finish circle { fill: var(--text); stroke: var(--surface); stroke-width: 2.5; }
+.route-finish path { fill: var(--surface); }
+.route-mark circle { fill: var(--surface); stroke: var(--text); stroke-width: 1.2; opacity: .92; }
+.route-mark text { font-size: 8px; font-weight: 700; text-anchor: middle; fill: var(--text); font-variant-numeric: tabular-nums; }
+.route-scale path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.route-scale text, .route-north text { font-size: 10px; fill: var(--muted); text-anchor: middle; }
+.route-north path { fill: var(--muted); }
+.route-cursor { fill: var(--surface); stroke: var(--text); stroke-width: 3; pointer-events: none; }
+.route-cursor[hidden] { display: none; }
+.wd-route-legend { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wd-route-legend:empty { display: none; }
+.wd-route-gradient { flex: 1 1 auto; max-width: 240px; height: 6px; border-radius: 999px; }
+.wd-route-tip { min-height: 18px; margin: 6px 0 0; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }

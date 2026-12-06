@@ -44,6 +44,7 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   parseWorkout: input => ipcRenderer.invoke('local:ai:parse', input),
   cancelAI: () => ipcRenderer.invoke('local:ai:cancel'),
   openAIPage: page => ipcRenderer.invoke('local:ai:page', page),
+  openGuidePage: page => ipcRenderer.invoke('local:guide:page', page),
   getProviderStatus: () => ipcRenderer.invoke('local:providers:status'),
   getActivityDetails: (id, kind) => ipcRenderer.invoke('local:providers:activity-details', id, kind),
   connectProvider: (name, input) => ipcRenderer.invoke('local:providers:connect', name, input),

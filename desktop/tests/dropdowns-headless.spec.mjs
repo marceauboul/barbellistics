@@ -130,8 +130,11 @@ test('Escape closes only the list inside the workout detail, and the list sits a
   // Scrolling the detail keeps the list open and attached to its field.
   await page.locator('#wd-overlay').evaluate(el => { const scroller = [el, ...el.querySelectorAll('*')].find(node => node.scrollHeight > node.clientHeight + 4 && getComputedStyle(node).overflowY !== 'visible'); if (scroller) scroller.scrollTop -= 6; });
   await expect(list).toBeVisible();
-  const [fieldBox, listBox] = [await focus.boundingBox(), await list.boundingBox()];
-  expect(Math.min(Math.abs(listBox.y - (fieldBox.y + fieldBox.height + 4)), Math.abs(listBox.y + listBox.height + 4 - fieldBox.y))).toBeLessThanOrEqual(1);
+  // The list follows on the scroll event (next frame), so wait for it rather than measure at once.
+  await expect.poll(async () => {
+    const [fieldBox, listBox] = [await focus.boundingBox(), await list.boundingBox()];
+    return Math.min(Math.abs(listBox.y - (fieldBox.y + fieldBox.height + 4)), Math.abs(listBox.y + listBox.height + 4 - fieldBox.y));
+  }).toBeLessThanOrEqual(1);
   // The list is drawn above the detail: the middle of its last option is the list itself.
   await expect.poll(() => list.evaluate(el => {
     const item = el.lastElementChild.getBoundingClientRect();

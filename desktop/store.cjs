@@ -8,7 +8,7 @@ const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'accent_palette', 'onboarding_complete', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates', 'auto_sync']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'race_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates', 'auto_sync']);
 const MAX_BYTES = 100 * 1024 * 1024;
 
 function plainObject(value) {
@@ -51,6 +51,12 @@ function preferences(input) {
         if (!plainObject(value) || Object.keys(value).length > 10000 || JSON.stringify(value).length > 1500000) throw new Error('Invalid effort ratings.');
         for (const [record, entry] of Object.entries(value)) {
           if (!/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(record) || !plainObject(entry) || Object.keys(entry).some(k => !['focus','rating'].includes(k)) || !['auto','cardio','strength','mixed','skill','other'].includes(entry.focus) || !(entry.rating === null || (typeof entry.rating === 'number' && Number.isInteger(entry.rating) && entry.rating >= 0 && entry.rating <= 10))) throw new Error('Invalid effort rating.');
+        }
+      }
+      if (key === 'race_annotations') {
+        if (!plainObject(value) || Object.keys(value).length > 10000 || JSON.stringify(value).length > 1500000) throw new Error('Invalid race marks.');
+        for (const [record, entry] of Object.entries(value)) {
+          if (!/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/.test(record) || !['race', 'not_race'].includes(entry)) throw new Error('Invalid race mark.');
         }
       }
       if (key === 'workout_source_preferences') {
@@ -291,7 +297,9 @@ class LocalStore {
       if (mode === 'replace') { this.db.exec('DELETE FROM workouts; DELETE FROM preferences;'); }
       this.writeRows(parsed.rows);
       const updates = { ...parsed.preferences };
-      if (mode === 'merge' && updates.effort_annotations) updates.effort_annotations = { ...(this.getPreferences().effort_annotations || {}), ...updates.effort_annotations };
+      if (mode === 'merge') for (const key of ['effort_annotations', 'race_annotations']) {
+        if (updates[key]) updates[key] = { ...(this.getPreferences()[key] || {}), ...updates[key] };
+      }
       this.savePreferences(updates);
       return { ...parsed.summary, mode };
     });

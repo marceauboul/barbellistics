@@ -35,8 +35,9 @@ test('Garmin uses UTC, documented units and a location-free activity allowlist',
   assert.equal(mapped.startLatitude,undefined); assert.equal(mapped.ownerDisplayName,undefined);
   assert.throws(() => garminActivity({ ...GARMIN, startTimeGMT:undefined }), /valid ID or date/);
   assert.equal(garminActivity({ ...GARMIN, activityType:{ typeKey:'future_sport' } }).type,'Other');
-  const stripped = activity({ ...RAW, map:{ summary_polyline:'private' }, start_latlng:[1,2], description:'private note' });
-  assert.equal(stripped.map,undefined); assert.equal(stripped.start_latlng,undefined); assert.equal(stripped.description,undefined);
+  const stripped = activity({ ...RAW, map:{ summary_polyline:'not a polyline!' }, start_latlng:[1,2], description:'private note' });
+  assert.equal(stripped.map,undefined); assert.equal(stripped.summary_polyline,undefined); assert.equal(stripped.start_latlng,undefined); assert.equal(stripped.description,undefined);
+  assert.equal(activity({ ...RAW, map:{ summary_polyline:'_p~iF~ps|U' } }).summary_polyline,'_p~iF~ps|U');
 });
 test('on-demand Strava details only request saved numeric IDs and fixed location-free endpoints', async () => {
   const calls = [];
@@ -47,7 +48,7 @@ test('on-demand Strava details only request saved numeric IDs and fixed location
   store.saveWorkouts('strava',[RAW]);
   assert.equal((await s.activityDetails(17,'streams')).heartrate.data[1],140);
   assert.equal((await s.activityDetails(17,'summary')).calories,400);
-  assert.equal(calls.length,2);assert.ok(calls.every(url => !url.includes('latlng')));
+  assert.equal(calls.length,2);assert.ok(calls.some(url => url.includes('latlng')));
   await assert.rejects(s.activityDetails(18,'streams'),/no longer saved/);
   await assert.rejects(s.activityDetails('../athlete','streams'),/saved Strava/);
   await assert.rejects(s.activityDetails(17,'anything'),/saved Strava/);
