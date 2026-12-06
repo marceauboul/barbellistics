@@ -11,6 +11,12 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - Search (`app.js` `_workoutSearchText`, shared with web): all recording titles and notes, workout and exercise notes, accent/case-insensitive, every word must match. `workout-model.js` keeps each recording's `note` in `_records`.
 - **Gotcha**: the Workouts tab opens on a recent period; headless search tests need `setPeriod(null)` first.
 
+## 2026-12-06 — Desktop: OpenStreetMap street map under GPS routes
+- `desktop/map-tiles.cjs`: the desktop process serves `barbellistics://app/map-tiles/z/x/y.png` (same origin, so CSP and the network gate stay as they were). Tiles come from tile.openstreetmap.org (app User-Agent, 2 parallel downloads, one download per tile), are kept in `userData/map-tiles` for 30 days (stale served offline), capped at 200 MB oldest-first. Off → 403, nothing fetched.
+- Preference `map_tiles` (boolean; missing means on, `false` turns it off); `store.getPreference()` reads it with `json_extract` so each tile doesn't parse the whole preferences document.
+- `workout-route.js`: `tiles(view)` picks the zoom whose pixels are at least as fine as the view (≤40 tiles, max z19) using the layout's own Mercator numbers; `svg()` draws them under the route (greyed, inverted in dark mode) with a "Street map" toggle and the required "© OpenStreetMap contributors" credit (opens the copyright page through `local:map:page`). Workout and race course maps redraw via `onStreetMap()`.
+- **Gotcha**: Playwright `page.route` doesn't intercept `file://` requests, so the headless spec checks tile hrefs; tile serving is covered by `map-tiles.test.mjs`.
+
 ## 2026-12-05 — Workout detail: one bar on top; AI notes full width
 - `BarbellisticsWorkoutSources.parts()` splits the detail into review (possible duplicates only), compact decisions ("Combined by you · Undo combine", "Kept separate from …") and the Category & sources disclosure; the web `detail()` output is unchanged.
 - Desktop (`js/local-sports.js`) replaces `detail()` with `#wd-meta-bar`: Category & sources · CrossFit/Hyrox group (`#sport-wd`, inline chips, tab link) · decisions, on one row. Opening the sources takes its own row; benchmark/race cards wrap below via `display: contents`. Under 768px the groups stack.

@@ -207,3 +207,15 @@ test('exercise links persist in a backup and undo only changes preferences', t =
   store.restore(backup, 'merge');
   assert.deepEqual(store.getPreferences().exercise_aliases, links);
 });
+
+test('the street map choice is a boolean read without parsing every preference', t => {
+  const { store } = setup(t);
+  assert.equal(store.getPreference('map_tiles'), undefined);
+  store.savePreferences({ map_tiles: true, unit_pref: 'kg' });
+  assert.equal(store.getPreference('map_tiles'), true);
+  assert.equal(store.getPreference('unit_pref'), 'kg');
+  store.savePreferences({ map_tiles: false });
+  assert.equal(store.getPreference('map_tiles'), false);
+  assert.throws(() => store.savePreferences({ map_tiles: 'yes' }), /Invalid preference: map_tiles/);
+  assert.throws(() => store.getPreference('api_key'), /Unknown preference/);
+});

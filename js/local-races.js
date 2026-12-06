@@ -544,10 +544,17 @@
     if (token !== mapToken || !view.isConnected) return;
     const card = view.querySelector('.race-event-course');
     if (!tracks.length || !card) return;
-    const map = route.svg(tracks, { width: 760, height: 400, label: `Course map of ${event.name}` });
+    const canvas = card.querySelector('.race-event-map'), tip = card.querySelector('.wd-route-tip');
+    const map = drawEventMap(route, tracks, event, canvas, tip);
     if (!map) return;
     card.hidden = false;
-    const canvas = card.querySelector('.race-event-map'), tip = card.querySelector('.wd-route-tip');
+    const stopListening = route.onStreetMap(() => { if (!canvas.isConnected) { stopListening(); return; } drawEventMap(route, tracks, event, canvas, tip); });
+  }
+
+  function drawEventMap(route, tracks, event, canvas, tip) {
+    const map = route.svg(tracks, { width: 760, height: 400, label: `Course map of ${event.name}` });
+    if (!map) return null;
+    const card = canvas.closest('.race-event-course');
     canvas.innerHTML = map.html;
     card.querySelector('.race-event-legend').innerHTML = tracks.map(t => `<span><i style="background:${t.color}"></i>${escapeHtml(t.label)}</span>`).join('');
     const svg = canvas.querySelector('svg'), cursor = svg.querySelector('.route-cursor');
@@ -561,6 +568,7 @@
       tip.textContent = `${tracks[near.track].label} · ${raceTitle(tracks[near.track].row.workout)}`;
     });
     svg.addEventListener('pointerleave', () => { cursor.hidden = true; tip.textContent = ''; });
+    return map;
   }
 
   function openEvent(id) {
