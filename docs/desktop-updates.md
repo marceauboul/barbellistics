@@ -84,8 +84,9 @@ published, stable releases. No release credentials need to be added to the repo.
    or keys in test fixtures or screenshots.
 4. Publish the reviewed draft in GitHub. Installed apps then see it on their next
    successful check. Never overwrite assets for a published version; increment
-   the version and prepare another draft for fixes. Update the README's versioned
-   download links and the desktop installation guide after publishing.
+   the version and prepare another draft for fixes. The README links to
+   `releases/latest`, so it needs no change; update the desktop installation
+   guide after publishing.
 
 The workflow uses GitHub's temporary repository token only in its draft-creation
 job. Build jobs do not receive a publishing credential. No Apple enrollment,
