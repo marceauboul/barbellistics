@@ -1,122 +1,151 @@
-# Barbellistics
+<div align="center">
 
-**Your fitness data, beautifully analyzed.**
+<img src="public/logo-hd.png" alt="Barbellistics" width="96" height="96">
 
-Barbellistics analyzes workout history from Liftosaur, Hevy, Strong and Strava with interactive charts, PR tracking, muscle balance analysis and effort scoring.
+# Barbellistics Local
 
-**Barbellistics Local** is the new free, offline desktop edition for Mac and Windows. It stores workouts on your computer, needs no account, and includes all analytics. See the [desktop installation and development guide](docs/local-desktop.md). The hosted SaaS edition continues to use Supabase accounts, cloud storage and subscriptions; the two editions have separate data.
+**Private, offline workout analytics for Mac and Windows.**
 
-## Download and install
+Bring your lifting, running, riding and CrossFit history from Hevy, Liftosaur, Strong, Strava and Garmin
+into one library on your own computer, and see it all in one place.
+Free, no account, no subscription, no cloud.
 
-**[Download Barbellistics Local 0.2.8](https://github.com/marceauboul/barbellistics/releases/tag/v0.2.8)** — free desktop preview. No coding, terminal, account or subscription needed.
+[**⬇ Download the latest release**](https://github.com/marceauboul/barbellistics/releases/latest) · [Install help](docs/local-desktop.md#first-launch-help) · [Connect your apps](docs/local-integrations.md) · [Contribute](CONTRIBUTING.md)
 
-| Your computer | Download | Install |
-| --- | --- | --- |
-| Mac with Apple silicon (M-series) | [Mac Apple silicon `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.8/Barbellistics-Local-0.2.8-mac-arm64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
-| Mac with an Intel processor | [Mac Intel `.dmg`](https://github.com/marceauboul/barbellistics/releases/download/v0.2.8/Barbellistics-Local-0.2.8-mac-x64.dmg) | Open the disk image and drag **Barbellistics Local** into **Applications**. |
-| Windows PC (Intel/AMD, 64-bit) | [Windows `.exe` installer](https://github.com/marceauboul/barbellistics/releases/download/v0.2.8/Barbellistics-Local-0.2.8-win-x64.exe) | Run the installer, then open **Barbellistics Local**. |
+<br>
 
-These downloads are **unsigned and not Apple-notarized**. On Mac, after trying
-to open the app, you may need **System Settings → Privacy & Security → Open
-Anyway** for this app. Windows may show an unknown-publisher/SmartScreen warning.
-See [first-launch help and installation limits](docs/local-desktop.md#first-launch-help).
-Managed computers and some Windows security configurations may block unsigned
-apps. Keep system protections enabled.
+<img src="docs/images/readme/overview-dark.png" alt="Barbellistics Local Overview: training summary, active days, week by week and how you trained" width="900">
 
-Open the app and choose **Import my history**, **Log a workout**, or **Try sample
-data**. Your workouts stay on your computer. [Updates preserve your library](docs/desktop-updates.md).
-Use the app downloads above; GitHub's **Source code** ZIP is for development.
+</div>
 
-## Start here
+---
 
-- **Install the app:** [Downloads](#download-and-install) and [first-launch help](docs/local-desktop.md#installing-a-preview)
-- **Build the desktop app from source:** [Development guide](docs/local-desktop.md#development)
-- **Update the desktop app or prepare a release:** [Free updates and data safety](docs/desktop-updates.md)
-- **Contribute code, documentation or testing:** [Contributing guide](CONTRIBUTING.md)
-- **Find something to work on:** [Roadmap and starter tasks](ROADMAP.md)
-- **Understand the code:** [Main-app architecture](docs/architecture-main-app.md) and [desktop file map](docs/local-desktop.md#architecture-and-security-boundaries)
-- **Report a security issue privately:** [Security policy](SECURITY.md)
-- **Prepare the repository for public access:** [Public release checklist](docs/public-release-checklist.md)
+## Why Barbellistics Local
+
+- 🏋️ **All your training in one place.** Lifting, cardio, HIIT, CrossFit and Hyrox together, merged by day so a session recorded in two apps counts once.
+- 🔒 **Private by default.** Your workouts live in a SQLite database on your computer. There is no Barbellistics server, account or tracking.
+- 📊 **A lot of numbers.** Estimated 1RMs, PRs, volume per muscle, training load, period comparisons, races and a year in review.
+- ✈️ **Works offline.** Analytics, manual logging, backups and restores need no internet connection.
+- 💸 **Free and open source.** MIT licensed, with every feature included.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/readme/workout-lifting-dark.png" alt="Workout detail with muscle activation, volume by exercise and set breakdown"><br><sub><b>Workout detail</b>: muscles worked, volume by exercise, every set compared with last time</sub></td>
+    <td width="50%"><img src="docs/images/readme/year-review.png" alt="Year in review with sessions, active days, busiest month and records"><br><sub><b>Year in review</b>: your year in numbers, saved as an image you can share</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/readme/progress-dark.png" alt="Strength Progress with e1RM, best set, technique guide and trend chart"><br><sub><b>Strength Progress</b>: e1RM trend, all-time bests and a technique guide for each lift</sub></td>
+    <td><img src="docs/images/readme/records.png" alt="Personal Records table with best set, e1RM, 52-week change and sparklines"><br><sub><b>Personal Records</b>: every lift's best, its 52-week change and a trend line</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/readme/muscle-map.png" alt="Muscle Map with front and back body view coloured by sets"><br><sub><b>Muscle Map</b>: where your working sets went, front and back</sub></td>
+    <td><img src="docs/images/readme/training-load.png" alt="Training Load chart of load and session intensity per week"><br><sub><b>Training Load</b>: minutes × effort each week, with your ratings and measured intensity</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/readme/overview-light.png" alt="Overview in the light appearance" width="720"><br>
+  <sub>Light, dark or follow the system, with a choice of colour palettes.</sub>
+</p>
 
 ## Features
 
-### Multi-Source Import
+### Bring your history
+| Source | How |
+| --- | --- |
+| **Hevy** | Personal API key (Hevy Pro) |
+| **Liftosaur** | Personal API key, or JSON / history-text import |
+| **Strava** | Browser sign-in using your own Strava API app; heart rate, laps and GPS routes |
+| **Garmin Connect** | Official Personal API key |
+| **Strong** | CSV export (lb or kg) |
+| **Manual** | Log lifting, HIIT and cardio sessions offline, set by set |
+| **Barbellistics export** | Import a data export from the older Barbellistics web app |
 
-| Source | Local desktop preview | Hosted edition |
+Connected apps sync automatically, and sync is read-only: Barbellistics never writes anything back to your accounts. Duplicate recordings of the same session are merged, and you can review the merge. See the [connection guide](docs/local-integrations.md).
+
+### Analyse it
+| Page | What you get |
+| --- | --- |
+| **Overview** | Training summary for the last 7, 28 or 84 days compared with the period before, active days, week-by-week sessions and time, how you trained, a workout calendar, and your training converted into fun comparisons |
+| **Training Load** | Weekly load (minutes × session effort) and average intensity, plus your highest-load sessions |
+| **All Workouts** | Search, filter and sort every session; open any one for full detail |
+| **Races & Competitions** | Mark races, or confirm the ones it suggests from activity names and Strava/Garmin race flags. Multisport events are grouped (triathlon legs, competition WODs, T1/T2) and running PBs come from confirmed races |
+| **Period vs Period** | Any two periods side by side |
+| **Volume & Frequency** | Sets per muscle against your MEV/MRV, push/pull/legs balance and training density |
+| **Muscle Map** | Front and back body views coloured by sets, with the exercises behind each muscle |
+| **Personal Records** | e1RM and true-max records with 52-week trends, plus a cabinet of logged sets: heaviest weight for a given number of reps, or most reps at a given weight |
+| **Strength Progress** | e1RM, max weight, volume, reps and RPE over time for each lift, with a technique guide |
+| **Strength Standards** | How your lifts compare by sex, age and bodyweight |
+| **HIIT · CrossFit · Hyrox** | Session frequency, hardest sessions, heart rate and duration trends (each page shows once you have that kind of training) |
+| **Endurance** | Distance, moving time, elevation and running pace trends |
+
+### In every workout
+- **Session effort, 0–100**, on the session-RPE scale. It comes from your own rating, from how close your sets were to failure, or from heart-rate reserve, and the page shows which one it used.
+- **Muscle activation**, volume by exercise, and a set breakdown that compares each set with the last time you did that exercise.
+- **Exercise details**: your history for the lift next to a technique guide with steps, form tips and drawings ([Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0, bundled with the app).
+- **GPS route maps** coloured by pace, heart rate or elevation, linked to the charts, with an optional OpenStreetMap street map underneath.
+- **Heart-rate recordings** with estimated zones; **Repeat** a lifting session to log it again today, or **Edit** one you logged.
+- **PR celebrations** when a workout you save sets a verified personal record.
+
+### Optional AI (bring your own key)
+Off until you turn it on. Connect **Claude** or **OpenAI** with your own API key, or **Sign in with ChatGPT** to use your plan.
+- **Fill a workout** from speech, typed text or up to four photos (a whiteboard, a screenshot). You review every draft before it is saved.
+- **AI notes**: one or two sentences on Overview, Training Load and each workout, written from aggregated statistics only (never titles, notes, photos, bodyweight, age or sex). Daily limits and token usage are shown in Settings.
+
+Details: [Optional AI](docs/local-desktop.md#optional-ai).
+
+### Your data stays yours
+- One local SQLite library, with JSON **backup and restore**: a preview, merge or replace, and an automatic safety backup before every restore.
+- API keys and tokens are stored with the operating system's encrypted storage and never included in backups.
+- **Free update checks** save a backup and then open the right download. [Updating keeps your library](docs/desktop-updates.md).
+- **Sample data** to try everything first, kept in memory so it never touches your saved library.
+
+## Install
+
+Go to the [**latest release**](https://github.com/marceauboul/barbellistics/releases/latest) and download the file for your computer:
+
+| Your computer | File to download | Install |
 | --- | --- | --- |
-| Liftosaur | Personal API key sync; JSON/history-text import | File import and API sync |
-| Strong | CSV import, with lb/kg selection | CSV import |
-| Hevy | Personal API key sync (Hevy Pro) | API sync |
-| Strava | OAuth with your own Strava application | OAuth connection and API sync |
-| Garmin | Official Personal API activity sync | Not available |
-| Manual | Offline entry; optional Claude photo/text parsing with your own API key | Existing manual/AI-assisted flow |
+| Mac with Apple silicon (M-series), macOS 13+ | `Barbellistics-Local-<version>-mac-arm64.dmg` | Open it and drag **Barbellistics Local** into **Applications** |
+| Mac with an Intel processor, macOS 13+ | `Barbellistics-Local-<version>-mac-x64.dmg` | Open it and drag **Barbellistics Local** into **Applications** |
+| Windows PC (64-bit) | `Barbellistics-Local-<version>-win-x64.exe` | Run the installer |
 
-Imported workouts feed the same unified timeline and analytics. See the
-[local connection setup guide](docs/local-integrations.md) for requirements and
-limits. The desktop Updates screen checks GitHub and opens the correct download
-after saving a backup; installation is manual. Email is a later desktop milestone. Charts that require heart rate, GPS, segments or other optional
-fields can only show those metrics when the imported data contains them.
+> [!NOTE]
+> The builds are **unsigned and not notarized**. On a Mac, the first time you open the app go to **System Settings → Privacy & Security → Open Anyway**. Windows may show a SmartScreen warning. See [first-launch help](docs/local-desktop.md#first-launch-help). GitHub's **Source code** ZIP is for developers, not an installer.
 
-### Tabs & Analysis
+Then choose **Import my history**, **Log a workout** or **Try sample data**.
 
-| Tab | What you get |
-|-----|-------------|
-| **Overview** | Activity stats, weekly volume/frequency charts, effort trend, calendar heatmap, top exercises, muscle distribution |
-| **Strength Progress** | Searchable exercise selector with Est. 1RM (Epley), max weight, volume, reps, RPE, rep range, and weight frequency charts |
-| **PRs & Records** | Strength PRs with sparkline trends, running/cycling distance records, Strava segment PRs |
-| **Volume & Frequency** | MEV/MRV reference lines, muscle-specific volume tracking, push/pull/legs balance, training density, week-over-week change |
-| **CrossFit** | Session frequency, most intense sessions leaderboard, HR trend, duration trend |
-| **Hybrid Training** | Training split breakdown, weekly modality distribution, distance/elevation trends, run pace, Strava segments |
-| **Workouts** | Full workout list with search, type/muscle/source filters, and sort by date, effort, volume, sets, time, or avg BPM |
+## Build from source
 
-### Effort Scoring (0–100)
+You need Node.js 24 (the version CI uses).
 
-Every workout gets a percentile-based effort score comparing it against your personal history:
+```bash
+git clone https://github.com/marceauboul/barbellistics.git
+```
 
-- **Weightlifting** — based on total volume, RPE, and training density (sets per minute)
-- **Cardio** — based on duration, heart rate intensity, and elevation gain
-- **HIIT/CrossFit** — based on duration and HR with a 1.2× intensity multiplier
+```bash
+cd barbellistics && npm ci
+```
 
-Hover over any effort badge to see the full formula breakdown for that specific workout.
+```bash
+npm run desktop:start
+```
 
-### Interactive Charts
+| Command | What it does |
+| --- | --- |
+| `npm run desktop:start` | Prepares the UI and runs the app in development |
+| `npm run test:local` | Unit tests for the store, providers, effort, records, races and more |
+| `npm run test:desktop` | Headless Playwright tests of the Electron app |
+| `npm run desktop:dist` | Builds the installers into `dist-desktop/` |
 
-- Click any legend item to **isolate** a single series (click again to restore all)
-- Donut charts show **percentage labels** inside each slice
-- Click data points on the effort trend chart to **jump to that workout**
-- Calendar days show workout details and effort scores on hover
+The app is plain JavaScript, HTML and CSS with no framework or bundler, plus Chart.js, run in Electron with SQLite storage. Start with the [desktop guide](docs/local-desktop.md) (file map and security boundaries), [how workouts are merged and classified](docs/workout-source-of-truth.md) and the [roadmap](ROADMAP.md) for starter tasks.
 
-### Settings & Preferences
+## Contributing
 
-- Light / dark theme
-- Weight unit toggle (lb / kg) with auto-conversion
-- Customizable HIIT label (CrossFit, Hyrox, etc.)
-- Per-source auto-reload toggle in the hosted edition
-- Sample data loader for trying the app without connecting anything
-
-## Getting Started
-
-For the local desktop edition, follow the [local desktop guide](docs/local-desktop.md). The preview provides installers, file imports, optional provider connections and Claude parsing, offline manual logging, local persistence and backup/restore. [Free update notifications](docs/desktop-updates.md) preserve your library when you manually replace the app.
-
-For hosted-app development, read [the main-app architecture](docs/architecture-main-app.md) and [development checklist](docs/dev-checklist.md). Opening `index.html` alone does not create a working SaaS backend.
-
-## Tech Stack
-
-- Vanilla JavaScript, HTML and CSS; no frontend framework or bundler.
-- Chart.js for visualization (bundled locally in desktop builds).
-- Desktop: Electron, SQLite and native backup dialogs.
-- Hosted: Supabase Auth, Postgres and Edge Functions, with Stripe billing.
-
-## Privacy
-
-The local desktop edition works offline for analytics and manual logging. Optional AI parsing sends only the photo/text you submit directly to Anthropic using your own API key. Keys use OS-backed encrypted storage and are excluded from workout backups. Local workout databases and JSON backups are not encrypted by the app.
-
-The hosted edition stores user data in Supabase and calls external services through authenticated server functions. See the architecture documentation for its credential boundary.
+Bug reports, ideas and pull requests are welcome. Read the [contributing guide](CONTRIBUTING.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Contributions are made under the same license. See the
-[contributing guide](CONTRIBUTING.md) for the workflow and expectations.
-
-Workout classification, duplicate handling, source priorities and contributor
-entry points are explained in [Workout source of truth](docs/workout-source-of-truth.md).
+[MIT](LICENSE). Exercise guides are from Everkinetic under CC BY-SA 4.0. Map tiles are © OpenStreetMap contributors.
