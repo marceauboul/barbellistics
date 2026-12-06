@@ -3,8 +3,8 @@
 The desktop edition runs the existing Barbellistics analytics on a single
 computer. Core analytics and manual logging need no Barbellistics login,
 subscription, Supabase project, API key, terminal, Docker installation, or
-internet connection. Optional AI parsing uses your own Anthropic API key
-and an internet connection. Optional workout connections also need internet access
+internet connection. Optional AI features use your own Claude or OpenAI API key,
+or your ChatGPT plan, and an internet connection. Optional workout connections also need internet access
 and the credentials required by each provider.
 
 ## What works
@@ -25,8 +25,9 @@ and the credentials required by each provider.
   duration, distance (km or mi) and notes. No AI service is involved.
 - **Edit** workouts you logged here, and **Repeat** any lifting workout from its
   detail view (prefilled for today). Imported workouts stay read-only.
-- Optional photo/text workout extraction with your own Claude API key, reviewed
-  and edited before saving.
+- Optional AI: fill a new workout from speech, text or photos (reviewed and edited
+  before saving), and short AI notes on Overview, Training Load and workout
+  detail. Claude key, OpenAI key, or Sign in with ChatGPT.
 - Local preferences, workout deletion, portable JSON backup and restore.
 - Restore preview, merge/replace choices, native confirmation and automatic
   safety backups. A failed database write rolls back the whole restore.
@@ -93,60 +94,107 @@ and Liftosaur use personal API keys, Strava uses browser authorization with your
 own developer application, Garmin uses its official Personal API, and Strong
 uses CSV exports. See the [complete connection guide](local-integrations.md).
 
-## Optional AI workout parsing
+## Optional AI
 
-1. Open **Settings → AI**. Use **Get an API key** to open the official Claude
-   Console if you need an Anthropic key. Set API billing/spending limits there.
-2. Paste the key and choose **Save and test key**. The input clears immediately.
-   The app verifies key/model access before saving it. An unsuccessful replacement
-   keeps the previous key. **Test saved key** checks access again without sending
-   a workout or generating a completion; it does not prove credits are available.
-3. Open **New workout** and expand **Fill exercises from a photo or text with AI**.
-   Add a description, choose up to four photos, or paste a photo into the text box.
-   Photos must be JPG/PNG/WebP; export HEIC to JPG first.
-4. Read the disclosure and click **Send to Claude**. This sends only the submitted
-   text/photos and extraction instructions directly to Anthropic, using your own
-   API credits. Nothing is uploaded automatically; the saved library is not sent.
+AI is off until you connect a provider. Nothing is sent until you click a button
+or turn AI notes on.
+
+### Providers
+
+Open **Settings → AI**. Connect one or more; the radio button picks the one that
+handles your workouts.
+
+| Provider | How you connect | Billed | Voice |
+|---|---|---|---|
+| **Claude** (Claude Sonnet 4.6) | Anthropic API key | Your API credits | No |
+| **OpenAI** (GPT-6.1 Terra) | OpenAI API key | Your API credits | Yes (`gpt-transcribe`) |
+| **ChatGPT** | **Continue with ChatGPT** (browser sign-in) | Your Plus/Pro plan limits | No |
+
+- **API keys**: paste the key and choose **Save and test key**. The field clears at
+  once; the app checks model access before saving. A failed replacement keeps the
+  previous key. **Test saved key** checks again without generating anything.
+- **Sign in with ChatGPT** opens chatgpt.com in your browser (PKCE, state and nonce,
+  loopback callback on `127.0.0.1`, 5-minute limit, **Cancel sign-in**). The app
+  verifies the ID token signature against OpenAI's published keys and stores only
+  the rotating refresh token. Requests count toward your plan's shared limit;
+  **Manage usage ↗** opens chatgpt.com/settings/usage. **Sign out** revokes the
+  token and deletes it locally. If the plan limit is reached, the app says so and
+  suggests an API key.
+- **Remove key** / **Sign out** cancels pending AI work; saved workouts stay.
+  The app never retries paid requests automatically.
+
+### Fill a new workout (speak, type or add a photo)
+
+1. Open **New workout** and expand **Fill exercises with AI: speak, type or add a photo**.
+2. **Speak**: click the microphone in the text box (needs an OpenAI key). Recording
+   stops at 3:00 (warning at 2:45); the transcript is inserted where the cursor was
+   so you can check it. Without an OpenAI key the button explains Mac dictation
+   (press Fn twice), which works in any text box with no key at all.
+3. **Type** a description or add up to four photos (JPG/PNG/WebP; export HEIC to JPG).
+4. Click **Send to {provider}** or press ⌘↩ / Ctrl+Enter. Only that text and those
+   photos are sent; your saved library is not.
 5. Review the draft. **Use these exercises** adds one editable card per exercise,
-   preserving individual sets and lb/kg units. Fill in date, type, duration and
-   other details, correct mistakes, and click **Save workout** to persist it.
-   Closing the form before saving discards the draft.
+   keeping sets and lb/kg units. Nothing is saved until **Save workout**.
 
-The model is **Claude Sonnet 4.6**, matching the hosted parser. The review shows
-model, confidence and token usage when supplied. Anthropic billing is authoritative;
-Barbellistics does not estimate a guaranteed price or ship a shared provider key.
-API billing is separate from the Claude chat product, though some plans include
-claimable API credits. See [Anthropic's billing explanation](https://support.claude.com/en/articles/9876003-why-is-claude-api-usage-billed-separately-from-my-paid-claude-plan).
+Editing an existing workout by voice is not included. Imported workouts are
+read-only here, and edits to your own workouts stay on this computer: nothing is
+written back to Hevy, Strava, Garmin or other sources.
 
-**Remove key** removes the saved credential and cancels a pending AI operation;
-your saved workouts remain. Cancellation stops waiting for a result, but Anthropic
-may still bill a request it already received. The app never automatically retries
-paid parsing requests.
+### AI notes
 
-Credentials live in `credentials/claude.enc` inside the app's data folder, separate
-from SQLite and JSON backups. Electron's asynchronous `safeStorage` encrypts them
-using Mac Keychain-backed / Windows protected storage. If protected storage is
-unavailable, setup fails instead of storing plaintext. The key is never returned
-to the renderer after entry. See [Electron's safeStorage guidance](https://www.electronjs.org/docs/latest/api/safe-storage).
-Unsigned Mac builds may prompt for Keychain access again after replacement;
-see [free updates and credential retention](desktop-updates.md).
+Turn on **Settings → AI → AI notes** to show one or two sentences on Overview
+(the toolbar period vs the previous one, with at least three sessions), Training
+Load (needs three periods) and the workout detail.
 
-Photos are resized to at most 1600 pixels on the long edge and re-encoded as JPEG,
-removing original file metadata. Original files and photo payloads are not saved
-in workout records. Parsing accepts at most 10,000 text characters, four encoded
-photos of at most 5 MB each, 40 exercises and 400 total sets. A request has a
-45-second deadline and 4096 output-token cap. Invalid/incomplete responses produce
-an error without changing data. Closing the sheet cancels pending work and ignores
-late results.
+Each note sees more than the screen. The page builds a long-term summary of the
+library: 12 months of sessions by type and hours, 12 weeks of session counts and
+the current streak, the 8 most trained lifts (best and recent estimated max,
+change over 12 weeks), recent bests, weekly sets per muscle group against MEV/MRV,
+and the top cardio sports (distance over the last 4 weeks vs the 4 before).
+Overview gets all of it, Training Load gets the volume and cardio part, and a
+workout note gets that workout plus each exercise's last three sessions and
+all-time best. **See what a note sends** in Settings shows the exact summary.
 
-The following setup screenshot uses synthetic test credentials and a mocked
-connection response; no real API key is displayed:
+Only aggregated training statistics are sent: numbers, exercise and sport names,
+months. Never workout titles, notes, photos, dates of single workouts,
+bodyweight, age or sex. Context keys are allowlisted and strings sanitized in the
+main process, and the data travels as fenced data blocks after a fixed system prompt.
 
-![Optional Claude setup](images/desktop-ai-settings.png)
+**Tokens.** A note is written once and kept (200 notes, in `localStorage`) until
+the numbers it describes change; the long-term summary only changes the key once
+a week. Workout notes run only when you click **Ask … about this workout**.
+Requests wait 700 ms so quick period changes send one. The main process enforces
+a daily limit (10, 30 by default, 60 or 100) and 6 notes a minute, and stores
+usage (notes and tokens, today and this month) in `ai-usage.json`; Settings shows
+it. This is a local safety net: set real spending limits with your provider.
 
-Local models and additional providers are future work. Contributors can add an
-adapter behind the existing narrow parse operation without giving the UI arbitrary
-network or secret access. Keep the structured exercise/set contract and review step.
+Notes are never shown on sample data, and each has a **⋯** menu: Regenerate,
+Hide here, Turn off AI notes. The model may answer that there is not enough data,
+in which case nothing is shown.
+
+### Limits and storage
+
+Parsing accepts at most 10,000 text characters, four photos of at most 5 MB each
+(resized to 1600 px and re-encoded as JPEG, removing metadata), 40 exercises and
+400 sets. Audio is at most 10 MB. Facts for notes are at most 4 KB and the summary at most 6 KB; a note is at
+most 300 characters and is shown as plain text. Invalid, truncated or refused
+responses show an error and change nothing. Closing the sheet cancels pending work.
+
+Credentials live in `credentials/claude.enc`, `openai.enc` and `chatgpt.enc`
+inside the app's data folder, separate from SQLite and JSON backups, encrypted by
+Electron's `safeStorage` (Keychain / Windows protected storage). If protected
+storage is unavailable, setup fails instead of storing plaintext. Keys and tokens
+never reach the page. See [Electron's safeStorage guidance](https://www.electronjs.org/docs/latest/api/safe-storage)
+and [free updates and credential retention](desktop-updates.md).
+
+The microphone is the only permission granted, and only for audio from the app
+page. macOS asks once (`NSMicrophoneUsageDescription`); if you said no, the app
+links to System Settings → Privacy → Microphone.
+
+![Optional AI setup](images/desktop-ai-settings.png)
+
+Local models are future work: add an adapter behind the same provider interface
+(`connect`, `parse`, `note`, optional `transcribe`) and keep the review step.
 
 ## Installing a preview
 
@@ -360,10 +408,13 @@ suite checks Electron, the database bridge, operating-system integration and
 installation behavior; release workflows continue to run that full suite.
 
 AI tests use synthetic credentials, an encryption stand-in and mocked HTTPS
-responses. They exercise the real bridge, validation, review and persistence
+responses (`ai.test.mjs`, `ai-providers.test.mjs`, `ai.spec.mjs`, and
+`ai-headless.spec.mjs` for settings, voice and notes). Sign in with ChatGPT is
+tested with a locally signed ID token and a fake authorization server. They exercise the real bridge, validation, review and persistence
 paths without Keychain prompts or paid requests. Before a public release, test
 OS-protected storage on the actual Mac/Windows release builds and perform a live parse with
 a maintainer's own development API key entered in the app, never in a fixture.
+Also sign in with a real ChatGPT account once and record a short voice note.
 
 Builds go to `dist-desktop/` (ignored by Git). `desktop:prepare` assembles the UI
 from the shared app and installs a pinned, local copy of Chart.js. It also
@@ -396,9 +447,11 @@ Electron's distribution includes its third-party license notices.
 - `js/workout-model.js` / `workout-source-settings.js`: shared session matching,
   exercise-based categories, source priorities and user corrections. See
   [Workout source of truth](workout-source-of-truth.md).
-- `desktop/ai.cjs` / `ai-schema.cjs`: fixed AI HTTPS operations, input/output
-  limits and the hosted extraction contract. No database writes.
-- `js/local-ai.js`: optional key setup and draft review in the manual workout form.
+- `desktop/ai.cjs` / `ai-schema.cjs`: provider coordinator (`LocalAI`), Claude
+  provider, input/output validation, note prompt and extraction contract. No database writes.
+- `desktop/ai-openai.cjs` / `ai-chatgpt.cjs` / `ai-http.cjs`: OpenAI API key provider
+  (parse, notes, transcription), Sign in with ChatGPT, and the fixed-host HTTPS helper.
+- `js/local-ai.js`: provider settings, voice recording, draft review and AI notes.
 - `desktop/main.cjs`: application window, native menus/branding/appearance, native
   file dialogs, a local-only resource protocol, and explicit IPC handlers.
 - `desktop/preload.cjs`: narrow operations connecting UI and desktop storage.
@@ -408,7 +461,7 @@ Electron's distribution includes its third-party license notices.
 The window is sandboxed with Node integration off and context isolation on.
 Renderer network calls are denied by CSP and Electron's request filter. Only
 Strava authorization opens a temporary loopback callback port; no persistent
-web server is started. Popups, permissions and remote navigation are denied.
+web server is started. Popups, remote navigation and every permission except app-page microphone audio are denied.
 The UI cannot run SQL, select arbitrary filesystem paths through IPC, execute
 commands, access production secrets, or invoke arbitrary Electron methods.
 Native dialogs choose backup paths, and restore tokens are single-use. Inline

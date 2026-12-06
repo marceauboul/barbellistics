@@ -65,11 +65,11 @@ async function launch() {
 }
 async function settings() {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: /^AI Workout parsing$/ }).click();
+  await page.getByRole('button', { name: /^AI Providers, voice, notes$/ }).click();
 }
 async function connect() {
   await settings(); await page.locator('#local-ai-key').fill(KEY);
-  await page.getByRole('button', { name: 'Save and test key' }).click();
+  await page.locator('#local-ai-connect').click();
   await expect(page.locator('#local-ai-settings-message')).toContainText('connection verified');
   await expect(page.locator('#local-ai-key')).toHaveValue('');
 }
@@ -92,15 +92,16 @@ test('AI setup is optional; encrypted credentials survive restart and stay out o
   expect(await page.evaluate(() => Object.keys(barbellisticsLocal).some(key => /get.*key|decrypt|request|fetch/i.test(key)))).toBe(false);
   await page.evaluate(() => barbellisticsLocal.savePreferences({ unit_pref: 'kg' }));
   await desktop.close(); desktop = null; await launch();
-  await settings(); await expect(page.locator('#local-ai-connection')).toContainText('Key saved');
-  await page.getByRole('button', { name: 'Test saved key' }).click();
-  await expect(page.locator('#local-ai-settings-message')).toContainText('Connection verified');
+  await settings(); await expect(page.locator('#local-ai-status')).toContainText('Key saved');
+  await expect(page.locator('#local-ai-connection')).toContainText('Claude');
+  await page.locator('#local-ai-test').click();
+  await expect(page.locator('#local-ai-settings-message')).toContainText('Claude connection verified');
   const paths = await desktop.evaluate(() => globalThis.__aiTest.requests.map(item => item.path));
   expect(paths).toEqual(['/v1/models/claude-sonnet-4-6']);
   for (const name of await readdir(join(directory, 'backups'))) {
     expect((await readFile(join(directory, 'backups', name), 'utf8')).includes(KEY)).toBe(false);
   }
-  await page.getByRole('button', { name: 'Remove key' }).click();
+  await page.locator('#local-ai-remove').click();
   await expect(page.locator('#local-ai-connection')).toContainText('Not connected');
   expect(await page.evaluate(async () => (await barbellisticsLocal.getAIStatus()).configured)).toBe(false);
   expect(errors).toEqual([]);

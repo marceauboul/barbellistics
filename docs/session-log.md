@@ -4,6 +4,24 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-05 — Workout detail: one bar on top; AI notes full width
+- `BarbellisticsWorkoutSources.parts()` splits the detail into review (possible duplicates only), compact decisions ("Combined by you · Undo combine", "Kept separate from …") and the Category & sources disclosure; the web `detail()` output is unchanged.
+- Desktop (`js/local-sports.js`) replaces `detail()` with `#wd-meta-bar`: Category & sources · CrossFit/Hyrox group (`#sport-wd`, inline chips, tab link) · decisions, on one row. Opening the sources takes its own row; benchmark/race cards wrap below via `display: contents`. Under 768px the groups stack.
+- AI notes: no max-width; Overview note uses the dark hero's ink (the `#athlete-overview p` muted rule used to win).
+- **Gotcha**: headless tests read `desktop/ui/`, so run `npm run desktop:prepare` after CSS edits before a single spec.
+
+## 2026-12-05 — Smarter AI notes with fewer requests
+- `athleteContext()` (memoized) summarizes the whole library: 12 months, 12 weeks + streak, top 8 lifts, recent bests, weekly sets per muscle vs MEV/MRV, top cardio sports. Overview gets all of it, Training Load a subset, workout notes per-exercise history (last 3 sessions, all-time best) instead.
+- Main validates the context (allowlisted keys, 6 KB) and sends `<athlete_context>` + `<facts>` as data; the note prompt ties the screen to the long-term picture.
+- Fewer tokens: cache key includes the summary's week only, workout notes are on demand (Ask button), Overview needs 3 sessions, `NoteBudget` in main (daily limit 10/30/60/100, 6 a minute, usage in `ai-usage.json`, shown in Settings with a preview of what is sent).
+- **Gotcha**: the Retry-hiding regex must match only the budget's own messages; a broad `/limit reached/` also swallowed provider plan-limit errors.
+
+## 2026-12-05 — Desktop AI: OpenAI, Sign in with ChatGPT, voice, AI notes
+- Provider layer: `LocalAI` coordinator (interactive + notes lanes, one request each) over `ClaudeProvider`, `OpenAIProvider` (Responses API strict schema, `gpt-transcribe`) and `ChatGPTProvider` (PKCE loopback sign-in, JWKS-verified ID token, rotating refresh, SSE). Fixed-host `ai-http.cjs`.
+- New workout: mic in the text box (MediaRecorder webm, 3:00 cap, level meter, ⌘↩ sends); Mac dictation hint without an OpenAI key. Microphone is the only permission, app-page audio only; mac entitlement + usage string.
+- AI notes (off by default): Overview, Training Load, workout detail. Page sends numbers and exercise names only; validated in main; cached by facts hash; ⋯ menu.
+- **Gotcha**: the preload-key guard in `ai.spec.mjs` rejects names matching `request`, so the mic bridge is `allowMicrophone`. `.local-ai-mic:hover:not(:disabled)` outranks `.is-recording`, so the recording style repeats the hover selector.
+
 ## 2026-12-05 — Hybrid balance inside the HIIT tab (desktop)
 - `js/local-sports.js` moves `#hybrid-section` to the end of `#tab-hiit` with a visible "Hybrid balance" heading; the HIIT render also calls `renderHybridSection()`. The Hybrid Balance nav entry is gone and a `switchTab` wrapper sends `cardio` to `hiit`, so old links still land.
 - **Gotcha**: the taller detail/tab pages exposed a race in `dropdowns-headless` (list repositions on the next frame after a scroll); the check now polls.

@@ -435,7 +435,7 @@
     if (calendarCard) tab.append(calendarCard);
     const syncStrip = document.getElementById('local-sync-strip');
     if (syncStrip) tab.prepend(syncStrip);
-    panel.innerHTML = `<section class="glance-hero" aria-label="Training summary"><div class="glance-hero-top"><p class="glance-kicker">TRAINING SUMMARY</p><div id="glance-sync-slot"></div></div><div class="glance-hero-body"><div class="glance-hero-copy"><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></div></section>
+    panel.innerHTML = `<section class="glance-hero" aria-label="Training summary"><div class="glance-hero-top"><p class="glance-kicker">TRAINING SUMMARY</p><div id="glance-sync-slot"></div></div><div class="glance-hero-body"><div class="glance-hero-copy"><h3>${escape(periodLabel)}</h3><p class="glance-hero-dates">${date(model.start)} – ${date(model.end)}</p>${compareLabel ? `<p class="glance-hero-compare">${compareLabel}</p>` : ''}<div id="local-ai-note-overview" class="local-ai-note" hidden></div><div class="glance-hero-actions"><button type="button" class="glance-hero-link" data-overview-tab="workouts">View workouts <span aria-hidden="true">→</span></button>${reviewYear ? `<button type="button" class="glance-hero-link is-year-review" data-year-review="${reviewYear}"><span aria-hidden="true">✦</span> Your ${reviewYear} in review</button>` : ''}</div></div><div class="glance-orbit" role="img" style="--glance-progress:${(100*current.days/days).toFixed(2)}%" aria-label="${current.days} ${current.days===1?'day':'days'} with training out of ${days}"><div class="glance-orbit-inner"><strong>${current.days}</strong><span>ACTIVE DAYS</span><small>of ${days} days</small></div></div></div></section>
       <div class="athlete-overview-metrics">
         <article><span>Sessions recorded</span><strong>${current.count}</strong><small>${change(current.count,previous.count)}</small></article>
         <article><span>Days with training</span><strong>${current.days}<em> / ${days}</em></strong><small>${change(current.days,previous.days)}</small></article>
@@ -466,6 +466,7 @@
           <button type="button" class="btn btn-secondary" data-overview-tab="workouts">View all workouts</button>
         </section>
       </div>`;
+    aiNote(model, highlights, categories);
     const syncSlot = panel.querySelector('#glance-sync-slot');
     if (syncStrip && syncSlot) syncSlot.replaceWith(syncStrip);
     balanceRecent(panel);
@@ -477,6 +478,28 @@
       renderCalendar(getFilteredWorkouts());
     }
   }
+
+  // Numbers only, plus fixed category names and exercise names from the wins: no notes or workout titles.
+  function aiNote(model, highlights, categories) {
+    const slot = document.getElementById('local-ai-note-overview');
+    if (!window.BarbellisticsLocalAI?.note || !slot) return;
+    const {current, previous} = model;
+    const unit = dispUnit();
+    const toUnit = kg => Math.round((unit === 'kg' ? kg : kg * 2.20462) * 10) / 10;
+    const period = data => ({sessions:data.count, activeDays:data.days, minutes:Math.round(data.minutes),
+      sessionsWithDuration:data.timed, weightedSets:data.loadedSets, totalLoad:toUnit(data.loadKg),
+      mix:Object.fromEntries(Object.entries(data.types).filter(([,count]) => count > 0).map(([type,count]) => [categories[type] || 'Other', count]))});
+    const facts = current.count >= 3 ? {unit, days:model.days, current:period(current),
+      previous:model.previousStart && previous.count ? period(previous) : null,
+      improvements:highlights.map(item => ({exercise:item.name, change:`+${Math.round(item.change)}%`, before:item.before, after:item.after}))} : null;
+    window.BarbellisticsLocalAI.note(slot, 'overview', facts,
+      {footer:`Based on ${model.days} days · ${current.count} ${current.count === 1 ? 'session' : 'sessions'}`});
+  }
+  // Turning notes on or off, or switching provider, redraws the note the next time Overview shows.
+  window.BarbellisticsLocalAI?.onChange?.(() => {
+    _tabDirty.overview = true;
+    if (document.getElementById('athlete-overview') && _getActiveTab() === 'overview') render();
+  });
 
   const renderTab = _renderForTab;
   _renderForTab = function (name, filtered) {

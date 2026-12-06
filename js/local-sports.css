@@ -202,9 +202,40 @@
 .local-edition .sport-more { margin: 4px 0 8px; }
 .local-edition .sport-more summary { cursor: pointer; color: var(--muted); font-size: var(--ds-font-label); font-weight: 600; padding: 4px 0; }
 
-/* Workout detail: CrossFit / Hyrox strip */
-.local-edition .sport-wd { display: grid; gap: 10px; }
-.local-edition .sport-wd-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* Workout detail: one bar on top — Category & sources · CrossFit / Hyrox · saved combine decisions. */
+.local-edition .wd-meta-bar { display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; margin-bottom: 16px; padding: 6px 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-size: var(--ds-font-label); }
+.local-edition .wd-meta-bar > * { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; margin: 0; padding: 4px 14px; }
+.local-edition .wd-meta-bar > * + * { border-left: 1px solid var(--border); }
+/* Category & sources: the summary is one item; opened, it takes its own row under the bar. */
+.local-edition .wd-meta-bar > .wd-source-info { display: block; border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0; background: none; font-size: inherit; }
+.local-edition .wd-meta-bar > .wd-source-info:first-child { border-left: 0; }
+.local-edition .wd-meta-bar > .wd-source-info > summary { display: flex; align-items: center; gap: 8px; padding: 2px 0; list-style: none; font-weight: 600; color: var(--text); }
+.local-edition .wd-meta-bar > .wd-source-info > summary::-webkit-details-marker { display: none; }
+.local-edition .wd-meta-bar > .wd-source-info > summary::after { content: ''; width: 6px; height: 6px; margin: -3px 2px 0 0; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+.local-edition .wd-meta-bar > .wd-source-info[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.local-edition .wd-meta-bar > .wd-source-info > summary span { margin: 0; color: var(--muted); font-weight: 400; }
+.local-edition .wd-meta-bar > .wd-source-info[open] { order: 9; flex-basis: 100%; margin-top: 4px; padding-top: 10px; border-left: 0; border-top: 1px solid var(--border); }
+.local-edition .wd-meta-bar > .wd-source-info .wd-source-body { padding: 10px 0 4px; }
+.local-edition .wd-meta-bar > .wd-source-info[open]:first-child + * { border-left: 0; }
+/* Saved decisions: short text, the explanation in a tooltip. */
+.local-edition .wd-meta-bar .duplicate-decision.is-compact { padding: 4px 14px; gap: 8px; color: var(--muted); line-height: 1.4; }
+.local-edition .wd-meta-bar .duplicate-decision.is-compact > span { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.local-edition .wd-meta-bar .duplicate-decision.is-compact > button { min-height: 0; height: 26px; padding: 0 10px; font-size: var(--ds-font-label); }
+.local-edition .wd-meta-status:empty, .local-edition .wd-source-info[open] ~ .wd-meta-status { display: none; }
+.local-edition .wd-meta-bar > .wd-meta-status { order: 10; flex-basis: 100%; border-left: 0; }
+/* CrossFit / Hyrox group. */
+.local-edition .wd-meta-bar .sport-wd .wd-section-title { padding: 0; font-size: var(--ds-font-meta); letter-spacing: .07em; }
+.local-edition .sport-wd-values { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; line-height: 1.5; }
+.local-edition .sport-wd-label { color: var(--muted); font-size: var(--ds-font-meta); font-weight: 600; }
+.local-edition .sport-wd-movements { color: var(--muted); }
+.local-edition .sport-wd-links { display: inline-flex; gap: 14px; }
+/* With a benchmark or race card, the group's label and chips stay on the top row and only the card wraps below. */
+.local-edition .wd-meta-bar > .sport-wd.has-lines { display: contents; }
+.local-edition .wd-meta-bar > .sport-wd.has-lines > * { padding: 4px 0 4px 10px; }
+.local-edition .wd-meta-bar > .sport-wd.has-lines > .wd-section-title { padding-left: 14px; }
+@media (min-width: 769px) { .local-edition .wd-meta-bar > * + .sport-wd.has-lines > .wd-section-title { border-left: 1px solid var(--border); } }
+.local-edition .sport-wd-lines { display: grid; flex-basis: 100%; gap: 8px; margin: 2px 0 4px; padding: 0; list-style: none; }
+.local-edition .wd-meta-bar > .sport-wd.has-lines > .sport-wd-lines { order: 8; margin: 4px 10px 4px; padding: 0; }
 .local-edition .sport-wd-lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
 .local-edition .sport-wd-lines li.is-found { background: transparent; border-style: dashed; }
 .local-edition .sport-wd-main { display: grid; gap: 3px; min-width: 0; flex: 1 1 260px; font-size: var(--ds-font-label); }
@@ -213,14 +244,18 @@
 .local-edition .sport-wd-tag.is-pr { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
 .local-edition .sport-wd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .local-edition .sport-wd-btn { height: 30px; padding: 0 12px; font-size: var(--ds-font-label); }
-.local-edition .sport-wd-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; font-size: var(--ds-font-label); }
-.local-edition .sport-wd-label { color: var(--muted); font-size: var(--ds-font-meta); font-weight: 600; }
-.local-edition .sport-wd-values { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; line-height: 1.5; }
-.local-edition .sport-wd-movements { flex-basis: 100%; color: var(--muted); font-size: var(--ds-font-meta); }
-.local-edition .sport-wd-links { display: flex; gap: 16px; font-size: var(--ds-font-label); }
-@media (max-width: 600px) { .local-edition .sport-wd-row { grid-template-columns: 1fr; gap: 4px; } }
-.local-edition .sport-wd { padding-bottom: 14px; }
-.local-edition .sport-wd > :not(.wd-section-title) { margin-inline: 16px; }
+/* Narrow windows: the groups stack, each a full-width row. */
+@media (max-width: 768px) {
+  .local-edition .wd-meta-bar { flex-direction: column; align-items: stretch; padding: 4px 0; }
+  .local-edition .wd-meta-bar > * { padding: 8px 14px; }
+  .local-edition .wd-meta-bar > * + * { border-left: 0; border-top: 1px solid var(--border); }
+  .local-edition .wd-meta-bar > .wd-source-info[open] { margin-top: 0; }
+  .local-edition .wd-meta-bar > .sport-wd.has-lines { display: flex; }
+  .local-edition .wd-meta-bar > .sport-wd.has-lines > *, .local-edition .wd-meta-bar > .sport-wd.has-lines > .wd-section-title { padding: 0; border-left: 0; }
+  .local-edition .wd-meta-bar > .sport-wd.has-lines > .sport-wd-lines { order: 0; margin: 4px 0 2px; }
+  .local-edition .wd-meta-bar .duplicate-decision.is-compact { justify-content: space-between; padding: 8px 14px; }
+  .local-edition .wd-meta-bar .duplicate-decision.is-compact > span { max-width: none; white-space: normal; }
+}
 
 /* Hybrid balance closes the HIIT tab, below the HIIT charts. */
 #tab-hiit #hybrid-section { margin-top: 32px; }
