@@ -201,7 +201,7 @@ test('manual cardio and HIIT feed their charts without inventing heart rate', as
   await expect(page.locator('#cardio-content')).toBeVisible();
   await expect(page.locator('#crossfit-content')).toBeHidden();
   await expect(page.locator('#cardio-stats')).not.toContainText('Avg Heart Rate');
-  await page.locator('[data-desktop-nav="crossfit"]').click();
+  await page.locator('[data-desktop-nav="hiit"]').click();
   await expect(page.locator('#crossfit-content')).toBeVisible();
   await expect(page.locator('#cardio-content')).toBeHidden();
   await expect(page.locator('#crossfit-stats')).not.toContainText('Avg Heart Rate');

@@ -8,8 +8,12 @@ const { migrate } = require('./migrations.cjs');
 
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'accent_palette', 'onboarding_complete', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
-  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates', 'auto_sync']);
+  'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates', 'auto_sync',
+  'sport_results', 'crossfit_tab', 'hyrox_tab', 'hyrox_division']);
 const MAX_BYTES = 100 * 1024 * 1024;
+const RECORD_KEY = /^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/;
+const HYROX_DIVISIONS = new Set(['open_men', 'open_women', 'pro_men', 'pro_women', 'doubles_men', 'doubles_women', 'doubles_mixed', 'relay']);
+const SPORT_LIMITS = { results: 5000, dismissed: 10000, bytes: 3 * 1024 * 1024 };
 
 function plainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -26,6 +30,90 @@ function safeJSON(value, depth = 0) {
   }
 }
 
+// CrossFit benchmark and HYROX race results. Benchmark ids are checked by shape only, so a backup
+// stays restorable if the app's catalog changes; ids are permanent and never reused.
+function calendarDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return false;
+  const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10); // Any time zone's tomorrow.
+  return value >= '1990-01-01' && value <= tomorrow;
+}
+const wholeIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+function sportScore(score) {
+  if (!plainObject(score)) return false;
+  const keys = Object.keys(score).sort().join(',');
+  if (keys === 'seconds') return wholeIn(score.seconds, 1, 86400);
+  if (keys === 'reps,rounds') return wholeIn(score.rounds, 0, 1000) && wholeIn(score.reps, 0, 10000) && score.rounds + score.reps > 0;
+  if (keys === 'reps') return wholeIn(score.reps, 1, 100000);
+  if (keys === 'unit,value') return ['kg', 'lb'].includes(score.unit) && typeof score.value === 'number' && Number.isFinite(score.value)
+    && score.value > 0 && (score.unit === 'kg' ? score.value : score.value / 2.20462) <= 1000;
+  return false;
+}
+function sportResults(value) {
+  const invalid = detail => new Error(`Invalid CrossFit or HYROX results: ${detail}.`);
+  if (!plainObject(value) || value.version !== 1) throw invalid('unsupported format');
+  if (Object.keys(value).some(k => !['version', 'results', 'dismissed'].includes(k))) throw invalid('unknown field');
+  const results = value.results ?? [], dismissed = value.dismissed ?? [];
+  if (!Array.isArray(results) || results.length > SPORT_LIMITS.results) throw invalid(`at most ${SPORT_LIMITS.results.toLocaleString('en-US')} results can be kept`);
+  if (!Array.isArray(dismissed) || dismissed.length > SPORT_LIMITS.dismissed) throw invalid('too many dismissed suggestions');
+  const ids = new Set();
+  for (const result of results) {
+    if (!plainObject(result)) throw invalid('each result must be an object');
+    const allowed = result.kind === 'crossfit' ? ['id', 'kind', 'workout', 'date', 'score', 'rx', 'vest', 'note', 'session']
+      : result.kind === 'hyrox' ? ['id', 'kind', 'division', 'date', 'score', 'note', 'session', 'splits'] : null;
+    if (!allowed) throw invalid('unknown result type');
+    if (Object.keys(result).some(k => !allowed.includes(k))) throw invalid('unknown result field');
+    if (typeof result.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.id) || ids.has(result.id)) throw invalid('missing or repeated result id');
+    ids.add(result.id);
+    if (!calendarDay(result.date)) throw invalid('a result has an invalid date');
+    if (!sportScore(result.score)) throw invalid('a result has an invalid score');
+    if (result.note != null && (typeof result.note !== 'string' || result.note.length > 500)) throw invalid('notes are limited to 500 characters');
+    if (result.session != null && (typeof result.session !== 'string' || !RECORD_KEY.test(result.session))) throw invalid('a result is linked to an invalid session');
+    if (result.kind === 'crossfit') {
+      if (typeof result.workout !== 'string' || !/^[a-z0-9-]{1,64}$/.test(result.workout)) throw invalid('a result names an invalid benchmark');
+      if (!['rx', 'scaled'].includes(result.rx)) throw invalid('a result must be Rx or scaled');
+      if (result.vest != null && typeof result.vest !== 'boolean') throw invalid('invalid vest value');
+    } else {
+      if (!HYROX_DIVISIONS.has(result.division)) throw invalid('a race has an unknown division');
+      if (!('seconds' in result.score)) throw invalid('a race is scored by time');
+      if (result.splits != null && !hyroxSplits(result.splits, result.score.seconds)) throw invalid('a race has invalid splits');
+    }
+  }
+  if (dismissed.some(k => typeof k !== 'string' || k.length > 600 || !/^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}#[a-z0-9-]{1,64}$/.test(k))) throw invalid('invalid dismissed suggestion');
+  const clean = { version: 1, results, dismissed: [...new Set(dismissed)] };
+  if (Buffer.byteLength(JSON.stringify(clean)) > SPORT_LIMITS.bytes) throw invalid('the results are too large');
+  return clean;
+}
+
+// Union of two result sets. The same attempt saved twice (same session and benchmark, or
+// identical details) keeps the existing copy. Oldest dismissals are dropped past the limit.
+// Optional HYROX splits: 8 runs and 8 stations in seconds (each up to an hour), and an optional
+// Roxzone total. Together they cannot exceed the finish time by more than a minute.
+function hyroxSplits(splits, total) {
+  if (!plainObject(splits) || Object.keys(splits).some(k => !['runs', 'stations', 'roxzone'].includes(k))) return false;
+  const segment = s => Number.isInteger(s) && s > 0 && s <= 3600;
+  if (![splits.runs, splits.stations].every(list => Array.isArray(list) && list.length === 8 && list.every(segment))) return false;
+  if (splits.roxzone != null && !segment(splits.roxzone)) return false;
+  const sum = [...splits.runs, ...splits.stations].reduce((a, b) => a + b, 0) + (splits.roxzone || 0);
+  return sum <= total + 60;
+}
+
+function mergeSportResults(current, incoming) {
+  const base = current ? sportResults(current) : { version: 1, results: [], dismissed: [] };
+  const signature = r => r.session ? `${r.kind}|${r.session}|${r.workout || r.division}` : `${r.kind}|${r.workout || r.division}|${r.date}|${JSON.stringify(r.score)}|${r.rx || ''}`;
+  const ids = new Set(base.results.map(r => r.id)), seen = new Set(base.results.map(signature));
+  const results = [...base.results];
+  for (const result of incoming.results) {
+    if (ids.has(result.id) || seen.has(signature(result))) continue;
+    ids.add(result.id); seen.add(signature(result)); results.push(result);
+  }
+  if (results.length > SPORT_LIMITS.results) throw new Error(`Restoring this backup would keep more than ${SPORT_LIMITS.results.toLocaleString('en-US')} CrossFit and HYROX results. Use Replace instead, or delete some results first.`);
+  const dismissed = [...new Set([...base.dismissed, ...incoming.dismissed])].slice(-SPORT_LIMITS.dismissed);
+  return sportResults({ version: 1, results, dismissed });
+}
+
 function preferences(input) {
   if (!plainObject(input)) throw new Error('Preferences must be an object.');
   safeJSON(input);
@@ -34,6 +122,9 @@ function preferences(input) {
     if (!PREFS.has(key)) continue; // Cloud IDs, credentials, sync and billing are never restored.
     if (value !== null) {
       if (key === 'muscle_map_body' && !['auto', 'man', 'woman'].includes(value)) throw new Error('Invalid muscle map illustration.');
+      if (['crossfit_tab', 'hyrox_tab'].includes(key) && !['auto', 'on', 'off'].includes(value)) throw new Error(`Invalid preference: ${key}.`);
+      if (key === 'hyrox_division' && !HYROX_DIVISIONS.has(value)) throw new Error('Unknown HYROX division.');
+      if (key === 'sport_results') { result[key] = sportResults(value); continue; }
       if (key === 'exercise_aliases') {
         const validIdentity = identity => Array.isArray(identity) && identity.length === 2
           && typeof identity[0] === 'string' && identity[0].trim() && identity[0].length <= 500
@@ -292,6 +383,7 @@ class LocalStore {
       this.writeRows(parsed.rows);
       const updates = { ...parsed.preferences };
       if (mode === 'merge' && updates.effort_annotations) updates.effort_annotations = { ...(this.getPreferences().effort_annotations || {}), ...updates.effort_annotations };
+      if (mode === 'merge' && updates.sport_results) updates.sport_results = mergeSportResults(this.getPreferences().sport_results, updates.sport_results);
       this.savePreferences(updates);
       return { ...parsed.summary, mode };
     });
@@ -300,4 +392,4 @@ class LocalStore {
   close() { this.db.close(); }
 }
 
-module.exports = { LocalStore, parseBackup, workoutRow, MAX_BYTES };
+module.exports = { LocalStore, parseBackup, workoutRow, MAX_BYTES, sportResults, mergeSportResults };

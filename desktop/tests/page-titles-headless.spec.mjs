@@ -10,7 +10,8 @@ const appUrl = pathToFileURL(resolve('desktop/ui/app.html')).href;
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const preferences = { onboarding_complete: true };
+    // Hyrox shows only when the library mentions it; switch it on so it is checked too.
+    const preferences = { onboarding_complete: true, crossfit_tab: 'on', hyrox_tab: 'on' };
     const noop = async () => ({});
     window.barbellisticsLocal = new Proxy({
       platform: 'darwin',

@@ -4,6 +4,41 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-05 — Hybrid balance inside the HIIT tab (desktop)
+- `js/local-sports.js` moves `#hybrid-section` to the end of `#tab-hiit` with a visible "Hybrid balance" heading; the HIIT render also calls `renderHybridSection()`. The Hybrid Balance nav entry is gone and a `switchTab` wrapper sends `cardio` to `hiit`, so old links still land.
+- **Gotcha**: the taller detail/tab pages exposed a race in `dropdowns-headless` (list repositions on the next frame after a scroll); the check now polls.
+
+## 2026-12-05 — Workout detail: CrossFit · Hyrox strip (desktop)
+- `B.readTitles` (shared by suggestions) and `B.classify(workout, store)`: results saved for a session plus what its titles name when not saved yet.
+- `js/local-sports.js` wraps `_buildWDLifting` / `_buildWDStrava` to put a strip first in the detail: saved benchmark (PR / first attempt / change / level) or race (vs typical, standing, splits), unsaved title matches with Record as …, M/G/W chips and movements, HYROX stations, tired-legs runs, tab links. Hidden when no signal or when the tab is set to Always hide; a failure logs and draws nothing.
+- Saving from the detail redraws it in place (`redrawDetail` after `mutate`).
+- **Gotcha**: HYROX races are HIIT sessions, so CrossFit modalities are skipped when a race is saved or named; `getByRole('dialog', { name: 'Fran' })` also matches the detail overlay, so use `exact: true`.
+
+## 2026-12-05 — Desktop HIIT tab, age-group HYROX references, clickable weeks
+- **HIIT tab** (desktop only): the app's HIIT charts (`#crossfit-section`) move from CrossFit into a new `hiit` tab (Conditioning, before CrossFit), visible like Endurance. CrossFit and Hyrox are now sport-specific.
+- **Hyrox reference times** by sex and age group: `B.HYROX_AGE` (RoxHype, 277,545 Open finishes 2025/26), `hyroxAgeBand`, `hyroxAgeReference(division, age)`, `hyroxPosition`. Open races compare with the age group (sex from the division, age from the profile); other divisions keep the Boxlife median. The card shows only the profile's sex, the age band as a range with the athlete's best, and the other bands collapsed.
+- **Clickable weeks**: coverage and station squares, training-balance and running/strength bars, and benchmark attempt points open their sessions in the workout detail (`openSessions` → `openEvidence`, newest first). Analysis carries `weekKeys` / `weeks[].keys`.
+- **Training balance**: one split bar instead of three meters.
+- **Gotcha**: tests that reached the HIIT charts through the CrossFit nav (`hig-headless`, `local.spec`) now use `data-desktop-nav="hiit"`. Cross-realm `deepEqual` on objects from the vm-loaded module needs a JSON round trip.
+
+## 2026-12-05 — CrossFit and Hyrox cards: calmer layout
+- **Movement coverage**: three columns with a count per modality; each movement shows an 8-week strip (`weeks[8]` from `coverage()`) and a short age ("6d", "4w"); never-logged movements fold into one muted line.
+- **Strength levels**: one row per lift (name + set, big e1RM + × bodyweight, level bar with I–IV ticks, level badge, "15 lb to IV"), replacing the five-column table.
+- **Station coverage**: 4×2 tiles in race order with the same strip (`weeks[8]` from `stationCoverage()`); 2 columns under 900px.
+- **Race splits**: one row per lap (run, then station) instead of 16 segment rows; totals kept.
+- **Tables**: `.sport-table` headers in sentence case at 11px; row labels no longer inherit the app-wide uppercase `th`.
+- **Gotcha**: the app-wide `th` rule (uppercase, letter-spacing, 2px border) also hits `tbody th`, so any new table needs the `.sport-table` overrides.
+
+## 2026-12-05 — Desktop CrossFit and Hyrox tabs (phases 2 and 3)
+- **Goal**: what the athlete trains, not only benchmark results; benchmark board moved to the bottom of CrossFit.
+- **Changes**: new pure `js/local-sport-analysis.js` (movement matching into M/G/W, balance, coverage, station coverage, run vs strength, compromised runs, split analysis, Athletic Skill Levels). CrossFit gains Training balance, Movement coverage and Strength levels above the HIIT charts; the board renders into `#sport-crossfit-board` after `#crossfit-section`. Hyrox gains Station coverage, Running and strength, Compromised runs, and a race detail with optional splits (validated in `desktop/store.cjs`).
+- **Gotcha**: e1RM from high-rep cleans inflates the level (185 lb × 9 read as 241 lb), so Olympic lifts use triples or less. Chart.js canvases keep their old width for a frame after a resize, so `.sport-chart canvas` is capped at 100%.
+
+## 2026-12-05 — Desktop CrossFit and Hyrox tabs (phase 1)
+- **Goal**: CrossFit and Hyrox tabs under Conditioning, each switchable in Settings; benchmark and race results the athlete confirms.
+- **Changes**: `js/local-benchmarks.js` (77 Girls/Heroes, WODprep levels, HYROX medians and Open levels, title parsing), `js/local-sports.js` + `.css` (suggestions, benchmark board and detail, races, record sheet, Settings), `sport_results`/`crossfit_tab`/`hyrox_tab`/`hyrox_division` prefs validated and merged in `desktop/store.cjs`. "CrossFit / HIIT" becomes "CrossFit" on desktop with HIIT charts kept below. `_records[].title` keeps each source's session name after a merge. Details in `docs/local-sports.md`.
+- **Gotcha**: merged sessions show the Garmin name ("HIIT"), so title parsing must read every record's title; "post-Hyrox" and "Hyrox simulation" must not become races; the shared dropdown has no optgroups, so groups are disabled header options.
+
 ## 2026-12-04 — Desktop UI consistency pass
 - **Goal**: one look for every text, field, chip, toggle, tile and card header across desktop tabs; same control placement everywhere.
 - **Design system** (`js/local-design-system.css`, injected last by `desktop/prepare.mjs`): tokens for 7 type sizes (page 30, section 17, card 15, sub 13, label 12, meta 11, eyebrow 10), 32px fields/buttons, 28px chips, 26px segmented toggles, 12px card radius. Module CSS files (`local-edition`, `local-overview`, `local-records`, `local-training-visuals`, `local-personalization`) now only describe layout; ~duplicated visual rules removed. Deleted unused `js/local-hybrid.css`.

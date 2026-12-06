@@ -32,7 +32,7 @@ test('all desktop sections remain usable at two window sizes', async ({ page }) 
   page.on('pageerror', error => errors.push(error.message));
   for (const size of [{ width: 1380, height: 940 }, { width: 780, height: 600 }]) {
     await page.setViewportSize(size);
-    for (const name of ['overview', 'trainingload', 'workouts', 'volume', 'prs', 'progress', 'standards', 'crossfit', 'endurance', 'cardio', 'comparison', 'settings']) {
+    for (const name of ['overview', 'trainingload', 'workouts', 'volume', 'prs', 'progress', 'standards', 'hiit', 'crossfit', 'endurance', 'comparison', 'settings']) {
       await page.locator(`[data-desktop-nav="${name}"]`).click();
       await expect(page.locator(`#tab-${name}`)).toBeVisible();
       await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
@@ -469,7 +469,7 @@ test('a lifting workout lists its sets before the heart-rate recording', async (
 });
 
 test('HIIT shows all four charts, with effort from session ratings, and heart rate returns after an empty period', async ({ page }, info) => {
-  await page.locator('[data-desktop-nav="crossfit"]').click();
+  await page.locator('[data-desktop-nav="hiit"]').click();
   const visible = () => page.evaluate(() => [...document.querySelectorAll('#crossfit-content .chart-card')].map(c => getComputedStyle(c).display !== 'none'));
   await expect.poll(visible).toEqual([true, true, true, true]);
   const effort = await page.evaluate(() => {

@@ -24,7 +24,9 @@
     prs: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
     progress: '<path d="M3 17 9 11l4 4 8-10M15 5h6v6"/>',
     cardio: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+    hiit: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.7 1 2.6 2 3 0-3 .5-5.5.5-8Z"/>',
     crossfit: '<path d="m13 2-3 8H5l6 12 3-8h5Z"/>',
+    hyrox: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5V6"/>',
     endurance: '<path d="M3 17 8 7l5 10 4-7 4 7M3 21h18"/>',
     standards: '<path d="M5 20V12M12 20V7M19 20V3M3 20h18"/>',
     comparison: '<rect x="3" y="5" width="7" height="15" rx="2"/><rect x="14" y="3" width="7" height="17" rx="2"/>',
@@ -46,9 +48,10 @@
     ['prs', 'Personal Records'],
     ['progress', 'Strength Progress'],
     ['standards', 'Strength Standards'],
-    ['crossfit', 'CrossFit / HIIT'],
+    ['hiit', 'HIIT'],
+    ['crossfit', 'CrossFit'],
+    ['hyrox', 'Hyrox'],
     ['endurance', 'Endurance'],
-    ['cardio', 'Hybrid Balance'],
     ['settings', 'Settings'],
   ];
   const button = (label, action, primary = false) => {
@@ -426,7 +429,7 @@
       item.classList.toggle('active', selected);
       if (selected) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
       item.disabled = locked && !['overview','settings'].includes(item.dataset.desktopNav);
-      item.hidden = ['cardio','crossfit','endurance'].includes(item.dataset.desktopNav) && !shouldShowHybridTab();
+      item.hidden = CONDITIONING_TABS.includes(item.dataset.desktopNav) && !isConditioningTabVisible(item.dataset.desktopNav);
       const label = item.querySelector('span')?.textContent || '';
       // Disabled buttons keep a tooltip and a description pointing at the visible hint.
       if (item.disabled) { item.title = rail ? `${label}: ${LOCKED_HINT.toLowerCase()}` : LOCKED_HINT; item.setAttribute('aria-describedby', 'desktop-nav-hint'); }
@@ -485,7 +488,7 @@
       item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
       item.innerHTML = `${icon(name)}<span>${label}</span>`;
       const group = name === 'settings' ? 'settings' : ['overview','trainingload','workouts','comparison'].includes(name) ? 'library' :
-        ['cardio','crossfit','endurance'].includes(name) ? 'conditioning' : 'strength';
+        CONDITIONING_TABS.includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
     const navigationList = sidebar.querySelector('.desktop-navigation');
@@ -1018,8 +1021,6 @@
       effortHeartRate = { resting_hr:saved.resting_hr ?? null, max_hr:saved.max_hr ?? null };
       fillHeartRateSettings();
     };
-    const crossfitIntro = document.querySelector('#tab-crossfit .analysis-intro');
-    if (crossfitIntro) crossfitIntro.textContent = 'Track session frequency, duration, heart rate and session effort. Open a workout to see how its effort was measured.';
     // Desktop-specific explanations: these describe the existing calculations,
     // not clinical measurements or individual training prescriptions.
     const explanations = {

@@ -27,14 +27,19 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Try sample data', exact: true }).click();
 });
 
-test('Hybrid Balance keeps existing charts without the removed comparison panel', async ({ page }) => {
+test('Hybrid balance closes the HIIT tab and has no tab of its own', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.locator('[data-desktop-nav="cardio"]').click();
+  await expect(page.locator('[data-desktop-nav="cardio"]')).toHaveCount(0);
+  await page.locator('[data-desktop-nav="hiit"]').click();
+  const hiit = page.locator('#tab-hiit');
+  await expect(hiit.getByRole('heading', { name: 'Hybrid balance', exact: true })).toBeVisible();
+  await expect(hiit.locator('#hybrid-stats')).toBeVisible();
+  await expect(hiit.locator('#hybridSplitChart')).toBeVisible();
+  await expect(hiit.locator('#hybridWeeklyChart')).toBeVisible();
+  // It comes after the HIIT charts.
+  expect(await page.evaluate(() => !!(document.getElementById('crossfit-section').compareDocumentPosition(document.getElementById('hybrid-section')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await expect(page.locator('#local-hybrid-progress')).toHaveCount(0);
-  await expect(page.getByText('Strength & endurance progress')).toHaveCount(0);
-  await expect(page.locator('#hybrid-stats')).toBeVisible();
-  await expect(page.locator('#hybridWeeklyChart')).toBeVisible();
   for (const width of [1380, 780]) {
     await page.setViewportSize({ width, height: 940 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -42,9 +47,16 @@ test('Hybrid Balance keeps existing charts without the removed comparison panel'
   expect(errors).toEqual([]);
 });
 
-test('Hybrid Balance still handles an empty period', async ({ page }) => {
-  await page.locator('[data-desktop-nav="cardio"]').click();
+test('an old link to Hybrid Balance opens the HIIT tab', async ({ page }) => {
+  await page.evaluate(() => switchTab('cardio'));
+  await expect(page.locator('#tab-hiit')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-active-tab', 'hiit');
+  await expect(page.locator('#desktop-toolbar-title')).toHaveText('HIIT');
+});
+
+test('Hybrid balance hides itself in an empty period', async ({ page }) => {
+  await page.locator('[data-desktop-nav="hiit"]').click();
   await page.evaluate(() => { allWorkouts = []; workouts = []; invalidateRenderCache(); renderHybridSection(); });
-  await expect(page.locator('#hybrid-empty')).toBeVisible();
+  await expect(page.locator('#hybrid-section')).toBeHidden();
   await expect(page.locator('#local-hybrid-progress')).toHaveCount(0);
 });
