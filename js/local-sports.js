@@ -801,7 +801,11 @@
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => overlay.classList.add('open'));
+    // Hidden (visibility) until .open is set, so focus in the same frame: a timer can fire first and lose it.
+    requestAnimationFrame(() => {
+      overlay.classList.add('open');
+      (overlay.querySelector('[autofocus]') || overlay.querySelector('.log-sheet-close')).focus();
+    });
     sheetClose = () => {
       onClose?.();
       overlay.remove(); sheetClose = null;
@@ -819,7 +823,6 @@
     });
     overlay.addEventListener('click', event => { if (event.target === overlay) closeSheet(); });
     overlay.querySelector('.log-sheet-close').addEventListener('click', closeSheet);
-    setTimeout(() => (overlay.querySelector('[autofocus]') || overlay.querySelector('.log-sheet-close')).focus(), 0);
     return overlay;
   }
   function closeSheet() { sheetClose?.(); }
@@ -1025,7 +1028,7 @@
     const firstEmpty = overlay.querySelector('#sport-score-fields input');
     const first = focusSplits ? $('sport-run-0') : draft.workout || kind === 'hyrox' ? firstEmpty : $('sport-workout');
     first?.setAttribute('autofocus', '');
-    setTimeout(() => { first?.focus(); if (focusSplits) first?.scrollIntoView({ block: 'center' }); }, 0);
+    requestAnimationFrame(() => { first?.focus(); if (focusSplits) first?.scrollIntoView({ block: 'center' }); }); // Runs after the sheet's open frame.
 
     overlay.querySelector('[data-action="cancel"]').addEventListener('click', closeSheet);
     overlay.querySelector('[data-action="delete"]')?.addEventListener('click', async () => {
