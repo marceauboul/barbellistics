@@ -4347,7 +4347,9 @@ function renderProgressChart() {
 
   upsertChart('sets', {
     type: 'bar', data: { labels, datasets: [{ data: setsData, backgroundColor: cv('--blue') + 'aa', borderRadius: 3 }] },
-    options: { ...sub, onClick: sessionOnClick, onHover: progressOnHover, plugins: { ...sub.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets` } } } }
+    options: { ...sub, onClick: sessionOnClick, onHover: progressOnHover, plugins: { ...sub.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw} sets` } } },
+      // Sets are whole numbers: no 0.5 ticks on short or low-count histories.
+      scales: { x: sub.scales.x, y: { ...sub.scales.y, beginAtZero: true, ticks: { ...(sub.scales.y.ticks || {}), precision: 0 } } } }
   });
 
   upsertChart('rpe', {
@@ -6021,7 +6023,7 @@ function _buildWDLifting(w, idx) {
   }
 
   // Set breakdown with historical comparison
-  let intensityHtml = '<div class="wd-section"><div class="wd-section-title">Set Breakdown</div><div class="wd-intensity-grid">';
+  let intensityHtml = '<div class="wd-section wd-set-breakdown"><div class="wd-section-title">Set Breakdown</div><div class="wd-intensity-grid">';
   for (const ex of exercises) {
     const exKey = ex.equipment ? `${ex.name}, ${ex.equipment}` : ex.name;
     const color = MUSCLE_COLORS[ex.muscleGroup || 'Other'] || '#8892b0';
@@ -6094,7 +6096,7 @@ function _buildWDLifting(w, idx) {
   }
   intensityHtml += '</div></div>';
 
-  // Muscle group summary pills
+  // Muscle group summary pills: a recap, so they sit at the bottom, after the sets.
   let muscleSummary = '';
   if (muscles.length) {
     const mgSets = {};
@@ -6136,7 +6138,7 @@ function _buildWDLifting(w, idx) {
   const effortHtml = _buildEffortCard(w);
   // Workout content first; the compact session-effort line follows it.
   // Lifting: the sets lead; the heart-rate recording is supporting detail, so it sits after them.
-  return heroHtml + muscleSummary + chartsRowHtml + intensityHtml + (window.BarbellisticsWorkoutActivity?.section(w) || '') + effortHtml + footerHtml + pushLinkHtml + reparseHtml;
+  return heroHtml + chartsRowHtml + intensityHtml + (window.BarbellisticsWorkoutActivity?.section(w) || '') + effortHtml + muscleSummary + footerHtml + pushLinkHtml + reparseHtml;
 }
 
 function _buildWDStrava(w, idx) {

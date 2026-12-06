@@ -722,10 +722,11 @@
 
   // Workout detail: each exercise's top set, its last three sessions and its best before this workout.
   function workoutNote(workout, root) {
-    const hero = root?.querySelector('.wd-hero');
-    if (!hero) return;
+    // After the sets, so the workout's own numbers come first; the hero if there is no Set Breakdown.
+    const anchor = root?.querySelector('.wd-set-breakdown') || root?.querySelector('.wd-hero');
+    if (!anchor) return;
     const slot = document.createElement('div'); slot.id = 'local-ai-note-workout'; slot.className = 'local-ai-note'; slot.hidden = true;
-    hero.after(slot);
+    anchor.after(slot);
     const exercises = (workout.exercises || []).filter(exercise => exercise && Array.isArray(exercise.sets) && exercise.sets.length);
     if (!noteEnabled() || !exercises.length) { note(slot, 'workout', null); return; }
     const unit = dispUnit();

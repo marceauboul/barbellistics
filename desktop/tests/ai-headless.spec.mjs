@@ -204,6 +204,8 @@ test('AI notes appear on Overview, Training Load and workout detail, send summar
   // Workout notes wait for a click: opening a workout sends nothing.
   const ask = page.getByRole('button', { name: 'Ask Claude about this workout' });
   await expect(ask).toBeVisible();
+  // The workout's own numbers come first: the ask sits right after the Set Breakdown.
+  expect(await page.locator('#local-ai-note-workout').evaluate(el => el.previousElementSibling?.classList.contains('wd-set-breakdown'))).toBe(true);
   expect(await page.evaluate(() => window.__ai.noteFacts.length)).toBe(2);
   await page.screenshot({ path: info.outputPath('ai-note-ask.png') });
   await ask.click();

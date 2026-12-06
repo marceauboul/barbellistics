@@ -344,6 +344,28 @@
     return null;
   }
 
+  // Hidden or shown, remembered across exercises and launches.
+  const COLLAPSE_KEY = 'barbellistics_technique_collapsed';
+  const isCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };
+  function setCollapsed(card, collapsed) {
+    try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (error) { console.warn('Technique card: could not save the hidden state', error); }
+    applyCollapsed(card, collapsed);
+  }
+  function applyCollapsed(card, collapsed) {
+    const body = card.querySelector('.ex-guide-progress-body');
+    const toggle = card.querySelector('.ex-guide-progress-toggle');
+    card.classList.toggle('is-collapsed', collapsed);
+    if (body) body.hidden = collapsed;
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      toggle.setAttribute('aria-label', collapsed ? 'Show technique' : 'Hide technique');
+      toggle.querySelector('span').textContent = collapsed ? 'Show' : 'Hide';
+    }
+  }
+  const progressHeader = (title = '') => `<div class="chart-hdr"><h3>Technique${title ? ` <span class="ex-guide-progress-title">${escapeHtml(title)}</span>` : ''}</h3>
+    <button type="button" class="ex-guide-toggle ex-guide-progress-toggle" aria-controls="progress-technique-body" aria-expanded="true" aria-label="Hide technique"><span>Hide</span>${CHEVRON}</button></div>`;
+  const progressBody = html => `<div class="ex-guide-progress-body" id="progress-technique-body">${html}</div>`;
+
   function progressCard() {
     let card = document.getElementById('progress-technique');
     if (card) return card;
@@ -353,7 +375,10 @@
     card.id = 'progress-technique';
     card.className = 'chart-card ex-guide-progress';
     card.setAttribute('aria-label', 'Technique');
-    card.addEventListener('click', handleGuideClick);
+    card.addEventListener('click', event => {
+      if (event.target.closest('.ex-guide-progress-toggle')) { setCollapsed(card, !card.classList.contains('is-collapsed')); return; }
+      handleGuideClick(event);
+    });
     anchor.after(card);
     return card;
   }
@@ -368,28 +393,28 @@
     card.dataset.key = key;
     card.hidden = false;
     const current = () => card.dataset.key === key;
-    card.innerHTML = '<div class="chart-hdr"><h3>Technique</h3></div><p class="ex-guide-muted">Loading the technique guide…</p>';
+    const show = (title, html) => { card.innerHTML = progressHeader(title) + progressBody(html); applyCollapsed(card, isCollapsed()); };
+    show('', '<p class="ex-guide-muted">Loading the technique guide…</p>');
     try {
       const data = await loadData();
       if (!current()) return;
       const found = match(exercise.name, exercise.equipment, data);
-      if (!found) {
-        card.innerHTML = `<div class="chart-hdr"><h3>Technique</h3></div>${NONE}`;
-        return;
-      }
+      if (!found) { show('', NONE); return; }
       const { exercise: guide } = found;
       const muscles = musclesHTML(guide);
-      card.innerHTML = `<div class="chart-hdr"><h3>Technique <span class="ex-guide-progress-title">${escapeHtml(guide.title)}</span></h3></div>
-        ${noteHTML(found)}
-        <div class="ex-guide-progress-grid${guide.tips.length ? ' has-tips' : ''}">
-          ${framesHTML(guide)}
+      const frames = framesHTML(guide);
+      // Without drawings the text takes the first column instead of leaving it empty.
+      const gridClass = `ex-guide-progress-grid${guide.tips.length ? ' has-tips' : ''}${frames ? '' : ' no-frames'}`;
+      show(guide.title, `${noteHTML(found)}
+        <div class="${gridClass}">
+          ${frames}
           <div class="ex-guide-how">${guide.primer ? `<p class="ex-guide-primer">${escapeHtml(guide.primer)}</p>` : ''}${muscles ? `<div class="ex-guide-chips">${muscles}</div>` : ''}${stepsHTML(guide)}</div>
           ${guide.tips.length ? `<div class="ex-guide-how">${tipsHTML(guide)}</div>` : ''}
         </div>
-        ${creditHTML(data)}`;
+        ${creditHTML(data)}`);
     } catch (error) {
       console.error('Exercise guide', error);
-      if (current()) card.innerHTML = `<div class="chart-hdr"><h3>Technique</h3></div><p class="ex-guide-muted">${escapeHtml(error.message || 'The technique guide could not be loaded.')}</p>`;
+      if (current()) show('', `<p class="ex-guide-muted">${escapeHtml(error.message || 'The technique guide could not be loaded.')}</p>`);
     }
   }
 

@@ -8,7 +8,9 @@ test.beforeEach(async ({ page }) => {
     const day = n => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(18, 0, 0, 0); return d.toISOString(); };
     const bench = sets => ({ name:'Bench Press', equipment:'Barbell', sets:sets.map(([weight, reps]) => ({ weight, reps, unit:'kg' })) });
     const rows = { hevy:[
-      { _sourceId:'w1', date:day(30), dayName:'Push A', duration:3600, exercises:[bench([[80, 5], [85, 5], [90, 3]])] },
+      { _sourceId:'w1', date:day(30), dayName:'Push A', duration:3600, exercises:[bench([[80, 5], [85, 5], [90, 3]]),
+        // Its guide has steps and tips but no drawings.
+        { name:'Bent Over Row', equipment:'Barbell', sets:[{ weight:60, reps:8, unit:'kg' }] }] },
       { _sourceId:'w2', date:day(15), dayName:'Push B', duration:3600, exercises:[bench([[90, 5], [100, 3]])] },
       { _sourceId:'w3', date:day(2), dayName:'Push C', duration:3600, exercises:[bench([[85, 8], [95, 4]]),
         { name:'Pull Up', equipment:null, sets:[{ weight:0, reps:12, unit:'kg' }, { weight:0, reps:10, unit:'kg' }] },
@@ -110,6 +112,41 @@ test('Strength Progress shows the technique for the selected exercise', async ({
   await expect(card.locator('.ex-guide-progress-title')).toHaveText('Pull Ups');
   await page.evaluate(() => selectExercise(_comboExercises.find(e => e.key.startsWith('Kipping')).key));
   await expect(card.locator('.ex-guide-none')).toHaveText('No technique guide for this exercise.');
+});
+
+test('a guide without drawings keeps the text in place, and the card can be hidden', async ({ page }) => {
+  await page.locator('[data-desktop-nav="progress"]').click();
+  const card = page.locator('#progress-technique');
+  await page.evaluate(() => selectExercise(_comboExercises.find(e => e.key.startsWith('Bent Over Row')).key));
+  await expect(card.locator('.ex-guide-progress-title')).toHaveText('Bent Over Row with Barbell');
+  const grid = card.locator('.ex-guide-progress-grid');
+  await expect(grid).toHaveClass(/no-frames/);
+  await expect(card.locator('.ex-guide-frames')).toHaveCount(0);
+  // Steps fill the wider first column; tips sit beside them, not pushed into a drawing-sized column.
+  const [how, tips] = await grid.locator(':scope > .ex-guide-how').evaluateAll(els => els.map(el => el.getBoundingClientRect()));
+  expect(how.width).toBeGreaterThan(300);
+  expect(tips.left).toBeGreaterThan(how.right);
+  // Hide, then the choice holds for the next exercise and after a reload.
+  const toggle = card.locator('.ex-guide-progress-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveText('Show');
+  await expect(card.locator('.ex-guide-progress-body')).toBeHidden();
+  await page.evaluate(() => selectExercise(_comboExercises.find(e => e.key.startsWith('Bench')).key));
+  await expect(card.locator('.ex-guide-progress-title')).toHaveText('Bench Press: Barbell');
+  await expect(card.locator('.ex-guide-progress-body')).toBeHidden();
+  await page.reload();
+  await page.locator('[data-desktop-nav="progress"]').click();
+  await expect(card.locator('.ex-guide-progress-toggle')).toHaveText('Show');
+  await card.locator('.ex-guide-progress-toggle').click();
+  await expect(card.locator('.ex-guide-steps li').first()).toBeVisible();
+});
+
+test('Sets per Session counts in whole sets', async ({ page }) => {
+  await page.locator('[data-desktop-nav="progress"]').click();
+  await expect.poll(() => page.evaluate(() => charts.sets?.scales?.y?.ticks?.length || 0)).toBeGreaterThan(1);
+  expect(await page.evaluate(() => charts.sets.scales.y.ticks.every(tick => Number.isInteger(tick.value)))).toBe(true);
 });
 
 test('the panel fits a narrow window and follows the dark theme', async ({ page }) => {

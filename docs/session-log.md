@@ -4,6 +4,13 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-06 — Strength Progress technique card and workout detail order
+- Technique card: guides without drawings get `.no-frames`, so steps and tips fill the row instead of the steps landing in the 170px drawing column. The drawing column is `auto` now (side-by-side crops are 260px).
+- Technique card has a Hide/Show button (`.ex-guide-progress-toggle`), remembered in `localStorage` `barbellistics_technique_collapsed` across exercises and launches.
+- Sets per Session y axis: `precision: 0`, `beginAtZero`, so no 0.5 ticks.
+- Workout detail (lifting): the muscle-group pills moved to the bottom, before the footer; the desktop Ask AI slot follows `.wd-set-breakdown` instead of the hero.
+- **Gotcha**: `upsertChart()` only carries scale `min`/`max` on update; static tick options like `precision` must be in the first config.
+
 ## 2026-12-06 — Races: no double-counted multisport, more suggestions; broader workout search
 - `js/local-races.js`: an event member whose recorded window covers ≥2 other members (Garmin multisport around Strava legs, one long recording around WODs) moves to `event.combined`: not counted in workouts/distance/time, its calories used only when the legs have none, shown as "Also recorded as one activity", marked together with the event. Ironman 70.3 Muskoka: 4 → 3 workouts, 227 → 113 km.
 - Detection reads every recording title (`_records[].title`), not just the shown one: Garmin "Indoor Running" + Strava "First HYROX" is now found. `raceTitle()` names events from the matching or user-written title (device names like "HIIT", "<City> Multisport", "Morning Run" lose). HYROX in a title beats a Run type.
