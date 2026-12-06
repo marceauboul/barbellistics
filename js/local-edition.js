@@ -792,6 +792,11 @@
     effortWrap.classList.add('tall');
     _validTabs.add('trainingload');
     _tabDirty.trainingload = true;
+    // Turning AI notes on or off redraws the note slot next time the tab is shown.
+    window.BarbellisticsLocalAI?.onChange?.(() => {
+      _tabDirty.trainingload = true;
+      if (_getActiveTab() === 'trainingload') renderEffortTrend(getFilteredWorkouts());
+    });
     const tabButton = document.createElement('button');
     tabButton.className = 'tab';
     tabButton.hidden = true;
@@ -802,6 +807,7 @@
     tab.className = 'tab-content';
     tab.innerHTML = `<div class="local-load-heading"><div><p>Session minutes × effort rated or estimated on a 0–10 scale.</p></div>
       <div class="local-load-filter"><label for="local-load-activity">Activity</label><select id="local-load-activity"><option value="all">All training</option><option value="weightlifting">Lifting</option><option value="hiit" class="hiit-label">CrossFit / HIIT</option><option value="cardio">Cardio</option><option value="other">Other</option></select></div></div>
+      <div id="local-ai-note-trainingload" class="local-ai-note" hidden></div>
       <div class="stats-grid" id="local-load-stats"></div>
       <section class="chart-card local-load-sessions" hidden><div class="chart-hdr"><h3>Highest-load sessions <span class="local-load-scope"></span></h3><div class="chart-hdr-actions"><button type="button" class="btn btn-secondary local-load-all" hidden>Show whole period</button></div></div><ul class="glance-recent"></ul></section>`;
     const stats = tab.querySelector('#local-load-stats');
@@ -881,6 +887,17 @@
           workouts.length > shown ? `${workouts.length - shown} excluded` : '',
           shown > loaded.length ? `${shown - loaded.length} without recorded duration` : ''].filter(Boolean).join(' · ');
       effortWrap.hidden = !shown;
+      // The AI note reads the whole period (never the clicked bar), so selecting a bar costs nothing.
+      const series = keys.map((key, index) => {
+        const bucket = buckets.get(key);
+        const load = ['rated', 'measured', 'rough'].reduce((sum, source) => sum + (bucket[source] ?? 0), 0);
+        return { period: labels[index], load: Math.round(load), sessions: bucket.n, intensity: bucket.n ? Math.round(bucket.intensity / bucket.n * 10) / 10 : null };
+      }).slice(-16);
+      window.BarbellisticsLocalAI?.note(tab.querySelector('#local-ai-note-trainingload'), 'trainingload', shown >= 3 ? {
+        grouping: monthly ? 'month' : 'week', activity: activity.selectedOptions[0]?.textContent || 'All training',
+        includesRoughEstimates: includeRough, sessions: workouts.length, scoredSessions: shown, totalLoad: Math.round(totalLoad),
+        averageIntensity: Math.round(totalIntensity / shown * 10) / 10, series } : null,
+        { footer: `Based on ${series.length} ${monthly ? 'months' : 'weeks'} · ${shown} scored sessions` });
       if (loadBucket && !buckets.has(loadBucket)) loadBucket = null;
       const bucketOf = workout => { const date = workoutDisplayDate(workout); return monthly ? localMonthStr(date) : getWeekKey(date); };
       const inScope = loadBucket ? loaded.filter(item => bucketOf(item.workout) === loadBucket) : loaded;
@@ -1115,7 +1132,7 @@
     window.BarbellisticsLocalSettings.setup();
     window.BarbellisticsExerciseAliases.setup();
     window.BarbellisticsMuscleMap.setup();
-    for (const [section, title, subtitle] of [['ai', 'AI', 'Workout parsing'], ['updates', 'Updates', 'App version']]) {
+    for (const [section, title, subtitle] of [['ai', 'AI', 'Providers, voice, notes'], ['updates', 'Updates', 'App version']]) {
       const tab = document.querySelector(`.settings-sidebar-item[onclick="switchSettingsTab('${section}')"]`);
       if (tab) tab.innerHTML = `<span class="settings-nav-copy"><span>${title}</span><small>${subtitle}</small></span>`;
     }

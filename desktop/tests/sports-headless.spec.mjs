@@ -322,3 +322,39 @@ test('The workout detail says what a session means for CrossFit and Hyrox, and r
   await expect(strip).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('The top of the workout detail is one line: Category & sources, then CrossFit, opening the sources below', async ({ page }, info) => {
+  const errors = await open(page, { library: [...LIBRARY, session(105, 'Morning metcon', 3, 2700)] });
+  await page.evaluate(() => window.BarbellisticsLocalUI.openEvidence([allWorkouts.find(w => w.name === 'Morning metcon')], 0));
+  const bar = page.locator('#wd-overlay #wd-meta-bar');
+  await expect(bar.locator('#wd-source-details > summary')).toContainText('HIIT / CrossFit · 1 recording');
+  await expect(bar.locator('#sport-wd')).toContainText('No movement detail');
+  await expect(bar.locator('#sport-wd').getByRole('button', { name: 'CrossFit tab ›' })).toBeVisible();
+  // Desktop: every group on one row.
+  // Rows = groups whose vertical midlines differ by more than a few pixels.
+  const rows = () => bar.evaluate(el => [...el.children].flatMap(c => getComputedStyle(c).display === 'contents' ? [...c.children] : [c]).filter(c => c.offsetParent).map(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; })
+    .sort((a, b) => a - b).reduce((n, mid, i, all) => n + (i && mid - all[i - 1] > 6 ? 1 : 0), 1));
+  expect(await rows()).toBe(1);
+  expect((await bar.boundingBox()).height).toBeLessThan(56);
+  // Opening Category & sources gives it its own row under the bar.
+  await bar.locator('#wd-source-details > summary').click();
+  await expect(page.locator('#workout-category')).toBeVisible();
+  expect(await rows()).toBe(2);
+  await bar.locator('#wd-source-details > summary').click();
+  for (const width of [1380, 768, 480]) for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({ width, height: 940 });
+    await page.evaluate(value => applyTheme(value, false), theme);
+    expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1)).toBe(true);
+    await bar.screenshot({ path: info.outputPath(`detail-bar-${width}-${theme}.png`) });
+  }
+  // A benchmark named in the title wraps its card below the bar's first row, inside the same bar.
+  await page.setViewportSize({ width: 1380, height: 940 }); await page.evaluate(() => applyTheme('light', false));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.BarbellisticsLocalUI.openEvidence([allWorkouts.find(w => w.name === 'Fran 4:10 WOD')], 0));
+  await expect(bar.locator('#sport-wd')).toContainText('Fran · 4:10 in the title');
+  await bar.screenshot({ path: info.outputPath('detail-bar-benchmark.png') });
+  expect(await rows()).toBe(2); // the label row, then the card
+  await page.setViewportSize({ width: 480, height: 940 });
+  await bar.screenshot({ path: info.outputPath('detail-bar-benchmark-480.png') });
+  expect(errors).toEqual([]);
+});

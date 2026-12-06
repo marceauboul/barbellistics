@@ -53,6 +53,7 @@ test('compare, combine and undo persist correctly without rewriting any imported
  await page.getByRole('button',{name:'Combine',exact:true}).click();await saved();
  expect(await page.evaluate(()=>allWorkouts.map(w=>({count:w._records.length,duration:w.duration,hr:w.avgHeartRate,sets:w.exercises[0].sets.length,type:w.workoutType})))).toEqual([{count:3,duration:2837,hr:110,sets:1,type:'hiit'}]);
  await expect(page.getByRole('button',{name:'Undo combine',exact:true})).toBeVisible();
+ await expect(page.locator('#wd-meta-bar')).toContainText('Combined by you');await page.locator('#wd-meta-bar').screenshot({path:info.outputPath('combined-bar.png')});
  await app.close();app=null;await launch();await openLog();
  await page.getByRole('button',{name:'Undo combine',exact:true}).click();await saved();
  expect(await page.evaluate(()=>allWorkouts.length)).toBe(2);await expect(page.getByRole('heading',{name:'Possible duplicate',exact:true})).toBeVisible();

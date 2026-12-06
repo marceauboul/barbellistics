@@ -1,10 +1,12 @@
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu, nativeTheme, safeStorage } = require('electron');
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, session, shell, Menu, nativeTheme, safeStorage, systemPreferences } = require('electron');
 const { readFileSync, writeFileSync, renameSync, statSync, mkdirSync } = require('node:fs');
 const { join, resolve, sep, basename } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { LocalStore, parseBackup, MAX_BYTES } = require('./store.cjs');
-const { CredentialVault, LocalAI } = require('./ai.cjs');
+const { CredentialVault, ClaudeProvider, LocalAI } = require('./ai.cjs');
+const { OpenAIProvider, OpenAIVault } = require('./ai-openai.cjs');
+const { ChatGPTProvider, ChatGPTVault } = require('./ai-chatgpt.cjs');
 const { ProtectedVault } = require('./credentials.cjs');
 const { WorkoutProviders, credentials, PROVIDERS, HELP } = require('./providers.cjs');
 const { DesktopUpdates } = require('./updates.cjs');
@@ -117,13 +119,29 @@ function installHandlers() {
     return shell.openExternal(HELP[name]);
   });
   register('local:ai:status', () => ai.status());
-  register('local:ai:connect', key => ai.connect(key));
-  register('local:ai:test', () => ai.test());
-  register('local:ai:remove', () => ai.remove());
+  register('local:ai:connect', (provider, input) => ai.connect(provider, input));
+  register('local:ai:test', provider => ai.test(provider));
+  register('local:ai:remove', provider => ai.remove(provider));
+  register('local:ai:select', provider => ai.select(provider));
+  register('local:ai:notes', value => ai.setNotes(value));
   register('local:ai:parse', input => ai.parse(input));
-  register('local:ai:cancel', () => ai.cancel());
+  register('local:ai:transcribe', audio => ai.transcribe(audio));
+  register('local:ai:note', (kind, facts, context) => ai.note(kind, facts, context));
+  register('local:ai:note-limit', value => ai.setNoteLimit(value));
+  register('local:ai:cancel', lane => ai.cancel(lane === 'notes' ? 'notes' : 'interactive'));
+  register('local:ai:microphone', async () => {
+    // macOS asks once; the answer is remembered in System Settings → Privacy → Microphone.
+    if (process.platform !== 'darwin') return { granted: true };
+    const status = systemPreferences.getMediaAccessStatus('microphone');
+    if (status === 'granted') return { granted: true };
+    if (status === 'denied' || status === 'restricted') return { granted: false, status };
+    return { granted: await systemPreferences.askForMediaAccess('microphone'), status };
+  });
   register('local:ai:page', page => {
-    const pages = { keys: 'https://platform.claude.com/settings/keys', billing: 'https://platform.claude.com/settings/billing' };
+    const pages = { keys: 'https://platform.claude.com/settings/keys', billing: 'https://platform.claude.com/settings/billing',
+      'openai-keys': 'https://platform.openai.com/api-keys', 'openai-billing': 'https://platform.openai.com/settings/organization/billing/overview',
+      'chatgpt-usage': 'https://chatgpt.com/settings/usage',
+      microphone: process.platform === 'darwin' ? 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone' : 'ms-settings:privacy-microphone' };
     if (!Object.hasOwn(pages, page)) throw new Error('Unknown AI help page.');
     return shell.openExternal(pages[page]);
   });
@@ -233,8 +251,8 @@ async function createWindow() {
     if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();
   });
   if (!HIDE_WINDOWS) window.once('ready-to-show', () => window.show());
-  window.on('closed', () => { rendererReady = false; ai?.cancel(); providers?.cancelAll(); });
-  window.webContents.on('render-process-gone', () => { ai?.cancel(); providers?.cancelAll(); });
+  window.on('closed', () => { rendererReady = false; ai?.cancel('all'); providers?.cancelAll(); });
+  window.webContents.on('render-process-gone', () => { ai?.cancel('all'); providers?.cancelAll(); });
   for (const event of ['focus', 'blur', 'enter-full-screen', 'leave-full-screen']) window.on(event, publishWindowState);
   await window.loadURL(HOME);
 }
@@ -263,10 +281,24 @@ else {
     session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
       callback({ cancel: !['barbellistics:', 'file:', 'devtools:', 'data:', 'blob:'].includes(new URL(details.url).protocol) });
     });
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-    session.defaultSession.setPermissionCheckHandler(() => false);
+    // Only the app page may use the microphone, audio only, for voice workout logging. Everything else is denied.
+    const appFrame = url => { try { const u = new URL(url); return u.protocol === 'barbellistics:' && u.host === 'app' && u.pathname === '/app.html'; } catch { return false; } };
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+      const types = details?.mediaTypes;
+      callback(permission === 'media' && contents === window?.webContents && details?.isMainFrame !== false
+        && appFrame(details?.requestingUrl) && Array.isArray(types) && types.length > 0 && types.every(type => type === 'audio'));
+    });
+    session.defaultSession.setPermissionCheckHandler((contents, permission, origin, details) =>
+      permission === 'media' && details?.mediaType === 'audio' && contents === window?.webContents && origin === 'barbellistics://app');
+    session.defaultSession.setDevicePermissionHandler(() => false);
     store = new LocalStore(join(app.getPath('userData'), 'barbellistics.sqlite'));
-    ai = new LocalAI(new CredentialVault(join(app.getPath('userData'), 'credentials', 'claude.enc'), safeStorage));
+    const credentialsDirectory = join(app.getPath('userData'), 'credentials');
+    ai = new LocalAI({
+      claude: new ClaudeProvider(new CredentialVault(join(credentialsDirectory, 'claude.enc'), safeStorage)),
+      openai: new OpenAIProvider(new OpenAIVault(join(credentialsDirectory, 'openai.enc'), safeStorage)),
+      chatgpt: new ChatGPTProvider(new ChatGPTVault(join(credentialsDirectory, 'chatgpt.enc'), safeStorage),
+        join(credentialsDirectory, 'chatgpt-registration.json'), url => shell.openExternal(url)),
+    }, join(app.getPath('userData'), 'ai-settings.json'), join(app.getPath('userData'), 'ai-usage.json'));
     const vaults = Object.fromEntries(PROVIDERS.map(name => [name, new ProtectedVault(
       join(app.getPath('userData'), 'credentials', `${name}.enc`), safeStorage, process.platform,
       { validate: value => credentials(name, value) })]));
@@ -290,7 +322,7 @@ else {
   }).catch(error => { dialog.showErrorBox('Barbellistics could not start', error.message); app.quit(); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('before-quit', () => {
-    ai?.cancel();
+    ai?.cancel('all');
     providers?.cancelAll();
     if (!store) return;
     const closing = store; store = null;

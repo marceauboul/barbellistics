@@ -70,9 +70,11 @@ test('removing a key during encryption prevents a late write from restoring it',
 test('failed connection keeps the previous saved key and does not disclose provider errors', async () => {
   const store = vault(); await store.save(KEY);
   const ai = new LocalAI(store, async () => { throw new Error('Connection rejected'); });
-  await assert.rejects(ai.connect('sk-ant-another-synthetic-key-123456'), /Connection rejected/);
+  await assert.rejects(ai.connect('claude', 'sk-ant-another-synthetic-key-123456'), /Connection rejected/);
   assert.equal(await store.read(), KEY);
-  assert.deepEqual(Object.keys(ai.status()).sort(), ['configured', 'model', 'modelLabel', 'provider']);
+  const status = await ai.status();
+  assert.deepEqual(Object.keys(status).sort(), ['active', 'configured', 'model', 'modelLabel', 'notes', 'provider', 'providers', 'transcribe', 'usage']);
+  assert.equal(JSON.stringify(status).includes(KEY), false);
 });
 
 test('connection test uses only the model endpoint; parse returns a draft and token usage', async () => {
@@ -80,7 +82,7 @@ test('connection test uses only the model endpoint; parse returns a draft and to
   const ai = new LocalAI(store, async (path, key, body) => {
     requests.push({ path, key, body }); return body ? response() : { id: MODEL };
   });
-  await ai.connect(KEY); await ai.test();
+  await ai.connect('claude', KEY); await ai.test('claude');
   const parsed = await ai.parse(input);
   assert.equal(requests[0].path, `/v1/models/${MODEL}`); assert.equal(requests[0].body, null);
   assert.equal(requests[2].path, '/v1/messages'); assert.equal(requests[2].body.max_tokens, 4096);
@@ -121,7 +123,7 @@ test('cancel and remove abort a pending parse and never deliver a late draft', a
   const ai = new LocalAI(store, (_path, _key, _body, signal) => { seenSignal = signal; return new Promise(resolve => { release = resolve; }); });
   const pending = ai.parse(input); await new Promise(resolve => setImmediate(resolve));
   await assert.rejects(ai.parse(input), /current AI request/);
-  ai.remove(); assert.equal(seenSignal.aborted, true); release(response());
+  await ai.remove('claude'); assert.equal(seenSignal.aborted, true); release(response());
   await assert.rejects(pending, /canceled/); assert.equal(store.configured(), false);
 });
 

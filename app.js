@@ -5636,6 +5636,7 @@ function openWorkoutDetail(i, opts) {
     if (_wdRadarChart) { try { _wdRadarChart.destroy(); } catch (_) {} _wdRadarChart = null; }
     contentEl.innerHTML = newContent;
     window.BarbellisticsWorkoutActivity?.mount(w);
+    if (_local) window.BarbellisticsLocalAI?.workoutNote?.(w, contentEl);
     overlay.scrollTop = 0;
     if (!(isStrava && !hasExercises) && (w.exercises || []).length) {
       requestAnimationFrame(() => _renderWDRadar(w));

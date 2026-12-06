@@ -25,8 +25,10 @@ limitations.
 Implemented in [PR #295](https://github.com/marceauboul/barbellistics/pull/295): user-supplied Claude keys in protected OS
 storage, explicit photo/text submission, validated drafts, editable review before
 saving, cancellation, and backup exclusion. No Barbellistics AI subscription or
-shared provider key. Local model support remains a later milestone. See the
-[desktop guide](docs/local-desktop.md#optional-ai-workout-parsing).
+shared provider key. Since then: OpenAI API keys, Sign in with ChatGPT, voice
+logging in New workout and opt-in AI notes on Overview, Training Load and workout
+detail. Edit-by-voice and local models remain later milestones. See the
+[desktop guide](docs/local-desktop.md#optional-ai).
 
 ## Local workout connections milestone
 
@@ -67,8 +69,9 @@ required. See [user and contributor instructions](docs/desktop-updates.md).
 1. **Integration improvements:** live-account validation, easier Strava onboarding,
    large-history incremental sync, and a separate Garmin recovery/health design.
    Never embed a shared provider secret in a distributed app.
-2. **Local AI and more providers:** evaluate installation, memory needs and image
-   extraction quality; retain optional setup and review before saving.
+2. **Local AI and voice edits:** a local Mac model (installation, memory, image
+   extraction quality) and editing a saved workout by voice. Edits stay local;
+   nothing is written back to the source apps. Keep review before saving.
 3. **Automatic installation:** evaluate free authenticated updater options and
    optional publisher signing; retain backups and safe migrations.
 4. **Optional sync or self-hosting:** a separate design for access across devices;

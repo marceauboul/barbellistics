@@ -1217,10 +1217,10 @@
       const colors = modalityColors();
       const names = [...d.movements].map(id => A.MOVEMENT_BY_ID.get(id)?.name).filter(Boolean);
       modalities = d.modalities.size
-        ? `<div class="sport-wd-row"><span class="sport-wd-label">Modalities</span><span class="sport-wd-values">${['M', 'G', 'W'].filter(m => d.modalities.has(m))
+        ? `<span class="sport-wd-values" aria-label="Modalities">${['M', 'G', 'W'].filter(m => d.modalities.has(m))
           .map(m => `<span class="sport-chip"><span class="sport-dot" style="background:${colors[m]}"></span>&nbsp;${A.MODALITY_NAMES[m]}</span>`).join('')}${names.length
-          ? `<span class="sport-wd-movements">${esc(names.slice(0, 8).join(' · '))}${names.length > 8 ? ` · +${names.length - 8}` : ''}</span>` : ''}</span></div>`
-        : `<div class="sport-wd-row"><span class="sport-wd-label">Modalities</span><span class="sport-wd-values sport-muted">No movement detail. Log sets or save a benchmark to count this session in Training balance.</span></div>`;
+          ? `<span class="sport-wd-movements">${esc(names.slice(0, 8).join(' · '))}${names.length > 8 ? ` · +${names.length - 8}` : ''}</span>` : ''}</span>`
+        : `<span class="sport-wd-values sport-muted" title="Log sets or save a benchmark to count this session in Training balance.">No movement detail</span>`;
     }
 
     // Hyrox stations.
@@ -1230,9 +1230,9 @@
       const exact = rows.filter(r => r.last), related = rows.filter(r => !r.last && r.related);
       if (exact.length) hxRelevant = true;
       if (exact.length || (hxRelevant && related.length)) {
-        stations = `<div class="sport-wd-row"><span class="sport-wd-label">Stations</span><span class="sport-wd-values">${exact.length === 8 ? '<strong>All 8 stations</strong>'
+        stations = `<span class="sport-wd-values"><span class="sport-wd-label">Stations</span>${exact.length === 8 ? '<strong>All 8</strong>'
           : exact.length ? `<strong>${exact.length} of 8</strong>&nbsp;${esc(exact.map(r => r.station.name).join(' · '))}` : '<span class="sport-muted">None exactly</span>'}${related.length
-          ? `<span class="sport-wd-movements">Related: ${esc(related.map(r => `${r.station.name} (${r.related.source})`).join(' · '))}</span>` : ''}</span></div>`;
+          ? `<span class="sport-wd-movements">Related: ${esc(related.map(r => `${r.station.name} (${r.related.source})`).join(' · '))}</span>` : ''}</span>`;
       }
     }
 
@@ -1242,7 +1242,7 @@
     if (x) {
       hxRelevant = true;
       const after = B.titleOf(x.after) || (x.after.workoutType === 'hiit' ? 'a HIIT session' : 'a lifting session');
-      tired = `<div class="sport-wd-row"><span class="sport-wd-label">Tired legs</span><span class="sport-wd-values">Started ${x.gapMinutes <= 0 ? 'right' : `${x.gapMinutes} min`} after ${esc(after)}${x.pace ? ` · ${esc(paceText(x.pace))}` : ''}, like the runs of a race.</span></div>`;
+      tired = `<span class="sport-wd-values"><span class="sport-wd-label">Tired legs</span>Started ${x.gapMinutes <= 0 ? 'right' : `${x.gapMinutes} min`} after ${esc(after)}${x.pace ? ` · ${esc(paceText(x.pace))}` : ''}</span>`;
     }
 
     if (!lines.length && !cfRelevant && !hxRelevant) return '';
@@ -1251,22 +1251,37 @@
     const title = [cfShown && 'CrossFit', hxShown && 'Hyrox'].filter(Boolean).join(' · ') || 'CrossFit · Hyrox';
     const links = [cfShown && visible('crossfit') && `<button type="button" class="sport-link" data-wd-sport="tab" data-tab="crossfit">CrossFit tab ›</button>`,
       hxShown && visible('hyrox') && `<button type="button" class="sport-link" data-wd-sport="tab" data-tab="hyrox">Hyrox tab ›</button>`].filter(Boolean).join('');
-    return `<div class="wd-section sport-wd" id="sport-wd">
-      <div class="wd-section-title">${esc(title)}</div>
+    // One group of the detail's top bar: label, modalities or stations, tab links; saved or named results wrap below.
+    return `<div class="sport-wd${lines.length ? ' has-lines' : ''}" id="sport-wd">
+      <span class="wd-section-title">${esc(title)}</span>${modalities}${stations}${tired}
+      ${links ? `<span class="sport-wd-links">${links}</span>` : ''}
       ${lines.length ? `<ul class="sport-wd-lines">${lines.map(l => `<li class="${l.found ? 'is-found' : ''}">
         <div class="sport-wd-main"><span class="sport-wd-tag${l.pr ? ' is-pr' : ''}">${esc(l.tag)}</span><strong>${esc(l.main)}</strong>
           <span class="sport-standard">${esc(l.facts.filter(Boolean).join(' · '))}</span></div>
-        <div class="sport-wd-actions">${l.actions}</div></li>`).join('')}</ul>` : ''}
-      ${modalities}${stations}${tired}
-      ${links ? `<div class="sport-wd-links">${links}</div>` : ''}</div>`;
+        <div class="sport-wd-actions">${l.actions}</div></li>`).join('')}</ul>` : ''}</div>`;
   }
   function stripSafely(w) {
     try { return sportStrip(w); }
     catch (error) { console.error('CrossFit / Hyrox detail strip failed:', error); return ''; }
   }
-  const baseLifting = _buildWDLifting, baseStrava = _buildWDStrava;
-  _buildWDLifting = function (w, i) { return stripSafely(w) + baseLifting(w, i); };
-  _buildWDStrava = function (w, i) { return stripSafely(w) + baseStrava(w, i); };
+  // The top of the workout detail is one bar: Category & sources, CrossFit / Hyrox, saved combine decisions.
+  // Possible duplicates still get their own block above it, because they ask for a decision.
+  const sources = window.BarbellisticsWorkoutSources;
+  if (sources?.parts) {
+    sources.detail = function (w, i) {
+      let parts = { review: '', decisions: '', sources: '' };
+      try { parts = sources.parts(w, i); }
+      catch (error) { console.error('Workout sources bar failed:', error); }
+      const items = [parts.sources, stripSafely(w), parts.decisions].filter(Boolean);
+      const status = parts.review ? '' : '<p id="workout-review-status" class="source-status wd-meta-status" role="status" aria-live="polite"></p>';
+      return parts.review + (items.length ? `<div class="wd-meta-bar" id="wd-meta-bar">${items.join('')}${status}</div>` : '');
+    };
+  } else {
+    console.error('Workout sources module missing: the CrossFit / Hyrox strip goes above the workout instead.');
+    const baseLifting = _buildWDLifting, baseStrava = _buildWDStrava;
+    _buildWDLifting = function (w, i) { return stripSafely(w) + baseLifting(w, i); };
+    _buildWDStrava = function (w, i) { return stripSafely(w) + baseStrava(w, i); };
+  }
   // After a save from the detail, redraw it in place so the strip shows the new result.
   function redrawDetail() {
     const overlay = document.getElementById('wd-overlay');
