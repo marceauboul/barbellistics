@@ -241,3 +241,8 @@ test('keep separate and separate decisions split folded copies; logged sessions 
  assert.equal(model.build({hevy:[hevyRun({_sourceId:'h1'}),hevyRun({_sourceId:'h2'})]}).length,2);
  assert.equal(model.build({strava:[run(1),run(2,{timePrecision:'day'})]}).length,2);
 });
+test('each recording of a combined workout keeps its own title and note, for search',()=>{
+ const [w]=model.build({hevy:[lifting('h1',{dayName:'Upper body',note:'Felt strong after HYROX'})],garmin:[run(7,{name:'Strength',type:'WeightTraining',sport_type:'WeightTraining',distance:0})]},{links:[['hevy:h1','garmin:7']]});
+ assert.equal(w._records.length,2);
+ assert.deepEqual(w._records.map(r=>[r.title,r.note??null]).sort(),[['Strength',null],['Upper body','Felt strong after HYROX']]);
+});

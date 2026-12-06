@@ -14,8 +14,14 @@ test.beforeEach(async ({ page }) => {
       strava:[strava(1, 'Paris 10K', 40, { elapsed_time:2580 }), strava(2, 'Morning Run', 10), strava(3, '10 km de Lille', 300, { elapsed_time:2700 }),
         strava(4, 'Race pace intervals', 5), strava(5, 'Saturday Run', 2, { workout_type:1, distance:5020, elapsed_time:1260 }),
         leg(11, 'Ironman 70.3 Test - Swim', 0, 'Swim', 1900, 2400), leg(12, 'Ironman 70.3 Test - Bike', 45, 'Ride', 90000, 10800, { summary_polyline:'_p~iF~ps|U_ulLnnqC' }),
-        leg(13, 'Ironman 70.3 Test - Run', 230, 'Run', 21100, 7200, { summary_polyline:'_ulLnnqC_mqNvxq`@' })],
-      hevy:[{ _sourceId:'meet', date:day(60), dayName:'Powerlifting meet', duration:7200, exercises:[{ name:'Squat (Barbell)', equipment:'Barbell', sets:[{ weight:180, unit:'kg', reps:1 }] }] }],
+        leg(13, 'Ironman 70.3 Test - Run', 230, 'Run', 21100, 7200, { summary_polyline:'_ulLnnqC_mqNvxq`@' }),
+        strava(14, 'First HYROX ✅ 1:03', 200, { elapsed_time:3800, moving_time:3790, distance:8000 })],
+      // Garmin keeps a triathlon as one multisport activity around the legs Strava has; and
+      // a HYROX race named on Strava only, combined with Garmin's "Indoor Running".
+      garmin:[{ id:21, start_date:raceDay.toISOString(), name:'Testville Multisport', type:'Other', sport_type:'Other', garminType:'multi_sport',
+        elapsed_time:21000, moving_time:20500, distance:113000, calories:3100 },
+        { id:22, start_date:day(200), name:'Indoor Running', type:'Other', sport_type:'Other', elapsed_time:3800, moving_time:3790, distance:8000 }],
+      hevy:[{ _sourceId:'meet', date:day(60), dayName:'Powerlifting meet', duration:7200, note:'Opener felt light, knee sleeves on', exercises:[{ name:'Squat (Barbell)', equipment:'Barbell', sets:[{ weight:180, unit:'kg', reps:1 }] }] }],
     };
     window.__saved = {};
     const preferences = { onboarding_complete:true };
@@ -41,7 +47,8 @@ test.beforeEach(async ({ page }) => {
 test('races are suggested from names and race flags, confirmed from the table, and personal bests follow', async ({ page }) => {
   await expect(page.locator('#desktop-toolbar-title')).toHaveText('Races & Competitions');
   const timed = page.locator('#local-race-timed tbody tr');
-  await expect(timed).toHaveCount(4); // The three Ironman legs are one event.
+  await expect(timed).toHaveCount(5); // The three Ironman legs are one event.
+  await expect(timed.filter({ hasText:'First HYROX' })).toContainText('HYROX'); // Named on Strava, shown as Garmin's "Indoor Running".
   await expect(timed.filter({ hasText:'Saturday Run' })).toContainText('Marked as a race on Strava');
   await expect(timed.filter({ hasText:'Paris 10K' })).toContainText('Suggested');
   await expect(page.locator('#local-race-timed')).not.toContainText('Morning Run');
@@ -104,7 +111,7 @@ test('a suggested race leads the workout view and is confirmed or dismissed ther
 test('same-day legs are one event with its own page, timeline, transitions and course map', async ({ page }) => {
   const row = page.locator('#local-race-timed tbody tr').filter({ hasText:'Ironman 70.3 Test' });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText('3 workouts');
+  await expect(row).toContainText('3 workouts'); // Garmin's multisport activity is not a fourth.
   await expect(row).toContainText('Triathlon');
   await expect(row).toContainText('113 km');
   await expect(row).toContainText('5:50:00'); // Start to finish: 40 + 5 + 180 + 5 + 120 minutes.
@@ -114,6 +121,13 @@ test('same-day legs are one event with its own page, timeline, transitions and c
   await expect(page.locator('.local-race-list')).toBeHidden();
   await expect(view.locator('.race-tl-seg')).toHaveCount(3);
   await expect(view.locator('.race-tl-gap')).toHaveCount(2);
+  await expect(view.locator('.race-event-combined')).toContainText('Also recorded as one activity, not counted twice: Testville Multisport');
+  await expect(view.locator('.stat-card').filter({ hasText:'Calories' })).toContainText('3,100');
+  await view.locator('.race-event-combined').getByRole('button', { name:'Testville Multisport' }).click();
+  await expect(page.locator('#local-race-panel')).toContainText('Race · Ironman 70.3 Test');
+  await expect(page.locator('#local-race-panel')).toContainText("around the event's 3 workouts");
+  await page.keyboard.press('Escape');
+  await expect(view.getByRole('heading', { name:'Ironman 70.3 Test' })).toBeVisible();
   await expect(view.locator('.race-transition')).toHaveText(['T1 · 5:00', 'T2 · 5:00']);
   await expect(view).toContainText('Start to finish, transitions included');
   await expect(view.locator('.race-event-course')).toBeVisible();
@@ -121,7 +135,8 @@ test('same-day legs are one event with its own page, timeline, transitions and c
   await expect(view.locator('.race-event-legend')).toContainText('Run');
   await view.getByRole('button', { name:'Confirm race' }).click();
   await expect(view).toContainText('Confirmed');
-  expect(Object.values(await page.evaluate(() => window.__saved.race_annotations))).toEqual(['race', 'race', 'race']);
+  // The legs and the multisport activity around them are all marked.
+  expect(Object.keys(await page.evaluate(() => window.__saved.race_annotations)).sort()).toEqual(['garmin:21', 'strava:11', 'strava:12', 'strava:13']);
   await view.getByRole('button', { name:'Remove Ironman 70.3 Test - Swim from this event' }).click();
   await expect(view.locator('.race-tl-seg')).toHaveCount(2);
   await view.getByRole('button', { name:'‹ All races' }).click();
@@ -145,4 +160,20 @@ test('the workout view draws the GPS route, coloured by pace and linked to the c
   await expect(route.locator('.wd-route-tip')).toContainText('165 bpm');
   await route.getByRole('button', { name:'Heart rate' }).click();
   await expect(route.locator('.wd-route-legend')).toContainText('bpm');
+});
+
+test('workout search finds every title of a combined workout and the notes', async ({ page }) => {
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.evaluate(() => setPeriod(null));
+  const search = page.locator('#workout-search');
+  await search.fill('hyrox');
+  await expect(page.locator('.workout-item')).toHaveCount(1); // Garmin's "Indoor Running" + Strava's "First HYROX".
+  await search.fill('Squat (Barbell)');
+  await expect(page.locator('.workout-item')).toHaveCount(1);
+  await search.fill('knee sleeves'); // A workout note.
+  await expect(page.locator('.workout-item')).toHaveCount(1);
+  await search.fill('testville');
+  await expect(page.locator('.workout-item')).toHaveCount(1);
+  await search.fill('nothing like this');
+  await expect(page.locator('.workout-item')).toHaveCount(0);
 });

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 const window = {};
 runInNewContext(readFileSync(new URL('../../js/local-races.js', import.meta.url), 'utf8'), { window });
-const { suggest, sportOf, kindOf, standardDistance, stateOf, withMark, collect, eventName, fmtClock, fmtSpeedFor } = window.BarbellisticsLocalRaces;
+const { suggest, raceTitle, sportOf, kindOf, standardDistance, stateOf, withMark, collect, eventName, fmtClock, fmtSpeedFor } = window.BarbellisticsLocalRaces;
 
 let id = 0;
 const run = (name, extra = {}) => ({ source:'strava', _sourceId:String(++id), date:new Date('2026-04-12T08:00:00Z'), name, dayName:name,
@@ -16,8 +16,8 @@ test('event names are suggested as races in English and French', () => {
   for (const name of ['Paris Marathon 2026', 'Semi-marathon de Boulogne', 'Half Marathon', 'Ironman 70.3 Nice', 'HYROX Paris',
     'Saturday parkrun', '10 km de Lille', 'Trail des Templiers', 'Les Foulées de Vincennes', 'Spring 5K Race', 'Paris 10K', 'Lisbon Half', 'Gran Fondo Ventoux', '15km du Mont Saint Hilaire', 'Ironman 70.3 Muskoka - run', 'First HYROX ✅ 1:03', 'Finisher 🏅'])
     assert.ok(suggest(run(name)), name);
-  for (const name of ['CrossFit Open 25.1', 'Powerlifting meet', 'Championnat régional', 'Local throwdown'])
-    assert.ok(suggest(lift(name)), name);
+  for (const name of ['CrossFit Open 26.1', 'Powerlifting meet', 'Championnat régional', 'Local throwdown'])
+    assert.ok(suggest(lift(name, { date:new Date('2026-03-01T10:00:00Z') })), name);
 });
 
 test('training sessions that mention a race, default names and lift variations are not suggested', () => {
@@ -146,4 +146,82 @@ test('event names drop leg and WOD labels and prefer the shared name', () => {
   assert.equal(eventName(rows(['Competition CrossFit WOD 3', 'CrossFit competition WOD #1', 'CrossFit competition WOD #2'])), 'CrossFit competition');
   assert.equal(eventName(rows(['Duathlon Boucherville- bike', 'Duathlon sprint Boucherville- run part 1'])), 'Duathlon Boucherville');
   assert.equal(eventName(rows(['First HYROX ✅ 1:03 🚀'])), 'First HYROX');
+});
+
+const wod = (time, extra) => ({ source:'strava', _sourceId:String(++id), date:new Date(`2026-05-17T${time}:00`), timePrecision:'instant', workoutType:'hiit',
+  stravaType:'HighIntensityIntervalTraining', dayName:'HIIT', duration:900, ...extra });
+
+test('every title of a combined workout is read: Garmin "Indoor Running" can be Strava "First HYROX"', () => {
+  const hyrox = run('Indoor Running', { stravaType:'Run', distance:8000, duration:3800,
+    _records:[{ key:'garmin:1', title:'Indoor Running' }, { key:'strava:1', title:'First HYROX ✅ 1:03' }] });
+  assert.match(suggest(hyrox).reason, /hyrox/);
+  assert.equal(raceTitle(hyrox), 'First HYROX ✅ 1:03');
+  assert.equal(sportOf(hyrox), 'HYROX'); // A HYROX race recorded as a run is still HYROX.
+  assert.equal(collect([hyrox], {}).events[0].name, 'First HYROX');
+  // A training title on one recording does not hide nor create a race.
+  assert.equal(suggest(run('HIIT', { _records:[{ title:'HIIT' }, { title:'HYROX simulation before the big event' }] })), null);
+  // Device names are not chosen as names when you wrote one.
+  assert.equal(raceTitle(run('Huntsville Multisport', { _records:[{ title:'Huntsville Multisport' }, { title:'Long brick with Sam' }] })), 'Long brick with Sam');
+});
+
+test('CrossFit Open workouts are competitions during the Open only', () => {
+  const at = (name, date) => ({ dayName:name, workoutType:'hiit', date:new Date(date) });
+  assert.ok(suggest(at('26.1', '2026-02-28T10:00:00Z')));
+  assert.ok(suggest(at('Open 24.2 rx', '2024-03-08T10:00:00Z')));
+  assert.equal(suggest(at('Open 17.1', '2026-01-06T10:00:00Z')), null); // A gym redo of an old Open workout.
+  assert.equal(suggest(at('23.1 redo', '2025-12-30T10:00:00Z')), null);
+  assert.equal(suggest(at('CrossFit Open 21.1', '2025-12-16T10:00:00Z')), null);
+  assert.equal(suggest(run('Easy 21.1 km', { date:new Date('2021-03-01T10:00:00Z') })), null);
+});
+
+test('three or more separate CrossFit/HIIT sessions in one day are suggested as a competition', () => {
+  const day = [wod('09:00'), wod('11:30', { duration:600 }), wod('15:00', { duration:1200 })];
+  let { events } = collect(day, {}, { hiitLabel:'CrossFit' });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].kind, 'competition');
+  assert.equal(events[0].status, 'suggested');
+  assert.equal(events[0].members.length, 3);
+  assert.equal(events[0].name, 'CrossFit competition'); // Only device names: named for what it is.
+  assert.equal(events[0].reason, '3 separate CrossFit workouts on one day');
+  // Two sessions is a training day; the same session on two devices counts once.
+  assert.equal(collect(day.slice(0, 2), {}).events.length, 0);
+  assert.equal(collect([...day.slice(0, 2), wod('09:02', { source:'garmin' })], {}).events.length, 0);
+  // Named WODs give the event its name; a dismissed session is left out.
+  const named = [wod('09:00', { _records:[{ title:'HIIT' }, { title:'Winter Palooza WOD 1' }] }), wod('12:00', { _records:[{ title:'Winter Palooza WOD 2 🚀' }] }), wod('16:00')];
+  ({ events } = collect(named, {}));
+  assert.equal(events[0].name, 'Winter Palooza');
+  assert.equal(collect(day, withMark({}, day[2], 'not_race')).events.length, 0);
+  // Lifting and runs on the day do not count towards the three.
+  assert.equal(collect([...day.slice(0, 2), lift('Squat day', { date:new Date('2026-05-17T18:00:00') })], {}).events.length, 0);
+});
+
+test('an activity recorded around the event (Garmin multisport) is kept aside, not counted twice', () => {
+  const start = '2021-08-29T08:';
+  const leg = (min, extra) => ({ source:'strava', _sourceId:String(++id), date:new Date(`${start}${min}:00`), timePrecision:'instant', workoutType:'cardio', ...extra });
+  const swim = leg('00', { dayName:'Ironman 70.3 Muskoka- Swim', stravaType:'Swim', distance:1950, duration:2795 });
+  const bike = leg('52', { dayName:'Ironman 70.3 Muskoka - Bike', stravaType:'Ride', distance:90000, duration:11064 });
+  const runLeg = { ...leg('00', { dayName:'Ironman 70.3 Muskoka - run', stravaType:'Run', distance:20930, duration:10138 }), date:new Date(+new Date(`${start}52:00`) + (11064 + 150) * 1000) };
+  const garmin = { source:'garmin', _sourceId:'7392882020', garminId:7392882020, date:new Date(`${start}00:00`), timePrecision:'instant', workoutType:'cardio',
+    dayName:'Huntsville Multisport', stravaType:'Cardio', distance:113589, calories:4494, duration:(+runLeg.date - +swim.date) / 1000 + 10138 };
+  const marks = Object.assign({}, ...[swim, bike, runLeg, garmin].map(w => withMark({}, w, 'race')));
+  const { events } = collect([garmin, swim, bike, runLeg], marks);
+  assert.equal(events.length, 1);
+  const [event] = events;
+  assert.deepEqual([...event.members].map(m => m.workout), [swim, bike, runLeg]);
+  assert.deepEqual([...event.combined].map(m => m.workout), [garmin]);
+  assert.equal(event.name, 'Ironman 70.3 Muskoka');
+  assert.equal(event.sport, 'Triathlon');
+  assert.equal(Math.round(event.distance), Math.round(1950 + 90000 + 20930)); // Not 227 km.
+  assert.equal(event.time, garmin.duration);
+  assert.equal(event.calories, 4494); // The legs recorded none: taken from the combined recording.
+  assert.equal(event.status, 'confirmed');
+  // Marked only on the Garmin activity: the event is still confirmed, the legs are to review.
+  const only = collect([garmin, swim, bike, runLeg], withMark({}, garmin, 'race')).events[0];
+  assert.equal(only.status, 'confirmed');
+  assert.equal(only.members.length, 3);
+  assert.equal(only.pending, 3);
+  // One workout overlapping another is not a recording around the event.
+  const two = collect([garmin, swim], marks).events[0];
+  assert.equal(two.members.length, 2);
+  assert.equal(two.combined.length, 0);
 });

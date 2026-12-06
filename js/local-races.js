@@ -9,7 +9,7 @@
   const fold = value => String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   // Training sessions that mention a race ("race pace", "marathon prep", "pre-race shakeout").
-  const TRAINING = /\b(pace|allure|prep|preparation|simulation|sim|shake ?out|warm[ -]?up|cool[ -]?down|recovery|recup|recuperation|footing|tempo|intervals?|fractionne|reconnaissance|recon|recce|training|entrainement|block|bloc|next|prochaine?|tomorrow|demain|before|taper|tapper|affutage)\b|\b(pre|post|apres|avant)[ -]?(race|course|marathon|comp|competition|hyrox|ironman|triathlon|duathlon|meet|open)\b/;
+  const TRAINING = /\b(pace|allure|prep|preparation|simulation|sim|shake ?out|warm[ -]?up|cool[ -]?down|recovery|recup|recuperation|footing|tempo|intervals?|fractionne|reconnaissance|recon|recce|training|entrainement|block|bloc|next|prochaine?|tomorrow|demain|before|taper|tapper|affutage|cant|can'?t|cannot|maybe|someday)\b|\b(pre|post|apres|avant)[ -]?(race|course|marathon|comp|competition|hyrox|ironman|triathlon|duathlon|meet|open)\b/;
   // "comp squat", "competition bench": exercise variations, not events.
   const COMP_LIFT = /\bcomp(etition)?\s+(squat|bench|deadlift|pause|grip|style|stance|lifts?)\b/;
   // French default Strava names: "Course à pied du matin", "Course du soir".
@@ -25,7 +25,7 @@
     { re: /\b(race|races|racing)\b/, kind: 'race' },
     { re: /\b\d{1,3}(?:[.,]\d)? ?(?:k|km|kms|miles?|mi)\s+(?:(?:de|du|des)\s+[a-z][\w'-]*|d'[a-z][\w'-]*)/, kind: 'race' },
     { re: /\b(trail|cross|course|corrida|foulees|boucles|ronde|10 ?km|semi)\s+(?:(?:de|du|des)\s+[a-z][\w'-]*|d'[a-z][\w'-]*)/, kind: 'race', skip: DEFAULT_RUN },
-    { re: /\b(competitions?|compet|comp|meet|championships?|championnats?|throwdown|qualifiers?|quarter ?finals?|semi ?finals?|nationals|regionals|worlds|games|crossfit open|the open|open \d{2}\.\d)\b/, kind: 'competition', skip: COMP_LIFT },
+    { re: /\b(competitions?|compet|comp|meet|championships?|championnats?|throwdown|qualifiers?|quarter ?finals?|semi ?finals?|nationals|regionals|worlds|games|crossfit open|the open)\b/, kind: 'competition', skip: COMP_LIFT },
     // "Paris 10K", "Lisbon Half": a race distance with a place name, not an everyday run.
     { re: /\b(5|8|10|15|20|21[.,]1|42[.,]2) ?k(m)?\b|\bhalf\b(?!\s+(the|of|a|an|murph|distance|marathon|iron|cindy|fran))/, kind: 'race', skip: EVERYDAY },
     { re: /\b(dossard|bib|finisher|podium|medaille|medal|chrono officiel|official time)\b|[\u{1F3C5}\u{1F947}\u{1F948}\u{1F949}\u{1F3C6}]/u, kind: null, skip: /\b(metcon|wod|core|abs?|arms?|leg|accessory)\b/ },
@@ -33,6 +33,13 @@
   const ENDURANCE_TITLE = /\b(marathon|semi|half|ultra|trail|triathlon|duathlon|aquathlon|swimrun|ironman|70\.3|hyrox|parkrun|fondo|sportive|criterium|corrida|course|cross|race|\d+ ?k(m)?)\b/;
 
   const titleOf = w => w?.dayName || w?.name || w?.program || '';
+  // A combined workout shows one title, but each recording keeps its own: Garmin's "Indoor
+  // Running" can be Strava's "First HYROX ✅ 1:03". Detection reads every one of them.
+  const titlesOf = w => [...new Set([titleOf(w), ...(w?._records || []).map(r => String(r?.title || ''))].map(t => t.trim()).filter(Boolean))];
+  // Names a device or app gives on its own: "Indoor Running", "HIIT", "Huntsville Multisport",
+  // "Morning Run", "HIIT le matin". A name you wrote is a better event name.
+  const DEVICE_NAME = /^(?:(?:[a-z][\w'.-]*\s+){0,3}(?:indoor |treadmill |virtual |trail |road |open water |pool |lap |gravel |mountain )?(?:running|cycling|biking|multisport|walking|hiking|swimming|swim|rowing|strength|hiit|cardio|yoga|pilates|breathwork|elliptical|stair stepper|ski(?:ing)?|other)|(?:morning|afternoon|evening|lunch|night)\s+[a-z ]+|[a-z ]+\s+(?:le matin|le midi|le soir|en soiree|la nuit|dans l'apres[ -]midi|du matin|du midi|du soir|de nuit)|workout|activity|run|ride|hiit)$/;
+  const deviceName = title => DEVICE_NAME.test(fold(title).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim());
   const typeOf = w => w?.stravaType || w?.stravaData?.sport_type || w?.stravaData?.type || '';
   const isRun = t => ['Run', 'VirtualRun', 'TrailRun'].includes(t);
   const isRide = t => ['Ride', 'VirtualRide', 'EBikeRide', 'MountainBikeRide', 'GravelRide'].includes(t);
@@ -46,26 +53,56 @@
     return w?.stravaId != null ? 'Strava' : w?.garminId != null ? 'Garmin' : 'your activity app';
   }
 
-  function suggest(w) {
-    const provider = providerFlag(w);
-    if (provider) return { reason: `Marked as a race on ${provider}`, evidence: 'provider' };
-    const raw = titleOf(w);
+  // CrossFit Open workouts are named by year and number: "24.3", "Open 25.1". The Open runs
+  // from late February to March; "Open 17.1" done in January 2026 is a gym redo, not the Open.
+  const OPEN_WORKOUT = /(?:^|[^\d.,])((1[1-9]|2\d)\.[1-5])(?![\d.,]|\s*(?:k|km|kms|mi|miles?|m|kg|kgs|lbs?|min|mins|s|sec|%))/;
+  function openWorkout(title, w) {
+    const match = title.match(OPEN_WORKOUT);
+    if (!match || !(w?.workoutType === 'hiit' || /\bopen\b/.test(title))) return null;
+    const date = new Date(w?.date);
+    const live = Number.isFinite(date.getTime()) && date.getFullYear() % 100 === Number(match[2]) && date.getMonth() >= 1 && date.getMonth() <= 3;
+    return { name: match[1], live };
+  }
+  function titleSuggestion(raw, w) {
     const title = fold(raw);
     if (!title.trim() || TRAINING.test(title)) return null;
+    const open = openWorkout(title, w);
+    if (open && !open.live) return null;
+    if (open) return { reason: `CrossFit Open workout “${open.name}” in the name`, evidence: 'title', title: raw };
     for (const rule of RULES) {
       const match = title.match(rule.re);
       if (!match || rule.skip?.test(title)) continue;
       const text = match[0].trim();
-      return { reason: /^[\u{1F3C5}\u{1F947}\u{1F948}\u{1F949}\u{1F3C6}]$/u.test(text) ? 'A medal in the name' : `“${text}” in the name`, evidence: 'title' };
+      return { reason: /^[\u{1F3C5}\u{1F947}\u{1F948}\u{1F949}\u{1F3C6}]$/u.test(text) ? 'A medal in the name' : `“${text}” in the name`, evidence: 'title', title: raw };
     }
     return null;
   }
 
+  function suggest(w) {
+    const provider = providerFlag(w);
+    if (provider) return { reason: `Marked as a race on ${provider}`, evidence: 'provider' };
+    for (const title of titlesOf(w)) {
+      const found = titleSuggestion(title, w);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  // The name to show for a workout on this page: the title that made it a race, else the
+  // first one you wrote, else the shown title.
+  function raceTitle(w) {
+    const titles = titlesOf(w);
+    for (const title of titles) if (titleSuggestion(title, w)) return title;
+    return titles.find(title => !deviceName(title)) || titles[0] || '';
+  }
+
   function sportOf(w) {
-    const type = typeOf(w), title = fold(titleOf(w));
+    const type = typeOf(w), title = fold(titlesOf(w).join(' | '));
     // A triathlon leg keeps its own sport (Swim / Bike / Run); the event is the triathlon.
     if (isSwim(type)) return 'Swimming';
     if (isRide(type)) return 'Cycling';
+    // A HYROX race recorded as an indoor run is still HYROX.
+    if (/\bhyrox\b/.test(title) && !/\b(triathlon|duathlon|ironman|70\.3)\b/.test(title)) return 'HYROX';
     if (isRun(type)) return 'Running';
     if (/\b(triathlon|duathlon|aquathlon|swimrun|ironman|70\.3|half[ -]?iron)\b/.test(title)) return 'Triathlon';
     if (/\bhyrox\b/.test(title)) return 'HYROX';
@@ -83,7 +120,7 @@
     if (['Running', 'Cycling', 'Swimming', 'Triathlon', 'HYROX', 'Endurance'].includes(sport)) return 'race';
     if (w?.workoutType === 'cardio') return 'race';
     if (sport === 'CrossFit / HIIT' || sport === 'Strength') return 'competition';
-    return ENDURANCE_TITLE.test(fold(titleOf(w))) ? 'race' : 'competition';
+    return ENDURANCE_TITLE.test(fold(titlesOf(w).join(' | '))) ? 'race' : 'competition';
   }
 
   const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -92,7 +129,7 @@
   const timeOf = w => positive(w?.duration) ? w.duration : positive(w?.movingTime) ? w.movingTime : positive(w?.stravaData?.elapsed_time) ? w.stravaData.elapsed_time : null;
   const STANDARD = [['5K', 4900, 5300], ['10K', 9800, 10600], ['Half marathon', 20900, 21800], ['Marathon', 41800, 43500]];
   function standardDistance(w) {
-    const title = fold(titleOf(w)), meters = distanceOf(w);
+    const title = fold(raceTitle(w)), meters = distanceOf(w);
     if (sportOf(w) !== 'Running' || /\b(triathlon|duathlon|aquathlon|swimrun|ironman|70\.3|half[ -]?iron)\b/.test(title)) return null;
     if (/\b(semi[ -]?marathon|half[ -]?marathon|halfmarathon)\b/.test(title)) return 'Half marathon';
     if (/\bmarathon\b/.test(title) && !/\bultra/.test(title) && (!meters || meters > 40000)) return 'Marathon';
@@ -140,7 +177,7 @@
     const trim = title => title.replace(/\p{Extended_Pictographic}|\uFE0F|\b\d{1,2}:\d{2}(:\d{2})?\b/gu, ' ')
       .replace(/[^\p{L}\p{N}.]+$/u, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
     if (rows.length === 1) {
-      const title = titleOf(rows[0].workout) || 'Race';
+      const title = raceTitle(rows[0].workout) || 'Race';
       const first = trim(title.split(/\s*[-–—|:]\s+|\s+[-–—|:]\s*|[!?]+/)[0]);
       return first.length >= 3 ? first : title;
     }
@@ -149,15 +186,17 @@
       .replace(/\p{Extended_Pictographic}|\uFE0F|\b\d{1,2}:\d{2}(:\d{2})?\b/gu, ' ')
       .replace(/\b(swim(ming)?|natation|bike|ride|velo|run|course a pied|t1|t2|actual)\b/gi, ' ')
       .replace(/[^\p{L}\p{N}.]+$/u, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
-    const names = rows.map(row => clean(titleOf(row.workout))).filter(name => name.length >= 3);
-    if (!names.length) return titleOf(rows[0]?.workout) || 'Race';
+    const named = rows.map(row => raceTitle(row.workout));
+    const own = named.filter(title => !deviceName(title));
+    const names = (own.length ? own : named).map(clean).filter(name => name.length >= 3);
+    if (!names.length) return raceTitle(rows[0]?.workout) || 'Race';
     const counts = new Map();
     for (const name of names) counts.set(fold(name), (counts.get(fold(name)) || 0) + 1);
     return [...names].sort((a, b) => counts.get(fold(b)) - counts.get(fold(a)) || a.length - b.length)[0];
   }
 
   function eventSport(rows) {
-    const titles = rows.map(row => fold(titleOf(row.workout))).join(' ');
+    const titles = rows.map(row => fold(titlesOf(row.workout).join(' | '))).join(' ');
     if (/\bduathlon\b/.test(titles)) return 'Duathlon';
     if (/\b(triathlon|aquathlon|swimrun|ironman|70\.3|half[ -]?iron)\b/.test(titles)) return 'Triathlon';
     const sports = new Set(rows.map(row => row.sport));
@@ -193,19 +232,65 @@
     return gaps;
   }
 
-  function collect(workouts, marks) {
+  // Separate sessions in a day: recordings that overlap in time are one session
+  // (the same WOD on two devices that were not combined).
+  function sessionCount(rows) {
+    let count = 0, end = -Infinity;
+    for (const workout of [...rows].sort((a, b) => startOf(a) - startOf(b))) {
+      const start = startOf(workout), length = timeOf(workout) || 0;
+      if (start >= end - 60000) count++;
+      end = Math.max(end, start + length * 1000);
+    }
+    return count;
+  }
+  const SAME_DAY_HIIT = 3;
+
+  // One activity recorded around the others: a Garmin multisport activity that spans the
+  // swim, bike and run Strava also has, or one long recording around a competition's WODs.
+  // It covers at least two other workouts of the event from start to finish, so counting it
+  // would count the event twice. The workouts it covers stay; it is kept aside.
+  const timed = row => positive(row.time) && row.workout?.timePrecision !== 'day' && Number.isFinite(startOf(row.workout));
+  function coveringRows(members) {
+    const SLACK = 120000;
+    return members.filter(outer => {
+      if (!timed(outer)) return false;
+      const start = startOf(outer.workout) - SLACK, end = startOf(outer.workout) + outer.time * 1000 + SLACK;
+      return members.filter(inner => inner !== outer && timed(inner) && inner.time < outer.time &&
+        startOf(inner.workout) >= start && startOf(inner.workout) + inner.time * 1000 <= end).length >= 2;
+    });
+  }
+
+  function collect(workouts, marks, options = {}) {
     const all = [];
     const anchors = new Map(); // day:kind → own race rows
+    const hiitDays = new Map(); // day → HIIT workouts not marked either way
+    const add = (key, row) => { if (!anchors.has(key)) anchors.set(key, []); anchors.get(key).push(row); };
     for (const workout of workouts || []) {
       const date = new Date(workout?.date);
       if (!Number.isFinite(date.getTime())) continue;
       all.push(workout);
       const state = stateOf(workout, marks);
-      if (state.status !== 'confirmed' && state.status !== 'suggested') continue;
+      if (state.status !== 'confirmed' && state.status !== 'suggested') {
+        if (state.status === null && workout.workoutType === 'hiit' && kindOf(workout) === 'competition') {
+          const day = dayOf(workout);
+          if (!hiitDays.has(day)) hiitDays.set(day, []);
+          hiitDays.get(day).push(workout);
+        }
+        continue;
+      }
       const row = workoutRow(workout, state.status, state.suggestion?.reason || 'You marked this workout as a race');
-      const key = `${dayOf(workout)}:${row.kind}`;
-      if (!anchors.has(key)) anchors.set(key, []);
-      anchors.get(key).push(row);
+      add(`${dayOf(workout)}:${row.kind}`, row);
+    }
+    // Three or more separate CrossFit/HIIT sessions in one day: a competition's WODs, even
+    // when the workouts are named "HIIT". A day that already holds a competition gets them
+    // as same-day workouts below instead.
+    const label = options.hiitLabel || 'HIIT';
+    for (const [day, list] of hiitDays) {
+      const key = `${day}:competition`;
+      if (anchors.has(key)) continue;
+      const sessions = sessionCount(list);
+      if (sessions < SAME_DAY_HIIT) continue;
+      for (const workout of list) add(key, workoutRow(workout, 'suggested', `${sessions} separate ${label} workouts on one day`));
     }
     // Other workouts of the same kind on an event day are suggested as part of it,
     // unless you said they are not a race.
@@ -213,13 +298,16 @@
     for (const [key, own] of anchors) {
       const [day, kind] = [key.slice(0, 10), key.slice(11)];
       const name = eventName(own);
-      const members = [...own];
+      let members = [...own];
       for (const workout of all) {
         if (dayOf(workout) !== day || own.some(row => row.workout === workout) || kindOf(workout) !== kind) continue;
         if (stateOf(workout, marks).status === 'dismissed') continue;
         members.push(workoutRow(workout, 'suggested', `Same day as ${name}`, true));
       }
       members.sort((a, b) => startOf(a.workout) - startOf(b.workout));
+      const covering = coveringRows(members);
+      const combined = covering.map(row => ({ ...row, combined: true, reason: 'Recorded as one activity around the other workouts' }));
+      if (covering.length) members = members.filter(row => !covering.includes(row));
       const sport = eventSport(members);
       const multisport = ['Triathlon', 'Duathlon', 'Multisport'].includes(sport);
       const time = eventTime(members, multisport);
@@ -228,8 +316,15 @@
       const hrWeight = members.filter(row => positive(row.workout.avgHeartRate) && row.time);
       const weight = hrWeight.reduce((a, row) => a + row.time, 0);
       const single = members.length === 1 ? members[0] : null;
-      events.push({ id: key, day, kind, name, sport, members, multisport, time, distance, date: members[0].date,
-        status: members.some(row => row.status === 'confirmed') ? 'confirmed' : 'suggested',
+      const calories = members.map(row => row.workout.calories).filter(positive);
+      const coverCalories = combined.map(row => row.workout.calories).filter(positive);
+      let shown = covering.length ? eventName(members.filter(row => !row.joined).length ? members.filter(row => !row.joined) : members) : name;
+      // Only device names ("HIIT", "HIIT le matin"): name the event for what it is.
+      if (deviceName(shown) && members.length > 1) shown = kind === 'competition' ? `${label} competition` : `${eventSport(members)} race`;
+      events.push({ id: key, day, kind, name: shown,
+        sport, members, combined, multisport, time, distance, date: members[0].date,
+        calories: calories.length ? calories.reduce((a, b) => a + b, 0) : coverCalories.length ? Math.max(...coverCalories) : null,
+        status: [...members, ...combined].some(row => row.status === 'confirmed') ? 'confirmed' : 'suggested',
         pending: members.filter(row => row.status === 'suggested').length,
         reason: single ? single.reason : members.find(row => !row.joined)?.reason,
         avgHeartRate: weight ? hrWeight.reduce((a, row) => a + row.workout.avgHeartRate * row.time, 0) / weight : null,
@@ -268,7 +363,7 @@
     return `${(row.speed * 3.6).toFixed(1)} km/h`;
   }
 
-  const api = { suggest, sportOf, kindOf, standardDistance, recordKeys, markOf, stateOf, withMark, collect, eventName, fmtClock, fmtKm, fmtSpeedFor };
+  const api = { suggest, raceTitle, titlesOf, sportOf, kindOf, standardDistance, recordKeys, markOf, stateOf, withMark, collect, eventName, fmtClock, fmtKm, fmtSpeedFor };
   window.BarbellisticsLocalRaces = api;
   if (typeof document === 'undefined') return;
 
@@ -285,6 +380,9 @@
   const longDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const timeLabel = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
   const kindLabel = w => kindOf(w) === 'race' ? 'race' : 'competition';
+  const collectAll = () => collect(allWorkouts, currentMarks(), { hiitLabel: getHiitLabel() });
+  // Confirming or dismissing an event also marks the activity recorded around it.
+  const eventWorkouts = (event, rows = event.members) => [...rows, ...event.combined].map(row => row.workout);
   const sportLabel = sport => sport === 'CrossFit / HIIT' ? getHiitLabel() : sport;
 
   // One preference write for any number of workouts (an event's confirm/dismiss).
@@ -331,7 +429,7 @@
   function render() {
     const tab = document.getElementById('tab-races');
     if (!tab) return;
-    const data = collect(allWorkouts, currentMarks());
+    const data = collectAll();
     const event = openEventId && data.events.find(e => e.id === openEventId);
     if (openEventId && !event) openEventId = null;
     tab.classList.toggle('local-race-event-open', !!event);
@@ -381,8 +479,8 @@
 
   // ── One event: its workouts, transitions, totals and course map ──
   function memberStatus(row, index) {
-    if (row.status === 'confirmed') return chip('In this event', 'is-confirmed') + `<span class="local-race-row-actions">${iconButton('not_race', `data-race-member="${index}" data-race-value="not_race"`, `Remove ${titleOf(row.workout)} from this event`)}</span>`;
-    return chip(row.joined ? 'Same day' : 'Suggested', 'is-suggested') + `<span class="local-race-row-actions">${iconButton('race', `data-race-member="${index}" data-race-value="race"`, `Add ${titleOf(row.workout)} to this event`)}${iconButton('not_race', `data-race-member="${index}" data-race-value="not_race"`, `${titleOf(row.workout)} is not part of this event`)}</span>`;
+    if (row.status === 'confirmed') return chip('In this event', 'is-confirmed') + `<span class="local-race-row-actions">${iconButton('not_race', `data-race-member="${index}" data-race-value="not_race"`, `Remove ${raceTitle(row.workout)} from this event`)}</span>`;
+    return chip(row.joined ? 'Same day' : 'Suggested', 'is-suggested') + `<span class="local-race-row-actions">${iconButton('race', `data-race-member="${index}" data-race-value="race"`, `Add ${raceTitle(row.workout)} to this event`)}${iconButton('not_race', `data-race-member="${index}" data-race-value="not_race"`, `${raceTitle(row.workout)} is not part of this event`)}</span>`;
   }
   const legName = row => ({ Swimming: 'Swim', Cycling: 'Bike', Running: 'Run' })[row.sport] || sportLabel(row.sport);
 
@@ -390,7 +488,6 @@
     const view = tab.querySelector('#local-race-event');
     const competition = event.kind === 'competition';
     const noun = competition ? 'competition' : 'race';
-    const calories = event.members.map(row => row.workout.calories).filter(positive);
     const multiTime = event.members.length > 1 && event.multisport && event.transitions.every(t => t.seconds != null && t.seconds < 3600);
     let actions;
     if (event.status === 'suggested') actions = button(`Confirm ${noun}`, 'data-race-event-all="race"', 'btn-primary') + button('Not a race', 'data-race-event-all="not_race"');
@@ -401,7 +498,7 @@
       ['Workouts', String(event.members.length), event.pending ? `${event.pending} to review` : 'All confirmed'],
       ['Avg heart rate', hr(event.avgHeartRate), 'Weighted by time'],
       ['Peak effort', effort(event.effort), 'Hardest workout, out of 100'],
-      calories.length ? ['Calories', Math.round(calories.reduce((a, b) => a + b, 0)).toLocaleString(), 'kcal, recorded'] : null,
+      event.calories ? ['Calories', Math.round(event.calories).toLocaleString(), event.members.some(row => positive(row.workout.calories)) ? 'kcal, recorded' : 'kcal, from the combined recording'] : null,
     ].filter(Boolean);
     // Timeline: each workout in proportion to its time; transitions and breaks between them.
     const parts = [];
@@ -411,7 +508,7 @@
         if (gap != null && gap > 0) parts.push(`<span class="race-tl-gap" style="flex-grow:${Math.min(gap, row.time || gap, 5400)}" title="${event.multisport ? `T${i}` : 'Break'} · ${fmtClock(gap)}"></span>`);
       }
       const color = competition ? `color-mix(in srgb, var(--accent) ${100 - (i % 3) * 22}%, var(--surface))` : window.BarbellisticsWorkoutRoute?.trackColor(typeOf(row.workout)) || 'var(--accent)';
-      parts.push(`<button type="button" class="race-tl-seg${row.status === 'suggested' ? ' is-suggested' : ''}" data-race-open-member="${i}" style="flex-grow:${row.time || 600};--seg:${color}" title="${escapeHtml(titleOf(row.workout))} · ${fmtClock(row.time)}"><span>${escapeHtml(event.multisport ? legName(row) : `#${i + 1}`)}</span><small>${fmtClock(row.time)}</small></button>`);
+      parts.push(`<button type="button" class="race-tl-seg${row.status === 'suggested' ? ' is-suggested' : ''}" data-race-open-member="${i}" style="flex-grow:${row.time || 600};--seg:${color}" title="${escapeHtml(raceTitle(row.workout))} · ${fmtClock(row.time)}"><span>${escapeHtml(event.multisport ? legName(row) : `#${i + 1}`)}</span><small>${fmtClock(row.time)}</small></button>`);
     });
     const rows = [];
     event.members.forEach((row, i) => {
@@ -421,13 +518,14 @@
       }
       const lifts = topLifts(row.workout);
       rows.push(`<tr class="${row.status === 'suggested' ? 'is-suggested' : ''}"><td class="num">${i + 1}</td><td class="nowrap">${escapeHtml(timeLabel.format(row.date))}</td>
-        <td class="local-race-event"><button type="button" class="local-race-open" data-race-open-member="${i}">${escapeHtml(titleOf(row.workout) || 'Workout')}</button>${row.joined && row.status === 'suggested' ? `<span class="local-race-reason">${escapeHtml(row.reason)}</span>` : ''}</td>
+        <td class="local-race-event"><button type="button" class="local-race-open" data-race-open-member="${i}">${escapeHtml(raceTitle(row.workout) || 'Workout')}</button>${row.joined && row.status === 'suggested' ? `<span class="local-race-reason">${escapeHtml(row.reason)}</span>` : ''}</td>
         <td>${escapeHtml(sportLabel(row.sport))}</td>${competition ? '' : num(fmtKm(row.distance))}${num(fmtClock(row.time))}${competition ? `<td>${lifts.length ? lifts.map(escapeHtml).join('<br>') : '—'}</td>` : num(fmtSpeedFor(row))}${num(hr(row.workout.avgHeartRate))}${num(effort(row.workout.effortScore))}
         <td class="local-race-status-cell"><div class="local-race-status-wrap">${memberStatus(row, i)}</div></td></tr>`);
     });
     view.innerHTML = `<div class="race-event-top"><button type="button" class="btn btn-secondary" data-race-back>‹ All races</button></div>
       <section class="chart-card race-event-hero"><div class="race-event-heading">${FLAG}<div class="race-event-title"><span class="race-event-eyebrow">${escapeHtml(sportLabel(event.sport))} · ${escapeHtml(longDate.format(event.date))}</span><h3>${escapeHtml(event.name)}</h3>
-        <span class="race-event-meta">${event.members.length} workout${event.members.length === 1 ? '' : 's'} · ${event.status === 'confirmed' ? 'Confirmed' : 'Suggested'}</span></div><div class="race-event-actions">${actions}</div></div>
+        <span class="race-event-meta">${event.members.length} workout${event.members.length === 1 ? '' : 's'} · ${event.status === 'confirmed' ? 'Confirmed' : 'Suggested'}</span>
+        ${event.combined.length ? `<span class="race-event-meta race-event-combined">Also recorded as one activity, not counted twice: ${event.combined.map(row => `<button type="button" class="local-race-open" data-race-open-combined="${event.combined.indexOf(row)}">${escapeHtml(raceTitle(row.workout) || 'Workout')}</button>`).join(', ')}</span>` : ''}</div><div class="race-event-actions">${actions}</div></div>
         <div class="stats-grid race-event-stats">${tiles.map(([label, value, sub], i) => `<div class="stat-card${i ? '' : ' accent'}"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value)}</div><div class="sub">${escapeHtml(sub)}</div></div>`).join('')}</div>
         ${event.members.length > 1 ? `<div class="race-tl" role="group" aria-label="Event timeline">${parts.join('')}</div>` : ''}</section>
       <section class="chart-card race-event-course" hidden><div class="chart-hdr"><h3>Course</h3></div><p class="chart-subtitle">Drawn from your own GPS recordings on this computer. Open a workout once to load its full route.</p><div class="race-event-map"></div><div class="race-event-legend"></div><p class="wd-route-tip" aria-live="polite"></p></section>
@@ -441,7 +539,7 @@
     if (!route || !activity?.savedRoute) return;
     const tracks = (await Promise.all(event.members.map(async row => {
       const points = await activity.savedRoute(row.workout).catch(error => { console.warn('Could not read a saved route:', error.message); return null; });
-      return points && points.filter(Boolean).length > 1 ? { points, color: route.trackColor(typeOf(row.workout)), label: event.multisport ? legName(row) : titleOf(row.workout), row } : null;
+      return points && points.filter(Boolean).length > 1 ? { points, color: route.trackColor(typeOf(row.workout)), label: event.multisport ? legName(row) : raceTitle(row.workout), row } : null;
     }))).filter(Boolean);
     if (token !== mapToken || !view.isConnected) return;
     const card = view.querySelector('.race-event-course');
@@ -460,7 +558,7 @@
       const near = route.nearest(map.kept, point.x, point.y);
       if (!near || near.distance > 28) { cursor.hidden = true; tip.textContent = ''; return; }
       cursor.setAttribute('cx', near.x.toFixed(1)); cursor.setAttribute('cy', near.y.toFixed(1)); cursor.hidden = false;
-      tip.textContent = `${tracks[near.track].label} · ${titleOf(tracks[near.track].row.workout)}`;
+      tip.textContent = `${tracks[near.track].label} · ${raceTitle(tracks[near.track].row.workout)}`;
     });
     svg.addEventListener('pointerleave', () => { cursor.hidden = true; tip.textContent = ''; });
   }
@@ -474,8 +572,8 @@
   // What the open workout is, race-wise: its own mark/suggestion and the event it belongs to.
   function raceInfo(w) {
     const state = stateOf(w, currentMarks());
-    const event = state.status === 'dismissed' ? null : collect(allWorkouts, currentMarks()).events.find(e => e.members.some(row => row.workout === w));
-    const member = event?.members.find(row => row.workout === w);
+    const event = state.status === 'dismissed' ? null : collectAll().events.find(e => [...e.members, ...e.combined].some(row => row.workout === w));
+    const member = event && [...event.members, ...event.combined].find(row => row.workout === w);
     const kind = event ? (event.kind === 'race' ? 'race' : 'competition') : kindLabel(w);
     return { state, event, member, kind, Kind: kind[0].toUpperCase() + kind.slice(1) };
   }
@@ -489,7 +587,10 @@
     const multi = event && event.members.length > 1;
     const viewEvent = multi ? action('event', 'View event') : '';
     let title, sub = '', actions, status;
-    if (member?.joined && member.status === 'suggested') {
+    if (member?.combined) {
+      status = event.status; title = `${Kind} · ${event.name}`; sub = `Recorded as one activity around the event's ${event.members.length} workouts, which are counted instead.`;
+      actions = action('event', 'View event');
+    } else if (member?.joined && member.status === 'suggested') {
       status = 'suggested'; title = `Part of ${event.name}?`; sub = `Same day as this ${kind}. Add it to the event or leave it out.`;
       actions = action('race', 'Add to event', true) + action('not_race', 'Not part of it') + viewEvent;
     } else if (state.status === 'suggested') {
@@ -547,7 +648,7 @@
     document.getElementById('tab-workouts').after(tab);
     for (const id of ['local-race-sport', 'local-race-show']) tab.querySelector(`#${id}`).addEventListener('change', render);
     const ui = () => window.BarbellisticsLocalUI;
-    const currentEvent = () => collect(allWorkouts, currentMarks()).events.find(e => e.id === openEventId);
+    const currentEvent = () => collectAll().events.find(e => e.id === openEventId);
     const act = (control, workouts, value, message) => {
       control.disabled = true;
       save(workouts, value).then(() => { render(); _tabDirty.races = false; ui().status(message); })
@@ -567,14 +668,14 @@
       if (target.closest('[data-race-back]')) { openEventId = null; render(); return; }
       const best = target.closest('[data-race-best]');
       if (best) {
-        const row = collect(allWorkouts, currentMarks()).bests.find(r => r.standard === best.dataset.raceBest);
+        const row = collectAll().bests.find(r => r.standard === best.dataset.raceBest);
         if (row) ui().openEvidence([row.workout], 0);
         return;
       }
       const mark = target.closest('[data-race-event-mark]');
       if (mark) {
         const chosen = shownEvents[Number(mark.dataset.raceEventMark)];
-        if (chosen) act(mark, chosen.members.map(r => r.workout), mark.dataset.raceValue, mark.dataset.raceValue === 'race' ? `${chosen.name} confirmed.` : 'Suggestion dismissed.');
+        if (chosen) act(mark, eventWorkouts(chosen), mark.dataset.raceValue, mark.dataset.raceValue === 'race' ? `${chosen.name} confirmed.` : 'Suggestion dismissed.');
         return;
       }
       const all = target.closest('[data-race-event-all]');
@@ -582,7 +683,7 @@
         const chosen = currentEvent();
         if (!chosen) return;
         const value = all.dataset.raceEventAll;
-        const workouts = value === 'race' ? chosen.members.filter(r => r.status === 'suggested').map(r => r.workout) : chosen.members.map(r => r.workout);
+        const workouts = value === 'race' ? eventWorkouts(chosen, chosen.members.filter(r => r.status === 'suggested')) : eventWorkouts(chosen);
         if (value === 'not_race') openEventId = null;
         act(all, workouts, value, value === 'race' ? `${chosen.name} confirmed.` : `${chosen.name} removed from your races.`);
         return;
@@ -591,6 +692,12 @@
       if (member) {
         const row = currentEvent()?.members[Number(member.dataset.raceMember)];
         if (row) act(member, row.workout, member.dataset.raceValue, member.dataset.raceValue === 'race' ? 'Workout added to the event.' : 'Workout left out of the event.');
+        return;
+      }
+      const openCombined = target.closest('[data-race-open-combined]');
+      if (openCombined) {
+        const chosen = currentEvent();
+        if (chosen) ui().openEvidence(chosen.combined.map(r => r.workout), Number(openCombined.dataset.raceOpenCombined));
         return;
       }
       const openMember = target.closest('[data-race-open-member]');

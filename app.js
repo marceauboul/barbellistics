@@ -5166,6 +5166,24 @@ function toggleSortDir() {
   filterWorkoutsList();
 }
 
+// Search reads every title of a combined workout (Garmin's "Indoor Running" can be Strava's
+// "First HYROX"), the workout and exercise notes, exercise names and the activity type.
+// Accents and case are ignored. Cached per workout object: the list is rebuilt, not mutated.
+const _searchFold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const _searchTextCache = new WeakMap();
+function _workoutSearchText(w) {
+  let text = _searchTextCache.get(w);
+  if (text != null) return text;
+  const exercises = [...(w.exercises || []), ...(w.cardioExercises || [])];
+  text = _searchFold([
+    w.dayName, w.name, w.program, w.note, w.stravaType,
+    ...(w._records || []).flatMap(r => [r.title, r.note]),
+    ...exercises.flatMap(e => [e.name, e.note]),
+  ].filter(Boolean).join(' \n '));
+  _searchTextCache.set(w, text);
+  return text;
+}
+
 function filterWorkoutsList() {
   const q = document.getElementById('workout-search').value.trim().toLowerCase();
   const reviewFilter = document.getElementById('workout-review-filter').value;
@@ -5187,12 +5205,8 @@ function filterWorkoutsList() {
   }
 
   if (q) {
-    filtered = filtered.filter(w => {
-      const title = (w.dayName || w.name || w.program || '').toLowerCase();
-      const exNames = (w.exercises || []).map(e => e.name.toLowerCase()).join(' ');
-      const type = (w.stravaType || '').toLowerCase();
-      return title.includes(q) || exNames.includes(q) || type.includes(q);
-    });
+    const terms = _searchFold(q).split(/\s+/).filter(Boolean);
+    filtered = filtered.filter(w => { const text = _workoutSearchText(w); return terms.every(t => text.includes(t)); });
   }
   if (_activeMuscleFilters.size > 0) {
     filtered = filtered.filter(w => (w.exercises || []).some(e =>
