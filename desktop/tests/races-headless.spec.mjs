@@ -29,6 +29,7 @@ test.beforeEach(async ({ page }) => {
       getActivityDetails:async (id, kind) => kind === 'streams' ? { time:{ data:[0, 60, 120, 180] }, heartrate:{ data:[150, 155, 160, 165] },
         velocity_smooth:{ data:[3, 3.2, 3.4, 3.1] }, distance:{ data:[0, 600, 1200, 1800] }, route_requested:true,
         latlng:{ data:[[45.5, -73.6], [45.501, -73.601], [45.502, -73.603], [45.503, -73.604]] } } : { id, calories:500 },
+      openMapPage:async page => { window.__mapPage = page; },
       getAIStatus:async () => ({ configured:false }), getProviderStatus:async () => [], getUpdateStatus:async () => ({ phase:'idle' }),
       onWindowState:() => {}, onCommand:() => {}, onUpdateState:() => {} }, { get:(target, key) => target[key] || noop });
   });
@@ -145,4 +146,36 @@ test('the workout view draws the GPS route, coloured by pace and linked to the c
   await expect(route.locator('.wd-route-tip')).toContainText('165 bpm');
   await route.getByRole('button', { name:'Heart rate' }).click();
   await expect(route.locator('.wd-route-legend')).toContainText('bpm');
+});
+
+test('the street map shows OpenStreetMap tiles under the route by default and can be turned off', async ({ page }) => {
+  // The page is a file:// copy here, so tile requests go nowhere; the desktop process
+  // serves them in the real app (desktop/tests/map-tiles.test.mjs).
+  await page.locator('#local-race-timed').getByRole('button', { name:'Ironman 70.3 Test', exact:true }).click();
+  await page.locator('#local-race-event').getByRole('button', { name:'Ironman 70.3 Test - Run', exact:true }).click();
+  const route = page.locator('.wd-route');
+  await expect(route.locator('svg.route-svg')).toBeVisible({ timeout:10000 });
+  await expect(route.getByRole('button', { name:'Street map' })).toHaveAttribute('aria-pressed', 'true');
+  const images = route.locator('.route-tiles image');
+  expect(await images.count()).toBeGreaterThan(0);
+  const hrefs = await images.evaluateAll(list => list.map(image => image.getAttribute('href')));
+  expect(hrefs.every(href => /^map-tiles\/1[5-9]\/\d+\/\d+\.png$/.test(href))).toBe(true); // Same-origin, street-level zoom.
+  expect(await page.evaluate(() => 'map_tiles' in window.__saved)).toBe(false); // The default is not written.
+  // Colour modes keep the map; hover still finds the route.
+  await route.getByRole('button', { name:'Heart rate' }).click();
+  await expect(images.first()).toBeAttached();
+  const finish = await route.locator('.route-finish').boundingBox();
+  await page.mouse.move(finish.x + finish.width / 2, finish.y + finish.height / 2);
+  await expect(route.locator('.wd-route-tip')).toContainText('165 bpm');
+  await route.getByRole('button', { name:'© OpenStreetMap contributors' }).click();
+  expect(await page.evaluate(() => window.__mapPage)).toBe('copyright');
+
+  // Off: back to the plain grid, nothing outside the app, and the choice is saved.
+  await route.getByRole('button', { name:'Street map' }).click();
+  await expect(route.getByRole('button', { name:'Street map' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(route.locator('image, [href^="http"]')).toHaveCount(0);
+  await expect(route.getByRole('button', { name:'© OpenStreetMap contributors' })).toHaveCount(0);
+  expect(await page.evaluate(() => window.__saved.map_tiles)).toBe(false);
+  await route.getByRole('button', { name:'Street map' }).click();
+  expect(await page.evaluate(() => window.__saved.map_tiles)).toBe(true);
 });

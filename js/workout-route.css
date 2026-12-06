@@ -1,4 +1,4 @@
-/* GPS route maps (desktop). Drawn from your own recording, no map tiles. */
+/* GPS route maps (desktop). Drawn from your own recording; optional OpenStreetMap street map underneath. */
 .wd-route { margin: 4px 0 16px; }
 .wd-route-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .wd-route-head .wd-recording-tabs { margin: 0; }
@@ -23,3 +23,20 @@
 .wd-route-legend:empty { display: none; }
 .wd-route-gradient { flex: 1 1 auto; max-width: 240px; height: 6px; border-radius: 999px; }
 .wd-route-tip { min-height: 18px; margin: 6px 0 0; font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+.route-frame { position: relative; }
+/* Street map: OSM tiles greyed out so the coloured route stays the loudest thing on the map. */
+.route-tiles image { filter: grayscale(1) contrast(.92) brightness(1.04); opacity: .72; }
+[data-theme="dark"] .route-tiles image { filter: grayscale(1) invert(1) brightness(.78) contrast(.92); opacity: .8; }
+.route-frame.has-tiles .route-casing { opacity: 1; }
+.route-frame.has-tiles .route-scale text, .route-frame.has-tiles .route-north text { fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.route-frame.has-tiles .route-scale path, .route-frame.has-tiles .route-north path { stroke: var(--text); fill: none; }
+.route-frame.has-tiles .route-north path { fill: var(--text); }
+.route-layer-toggle { position: absolute; top: 10px; left: 10px; min-height: 30px; padding: 4px 11px; border: 1px solid var(--border); border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.route-layer-toggle:hover { border-color: var(--muted); }
+.route-layer-toggle:focus-visible, .route-credit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.route-layer-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.route-credit { position: absolute; right: 0; bottom: 0; padding: 2px 7px; border: 0; border-top-left-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--muted); font: inherit; font-size: 10.5px; cursor: pointer; }
+.route-credit:hover { color: var(--text); text-decoration: underline; }

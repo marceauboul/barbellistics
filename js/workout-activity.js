@@ -295,7 +295,10 @@
       container.querySelectorAll('[data-route-mode]').forEach(item => { item.classList.toggle('selected', item === button); item.setAttribute('aria-pressed', String(item === button)); });
       render(button.dataset.routeMode);
     }));
-    render(modes[0][0]);
+    let mode = modes[0][0];
+    render(mode);
+    container.querySelectorAll('[data-route-mode]').forEach(button => button.addEventListener('click', () => { mode = button.dataset.routeMode; }));
+    const stopListening = route.onStreetMap(() => { if (!container.isConnected || !canvas.isConnected) { stopListening(); return; } render(mode); });
     if (fromStream) routeLink = { show:seconds => place(nearestIndex(data.time, seconds)), hide };
   }
   function recordingView(root, entry, owner) {
