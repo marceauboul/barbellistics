@@ -1,7 +1,9 @@
-// GPS route maps drawn as SVG from your own recording: no map tiles, so no outside
-// server sees where you trained and maps work offline. Pure helpers (decode, layout,
-// colors, svg) are exercised by Node tests through vm; the hover wiring lives in
-// workout-activity.js and local-races.js.
+// GPS route maps drawn as SVG from your own recording. By default there are no map
+// tiles, so no outside server sees where you trained and maps work offline. The
+// desktop app can put an OpenStreetMap street map underneath (on by default; the user can turn it off):
+// tiles come from barbellistics://app/map-tiles/…, which the desktop process fetches
+// and caches. Pure helpers (decode, layout, tiles, colors, svg) are exercised by
+// Node tests through vm; the hover wiring lives in workout-activity.js and local-races.js.
 (() => {
   const EARTH = 6378137;
   const PALETTE = ['#2563eb', '#0ea5e9', '#10b981', '#84cc16', '#eab308', '#f97316', '#ef4444'];
@@ -48,8 +50,70 @@
     const offsetX = (width - spanX * scale) / 2, offsetY = (height - spanY * scale) / 2;
     const project = point => { const [x, y] = mercator(point); return [offsetX + (x - minX) * scale, height - offsetY - (y - minY) * scale]; };
     const metersPerPx = EARTH * Math.cos(latSum / count * Math.PI / 180) / scale;
-    return { project, metersPerPx, width, height };
+    return { project, metersPerPx, width, height, scale, minX, minY, offsetX, offsetY };
   }
+
+  // Web Mercator tiles (256 px, OSM numbering) covering the whole view, as SVG
+  // rectangles. Zoom is the first level whose pixels are at least as fine as the
+  // view's, stepped down while more than `max` tiles would be needed.
+  const TILE = 256, MAX_ZOOM = 19;
+  function tiles(view, max = 40) {
+    if (!view || !(view.scale > 0)) return null;
+    const { width, height, scale, minX, minY, offsetX, offsetY } = view;
+    const world = 2 * Math.PI;
+    let zoom = Math.max(0, Math.min(MAX_ZOOM, Math.ceil(Math.log2(scale * world / TILE) - 1e-9)));
+    for (; zoom >= 0; zoom--) {
+      const n = 2 ** zoom;
+      const tileX = vx => (minX + (vx - offsetX) / scale + Math.PI) / world * n;
+      const tileY = vy => (Math.PI - (minY + (height - offsetY - vy) / scale)) / world * n;
+      const x0 = Math.floor(tileX(0)), x1 = Math.ceil(tileX(width)) - 1;
+      const y0 = Math.max(0, Math.floor(tileY(0))), y1 = Math.min(n - 1, Math.ceil(tileY(height)) - 1);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > max && zoom > 0) continue;
+      const size = world / n * scale, list = [];
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        list.push({ z: zoom, x: ((x % n) + n) % n, y, left: offsetX + (x / n * world - Math.PI - minX) * scale, top: height - offsetY - (Math.PI - y / n * world - minY) * scale, size });
+      }
+      return { zoom, tiles: list };
+    }
+    return null;
+  }
+
+  // The user's street map choice (desktop only). Loaded once; views re-render on change.
+  const streetMap = { on: false, loaded: null, listeners: new Set() };
+  const bridge = () => globalThis.window?.barbellisticsLocal;
+  const streetMapAvailable = () => !!bridge()?.savePreferences;
+  function streetMapOn() { return streetMapAvailable() && streetMap.on; }
+  function notifyStreetMap() { for (const listener of [...streetMap.listeners]) listener(streetMap.on); }
+  function loadStreetMap() {
+    if (!streetMapAvailable()) return Promise.resolve(false);
+    streetMap.loaded ||= Promise.resolve(bridge().getPreferences()).then(prefs => {
+      const on = prefs?.map_tiles !== false;
+      if (on !== streetMap.on) { streetMap.on = on; notifyStreetMap(); }
+      return on;
+    }).catch(error => { console.warn('Could not read the street map setting:', error.message); streetMap.loaded = null; return false; });
+    return streetMap.loaded;
+  }
+  async function setStreetMap(on) {
+    const before = streetMap.on;
+    streetMap.on = on; notifyStreetMap();
+    try { await bridge().savePreferences({ map_tiles: on }); }
+    catch (error) { streetMap.on = before; notifyStreetMap(); throw error; }
+  }
+  // listener(on) runs after the choice changes; return value unsubscribes.
+  function onStreetMap(listener) { streetMap.listeners.add(listener); loadStreetMap(); return () => streetMap.listeners.delete(listener); }
+  loadStreetMap(); // Early, so the first map a user opens already knows the choice.
+  if (globalThis.document) document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const toggle = target?.closest('[data-street-map-toggle]');
+    if (toggle) {
+      setStreetMap(!streetMap.on).catch(error => {
+        console.error('Could not save the street map setting:', error);
+        globalThis.BarbellisticsLocalUI?.showError(new Error(`Could not change the street map setting: ${error.message}`));
+      });
+      return;
+    }
+    if (target?.closest('[data-osm-copyright]')) bridge()?.openMapPage?.('copyright')?.catch(error => console.error('Could not open the OpenStreetMap copyright page:', error));
+  });
 
   // Values → palette index, clipped to the 5th–95th percentile so one GPS spike
   // cannot flatten the whole scale. invert: low values are "hot" (unused today).
@@ -82,9 +146,11 @@
 
   // tracks: [{ points:[[lat,lng]|null], values?:number[], color?, label? }]
   // marks: [{ track, index, label }] (e.g. kilometres)
-  function svg(tracks, { width = 640, height = 360, marks = [], label = 'Route map' } = {}) {
+  // streetMap: draw OpenStreetMap tiles underneath (desktop, unless the user turned it off).
+  function svg(tracks, { width = 640, height = 360, marks = [], label = 'Route map', streetMap: withTiles = streetMapOn() } = {}) {
     const view = layout(tracks, width, height);
     if (!view) return null;
+    const cover = withTiles ? tiles(view) : null;
     const kept = [];
     let body = '';
     tracks.forEach((track, t) => {
@@ -122,8 +188,14 @@
     const barLabel = meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
     body += `<g class="route-scale" transform="translate(14 ${height - 14})"><path d="M0-5V0H${barPx.toFixed(1)}V-5"/><text x="${(barPx / 2).toFixed(1)}" y="-8">${barLabel}</text></g>`;
     body += `<g class="route-north" transform="translate(${width - 20} 22)"><path d="M0-10 5 4 0 1-5 4Z"/><text y="16">N</text></g>`;
-    const grid = `<defs><pattern id="route-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" class="route-grid-line"/></pattern></defs><rect width="${width}" height="${height}" fill="url(#route-grid)" class="route-bg"/>`;
-    return { html: `<svg class="route-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label.replace(/[<>&"]/g, '')}">${grid}${body}<circle class="route-cursor" r="6" hidden/></svg>`, kept, view };
+    // Tiles overlap by half a unit so no hairline seams show between them.
+    const ground = cover
+      ? `<g class="route-tiles" aria-hidden="true">${cover.tiles.map(t => `<image href="map-tiles/${t.z}/${t.x}/${t.y}.png" x="${(t.left - .25).toFixed(2)}" y="${(t.top - .25).toFixed(2)}" width="${(t.size + .5).toFixed(2)}" height="${(t.size + .5).toFixed(2)}" preserveAspectRatio="none"/>`).join('')}</g>`
+      : `<defs><pattern id="route-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" class="route-grid-line"/></pattern></defs><rect width="${width}" height="${height}" fill="url(#route-grid)" class="route-bg"/>`;
+    const controls = streetMapAvailable()
+      ? `<button type="button" class="route-layer-toggle" data-street-map-toggle aria-pressed="${!!cover}" title="${cover ? 'Hide the street map' : 'Show a street map under the route. Map images load from OpenStreetMap, which sees the area you view.'}">Street map</button>${cover ? '<button type="button" class="route-credit" data-osm-copyright title="OpenStreetMap copyright and licence">© OpenStreetMap contributors</button>' : ''}`
+      : '';
+    return { html: `<div class="route-frame${cover ? ' has-tiles' : ''}"><svg class="route-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label.replace(/[<>&"]/g, '')}">${ground}${body}<circle class="route-cursor" r="6" hidden/></svg>${controls}</div>`, kept, view, zoom: cover?.zoom ?? null };
   }
 
   // Nearest kept point to (x, y) in SVG units, across all tracks.
@@ -153,5 +225,5 @@
 
   const trackColor = type => /Swim/.test(type || '') ? TRACK_COLORS.Swim : /Ride|Bike|Cycl/.test(type || '') ? TRACK_COLORS.Ride : /Run|Walk|Hike/.test(type || '') ? TRACK_COLORS.Run : TRACK_COLORS.other;
 
-  globalThis.BarbellisticsWorkoutRoute = { decode, layout, colorScale, simplify, svg, nearest, distanceMarks, trackColor, PALETTE };
+  globalThis.BarbellisticsWorkoutRoute = { decode, layout, tiles, colorScale, simplify, svg, nearest, distanceMarks, trackColor, PALETTE, onStreetMap, streetMapOn, setStreetMap };
 })();

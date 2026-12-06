@@ -220,7 +220,7 @@
       // Each recording keeps its own title: a merged session shows one name, but another app's title can carry a score.
       _records:members.map(w => ({ source:w.source, sourceId:String(w._sourceId ?? w.id ?? ''), key:w._recordKey,
         date:w.date.toISOString(), calendarDay:w._calendarDay, duration:w.duration ?? null, timing:w._timing, timePrecision:w.timePrecision,
-        title:String(w.dayName || w.name || '').slice(0,200) })),
+        title:String(w.dayName || w.name || '').slice(0,200), ...(w.note ? { note:String(w.note).slice(0,2000) } : {}) })),
       _classification:{ type:classification.type, reason:classification.reason, review:!!classification.review, overridden:!!classification.overridden },
       _fieldSources:{ exercises:exerciseRecord.source, ...fieldSources },
     };

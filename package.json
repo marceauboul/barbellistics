@@ -1,6 +1,6 @@
 {
   "name": "barbellistics",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "Private, offline workout analytics for your desktop",
   "author": "Barbellistics contributors",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "desktop:start": "npm run desktop:prepare && electron .",
     "desktop:pack": "npm run desktop:prepare && electron-builder --dir",
     "desktop:dist": "npm run desktop:prepare && electron-builder",
-    "test:local": "node --test desktop/tests/store.test.mjs desktop/tests/ai.test.mjs desktop/tests/ai-providers.test.mjs desktop/tests/providers.test.mjs desktop/tests/activity-details.test.mjs desktop/tests/workout-model.test.mjs desktop/tests/updates.test.mjs desktop/tests/migrations.test.mjs desktop/tests/local-effort.test.mjs desktop/tests/local-records.test.mjs desktop/tests/local-races.test.mjs desktop/tests/local-exercise-guide.test.mjs desktop/tests/workout-route.test.mjs desktop/tests/local-hybrid.test.mjs desktop/tests/overview.test.mjs desktop/tests/year-review.test.mjs desktop/tests/local-benchmarks.test.mjs desktop/tests/sport-results-store.test.mjs desktop/tests/local-sport-analysis.test.mjs",
+    "test:local": "node --test desktop/tests/store.test.mjs desktop/tests/ai.test.mjs desktop/tests/ai-providers.test.mjs desktop/tests/providers.test.mjs desktop/tests/activity-details.test.mjs desktop/tests/workout-model.test.mjs desktop/tests/updates.test.mjs desktop/tests/migrations.test.mjs desktop/tests/local-effort.test.mjs desktop/tests/local-records.test.mjs desktop/tests/local-races.test.mjs desktop/tests/local-exercise-guide.test.mjs desktop/tests/workout-route.test.mjs desktop/tests/map-tiles.test.mjs desktop/tests/local-hybrid.test.mjs desktop/tests/overview.test.mjs desktop/tests/year-review.test.mjs desktop/tests/local-benchmarks.test.mjs desktop/tests/sport-results-store.test.mjs desktop/tests/local-sport-analysis.test.mjs",
     "test:desktop": "npm run desktop:prepare && playwright test --config desktop/playwright.headless.config.mjs",
     "test:desktop:native": "npm run desktop:prepare && playwright test --config desktop/playwright.config.mjs",
     "install:ui-browsers": "playwright install chromium",

@@ -4,6 +4,26 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-06 — Strength Progress technique card and workout detail order
+- Technique card: guides without drawings get `.no-frames`, so steps and tips fill the row instead of the steps landing in the 170px drawing column. The drawing column is `auto` now (side-by-side crops are 260px).
+- Technique card has a Hide/Show button (`.ex-guide-progress-toggle`), remembered in `localStorage` `barbellistics_technique_collapsed` across exercises and launches.
+- Sets per Session y axis: `precision: 0`, `beginAtZero`, so no 0.5 ticks.
+- Workout detail (lifting): the muscle-group pills moved to the bottom, before the footer; the desktop Ask AI slot follows `.wd-set-breakdown` instead of the hero.
+- **Gotcha**: `upsertChart()` only carries scale `min`/`max` on update; static tick options like `precision` must be in the first config.
+
+## 2026-12-06 — Races: no double-counted multisport, more suggestions; broader workout search
+- `js/local-races.js`: an event member whose recorded window covers ≥2 other members (Garmin multisport around Strava legs, one long recording around WODs) moves to `event.combined`: not counted in workouts/distance/time, its calories used only when the legs have none, shown as "Also recorded as one activity", marked together with the event. Ironman 70.3 Muskoka: 4 → 3 workouts, 227 → 113 km.
+- Detection reads every recording title (`_records[].title`), not just the shown one: Garmin "Indoor Running" + Strava "First HYROX" is now found. `raceTitle()` names events from the matching or user-written title (device names like "HIIT", "<City> Multisport", "Morning Run" lose). HYROX in a title beats a Run type.
+- New: ≥3 separate (non-overlapping) HIIT sessions in a day → suggested competition. CrossFit Open "yy.n" names count only in Feb–Apr of that year (December "23.1 redo" is training). Real library: 5 → 17 events.
+- Search (`app.js` `_workoutSearchText`, shared with web): all recording titles and notes, workout and exercise notes, accent/case-insensitive, every word must match. `workout-model.js` keeps each recording's `note` in `_records`.
+- **Gotcha**: the Workouts tab opens on a recent period; headless search tests need `setPeriod(null)` first.
+
+## 2026-12-06 — Desktop: OpenStreetMap street map under GPS routes
+- `desktop/map-tiles.cjs`: the desktop process serves `barbellistics://app/map-tiles/z/x/y.png` (same origin, so CSP and the network gate stay as they were). Tiles come from tile.openstreetmap.org (app User-Agent, 2 parallel downloads, one download per tile), are kept in `userData/map-tiles` for 30 days (stale served offline), capped at 200 MB oldest-first. Off → 403, nothing fetched.
+- Preference `map_tiles` (boolean; missing means on, `false` turns it off); `store.getPreference()` reads it with `json_extract` so each tile doesn't parse the whole preferences document.
+- `workout-route.js`: `tiles(view)` picks the zoom whose pixels are at least as fine as the view (≤40 tiles, max z19) using the layout's own Mercator numbers; `svg()` draws them under the route (greyed, inverted in dark mode) with a "Street map" toggle and the required "© OpenStreetMap contributors" credit (opens the copyright page through `local:map:page`). Workout and race course maps redraw via `onStreetMap()`.
+- **Gotcha**: Playwright `page.route` doesn't intercept `file://` requests, so the headless spec checks tile hrefs; tile serving is covered by `map-tiles.test.mjs`.
+
 ## 2026-12-05 — Workout detail: one bar on top; AI notes full width
 - `BarbellisticsWorkoutSources.parts()` splits the detail into review (possible duplicates only), compact decisions ("Combined by you · Undo combine", "Kept separate from …") and the Category & sources disclosure; the web `detail()` output is unchanged.
 - Desktop (`js/local-sports.js`) replaces `detail()` with `#wd-meta-bar`: Category & sources · CrossFit/Hyrox group (`#sport-wd`, inline chips, tab link) · decisions, on one row. Opening the sources takes its own row; benchmark/race cards wrap below via `display: contents`. Under 768px the groups stack.

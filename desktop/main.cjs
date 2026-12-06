@@ -10,6 +10,7 @@ const { ChatGPTProvider, ChatGPTVault } = require('./ai-chatgpt.cjs');
 const { ProtectedVault } = require('./credentials.cjs');
 const { WorkoutProviders, credentials, PROVIDERS, HELP } = require('./providers.cjs');
 const { DesktopUpdates } = require('./updates.cjs');
+const { MapTiles } = require('./map-tiles.cjs');
 
 const UI = join(__dirname, 'ui');
 const APP_ICON = app.isPackaged ? join(process.resourcesPath, 'app-icon.png') : join(UI, 'app-icon.png');
@@ -30,6 +31,7 @@ let pendingCommand = null;
 let ai;
 let providers;
 let updates;
+let mapTiles;
 
 function windowState() {
   return { platform: process.platform, appearance: nativeTheme.themeSource,
@@ -151,6 +153,12 @@ function installHandlers() {
     if (!Object.hasOwn(pages, page)) throw new Error('Unknown exercise guide page.');
     return shell.openExternal(pages[page]);
   });
+  register('local:map:page', page => {
+    // OpenStreetMap attribution. Fixed URL only, never one from the page.
+    const pages = { copyright: 'https://www.openstreetmap.org/copyright' };
+    if (!Object.hasOwn(pages, page)) throw new Error('Unknown map page.');
+    return shell.openExternal(pages[page]);
+  });
   register('local:preferences:get', () => store.getPreferences());
   register('local:preferences:save', updates => {
     const saved = store.savePreferences(updates);
@@ -268,6 +276,11 @@ else {
       iconPath: APP_ICON, copyright: 'Barbellistics contributors' });
     protocol.handle('barbellistics', async request => {
       const url = new URL(request.url);
+      if (url.host === 'app' && url.pathname.startsWith('/map-tiles/')) {
+        if (!mapTiles) return new Response('', { status: 503 });
+        try { return await mapTiles.response(url.pathname); }
+        catch (error) { console.warn('Map tile failed:', error.message); return new Response('Map tile failed', { status: 500 }); }
+      }
       const path = resolve(UI, '.' + decodeURIComponent(url.pathname));
       if (url.host !== 'app' || !path.startsWith(resolve(UI) + sep)) return new Response('', { status: 403 });
       try {
@@ -309,6 +322,9 @@ else {
       openExternal:url => shell.openExternal(url),
     });
     updates.on('state',state => { if(window && !window.isDestroyed()) window.webContents.send('local:updates:state',state); });
+    // Street map tiles: on unless the user turned the street map off.
+    mapTiles = new MapTiles({ directory: join(app.getPath('userData'), 'map-tiles'), version: app.getVersion(),
+      enabled: () => store.getPreference('map_tiles') !== false });
     nativeTheme.themeSource = store.getPreferences().theme || 'system';
     nativeTheme.on('updated', publishWindowState);
     store.automaticBackup();

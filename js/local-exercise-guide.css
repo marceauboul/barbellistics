@@ -107,19 +107,28 @@
 .ex-guide-progress { margin-bottom: 16px; }
 .ex-guide-progress .chart-hdr h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ex-guide-progress-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
-.ex-guide-progress-grid { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 20px; align-items: start; }
-.ex-guide-progress-grid.has-tips { grid-template-columns: 170px minmax(0, 1.3fr) minmax(0, 1fr); }
+.ex-guide-progress .chart-hdr .ex-guide-progress-toggle { margin: 0 0 0 auto; }
+.ex-guide-progress.is-collapsed .chart-hdr { margin-bottom: 0; }
+.ex-guide-progress-body[hidden] { display: none; }
+/* The drawing column sizes to the drawing (170px, or wider for side-by-side crops). */
+.ex-guide-progress-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
+.ex-guide-progress-grid.has-tips { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr); }
+/* No drawings: steps and tips fill the row instead of shifting into the drawing column. */
+.ex-guide-progress-grid.no-frames { grid-template-columns: minmax(0, 1fr); }
+.ex-guide-progress-grid.no-frames.has-tips { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .ex-guide-progress-grid > .ex-guide-how > h4:first-child { margin-top: 0; }
 .ex-guide-progress-grid > .ex-guide-how { display: grid; gap: 8px; align-content: start; }
 .ex-guide-progress-grid > .ex-guide-how > h4, .ex-guide-progress-grid > .ex-guide-how > ol, .ex-guide-progress-grid > .ex-guide-how > ul { margin-top: 0; margin-bottom: 0; }
 .ex-guide-progress-grid > .ex-guide-how > h4:not(:first-child) { margin-top: 6px; }
 
 @media (max-width: 900px) {
-  .ex-guide-progress-grid.has-tips { grid-template-columns: 170px minmax(0, 1fr); }
+  .ex-guide-progress-grid.has-tips { grid-template-columns: auto minmax(0, 1fr); }
   .ex-guide-progress-grid.has-tips > .ex-guide-how:last-child { grid-column: 1 / -1; }
+  .ex-guide-progress-grid.no-frames.has-tips > .ex-guide-how:last-child { grid-column: auto; }
 }
 @media (max-width: 560px) {
-  .ex-guide-progress-grid, .ex-guide-progress-grid.has-tips { grid-template-columns: minmax(0, 1fr); }
+  .ex-guide-progress-grid, .ex-guide-progress-grid.has-tips, .ex-guide-progress-grid.no-frames.has-tips { grid-template-columns: minmax(0, 1fr); }
+  .ex-guide-progress-grid.no-frames.has-tips > .ex-guide-how:last-child { grid-column: auto; }
   .ex-guide-progress-grid .ex-guide-frames { justify-self: center; }
 }
 @media (max-width: 480px) {

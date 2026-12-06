@@ -9,7 +9,7 @@ const { migrate } = require('./migrations.cjs');
 const SOURCES = new Set(['liftosaur', 'hevy', 'strong', 'strava', 'manual', 'garmin']);
 const PREFS = new Set(['theme', 'accent_palette', 'onboarding_complete', 'unit_pref', 'hiit_label', 'bodyweight', 'bw_volume_enabled',
   'orm_formula', 'show_hybrid_tab', 'sex', 'age', 'mev', 'mrv', 'workout_goal_monthly', 'workout_goal_weekly', 'workout_source_preferences', 'effort_annotations', 'race_annotations', 'exercise_aliases', 'muscle_map_body', 'resting_hr', 'max_hr', 'check_for_updates', 'auto_sync',
-  'sport_results', 'crossfit_tab', 'hyrox_tab', 'hyrox_division']);
+  'sport_results', 'crossfit_tab', 'hyrox_tab', 'hyrox_division', 'map_tiles']);
 const MAX_BYTES = 100 * 1024 * 1024;
 const RECORD_KEY = /^(manual|liftosaur|hevy|strong|garmin|strava):.{1,512}$/;
 const HYROX_DIVISIONS = new Set(['open_men', 'open_women', 'pro_men', 'pro_women', 'doubles_men', 'doubles_women', 'doubles_mixed', 'relay']);
@@ -172,7 +172,7 @@ function preferences(input) {
       }
       if (key === 'resting_hr' && !(Number.isInteger(value) && value >= 25 && value <= 120)) throw new Error('Invalid resting heart rate.');
       if (key === 'max_hr' && !(Number.isInteger(value) && value >= 100 && value <= 240)) throw new Error('Invalid maximum heart rate.');
-      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates', 'onboarding_complete', 'auto_sync'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
+      if (['bw_volume_enabled', 'show_hybrid_tab', 'check_for_updates', 'onboarding_complete', 'auto_sync', 'map_tiles'].includes(key) && typeof value !== 'boolean') throw new Error(`Invalid preference: ${key}.`);
       if (key === 'unit_pref' && !['lb', 'kg'].includes(value)) throw new Error('Unknown weight unit.');
       if (key === 'accent_palette' && !['orange', 'ocean', 'forest', 'plum'].includes(value)) throw new Error('Unknown color palette.');
       if (key === 'theme' && !['light', 'dark'].includes(value)) throw new Error('Unknown theme.');
@@ -248,6 +248,14 @@ class LocalStore {
 
   getPreferences() {
     return JSON.parse(this.db.prepare('SELECT data FROM preferences WHERE id=1').get()?.data || '{}');
+  }
+
+  // One preference without parsing the whole document (it can hold megabytes of results).
+  getPreference(key) {
+    if (!PREFS.has(key)) throw new Error('Unknown preference.');
+    const row = this.db.prepare("SELECT json_extract(data, '$.' || ?) AS value, json_type(data, '$.' || ?) AS type FROM preferences WHERE id=1").get(key, key);
+    if (!row || row.type == null) return undefined;
+    return row.type === 'true' ? true : row.type === 'false' ? false : row.value;
   }
 
   savePreferences(updates) {
