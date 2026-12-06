@@ -1,6 +1,11 @@
 // Only the fields needed by the workout panel cross the desktop bridge.
-// No coordinates, routes, athlete profiles, photographs or access tokens.
-const STREAM_KEYS = ['time', 'heartrate', 'velocity_smooth', 'altitude', 'watts', 'cadence', 'moving'];
+// The GPS route (latlng stream, full polyline) is kept: it stays on this computer and is
+// drawn without map tiles. No athlete profiles, photographs or access tokens.
+const STREAM_KEYS = ['time', 'heartrate', 'velocity_smooth', 'altitude', 'watts', 'cadence', 'moving', 'latlng', 'distance'];
+// Encoded polylines use ASCII 63–126 only.
+const polyline = value => typeof value === 'string' && value.length <= 2000000 && /^[\x3f-\x7e]*$/.test(value) ? value : null;
+const coordinate = pair => Array.isArray(pair) && pair.length === 2 && pair.every(v => typeof v === 'number' && Number.isFinite(v))
+  && Math.abs(pair[0]) <= 90 && Math.abs(pair[1]) <= 180 ? [pair[0], pair[1]] : null;
 const SUMMARY_KEYS = ['elapsed_time', 'moving_time', 'distance', 'average_heartrate', 'max_heartrate', 'calories', 'average_speed', 'max_speed', 'total_elevation_gain', 'average_watts', 'max_watts', 'weighted_average_watts', 'average_cadence', 'kilojoules'];
 function sanitize(kind, value, id) {
   if (!value || typeof value !== 'object') throw new Error('Strava returned unreadable workout details.');
@@ -10,13 +15,18 @@ function sanitize(kind, value, id) {
       const stream = value[key];
       if (!stream) continue;
       if (!Array.isArray(stream.data) || stream.data.length > 200000) throw new Error('Strava returned an oversized or invalid recording.');
-      result[key] = { data: stream.data.map(v => typeof v === 'boolean' && key === 'moving' ? v : typeof v === 'number' && Number.isFinite(v) ? v : null) };
+      result[key] = { data: key === 'latlng' ? stream.data.map(coordinate)
+        : stream.data.map(v => typeof v === 'boolean' && key === 'moving' ? v : typeof v === 'number' && Number.isFinite(v) ? v : null) };
     }
+    // Marks a recording requested with the route, so older cached recordings can be refreshed once.
+    result.route_requested = true;
     return result;
   }
   if (String(value.id) !== String(id)) throw new Error('Strava returned a different workout.');
   const result = { id: value.id, device_name: String(value.device_name || '').slice(0, 150), sport_type: String(value.sport_type || value.type || '').slice(0, 100) };
   for (const key of SUMMARY_KEYS) if (typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) result[key] = value[key];
+  const route = polyline(value.map?.polyline) || polyline(value.map?.summary_polyline);
+  if (route) result.polyline = route;
   for (const key of ['splits_metric', 'laps']) {
     result[key] = (Array.isArray(value[key]) ? value[key] : []).slice(0, 2000).map(row => {
       const item = {};

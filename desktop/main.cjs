@@ -127,6 +127,12 @@ function installHandlers() {
     if (!Object.hasOwn(pages, page)) throw new Error('Unknown AI help page.');
     return shell.openExternal(pages[page]);
   });
+  register('local:guide:page', page => {
+    // Exercise guide attribution (Everkinetic, CC BY-SA 4.0). Fixed URLs only, never one from the page.
+    const pages = { license: 'https://creativecommons.org/licenses/by-sa/4.0/', source: 'https://github.com/everkinetic/data' };
+    if (!Object.hasOwn(pages, page)) throw new Error('Unknown exercise guide page.');
+    return shell.openExternal(pages[page]);
+  });
   register('local:preferences:get', () => store.getPreferences());
   register('local:preferences:save', updates => {
     const saved = store.savePreferences(updates);

@@ -18,6 +18,7 @@
   const icons = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     trainingload: '<path d="M3 13h4l3-8 4 14 3-6h4"/>',
+    races: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
     workouts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     volume: '<path d="M5 20V11M12 20V4M19 20V8"/>',
     musclemap: '<circle cx="12" cy="4" r="2"/><path d="M8 9l4-2 4 2 2 5M8 9l-2 5m2-5 1 6-1 6m8-12-1 6 1 6m-7-6h6"/>',
@@ -42,6 +43,7 @@
     ['overview', 'Overview'],
     ['trainingload', 'Training Load'],
     ['workouts', 'All Workouts'],
+    ['races', 'Races & Competitions'],
     ['comparison', 'Period vs Period'],
     ['volume', 'Volume & Frequency'],
     ['musclemap', 'Muscle Map'],
@@ -135,6 +137,7 @@
     if (!_usingSampleData) return;
     _usingSampleData = false;
     demoEffortAnnotations = {};
+    window.BarbellisticsLocalRaces?.resetDemo();
     localStorage.removeItem('barbellistics_sample_data');
     [workouts, hevyWorkouts, strongWorkouts, stravaActivities, manualWorkouts] =
       await Promise.all(sources.filter(source => source !== 'garmin').map(source => loadWorkoutsFromCloud(source)));
@@ -487,7 +490,7 @@
       const item = button(label, () => navigate(name));
       item.className = 'desktop-nav-item'; item.dataset.desktopNav = name;
       item.innerHTML = `${icon(name)}<span>${label}</span>`;
-      const group = name === 'settings' ? 'settings' : ['overview','trainingload','workouts','comparison'].includes(name) ? 'library' :
+      const group = name === 'settings' ? 'settings' : ['overview','trainingload','workouts','races','comparison'].includes(name) ? 'library' :
         CONDITIONING_TABS.includes(name) ? 'conditioning' : 'strength';
       sidebar.querySelector(`#desktop-${group}-nav`).append(item);
     }
@@ -1032,6 +1035,8 @@
   function setup() {
     document.body.classList.add('local-edition');
     setupEffort();
+    window.BarbellisticsLocalRaces.setup(bridge); // After setupEffort: wraps the detail's effort card.
+    window.BarbellisticsExerciseGuide?.setup(); // Exercise names in a workout open history + technique.
     enhanceDesktopAccessibility();
     const loadPreferences = loadPreferencesFromCloud;
     loadPreferencesFromCloud = async function () {
@@ -1039,6 +1044,7 @@
       const saved = await bridge.getPreferences();
       window.BarbellisticsLocalPersonalization.load(saved);
       effortAnnotations = saved.effort_annotations || {};
+      window.BarbellisticsLocalRaces.load(saved);
       effortHeartRate = { resting_hr:saved.resting_hr ?? null, max_hr:saved.max_hr ?? null };
       fillHeartRateSettings();
     };

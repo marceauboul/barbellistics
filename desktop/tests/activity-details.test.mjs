@@ -43,9 +43,10 @@ test('429 blocks the window without Retry-After and honors a longer server pause
   assert.deepEqual(budget(headers,429,now),rateBudget(new Headers(headers),429,now));
 });
 test('desktop details allowlist removes location and profiles from recordings, laps and summaries', () => {
-  const value = sanitize('summary',{ id:17,device_name:'Garmin Forerunner',calories:400,athlete:{ id:5 },map:{ polyline:'private' },laps:[{ distance:1000,average_heartrate:140,start_latlng:[1,2] }] },17);
-  assert.equal(value.map,undefined);assert.equal(value.athlete,undefined);assert.equal(value.laps[0].start_latlng,undefined);
+  const value = sanitize('summary',{ id:17,device_name:'Garmin Forerunner',calories:400,athlete:{ id:5 },map:{ polyline:'not a polyline!' },laps:[{ distance:1000,average_heartrate:140,start_latlng:[1,2] }] },17);
+  assert.equal(value.map,undefined);assert.equal(value.polyline,undefined);assert.equal(value.athlete,undefined);assert.equal(value.laps[0].start_latlng,undefined);
   assert.equal(value.device_name,'Garmin Forerunner');assert.equal(value.calories,400);
   assert.throws(() => sanitize('summary',{ id:18 },17),/different workout/);
-  assert.deepEqual(sanitize('streams',{ time:{ data:[0,1] },heartrate:{ data:[130,140] },latlng:{ data:[[1,2]] } },17),{ time:{ data:[0,1] },heartrate:{ data:[130,140] } });
+  assert.deepEqual(sanitize('streams',{ time:{ data:[0,1] },heartrate:{ data:[130,140] },latlng:{ data:[[45.5,-73.6],[91,2]] } },17),{ time:{ data:[0,1] },heartrate:{ data:[130,140] },latlng:{ data:[[45.5,-73.6],null] },route_requested:true });
+  assert.equal(sanitize('summary',{ id:17,map:{ polyline:'_p~iF~ps|U_ulLnnqC' } },17).polyline,'_p~iF~ps|U_ulLnnqC');
 });

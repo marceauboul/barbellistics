@@ -98,10 +98,15 @@ function activity(raw) {
   if (!raw || raw.id == null || !raw.start_date || !Number.isFinite(new Date(raw.start_date).getTime())) throw new Error('Provider returned an activity without a valid ID or date.');
   const result = { id: raw.id, _sourceId: String(raw.id), start_date: new Date(raw.start_date).toISOString(), name: String(raw.name || 'Activity').slice(0,500),
     type: String(raw.type || 'Workout').slice(0,100), sport_type: String(raw.sport_type || raw.type || 'Workout').slice(0,100) };
-  // Deliberate allowlist: GPS, maps, athlete details, comments and media are discarded.
+  // Deliberate allowlist: athlete details, comments, start coordinates and media are discarded.
+  // The route overview (summary polyline) is kept locally for maps on the Races page.
   for (const key of ['elapsed_time','moving_time','distance','average_heartrate','max_heartrate','calories','average_speed','total_elevation_gain','average_watts']) {
     if (typeof raw[key] === 'number' && Number.isFinite(raw[key]) && raw[key] >= 0) result[key] = raw[key];
   }
+  // Race flag only (Strava: 1 = run race, 11 = ride race), for the Races page suggestions.
+  if (raw.workout_type === 1 || raw.workout_type === 11) result.workout_type = raw.workout_type;
+  const route = raw.map?.summary_polyline;
+  if (typeof route === 'string' && route && route.length <= 200000 && /^[\x3f-\x7e]+$/.test(route)) result.summary_polyline = route;
   return result;
 }
 function garminActivity(raw) {
@@ -116,7 +121,8 @@ function garminActivity(raw) {
     type: types[key] || 'Other', elapsed_time: raw?.elapsedDuration ?? raw?.duration,
     moving_time: raw?.movingDuration ?? raw?.duration, distance: raw?.distance, average_heartrate: raw?.averageHR,
     max_heartrate: raw?.maxHR, calories: raw?.calories, average_speed: raw?.averageSpeed,
-    total_elevation_gain: raw?.elevationGain, average_watts: raw?.avgPower });
+    total_elevation_gain: raw?.elevationGain, average_watts: raw?.avgPower,
+    workout_type: raw?.eventType?.typeKey === 'race' ? 1 : undefined });
   mapped.garminType = key; return mapped;
 }
 
