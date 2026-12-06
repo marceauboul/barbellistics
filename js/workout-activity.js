@@ -5,7 +5,9 @@
   const memory = new Map(), pending = new Map(), failures = new Map();
   const seriesKeys = ['time', 'heartrate', 'velocity_smooth', 'altitude', 'watts', 'cadence', 'moving'];
   const summaryKeys = ['elapsed_time', 'moving_time', 'distance', 'average_heartrate', 'max_heartrate', 'calories', 'average_speed', 'max_speed', 'total_elevation_gain', 'average_watts', 'max_watts', 'weighted_average_watts', 'average_cadence', 'kilojoules'];
-  let database, queue = Promise.resolve(), timer, current, chart;
+  // Route streams are requested by the desktop app only (see desktop/strava-details.cjs).
+  const routeKeys = ['latlng', 'distance'];
+  let database, queue = Promise.resolve(), timer, current, chart, routeLink = null, currentWorkout = null;
   const zoneColors = ['#94a3b8','#3b82f6','#10b981','#f59e0b','#ef4444'];
   const esc = value => escapeHtml(String(value));
   const seconds = value => { const rounded = Math.round(value); return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`; };
@@ -82,11 +84,20 @@
         if (!Array.isArray(value[key].data) || value[key].data.length > 200000) throw new Error('This recording is too large or could not be read.');
         result[key] = { data:value[key].data.map(v => typeof v === 'boolean' && key === 'moving' ? v : typeof v === 'number' && Number.isFinite(v) ? v : null) };
       }
+      for (const key of routeKeys) {
+        if (!value[key]) continue;
+        if (!Array.isArray(value[key].data) || value[key].data.length > 200000) throw new Error('This recording is too large or could not be read.');
+        result[key] = { data:key === 'latlng'
+          ? value[key].data.map(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && Number.isFinite(v)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 ? [p[0], p[1]] : null)
+          : value[key].data.map(v => typeof v === 'number' && Number.isFinite(v) ? v : null) };
+      }
+      if (value.route_requested === true) result.route_requested = true;
       return result;
     }
     if (String(value.id) !== String(id)) throw new Error('Strava returned a different workout.');
     const result = { id, device_name:String(value.device_name || '').slice(0,150), sport_type:String(value.sport_type || value.type || '').slice(0,100) };
     for (const key of summaryKeys) if (typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) result[key] = value[key];
+    if (typeof value.polyline === 'string' && value.polyline.length <= 2000000 && /^[\x3f-\x7e]*$/.test(value.polyline)) result.polyline = value.polyline;
     for (const key of ['splits_metric', 'laps']) result[key] = (Array.isArray(value[key]) ? value[key] : []).slice(0,2000).map(row => {
       const item = {};
       for (const field of ['distance','elapsed_time','moving_time','average_speed','average_heartrate','max_heartrate','elevation_difference']) if (typeof row[field] === 'number' && Number.isFinite(row[field])) item[field] = row[field];
@@ -149,10 +160,10 @@
   }
   function section(w) {
     if (!/^\d{1,20}$/.test(String(w.stravaId || ''))) return w.garminId ? '<section class="wd-section wd-recording"><h3>Heart-rate recording</h3><p class="wd-recording-note">Garmin summary imported. A timeline needs the individual readings; connect and sync the same recording through Strava to display it here.</p></section>' : '';
-    return `<section class="wd-section wd-recording" id="wd-recording"><div class="wd-recording-heading"><div><h3>Workout recording</h3><p class="wd-recording-note">Strava${w.garminId ? ' · linked Garmin activity' : ''} · readings over elapsed time</p></div><span class="wd-recording-source">STRAVA</span></div><p class="wd-recording-status" role="status" aria-live="polite">Loading saved recording…</p><div data-recording-chart></div><div data-recording-zones></div><div data-recording-summary></div></section>`;
+    return `<section class="wd-section wd-recording" id="wd-recording"><div class="wd-recording-heading"><div><h3>Workout recording</h3><p class="wd-recording-note">Strava${w.garminId ? ' · linked Garmin activity' : ''} · readings over elapsed time</p></div><span class="wd-recording-source">STRAVA</span></div><p class="wd-recording-status" role="status" aria-live="polite">Loading saved recording…</p><div data-recording-map></div><div data-recording-chart></div><div data-recording-zones></div><div data-recording-summary></div></section>`;
   }
   function stop() {
-    clearTimeout(timer); current = null;
+    clearTimeout(timer); current = null; routeLink = null;
     if (chart) { chart.destroy(); chart = null; }
   }
   function draw(root, data, key) {
@@ -183,6 +194,7 @@
       type:'line', data:{ datasets:[{ label:`${label} (${unit})`, data:points, borderColor:useZones ? zoneGradient : color, backgroundColor:color + '18', fill:!useZones, borderWidth:useZones ? 2.5 : 2, pointRadius:0, pointHitRadius:16, tension:0, spanGaps:false }] },
       options:{ responsive:true, maintainAspectRatio:false, animation:false, parsing:false, normalized:true,
         interaction:{ mode:'nearest', axis:'x', intersect:false },
+        onHover:(event, elements) => { if (!routeLink) return; if (elements.length) routeLink.show(points[elements[0].index].x * 60); else routeLink.hide(); },
         plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ title:items => `${seconds(items[0].parsed.x * 60)} elapsed`, label:item => `${Math.round(item.parsed.y * 10) / 10} ${unit}` } } },
         scales:{ x:{ type:'linear', title:{ display:true, text:'Elapsed minutes' }, ticks:{ maxTicksLimit:7, color:styles.getPropertyValue('--muted') }, grid:{ display:false } },
           y:{ title:{ display:true, text:unit }, ticks:{ color:styles.getPropertyValue('--muted') }, grid:{ color:styles.getPropertyValue('--border') } } }
@@ -213,6 +225,79 @@
     });
     render();
   }
+  const nearestIndex = (values, target, of = v => v) => {
+    let low = 0, high = values.length - 1;
+    while (low < high) { const mid = (low + high) >> 1; if (of(values[mid]) < target) low = mid + 1; else high = mid; }
+    return low > 0 && Math.abs(of(values[low - 1]) - target) < Math.abs(of(values[low]) - target) ? low - 1 : low;
+  };
+  const clock = s => { const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), r = t % 60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}` : `${m}:${String(r).padStart(2,'0')}`; };
+  function chartFocus(seconds) {
+    if (!chart) return;
+    const points = chart.data.datasets[0].data;
+    if (!points.length) return;
+    const index = nearestIndex(points, seconds / 60, p => p.x);
+    if (points[index]?.y == null) return;
+    const active = [{ datasetIndex:0, index }];
+    chart.setActiveElements(active);
+    chart.tooltip.setActiveElements(active, { x:0, y:0 });
+    chart.update('none');
+  }
+  function chartBlur() { if (!chart) return; chart.setActiveElements([]); chart.tooltip.setActiveElements([], { x:0, y:0 }); chart.update('none'); }
+  // The route, coloured by pace, heart rate or elevation; hovering it moves the chart and back.
+  function routeView(root, data) {
+    const container = root.querySelector('[data-recording-map]'), route = window.BarbellisticsWorkoutRoute;
+    routeLink = null;
+    if (!container || !route) return;
+    const fromStream = !!data.latlng?.some(Boolean);
+    const points = fromStream ? data.latlng : route.decode(currentWorkout?.stravaData?.summary_polyline);
+    if (points.filter(Boolean).length < 2) { container.replaceChildren(); return; }
+    const type = currentWorkout?.stravaType || currentWorkout?.stravaData?.sport_type || '';
+    const pace = /Run|Walk|Hike/.test(type);
+    const has = key => fromStream && data.series[key]?.some(v => v != null);
+    const modes = [has('velocity_smooth') && ['velocity_smooth', pace ? 'Pace' : 'Speed'], has('heartrate') && ['heartrate', 'Heart rate'], has('altitude') && ['altitude', 'Elevation'], ['none', 'Route only']].filter(Boolean);
+    const format = (key, v) => key === 'velocity_smooth' ? (pace ? `${clock(1000 / v)} /km` : `${(v * 3.6).toFixed(1)} km/h`) : key === 'heartrate' ? `${Math.round(v)} bpm` : `${Math.round(v)} m`;
+    const total = data.distance ? Math.max(0, ...data.distance.filter(v => v != null)) : 0;
+    const step = total <= 25000 ? 1000 : total <= 100000 ? 5000 : 10000;
+    const marks = route.distanceMarks(data.distance, step).map(m => ({ track:0, index:m.index, label:m.value / 1000 }));
+    container.innerHTML = `<div class="wd-route"><div class="wd-route-head"><span class="wd-route-title">Route${fromStream ? '' : ' overview'}</span>${modes.length > 1 ? `<div class="wd-recording-tabs" role="group" aria-label="Colour the route by">${modes.map(([key, label], i) => `<button type="button" class="btn-outline${i === 0 ? ' selected' : ''}" data-route-mode="${key}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>` : ''}</div><div class="wd-route-canvas"></div><div class="wd-route-legend"></div><p class="wd-route-tip" aria-live="polite"></p></div>`;
+    const canvas = container.querySelector('.wd-route-canvas'), legend = container.querySelector('.wd-route-legend'), tip = container.querySelector('.wd-route-tip');
+    let map = null;
+    const describe = i => [data.time[i] != null ? `${clock(data.time[i])} elapsed` : '', data.distance?.[i] != null ? `${(data.distance[i] / 1000).toFixed(2)} km` : '',
+      ...['heartrate', 'velocity_smooth', 'altitude'].filter(k => data.series[k]?.[i] != null).map(k => format(k, data.series[k][i]))].filter(Boolean).join(' · ');
+    const place = i => {
+      const cursor = canvas.querySelector('.route-cursor'), point = points[i];
+      if (!cursor || !point) return;
+      const [x, y] = map.view.project(point);
+      cursor.setAttribute('cx', x.toFixed(1)); cursor.setAttribute('cy', y.toFixed(1)); cursor.hidden = false;
+      tip.textContent = fromStream ? describe(i) : '';
+    };
+    const hide = () => { const cursor = canvas.querySelector('.route-cursor'); if (cursor) cursor.hidden = true; tip.textContent = ''; };
+    const render = mode => {
+      const values = mode === 'none' ? null : data.series[mode];
+      map = route.svg([{ points, values, color:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb' }], { width:720, height:380, marks, label:`Route map of ${currentWorkout?.dayName || currentWorkout?.name || 'this workout'}` });
+      if (!map) { container.replaceChildren(); return; }
+      canvas.innerHTML = map.html;
+      const scale = values && route.colorScale(values);
+      legend.innerHTML = scale ? `<span>${mode === 'velocity_smooth' ? (pace ? 'Slower' : 'Slower') : 'Lower'} · ${esc(format(mode, scale.low))}</span><span class="wd-route-gradient" style="background:linear-gradient(90deg,${route.PALETTE.join(',')})"></span><span>${esc(format(mode, scale.high))} · ${mode === 'velocity_smooth' ? 'Faster' : 'Higher'}</span>` : '';
+      const svg = canvas.querySelector('svg');
+      svg.addEventListener('pointermove', event => {
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return;
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+        const near = route.nearest(map.kept, point.x, point.y);
+        if (!near || near.distance > 28) { hide(); chartBlur(); return; }
+        place(near.i);
+        if (fromStream && data.time[near.i] != null) chartFocus(data.time[near.i]);
+      });
+      svg.addEventListener('pointerleave', () => { hide(); chartBlur(); });
+    };
+    container.querySelectorAll('[data-route-mode]').forEach(button => button.addEventListener('click', () => {
+      container.querySelectorAll('[data-route-mode]').forEach(item => { item.classList.toggle('selected', item === button); item.setAttribute('aria-pressed', String(item === button)); });
+      render(button.dataset.routeMode);
+    }));
+    render(modes[0][0]);
+    if (fromStream) routeLink = { show:seconds => place(nearestIndex(data.time, seconds)), hide };
+  }
   function recordingView(root, entry, owner) {
     const data = model.recording(entry.value), container = root.querySelector('[data-recording-chart]');
     if (chart) { chart.destroy(); chart = null; }
@@ -229,6 +314,7 @@
       }));
       zoneView(root, data, owner); draw(root, data, available[0]);
     }
+    routeView(root, data);
     root.querySelector('.wd-recording-status').textContent = `Saved recording · ${new Date(entry.savedAt).toLocaleString()} · reopening uses no API requests`;
     const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'btn-outline wd-recording-refresh'; refresh.textContent = 'Refresh recording';
     refresh.addEventListener('click', async () => {
@@ -257,6 +343,7 @@
   }
   async function mount(w) {
     stop();
+    currentWorkout = w;
     const root = document.getElementById('wd-recording'), owner = scope();
     if (!root) return;
     const marker = {}; current = marker;
@@ -277,7 +364,15 @@
     if (previousSummary) summaryView(summary, previousSummary.value);
     const previous = await cached(`${owner}:${id}:streams`);
     if (!active()) return;
-    if (previous) { recordingView(root, previous, owner); return; }
+    if (previous) {
+      recordingView(root, previous, owner);
+      // Recordings saved before routes were kept are refreshed once to add the GPS route.
+      if (_local && !previous.value.route_requested && Date.now() - previous.savedAt > 60000) timer = setTimeout(async () => {
+        try { const entry = await load(id, 'streams', owner, active, true); if (active()) recordingView(root, entry, owner); }
+        catch (error) { if (active() && error.name !== 'AbortError') console.warn('Could not add the route to this saved recording:', error.message); }
+      }, 500);
+      return;
+    }
     status.textContent = 'Loading recording from Strava…';
     // Fast prev/next browsing does not spend requests on fleeting workouts.
     timer = setTimeout(async () => {
@@ -290,5 +385,20 @@
       }
     }, 500);
   }
-  window.BarbellisticsWorkoutActivity = { section, mount, stop, observeResponse };
+  // A workout's GPS route without any network request: the saved recording first,
+  // then a saved full polyline, then the overview polyline kept at sync.
+  async function savedRoute(w) {
+    const owner = scope(), id = String(w?.stravaId ?? '');
+    const route = window.BarbellisticsWorkoutRoute;
+    if (owner && /^\d{1,20}$/.test(id)) {
+      const streams = await cached(`${owner}:${id}:streams`);
+      const points = streams?.value?.latlng?.data;
+      if (Array.isArray(points) && points.filter(Boolean).length > 1) return points;
+      const summary = await cached(`${owner}:${id}:summary`);
+      if (summary?.value?.polyline && route) return route.decode(summary.value.polyline);
+    }
+    const overview = w?.stravaData?.summary_polyline || w?.summary_polyline;
+    return overview && route ? route.decode(overview) : null;
+  }
+  window.BarbellisticsWorkoutActivity = { section, mount, stop, observeResponse, savedRoute };
 })();

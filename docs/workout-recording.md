@@ -61,8 +61,12 @@ are bounded.
 
 Desktop HTTPS uses a narrow bridge: an already-saved numeric Strava activity ID
 and either `streams` or `summary`. Hosts/paths are fixed; tokens stay in protected
-storage. Both editions discard GPS, maps, photos, athlete profiles and coordinates
-from lap data before caching. Missing values remain missing.
+storage. The hosted app discards GPS, maps and coordinates. The desktop app keeps the
+full Strava route (`latlng` and `distance` streams, the activity polyline, nothing trimmed)
+because it never leaves the computer, and draws it as an SVG map without map tiles: coloured by
+pace/speed, heart rate or elevation, with km marks and a hover cursor linked to the chart.
+Recordings cached before this change refresh once in the background to fetch the route.
+Both editions discard photos and athlete profiles. Missing values remain missing.
 
 Garmin-only imports retain summary stats. This feature does not download Garmin
 FIT files or add sleep/HRV/Body Battery/recovery. A Garmin timeline needs the same

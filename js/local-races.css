@@ -1,0 +1,102 @@
+/* Races & Competitions page and the workout-detail race control (desktop only). */
+/* The page reads all history, like Personal Records: the toolbar period does not apply. */
+body[data-active-tab="races"] #header-period { visibility: hidden; }
+body[data-active-tab="races"] #period-info { display: none; }
+
+.local-race-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+#tab-races .stats-grid { margin-top: 16px; }
+.local-race-card { margin-top: 16px; }
+.local-race-latest { font-size: 20px; }
+.local-race-empty p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+.local-race-best-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 4px 0 2px; }
+.local-race-best { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface2); color: var(--text); font: inherit; cursor: pointer; }
+.local-race-best:hover { border-color: var(--accent); }
+.local-race-best:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.local-race-best-label { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.local-race-best-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.local-race-best-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.local-race-table th, .local-race-table td.num, .local-race-table td.nowrap { white-space: nowrap; }
+.local-race-table td { vertical-align: middle; }
+.local-race-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.local-race-table td.local-race-event { white-space: normal; min-width: 180px; }
+.local-race-table tr.is-suggested td { color: var(--muted); }
+.local-race-table tr.is-suggested .local-race-open { color: var(--text); }
+.local-race-open { all: unset; cursor: pointer; font-weight: 600; color: var(--text); }
+.local-race-open:hover { color: var(--accent); text-decoration: underline; }
+.local-race-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.local-race-reason { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; white-space: normal; }
+.local-race-pb { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .3px;
+  background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); vertical-align: 1px; }
+.local-race-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.local-race-status.is-confirmed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.local-race-status.is-suggested { background: var(--surface2); color: var(--muted); border: 1px dashed var(--border); }
+/* Never make the <td> itself flex: it would leave the table layout and overflow the card. */
+.local-race-table td.local-race-status-cell { white-space: nowrap; width: 1%; }
+.local-race-status-wrap { display: flex; align-items: center; gap: 8px; }
+.local-race-row-actions { display: inline-flex; gap: 4px; }
+.local-race-icon { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+.local-race-icon svg { width: 14px; height: 14px; }
+.local-race-icon.is-race:hover { color: var(--accent); border-color: var(--accent); }
+.local-race-icon.is-not_race:hover { color: var(--red, #ef4444); border-color: var(--red, #ef4444); }
+.local-race-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.local-race-icon:disabled { opacity: .5; cursor: default; }
+.local-race-pending { font-size: 11px; color: var(--muted); }
+.local-race-count { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--border); vertical-align: 1px; white-space: nowrap; }
+
+/* Workout detail: a header toggle (next to Edit / Repeat) and, only when there is a suggestion
+   or an event, a slim banner leading the workout view. */
+.local-race-toggle svg { width: 14px; height: 14px; }
+.local-race-toggle.is-on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.local-race-toggle.is-on svg path:last-child { fill: currentColor; }
+.wd-race-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 12px 10px 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.wd-race-banner > svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--accent); }
+.wd-race-banner.is-confirmed > svg path:last-child { fill: currentColor; }
+.wd-race-text { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.wd-race-text strong { font-size: 13px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-race-text span { font-size: 12px; color: var(--muted); }
+.wd-race-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.wd-race-actions .btn { padding: 6px 12px; font-size: 12px; min-height: 0; width: auto; margin: 0; }
+@media (max-width: 640px) {
+  .wd-race-banner { flex-wrap: wrap; }
+  .wd-race-actions { width: 100%; justify-content: flex-start; }
+  .wd-race-banner.is-confirmed { flex-wrap: nowrap; }
+  .wd-race-banner.is-confirmed .wd-race-actions { width: auto; }
+}
+
+/* Event page */
+.local-race-event-open .local-race-list { display: none; }
+.local-race-event-view { display: none; }
+.local-race-event-open .local-race-event-view { display: block; }
+.race-event-top { margin-bottom: 12px; }
+.race-event-top .btn { width: auto; }
+.race-event-heading { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.race-event-heading > svg { width: 26px; height: 26px; color: var(--accent); flex: 0 0 auto; margin-top: 2px; }
+.race-event-title { display: grid; gap: 3px; flex: 1 1 260px; min-width: 0; }
+.local-edition .race-event-title h3, .race-event-title h3 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; }
+.race-event-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+.race-event-meta { font-size: 13px; color: var(--muted); }
+.race-event-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.race-event-actions .btn { width: auto; }
+.race-event-stats { margin-top: 16px; }
+.race-event-hero, .race-event-course, .local-race-event-view > .chart-card { margin-top: 16px; }
+.race-tl { display: flex; gap: 3px; margin-top: 16px; min-height: 46px; }
+.race-tl-seg { all: unset; box-sizing: border-box; flex-basis: 0; min-width: 44px; display: grid; align-content: center; gap: 1px; padding: 6px 10px;
+  border-radius: 8px; background: var(--seg); color: #fff; cursor: pointer; overflow: hidden; }
+.race-tl-seg span { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race-tl-seg small { font-size: 11px; opacity: .9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.race-tl-seg { text-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+.race-tl-seg.is-suggested { opacity: .82; }
+.race-tl-seg:hover { filter: brightness(1.08); }
+.race-tl-seg:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.race-tl-gap { flex-basis: 0; min-width: 6px; border-radius: 4px;
+  background: repeating-linear-gradient(45deg, var(--border), var(--border) 3px, transparent 3px, transparent 6px); }
+.race-transition td { padding-top: 4px; padding-bottom: 4px; font-size: 11px; color: var(--muted); background: var(--surface2); }
+.race-event-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.race-event-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }

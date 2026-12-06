@@ -21,6 +21,24 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - New workout: mic in the text box (MediaRecorder webm, 3:00 cap, level meter, ⌘↩ sends); Mac dictation hint without an OpenAI key. Microphone is the only permission, app-page audio only; mac entitlement + usage string.
 - AI notes (off by default): Overview, Training Load, workout detail. Page sends numbers and exercise names only; validated in main; cached by facts hash; ⋯ menu.
 - **Gotcha**: the preload-key guard in `ai.spec.mjs` rejects names matching `request`, so the mic bridge is `allowMicrophone`. `.local-ai-mic:hover:not(:disabled)` outranks `.is-recording`, so the recording style repeats the hover selector.
+## 2026-12-05 — Exercise details with technique (desktop)
+- New `js/local-exercise-guide.js` + `.css` (desktop-only, injected by `prepare.mjs`): each Set Breakdown exercise gets a **Details** toggle (MutationObserver on `#wd-content`) that expands an inline panel with history (from `allWorkouts` via `analyticsExerciseKey`) and an Everkinetic technique guide. A first version used a modal `<dialog>`; replaced by the inline panel on feedback (felt detached). Strength Progress gets `#progress-technique` after `#progress-stats` (wraps `renderProgressChart`).
+- Data: `desktop/build-exercise-guide.mjs` turns a pinned Everkinetic checkout into `desktop/exercise-guide/{data.js,LICENSE.md,img/NNNN-[12].webp}` (288 guides, plain text only, WebP re-encoded under 60 KB). Lazy-loaded with a script tag on first open. `local:guide:page` IPC opens only the licence/source URLs.
+- Matcher: token sets with phrase rewrites (rdl, ohp, pulldown...), a modifier list (a guide that adds a variation is rejected), niche-implement and posture guards (no seated guide for a standing press), explicit aliases/blocks. Real library: 49 of 140 names, 711 of 1098 exercise entries.
+- Gotcha: the Write tool turned `\uXXXX` regex escapes into literal characters (U+2028 broke the script); build such strings with an escaped backslash.
+- Gotcha: a `<dialog>`'s `close` event fires a task after `close()`; reopening quickly let the old event wipe the new content (moot now that the panel is inline, but true for any dialog).
+- Gotcha: Everkinetic's per-exercise `relaxation`/`tension` PNGs are tight crops (the deadlift loses feet and plates); `src/images-web/<slug>-1/-2.png` are the full drawings (236 of 289), so the build prefers them. Neither set has a reliable start/end order (bench web-1 is bar-at-chest, deadlift web-1 is standing), so the UI shows no Start/End labels. Pairs whose shapes differ by ≥0.25 aspect get `side: true` and show side by side instead of cross-fading.
+- Gotcha: wrangler serves the whole repo, so `.assetsignore` lists `desktop/exercise-guide/` to keep the 5 MB bundle off the hosted site.
+
+## 2026-12-05 — Races & Competitions (desktop)
+- New `js/local-races.js` + `.css` (desktop-only, injected by `prepare.mjs`): race detector, Races & Competitions page (sidebar, after All Workouts), and a race row above Session effort in the workout detail (wraps `_buildEffortCard`).
+- Marks: `race_annotations` preference `{ "<source>:<id>": "race" | "not_race" }`, validated in `store.cjs`, merged on restore. Suggestions only count once confirmed; PBs use confirmed races only.
+- `providers.cjs` now keeps the race flag (Strava `workout_type` 1/11, Garmin `eventType.typeKey === 'race'` → 1). Older stored rows don't have it until re-imported.
+- Events: `collect()` groups confirmed/suggested rows by `day:kind`; other same-day workouts join as suggestions. Multisport time is start-to-finish when every gap is under 1 h. Event page replaces the list inside `#tab-races`.
+- Routes: new `js/workout-route.js` (polyline decode, Mercator SVG, colour buckets). Strava `latlng`/`distance` streams and polylines are now kept (desktop only, full data by user choice); `route_requested` marks recordings fetched with the route so older caches refresh once.
+- Workout view: race control is a header toggle (`#local-race-toggle`, next to Edit / Repeat, wraps `openWorkoutDetail`); a slim banner leads the view only for suggestions and multi-workout events (wraps `BarbellisticsWorkoutSources.detail`). Plain workouts show no race card.
+- Gotcha: never make a table `<td>` `display:flex` (status buttons overflowed the card); use an inner wrapper.
+- Gotcha: tuned on the real library (46 → 34 suggestions); training phrases (`post-Hyrox`, `next week duathlon`, `half the time`, `Metcon finisher`) are explicit exclusions in the tests.
 
 ## 2026-12-05 — Hybrid balance inside the HIIT tab (desktop)
 - `js/local-sports.js` moves `#hybrid-section` to the end of `#tab-hiit` with a visible "Hybrid balance" heading; the HIIT render also calls `renderHybridSection()`. The Hybrid Balance nav entry is gone and a `switchTab` wrapper sends `cardio` to `hiit`, so old links still land.

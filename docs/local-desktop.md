@@ -15,6 +15,34 @@ and the credentials required by each provider.
   weight, and open the source workout. Choose all time or the last 90 days,
   independently of the toolbar period. These are weighted work sets with known
   lb/kg units, not estimated rep maxes; existing 1RM records stay below.
+- **Races & Competitions**: mark any workout as a race with the flag toggle in its header; suggestions appear as a banner at the top of the workout. The page lists
+  confirmed and suggested races across all history (not the toolbar period): timed races with
+  distance, elapsed time, pace, heart rate and effort, competitions with top lifts, and running
+  personal bests (5K, 10K, half, marathon) from confirmed races only. Suggestions come from
+  activity names in English and French ("Paris Marathon", "15km du Mont Saint Hilaire",
+  "CrossFit Open 26.1", "HYROX") and from Strava/Garmin race flags kept on new syncs; training
+  names such as "race pace" or "post-Hyrox" are skipped. Same-day workouts of the same kind are
+  grouped into one event (a triathlon's swim, bike and run; a CrossFit competition's WODs) and
+  suggested together; a multi-workout event opens its own page with totals, a timeline with
+  transitions (T1/T2), the combined course map and per-workout add/remove controls. Marks are
+  stored in the `race_annotations` preference (`race` / `not_race` per recording) and travel
+  with backups.
+- **GPS route maps**: Strava workouts show their full route in the workout view, drawn locally
+  as SVG (no map tiles), coloured by pace, heart rate or elevation and linked to the chart.
+- **Exercise details**: every exercise in a workout's Set Breakdown has a **Details** button
+  (clicking the name works too) that opens a panel inside the workout, no popup: your history
+  for it (best e1RM vs this workout, heaviest set, sessions, last done, e1RM trend, recent
+  sessions that open on click) next to a
+  technique guide: steps, form tips, muscles and two drawings of the movement that
+  cross-fade (side by side with reduced motion, or when the two drawings differ in shape). Bodyweight lifts show reps instead of load. Strength
+  Progress shows the same technique card for the selected exercise, between the stats
+  and the trend chart. Guides come
+  from [Everkinetic](https://github.com/everkinetic/data) (CC BY-SA 4.0), bundled in
+  `desktop/exercise-guide/` and loaded the first time a guide is shown; nothing is fetched. A
+  barbell guide shown for a dumbbell lift says so; names with no close match (standing
+  overhead press, hip thrust, kipping and ring work, Olympic lifts) show history only.
+  Rebuild with `node desktop/build-exercise-guide.mjs <checkout>` (instructions at the top
+  of the script; needs `cwebp`). `.assetsignore` keeps the bundle out of the hosted site.
 - Read-only Hevy, Liftosaur, Strava and official Garmin Personal API connections.
   See [provider setup, requirements and limits](local-integrations.md).
 - Liftosaur JSON/history-text import and Strong CSV import (choose lb or kg).
@@ -468,7 +496,7 @@ Native dialogs choose backup paths, and restore tokens are single-use. Inline
 handlers remain temporarily to preserve the existing app; they do not receive
 Node access. Desktop AI, release-check and workout-provider modules make outbound HTTPS requests
 to fixed official endpoints; redirects are not followed. Setup help opens fixed
-provider pages, and Strava authorization opens its fixed official OAuth endpoint
+provider pages, the exercise guide opens only the CC BY-SA licence and Everkinetic source pages, and Strava authorization opens its fixed official OAuth endpoint
 in the system browser. Updates only open exact matching downloads from the
 official repository; no renderer-supplied URL or executable is accepted. The database is
 never replaced automatically if a future schema version is encountered.

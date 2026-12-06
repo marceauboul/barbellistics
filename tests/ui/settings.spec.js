@@ -74,17 +74,20 @@ test('desktop connection and AI fields indicate saved keys without receiving a s
     window.providerStates = [{ provider: 'hevy', connected: true, lastSync: Date.now() }];
     window.barbellisticsLocal = {
       getProviderStatus: async () => window.providerStates,
-      getAIStatus: async () => ({ configured: true, modelLabel: 'Claude' }),
+      getAIStatus: async () => ({ configured: true, active: 'claude', provider: 'Claude', modelLabel: 'Claude Sonnet 4.6', notes: false, transcribe: false,
+        providers: [{ id: 'claude', name: 'Claude', configured: true, modelLabel: 'Claude Sonnet 4.6' }, { id: 'openai', name: 'OpenAI', configured: false }, { id: 'chatgpt', name: 'ChatGPT', configured: false }] }),
       getUpdateStatus: async () => ({ phase: 'current', version: '0.2.1' }),
       onUpdateState: () => {},
     };
     window.BarbellisticsLocalUI = { showError: error => { throw error; } };
     const updateNav = document.createElement('div'); updateNav.id = 'desktop-settings-nav'; document.body.append(updateNav);
   });
+  // The desktop loads the sync coordinator before the connection cards, which subscribe to it.
+  await page.addScriptTag({ url: '/js/local-sync.js' });
   await page.addScriptTag({ url: '/js/local-integrations.js' });
   await page.addScriptTag({ url: '/js/local-ai.js' });
   await page.addScriptTag({ url: '/js/local-updates.js' });
-  await page.evaluate(() => { BarbellisticsLocalIntegrations.setup(); BarbellisticsLocalAI.setup(); BarbellisticsLocalUpdates.setup(); });
+  await page.evaluate(async () => { BarbellisticsLocalIntegrations.setup(); BarbellisticsLocalAI.setup(); BarbellisticsLocalUpdates.setup(); await BarbellisticsLocalIntegrations.refreshStatus(); });
   const card = page.locator('#local-provider-hevy');
   await expect(card.locator('[data-status]')).toHaveText('Synced');
   await expect(card.locator('input[type="password"]')).toHaveAttribute('placeholder', '••••••••••••');
@@ -98,7 +101,11 @@ test('desktop connection and AI fields indicate saved keys without receiving a s
   await page.locator('.settings-sidebar-item[data-section="ai"]').click();
   await expect(page.locator('#settings-ai')).toBeVisible();
   await expect(page.locator('.settings-sidebar-item[data-section="ai"]')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#local-ai-key')).toHaveAttribute('placeholder', '••••••••••••');
+  // A saved key shows as "In use" with its actions; the key itself never comes back to the page.
+  await expect(page.locator('#local-ai-pill')).toHaveText('In use');
+  await expect(page.locator('#local-ai-key-form')).toBeHidden();
+  await page.locator('#local-ai-replace').click();
+  await expect(page.locator('#local-ai-key')).toBeVisible();
   await expect(page.locator('#local-ai-key')).toHaveValue('');
   const updates = page.locator('.settings-sidebar-item').filter({ hasText: /^Updates\b/ });
   await updates.click();

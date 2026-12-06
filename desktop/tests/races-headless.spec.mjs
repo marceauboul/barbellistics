@@ -1,0 +1,148 @@
+import { test, expect } from '@playwright/test';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+// Saved library (not sample mode), so race marks go through savePreferences like the real app.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
+    const strava = (id, name, daysAgo, extra) => ({ id, start_date:day(daysAgo), name, type:'Run', sport_type:'Run', elapsed_time:3000, moving_time:2950, distance:10050, average_heartrate:171, ...extra });
+    const raceDay = new Date(); raceDay.setDate(raceDay.getDate() - 100); raceDay.setHours(7, 0, 0, 0);
+    const leg = (id, name, minutes, type, distance, elapsed, extra) => ({ id, start_date:new Date(+raceDay + minutes * 60000).toISOString(), name, type, sport_type:type,
+      elapsed_time:elapsed, moving_time:elapsed, distance, average_heartrate:150, ...extra });
+    const rows = {
+      strava:[strava(1, 'Paris 10K', 40, { elapsed_time:2580 }), strava(2, 'Morning Run', 10), strava(3, '10 km de Lille', 300, { elapsed_time:2700 }),
+        strava(4, 'Race pace intervals', 5), strava(5, 'Saturday Run', 2, { workout_type:1, distance:5020, elapsed_time:1260 }),
+        leg(11, 'Ironman 70.3 Test - Swim', 0, 'Swim', 1900, 2400), leg(12, 'Ironman 70.3 Test - Bike', 45, 'Ride', 90000, 10800, { summary_polyline:'_p~iF~ps|U_ulLnnqC' }),
+        leg(13, 'Ironman 70.3 Test - Run', 230, 'Run', 21100, 7200, { summary_polyline:'_ulLnnqC_mqNvxq`@' })],
+      hevy:[{ _sourceId:'meet', date:day(60), dayName:'Powerlifting meet', duration:7200, exercises:[{ name:'Squat (Barbell)', equipment:'Barbell', sets:[{ weight:180, unit:'kg', reps:1 }] }] }],
+    };
+    window.__saved = {};
+    const preferences = { onboarding_complete:true };
+    const noop = async () => ({});
+    window.barbellisticsLocal = new Proxy({ platform:'darwin',
+      getPreferences:async () => preferences,
+      savePreferences:async value => { Object.assign(preferences, value); Object.assign(window.__saved, value); return preferences; },
+      loadWorkouts:async (source, { until } = {}) => until ? [] : structuredClone(rows[source] || []),
+      getStandards:async () => ({ strength_standards:[], age_multipliers:[] }),
+      getWindowState:async () => ({ platform:'darwin', focused:true, fullScreen:false, dark:false, appearance:'light' }),
+      getActivityDetails:async (id, kind) => kind === 'streams' ? { time:{ data:[0, 60, 120, 180] }, heartrate:{ data:[150, 155, 160, 165] },
+        velocity_smooth:{ data:[3, 3.2, 3.4, 3.1] }, distance:{ data:[0, 600, 1200, 1800] }, route_requested:true,
+        latlng:{ data:[[45.5, -73.6], [45.501, -73.601], [45.502, -73.603], [45.503, -73.604]] } } : { id, calories:500 },
+      getAIStatus:async () => ({ configured:false }), getProviderStatus:async () => [], getUpdateStatus:async () => ({ phase:'idle' }),
+      onWindowState:() => {}, onCommand:() => {}, onUpdateState:() => {} }, { get:(target, key) => target[key] || noop });
+  });
+  await page.setViewportSize({ width:1380, height:900 });
+  await page.goto(pathToFileURL(resolve('desktop/ui/app.html')).href);
+  await expect.poll(() => page.evaluate(() => _historyFullyLoaded)).toBe(true);
+  await page.locator('[data-desktop-nav="races"]').click();
+});
+
+test('races are suggested from names and race flags, confirmed from the table, and personal bests follow', async ({ page }) => {
+  await expect(page.locator('#desktop-toolbar-title')).toHaveText('Races & Competitions');
+  const timed = page.locator('#local-race-timed tbody tr');
+  await expect(timed).toHaveCount(4); // The three Ironman legs are one event.
+  await expect(timed.filter({ hasText:'Saturday Run' })).toContainText('Marked as a race on Strava');
+  await expect(timed.filter({ hasText:'Paris 10K' })).toContainText('Suggested');
+  await expect(page.locator('#local-race-timed')).not.toContainText('Morning Run');
+  await expect(page.locator('#local-race-timed')).not.toContainText('Race pace intervals');
+  await expect(page.locator('#local-race-comps tbody tr')).toContainText('Powerlifting meet');
+  await expect(page.locator('#local-race-comps tbody tr')).toContainText('Squat (Barbell) 180 kg × 1');
+  await expect(page.locator('#local-race-bests')).toBeHidden(); // Only confirmed races set bests.
+
+  await page.getByRole('button', { name:'Confirm Paris 10K as a race' }).click();
+  await expect(timed.filter({ hasText:'Paris 10K' })).toContainText('Confirmed');
+  await expect(timed.filter({ hasText:'Paris 10K' })).toContainText('43:00');
+  await expect(timed.filter({ hasText:'Paris 10K' })).toContainText('4:17 /km');
+  expect(Object.values(await page.evaluate(() => window.__saved.race_annotations))).toEqual(['race']);
+  await expect(page.locator('#local-race-bests')).toBeVisible();
+  await expect(page.locator('.local-race-best')).toContainText('10K');
+  await expect(page.locator('.local-race-best')).toContainText('43:00');
+
+  await page.getByRole('button', { name:'10 km de Lille is not a race' }).click();
+  await expect(page.locator('#local-race-timed')).not.toContainText('10 km de Lille');
+  await page.getByRole('combobox', { name:'Show', exact:true }).selectOption('confirmed');
+  await expect(timed).toHaveCount(1);
+  await expect(page.locator('#local-race-stats')).toContainText('To review');
+});
+
+test('a workout is marked as a race from the header toggle and appears on the page', async ({ page }) => {
+  await page.locator('[data-desktop-nav="workouts"]').click();
+  await page.locator('.workout-header').filter({ hasText:'Morning Run' }).first().click();
+  const toggle = page.locator('#local-race-toggle');
+  await expect(toggle).toHaveAccessibleName('Race');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toContainText('Mark race');
+  await expect(page.locator('#local-race-panel')).toHaveCount(0); // Plain workouts get no banner.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-desktop-nav="races"]').click();
+  await expect(page.locator('#local-race-timed tbody tr').filter({ hasText:'Morning Run' })).toContainText('Confirmed');
+  await page.locator('#local-race-timed').getByRole('button', { name:'Morning Run', exact:true }).click();
+  await expect(page.locator('#wd-title')).toHaveText('Morning Run');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a suggested race leads the workout view and is confirmed or dismissed there', async ({ page }) => {
+  await page.locator('#local-race-timed').getByRole('button', { name:'Paris 10K', exact:true }).click();
+  const panel = page.locator('#local-race-panel');
+  await expect(panel).toContainText('Looks like a race');
+  await expect(panel).toContainText('“10k” in the name');
+  // The banner is the first thing in the workout view.
+  expect(await page.evaluate(() => document.getElementById('wd-content').firstElementChild?.id)).toBe('local-race-panel');
+  await panel.getByRole('button', { name:'Not a race' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('#local-race-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#local-race-toggle').click();
+  await expect(page.locator('#local-race-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#local-race-panel')).toHaveCount(0);
+});
+
+test('same-day legs are one event with its own page, timeline, transitions and course map', async ({ page }) => {
+  const row = page.locator('#local-race-timed tbody tr').filter({ hasText:'Ironman 70.3 Test' });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('3 workouts');
+  await expect(row).toContainText('Triathlon');
+  await expect(row).toContainText('113 km');
+  await expect(row).toContainText('5:50:00'); // Start to finish: 40 + 5 + 180 + 5 + 120 minutes.
+  await page.locator('#local-race-timed').getByRole('button', { name:'Ironman 70.3 Test', exact:true }).click();
+  const view = page.locator('#local-race-event');
+  await expect(view.getByRole('heading', { name:'Ironman 70.3 Test' })).toBeVisible();
+  await expect(page.locator('.local-race-list')).toBeHidden();
+  await expect(view.locator('.race-tl-seg')).toHaveCount(3);
+  await expect(view.locator('.race-tl-gap')).toHaveCount(2);
+  await expect(view.locator('.race-transition')).toHaveText(['T1 · 5:00', 'T2 · 5:00']);
+  await expect(view).toContainText('Start to finish, transitions included');
+  await expect(view.locator('.race-event-course')).toBeVisible();
+  await expect(view.locator('.race-event-legend')).toContainText('Bike');
+  await expect(view.locator('.race-event-legend')).toContainText('Run');
+  await view.getByRole('button', { name:'Confirm race' }).click();
+  await expect(view).toContainText('Confirmed');
+  expect(Object.values(await page.evaluate(() => window.__saved.race_annotations))).toEqual(['race', 'race', 'race']);
+  await view.getByRole('button', { name:'Remove Ironman 70.3 Test - Swim from this event' }).click();
+  await expect(view.locator('.race-tl-seg')).toHaveCount(2);
+  await view.getByRole('button', { name:'‹ All races' }).click();
+  await expect(page.locator('.local-race-list')).toBeVisible();
+  await expect(row).toContainText('2 workouts');
+});
+
+test('the workout view draws the GPS route, coloured by pace and linked to the chart', async ({ page }) => {
+  await page.locator('#local-race-timed').getByRole('button', { name:'Ironman 70.3 Test', exact:true }).click();
+  await page.locator('#local-race-event').getByRole('button', { name:'Ironman 70.3 Test - Run', exact:true }).click();
+  await expect(page.locator('#local-race-panel')).toContainText('Looks like a race');
+  await expect(page.locator('#local-race-panel').getByRole('button', { name:'View event' })).toBeVisible();
+  const route = page.locator('.wd-route');
+  await expect(route.locator('svg.route-svg')).toBeVisible({ timeout:10000 });
+  await expect(route.getByRole('button', { name:'Pace' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(route.locator('.wd-route-legend')).toContainText('/km');
+  await expect(route.locator('.route-mark')).toHaveCount(1); // 1 km mark.
+  const finish = await route.locator('.route-finish').boundingBox();
+  await page.mouse.move(finish.x + finish.width / 2, finish.y + finish.height / 2);
+  await expect(route.locator('.wd-route-tip')).toContainText('3:00 elapsed');
+  await expect(route.locator('.wd-route-tip')).toContainText('165 bpm');
+  await route.getByRole('button', { name:'Heart rate' }).click();
+  await expect(route.locator('.wd-route-legend')).toContainText('bpm');
+});

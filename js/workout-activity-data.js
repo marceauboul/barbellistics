@@ -4,7 +4,7 @@
   const keys = ['heartrate', 'velocity_smooth', 'altitude', 'watts', 'cadence'];
   function recording(raw = {}) {
     const time = raw.time?.data;
-    if (!Array.isArray(time) || time.length > 200000 || time.some((t, i) => typeof t !== 'number' || !Number.isFinite(t) || t < 0 || (i && t <= time[i - 1]))) return { time:[], series:{} };
+    if (!Array.isArray(time) || time.length > 200000 || time.some((t, i) => typeof t !== 'number' || !Number.isFinite(t) || t < 0 || (i && t <= time[i - 1]))) return { time:[], series:{}, latlng:null, distance:null };
     const series = {};
     for (const key of keys) {
       const values = raw[key]?.data;
@@ -15,7 +15,13 @@
         return key === 'altitude' || value >= 0 ? value : null;
       });
     }
-    return { time, series };
+    // GPS route and cumulative distance, aligned with time (desktop recordings only).
+    const route = raw.latlng?.data;
+    const latlng = Array.isArray(route) && route.length === time.length
+      ? route.map(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && Number.isFinite(v)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 ? p : null) : null;
+    const meters = raw.distance?.data;
+    const distance = Array.isArray(meters) && meters.length === time.length ? meters.map(v => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null) : null;
+    return { time, series, latlng, distance };
   }
   function zones(data, maxHr) {
     if (!Number.isFinite(maxHr) || maxHr < 80 || maxHr > 240 || !data.series.heartrate) return null;

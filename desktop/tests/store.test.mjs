@@ -50,6 +50,18 @@ test('effort annotations survive backups and reject invalid scores', t => {
   assert.deepEqual(store.getPreferences().effort_annotations, { ...annotations, 'strava:two':{ focus:'cardio', rating:4 } });
 });
 
+test('race marks survive backups, merge on restore and reject anything but race or not_race', t => {
+  const { store } = setup(t);
+  store.savePreferences({ race_annotations:{ 'strava:1':'race', 'hevy:2':'not_race' } });
+  assert.deepEqual(store.exportData().preferences.race_annotations, { 'strava:1':'race', 'hevy:2':'not_race' });
+  assert.throws(() => store.savePreferences({ race_annotations:{ 'strava:1':true } }), /Invalid race mark/);
+  assert.throws(() => store.savePreferences({ race_annotations:{ 'other:1':'race' } }), /Invalid race mark/);
+  assert.throws(() => store.savePreferences({ race_annotations:['strava:1'] }), /Invalid race marks/);
+  const incoming = parseBackup(JSON.stringify({ _meta:{ service:'Barbellistics', format_version:'local-1' }, workouts:[], preferences:{ race_annotations:{ 'garmin:3':'race' } } }));
+  store.restore(incoming, 'merge');
+  assert.deepEqual(store.getPreferences().race_annotations, { 'strava:1':'race', 'hevy:2':'not_race', 'garmin:3':'race' });
+});
+
 test('reimport updates matching source IDs, preserves other sources, and filters dates', t => {
   const { store } = setup(t);
   store.saveWorkouts('hevy', [workout('one'), workout('old', '2020-01-01')]);
