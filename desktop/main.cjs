@@ -111,6 +111,7 @@ function installHandlers() {
   register('local:updates:releases', () => updates.openReleases());
   register('local:providers:status', () => providers.status());
   register('local:providers:activity-details', (id, kind) => providers.activityDetails(id, kind));
+  register('local:providers:garmin-route', id => providers.garminRoute(id));
   register('local:providers:connect', (name, input) => providers.connect(name, input));
   register('local:providers:prepare', (name, mode) => providers.prepare(name, mode));
   register('local:providers:commit', (name, ticket, workouts) => providers.commit(name, ticket, workouts));

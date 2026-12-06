@@ -159,7 +159,12 @@
     finally { pending.delete(key); }
   }
   function section(w) {
-    if (!/^\d{1,20}$/.test(String(w.stravaId || ''))) return w.garminId ? '<section class="wd-section wd-recording"><h3>Heart-rate recording</h3><p class="wd-recording-note">Garmin summary imported. A timeline needs the individual readings; connect and sync the same recording through Strava to display it here.</p></section>' : '';
+    if (!/^\d{1,20}$/.test(String(w.stravaId || ''))) {
+      if (!w.garminId) return '';
+      const timeline = '<p class="wd-recording-note">Garmin summary imported. A heart-rate timeline needs the individual readings; connect and sync the same recording through Strava to display it here.</p>';
+      if (!_local?.getGarminRoute || !/^\d{1,20}$/.test(String(w.garminId)) || !mayHaveGps(w)) return `<section class="wd-section wd-recording"><h3>Heart-rate recording</h3>${timeline}</section>`;
+      return `<section class="wd-section wd-recording" id="wd-recording" data-garmin-only><div class="wd-recording-heading"><div><h3>Workout recording</h3><p class="wd-recording-note">Garmin · route read once from the original file</p></div><span class="wd-recording-source">GARMIN</span></div><p class="wd-recording-status" role="status" aria-live="polite">Loading saved route…</p><div data-recording-map></div>${timeline}</section>`;
+    }
     return `<section class="wd-section wd-recording" id="wd-recording"><div class="wd-recording-heading"><div><h3>Workout recording</h3><p class="wd-recording-note">Strava${w.garminId ? ' · linked Garmin activity' : ''} · readings over elapsed time</p></div><span class="wd-recording-source">STRAVA</span></div><p class="wd-recording-status" role="status" aria-live="polite">Loading saved recording…</p><div data-recording-map></div><div data-recording-chart></div><div data-recording-zones></div><div data-recording-summary></div></section>`;
   }
   function stop() {
@@ -244,13 +249,19 @@
   }
   function chartBlur() { if (!chart) return; chart.setActiveElements([]); chart.tooltip.setActiveElements([], { x:0, y:0 }); chart.update('none'); }
   // The route, coloured by pace, heart rate or elevation; hovering it moves the chart and back.
-  function routeView(root, data) {
+  function routeView(root, data, { source = '', fallback = true } = {}) {
     const container = root.querySelector('[data-recording-map]'), route = window.BarbellisticsWorkoutRoute;
     routeLink = null;
     if (!container || !route) return;
     const fromStream = !!data.latlng?.some(Boolean);
     const points = fromStream ? data.latlng : route.decode(currentWorkout?.stravaData?.summary_polyline);
-    if (points.filter(Boolean).length < 2) { container.replaceChildren(); return; }
+    if (points.filter(Boolean).length < 2) {
+      container.replaceChildren();
+      // Strava has no GPS for it: a Garmin recording of the same workout (or one around it) may.
+      const owner = scope(), marker = current, w = currentWorkout;
+      if (fallback && w) garminRouteView(root, w, () => current === marker && root.isConnected && scope() === owner && currentWorkout === w);
+      return;
+    }
     const type = currentWorkout?.stravaType || currentWorkout?.stravaData?.sport_type || '';
     const pace = /Run|Walk|Hike/.test(type);
     const has = key => fromStream && data.series[key]?.some(v => v != null);
@@ -259,7 +270,7 @@
     const total = data.distance ? Math.max(0, ...data.distance.filter(v => v != null)) : 0;
     const step = total <= 25000 ? 1000 : total <= 100000 ? 5000 : 10000;
     const marks = route.distanceMarks(data.distance, step).map(m => ({ track:0, index:m.index, label:m.value / 1000 }));
-    container.innerHTML = `<div class="wd-route"><div class="wd-route-head"><span class="wd-route-title">Route${fromStream ? '' : ' overview'}</span>${modes.length > 1 ? `<div class="wd-recording-tabs" role="group" aria-label="Colour the route by">${modes.map(([key, label], i) => `<button type="button" class="btn-outline${i === 0 ? ' selected' : ''}" data-route-mode="${key}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>` : ''}</div><div class="wd-route-canvas"></div><div class="wd-route-legend"></div><p class="wd-route-tip" aria-live="polite"></p></div>`;
+    container.innerHTML = `<div class="wd-route"><div class="wd-route-head"><span class="wd-route-title">Route${fromStream ? '' : ' overview'}${source ? ` · ${esc(source)}` : ''}</span>${modes.length > 1 ? `<div class="wd-recording-tabs" role="group" aria-label="Colour the route by">${modes.map(([key, label], i) => `<button type="button" class="btn-outline${i === 0 ? ' selected' : ''}" data-route-mode="${key}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>` : ''}</div><div class="wd-route-canvas"></div><div class="wd-route-legend"></div><p class="wd-route-tip" aria-live="polite"></p></div>`;
     const canvas = container.querySelector('.wd-route-canvas'), legend = container.querySelector('.wd-route-legend'), tip = container.querySelector('.wd-route-tip');
     let map = null;
     const describe = i => [data.time[i] != null ? `${clock(data.time[i])} elapsed` : '', data.distance?.[i] != null ? `${(data.distance[i] / 1000).toFixed(2)} km` : '',
@@ -353,6 +364,12 @@
     const active = () => current === marker && root.isConnected && scope() === owner;
     const status = root.querySelector('.wd-recording-status'), summary = root.querySelector('[data-recording-summary]');
     if (!owner) { status.textContent = 'Sample activity: connect your own Strava account to load recorded readings.'; return; }
+    if (root.hasAttribute('data-garmin-only')) {
+      garminRouteView(root, w, active).then(shown => {
+        if (active()) status.textContent = shown ? 'Route from your Garmin recording · saved on this computer, reopening uses no requests' : '';
+      });
+      return;
+    }
     const id = String(w.stravaId);
     root.dataset.activityId = id;
     const extra = document.createElement('button'); extra.type = 'button'; extra.className = 'btn-outline wd-recording-load'; extra.textContent = 'Load splits & extra stats'; summary.append(extra);
@@ -403,5 +420,100 @@
     const overview = w?.stravaData?.summary_polyline || w?.summary_polyline;
     return overview && route ? route.decode(overview) : null;
   }
-  window.BarbellisticsWorkoutActivity = { section, mount, stop, observeResponse, savedRoute };
+  // A Garmin activity's GPS track with times (Unix seconds), read once from its original file
+  // by the desktop app and kept with the other saved recordings. { fetch:false } never asks Garmin.
+  function sanitizeTimedRoute(value) {
+    const time = value?.time?.data, points = value?.latlng?.data;
+    if (!Array.isArray(time) || !Array.isArray(points) || time.length !== points.length || points.length > 200000) throw new Error('Garmin returned an unreadable route.');
+    const valid = (t, p) => typeof t === 'number' && Number.isFinite(t) && Array.isArray(p) && p.length === 2
+      && p.every(v => typeof v === 'number' && Number.isFinite(v)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180;
+    const result = { time:{ data:[] }, latlng:{ data:[] }, route_requested:true };
+    time.forEach((t, i) => { if (valid(t, points[i])) { result.time.data.push(t); result.latlng.data.push([points[i][0], points[i][1]]); } });
+    return result;
+  }
+  // Garmin recordings that can supply this workout's GPS: its own Garmin copy first, then
+  // any Garmin activity whose time span covers it (a multisport activity around a leg),
+  // shortest first.
+  const startSeconds = w => new Date(w?.date ?? w?.start_date).getTime() / 1000;
+  const elapsedOf = w => [w?.stravaData?.elapsed_time, w?.elapsedTime, w?.duration, w?.movingTime].find(v => typeof v === 'number' && Number.isFinite(v) && v > 0) || 0;
+  // Indoor and gym sessions never have GPS: no point asking Garmin for their file.
+  const INDOOR = /virtual|indoor|treadmill|trainer|lap_swimming|strength|weight ?training|yoga|pilates|hiit|high ?intensity|crossfit|breathwork|fitness_equipment|elliptical|stair/i;
+  const mayHaveGps = w => !w?.stravaData?.trainer && !INDOOR.test([w?.stravaData?.sport_type, w?.stravaData?.type, w?.stravaType, w?.garminType, w?.stravaData?.garminType].filter(Boolean).join(' '));
+  function garminCandidates(w) {
+    if (!_local?.getGarminRoute || typeof allWorkouts === 'undefined' || !mayHaveGps(w)) return [];
+    const own = /^\d{1,20}$/.test(String(w?.garminId ?? '')) ? [w] : [];
+    const from = startSeconds(w), to = from + elapsedOf(w);
+    if (!Number.isFinite(from)) return own;
+    const covering = allWorkouts.filter(other => other !== w && /^\d{1,20}$/.test(String(other?.garminId ?? '')) && String(other.garminId) !== String(w?.garminId)
+      && startSeconds(other) <= from + 120 && startSeconds(other) + elapsedOf(other) >= to - 120)
+      .sort((a, b) => elapsedOf(a) - elapsedOf(b));
+    return [...own, ...covering];
+  }
+  const haversine = (a, b) => {
+    const rad = Math.PI / 180, dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+    return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
+  };
+  // The part of a timed Garmin route inside this workout, as route-view data (elapsed seconds
+  // from the workout's start, distance along the track). A workout's own copy is used whole.
+  function garminRouteData(timed, w, own) {
+    const start = startSeconds(w), end = start + elapsedOf(w);
+    const latlng = [], time = [], distance = [];
+    let total = 0;
+    timed.time.data.forEach((t, i) => {
+      if (!own && (t < start - 1 || t > end + 1)) return;
+      const point = timed.latlng.data[i];
+      if (latlng.length) total += haversine(latlng[latlng.length - 1], point);
+      latlng.push(point); time.push(Math.max(0, t - (own ? timed.time.data[0] : start))); distance.push(total);
+    });
+    return latlng.length > 1 ? { latlng, time, distance, series:{} } : null;
+  }
+  // Draws the Garmin route under the workout recording; downloads it once if needed.
+  async function garminRouteView(root, w, active) {
+    const container = root.querySelector('[data-recording-map]'), candidates = garminCandidates(w);
+    if (!container || !candidates.length) return false;
+    const note = text => { container.innerHTML = `<p class="wd-recording-note" role="status">${esc(text)}</p>`; };
+    let failure = null;
+    for (const fetch of [false, true]) {
+      for (const candidate of candidates) {
+        if (!active()) return false;
+        if (fetch) note('Loading the route from your Garmin recording…');
+        try {
+          const timed = await garminRoute(candidate, { fetch });
+          if (!active()) return false;
+          const data = timed && garminRouteData(timed, w, candidate === w);
+          if (data) { routeView(root, data, { source:candidate === w ? 'Garmin' : `Garmin · ${candidate.dayName || candidate.name || 'recording'}`, fallback:false }); return true; }
+        } catch (error) {
+          if (error.name === 'AbortError') return false;
+          console.warn('Could not load the Garmin route:', error.message);
+          failure = error;
+        }
+      }
+    }
+    if (!active()) return false;
+    if (failure) note(`Garmin route not loaded: ${failure.message}`);
+    else note(root.hasAttribute('data-garmin-only') ? 'This Garmin recording has no GPS route.' : 'No GPS route in the Strava or Garmin recording.');
+    return false;
+  }
+  async function garminRoute(w, { fetch = true } = {}) {
+    const owner = scope(), id = String(w?.garminId ?? '');
+    if (!owner || !/^\d{1,20}$/.test(id)) return null;
+    const key = `${owner}:garmin:${id}:route`;
+    const saved = await cached(key);
+    if (saved || !fetch || !_local?.getGarminRoute) return saved?.value || null;
+    if (pending.has(key)) return (await pending.get(key)).value;
+    if (failures.get(key)?.until > Date.now()) throw new Error(failures.get(key).message);
+    const job = (async () => {
+      const raw = await _local.getGarminRoute(id).catch(error => {
+        throw new Error(String(error?.message || error).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''));
+      });
+      if (scope() !== owner) throw new DOMException('Account changed', 'AbortError');
+      return remember(key, sanitizeTimedRoute(raw));
+    })();
+    pending.set(key, job);
+    try { return (await job).value; }
+    catch (error) { if (error.name !== 'AbortError') failures.set(key, { until:Date.now() + 60000, message:error.message }); throw error; }
+    finally { pending.delete(key); }
+  }
+  window.BarbellisticsWorkoutActivity = { section, mount, stop, observeResponse, savedRoute, garminRoute };
 })();

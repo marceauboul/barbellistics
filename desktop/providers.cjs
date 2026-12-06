@@ -4,6 +4,7 @@ const https = require('node:https');
 const { randomUUID } = require('node:crypto');
 const { authorizeStrava } = require('./strava-oauth.cjs');
 const stravaDetails = require('./strava-details.cjs');
+const garminRoute = require('./garmin-route.cjs');
 const PROVIDERS = ['hevy', 'liftosaur', 'strava', 'garmin'];
 const HELP = {
   hevy: 'https://developers.hevy.com/api-key', liftosaur: 'https://www.liftosaur.com/doc/api',
@@ -53,7 +54,7 @@ function credentials(name, input) {
   }
   return result;
 }
-function request(url, { headers = {}, method = 'GET', body, text = false, signal, onResponse } = {}) {
+function request(url, { headers = {}, method = 'GET', body, text = false, binary = false, maxBytes = 8 * 1024 * 1024, signal, onResponse } = {}) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) { reject(canceled()); return; }
     let done = false, timer, req;
@@ -62,7 +63,7 @@ function request(url, { headers = {}, method = 'GET', body, text = false, signal
       error ? reject(error) : resolve(value);
     };
     const abort = () => { finish(canceled()); req?.destroy(); };
-    req = https.request(url, { method, headers: { Accept: text ? '*/*' : 'application/json', 'User-Agent': 'Barbellistics-Local', ...headers,
+    req = https.request(url, { method, headers: { Accept: binary ? 'application/zip, application/x-zip-compressed, application/octet-stream' : text ? '*/*' : 'application/json', 'User-Agent': 'Barbellistics-Local', ...headers,
       ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) } : {}) } }, response => {
       onResponse?.(response.statusCode, response.headers);
       response.on('error', () => finish(new Error('Provider response was interrupted. Try again.')));
@@ -80,11 +81,11 @@ function request(url, { headers = {}, method = 'GET', body, text = false, signal
       let size = 0; const chunks = [];
       response.on('data', chunk => {
         size += chunk.length;
-        if (size > 8 * 1024 * 1024) { finish(new Error('Provider response was too large. No workouts were imported.')); response.destroy(); }
+        if (size > maxBytes) { finish(new Error(binary ? 'This activity file is too large to read.' : 'Provider response was too large. No workouts were imported.')); response.destroy(); }
         else chunks.push(chunk);
       });
       response.on('end', () => {
-        try { const value = Buffer.concat(chunks).toString('utf8'); finish(null, text ? value.trim() : JSON.parse(value)); }
+        try { const bytes = Buffer.concat(chunks); if (binary) { finish(null, bytes); return; } const value = bytes.toString('utf8'); finish(null, text ? value.trim() : JSON.parse(value)); }
         catch { finish(new Error('Provider returned an unreadable response. No workouts were imported.')); }
       });
     });
@@ -257,15 +258,34 @@ class WorkoutProviders {
       }
     });
   }
+  // A short-lived bearer token from the saved personal key; never stored.
+  async garminSession(saved, signal) {
+    const base = `https://personal.connectapi.garmin.${saved.region === 'china' ? 'cn' : 'com'}`;
+    const token = await this.request(`${base}/personalapitoken-service/personal-api/personal-api-key/token`, { method:'POST', signal, text:true, headers:{ Authorization:`ApiKey ${saved.key}` } });
+    return { base, headers: { Authorization:`Bearer ${secret(token, 'Garmin access token')}` } };
+  }
+  // GPS track of a saved Garmin activity, read from its original file (the Personal API has
+  // no route endpoint). Only times and coordinates are returned; the file is not kept.
+  async garminRoute(id) {
+    if (!/^\d{1,20}$/.test(String(id))) throw new Error('Choose a saved Garmin workout.');
+    if (!this.store.loadWorkouts('garmin').some(row => String(row._sourceId ?? row.id) === String(id))) throw new Error('This Garmin workout is no longer saved.');
+    if (!this.vaults.garmin.configured()) throw new Error('Connect Garmin in Settings to load this route.');
+    return this.operation('garmin', async signal => {
+      const saved = await this.vaults.garmin.read();
+      const { base, headers } = await this.garminSession(saved, signal);
+      let file;
+      try { file = await this.request(`${base}/download-service/files/activity/${id}`, { headers, signal, binary:true, maxBytes:25 * 1024 * 1024 }); }
+      catch (error) { if (error.status === 404) return { latlng:{ data:[] }, time:{ data:[] }, route_requested:true }; throw error; }
+      return garminRoute.routeFromDownload(file);
+    }, 'route');
+  }
   async fetch(name, saved, signal, test = false, { after = null } = {}) {
     let headers, base;
     if (name === 'strava') {
       await this.stravaToken(saved, signal, test);
       base = 'https://www.strava.com/api/v3/athlete/activities'; headers = { Authorization: `Bearer ${saved.accessToken}` };
     } else if (name === 'garmin') {
-      base = `https://personal.connectapi.garmin.${saved.region === 'china' ? 'cn' : 'com'}`;
-      const token = await this.request(`${base}/personalapitoken-service/personal-api/personal-api-key/token`, { method:'POST', signal, text:true, headers:{ Authorization:`ApiKey ${saved.key}` } });
-      headers = { Authorization:`Bearer ${secret(token, 'Garmin access token')}` };
+      ({ base, headers } = await this.garminSession(saved, signal));
       base += '/activitylist-service/activities/search/activities';
     } else if (name === 'hevy') { base = 'https://api.hevyapp.com/v1/workouts'; headers = { 'api-key': saved.key }; }
     else { base = 'https://www.liftosaur.com/api/v1/history'; headers = { Authorization:`Bearer ${saved.key}` }; }

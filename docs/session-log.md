@@ -346,3 +346,11 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - Download links point to `releases/latest` with the asset name pattern, so they no longer go stale each release; `docs/desktop-updates.md` and `docs/local-desktop.md` updated to match.
 - GitHub About description and topics changed to the local app.
 - Gotcha: screenshots come from **Try sample data** in a temp profile (`BARBELLISTICS_TEST_DATA_DIR`), never the real library, since the README is public. Sample data has no races or Strava recordings, so those pages make weak shots.
+
+## 2026-12-06 — Race course maps: Garmin GPS fills legs without a route
+- Garmin's Personal API has no route endpoint; the only GPS source is `download-service/files/activity/{id}` (original ZIP with one FIT file). New `desktop/garmin-route.cjs` unzips it (central directory, deflate or stored) and reads record messages (timestamp, position_lat/long; compressed timestamps, both endiannesses, developer fields skipped). Only times and coordinates cross the bridge; the file is never saved.
+- `providers.garminRoute(id)` accepts saved Garmin IDs only; the renderer caches the timed route in the recordings IndexedDB under `local:garmin:<id>:route`, so each file is downloaded once (404 → cached as empty).
+- Races course map: each leg tries its own saved route, then any Garmin recording of the event (multisport parent or the leg's own Garmin copy) cut to the leg's start → start + elapsed. Every leg is now in the legend; a leg with no GPS says "no GPS" with the reason underneath.
+- **Gotcha**: V8-serialized IndexedDB blobs don't contain property names as plain strings, so `strings | grep latlng` gives false "no GPS" results. Ask the page (`indexedDB` in an Electron probe) instead. The Muskoka bike did have 11,061 GPS points.
+- **Gotcha**: copying a profile while its preview is running copies `Singleton*` locks; a second Electron on that copy quits at once until they are deleted.
+- Workout pages use the same Garmin route: a Garmin-only outdoor workout gets a "Workout recording" section with its own route, and a Strava recording without GPS falls back to its Garmin copy or the shortest Garmin activity covering its time span (route titled "Route · Garmin · <name>", still linked to Strava's chart). Indoor/gym types (`INDOOR` regex, Strava `trainer`) never trigger a download.
