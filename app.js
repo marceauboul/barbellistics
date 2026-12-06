@@ -1265,6 +1265,13 @@ const TOTAL_CLUBS = [
 
 const HIIT_LABEL_DEFAULT = 'Crossfit';
 function getHiitLabel() { return _prefs.hiit_label || HIIT_LABEL_DEFAULT; }
+// A provider activity type for display: the user's HIIT label instead of
+// "HighIntensityIntervalTraining", spaced words for the rest ("VirtualRide" → "Virtual ride").
+function activityTypeLabel(type) {
+  if (!type) return '';
+  if (type === 'HighIntensityIntervalTraining' || type === 'HIIT') return getHiitLabel();
+  return String(type).replace(/([a-z])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`);
+}
 function applyHiitLabel() {
   const label = getHiitLabel();
   document.querySelectorAll('.hiit-label').forEach(el => el.textContent = label);
@@ -3765,7 +3772,7 @@ function renderCalendar(fw) {
         }
         const hr = w.avgHeartRate ? ` · ${Math.round(w.avgHeartRate)} bpm avg` : '';
         const dist = w.distance ? ` · ${(w.distance/1000).toFixed(1)} km` : '';
-        return `${w.name||w.stravaType||'Activity'}${dist}${hr}${eff}`;
+        return `${w.name||activityTypeLabel(w.stravaType)||'Activity'}${dist}${hr}${eff}`;
       }).join('\n');
       const dayType = hasLift && (hasCardio || hasHiit) ? 'mixed' : hasLift ? 'lifting' : hasHiit ? 'hiit' : 'cardio';
       const dimDay = calTypeFilter !== 'all' && calTypeFilter !== 'rest' && calTypeFilter !== dayType;
@@ -3780,7 +3787,7 @@ function renderCalendar(fw) {
         const primaryW = ws.find(w => w.workoutType === 'weightlifting') || ws[0];
         const name = primaryW.workoutType === 'weightlifting'
           ? (primaryW.dayName || primaryW.program || 'Workout')
-          : (primaryW.name || primaryW.stravaType || 'Activity');
+          : (primaryW.name || activityTypeLabel(primaryW.stravaType) || 'Activity');
         const pVol = hasLift ? ws.reduce((a, w) => a + workoutVolume(w), 0) : 0;
         const pDur = ws.reduce((a, w) => a + (w.duration || 0), 0);
         const stat = hasLift && pVol > 0
