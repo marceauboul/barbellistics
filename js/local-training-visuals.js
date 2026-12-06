@@ -190,6 +190,52 @@
     showGroup(selection || leader);
   }
 
+  // Workout detail: the same body figure as Muscle Map, coloured by this workout's sets.
+  // Secondary muscles count half, as in the rest of the app's volume views.
+  function workoutBody(workout) {
+    const counts = summarize([workout]);
+    const value = region => region.primary + region.secondary * SECONDARY_WEIGHT;
+    const highest = Math.max(0, ...[...counts.values()].map(value));
+    if (!highest) return '';
+    const shape = selectedShape();
+    const rows = groups.map(group => ({group, region:counts.get(group)})).filter(({region}) => value(region) > 0)
+      .sort((a, b) => value(b.region) - value(a.region));
+    const list = rows.map(({group, region}) => `<li data-map-group="${group}" style="--map-width:${Math.round(100 * value(region) / highest)}%"><span class="training-map-group-name">${group}</span><span class="training-map-track"><i></i></span><span class="wd-body-count">${region.primary ? setCount(region.primary) : ''}${region.secondary ? `${region.primary ? ' · ' : ''}+${format(region.secondary)} secondary` : ''}</span></li>`).join('');
+    const figures = bodyView('Front', shape) + bodyView('Back', shape);
+    const label = rows.map(({group, region}) => `${group} ${setCount(region.primary)}${region.secondary ? `, ${format(region.secondary)} secondary` : ''}`).join('; ');
+    return `<div class="wd-section-title">Muscle Activation</div><div class="training-map wd-body-map" role="img" aria-label="Muscles worked: ${label}">
+      <div class="training-map-figures">${figures}</div><ul class="wd-body-groups" aria-hidden="true">${list}</ul></div>
+      <p class="wd-body-note">Working sets per muscle group · secondary muscles count half. Same colours as Muscle Map.</p>`;
+  }
+  function paintBody(root, workout) {
+    const counts = summarize([workout]);
+    const value = region => region.primary + region.secondary * SECONDARY_WEIGHT;
+    const highest = Math.max(1, ...[...counts.values()].map(value));
+    for (const node of root.querySelectorAll('.training-map-view [data-map-group]')) {
+      const count = value(counts.get(node.dataset.mapGroup) || {primary:0, secondary:0});
+      node.style.setProperty('--map-intensity', `${Math.round(100 * count / highest)}%`);
+      node.classList.toggle('has-sets', count > 0);
+    }
+  }
+  const sharedRadar = _renderWDRadar;
+  _renderWDRadar = function (workout) {
+    const content = document.getElementById('wd-content');
+    const markup = content && workoutBody(workout);
+    if (!markup) return sharedRadar(workout);
+    let section = content.querySelector('#wd-radar-canvas')?.closest('.wd-section');
+    if (!section) {
+      // Fewer than three groups: the shared view drew no radar, so add the section beside the volume bars.
+      const volume = [...content.querySelectorAll('.wd-section')].find(el => el.querySelector('.wd-section-title')?.textContent === 'Volume by Exercise');
+      if (!volume) return;
+      const row = document.createElement('div'); row.className = 'wd-charts-row';
+      section = document.createElement('div'); section.className = 'wd-section';
+      volume.replaceWith(row); row.append(section, volume);
+    }
+    section.classList.add('wd-body-section');
+    section.innerHTML = markup;
+    paintBody(section, workout);
+  };
+
   const renderTab = _renderForTab;
   _renderForTab = function (name, workouts) {
     if (name === 'musclemap') {
@@ -220,6 +266,8 @@
     stravaDist: 'Click a bar to open a workout from that period.',
     stravaElev: 'Click a bar to open a workout from that period.',
     stravaPace: 'Click a point to open a workout from that date.',
+    effortTrend: 'Click a bar to list that period\u2019s highest-load sessions. Click it again for the whole period.',
+    cmpRace: 'Click a day to open the workouts recorded that day.',
   };
 
   const sharedUpsert = upsertChart;

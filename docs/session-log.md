@@ -39,6 +39,15 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 - **Changes**: `js/local-benchmarks.js` (77 Girls/Heroes, WODprep levels, HYROX medians and Open levels, title parsing), `js/local-sports.js` + `.css` (suggestions, benchmark board and detail, races, record sheet, Settings), `sport_results`/`crossfit_tab`/`hyrox_tab`/`hyrox_division` prefs validated and merged in `desktop/store.cjs`. "CrossFit / HIIT" becomes "CrossFit" on desktop with HIIT charts kept below. `_records[].title` keeps each source's session name after a merge. Details in `docs/local-sports.md`.
 - **Gotcha**: merged sessions show the Garmin name ("HIIT"), so title parsing must read every record's title; "post-Hyrox" and "Hyrox simulation" must not become races; the shared dropdown has no optgroups, so groups are disabled header options.
 
+## 2026-12-05 — Desktop review pass (Overview, Training Load, Records, detail)
+- **Overview**: the sync strip is one 40px line inside the Training Summary banner (status, source chips, "+N new", Sync now; full detail kept in hidden text + `title`). Container queries drop chip times <760px, chips/result <560px, and the kicker <600px. "Training reimagined" moved directly under the KPIs. `balanceRecent()` trims Recent workouts (up to 10) to the Balance-your-wins card height. Long calendars get a range label ("Sep – Dec 2026 · 9 months earlier"), ‹ › buttons and edge fades; in windows ≤720px the nav takes its own row.
+- **Training Load**: top 5 highest-load sessions; clicking a weekly/monthly bar filters the list to that bucket (click again or "Show whole period" to reset).
+- **Workout detail**: Muscle Activation uses the Muscle Map body figure and colours (secondary = half) instead of the radar; radar stays only when no sets map.
+- **Period vs Period**: clicking a day opens that day's workouts (current period, else previous). `setCmpExerciseFilter` now keeps the period start dates.
+- **Records**: trend window toggle 1 year (52 wks, default) / All time, persisted in `bb_pr_trend_range`. Hosted stays 12 weeks.
+- **Charts/controls**: goal-line pill text vertically centred; MEV/MRV labels flip below the line near the top; every desktop select gets 30px right padding.
+- **Gotcha**: `.local-edition :is(select, input:is([type=...]))` scores (0,2,1) because `:is()` takes its most specific argument, so it silently beat `.local-edition select` (0,1,1) and reset select padding; scoped the select rule as `select:not([multiple])`.
+
 ## 2026-12-04 — Desktop UI consistency pass
 - **Goal**: one look for every text, field, chip, toggle, tile and card header across desktop tabs; same control placement everywhere.
 - **Design system** (`js/local-design-system.css`, injected last by `desktop/prepare.mjs`): tokens for 7 type sizes (page 30, section 17, card 15, sub 13, label 12, meta 11, eyebrow 10), 32px fields/buttons, 28px chips, 26px segmented toggles, 12px card radius. Module CSS files (`local-edition`, `local-overview`, `local-records`, `local-training-visuals`, `local-personalization`) now only describe layout; ~duplicated visual rules removed. Deleted unused `js/local-hybrid.css`.

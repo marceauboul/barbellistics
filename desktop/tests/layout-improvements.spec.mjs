@@ -23,7 +23,7 @@ test('desktop layouts expand and remain usable when the window narrows', async (
       return { metrics, next: document.querySelector('.athlete-overview-metrics').nextElementSibling.className };
     });
     expect(new Set(overview.metrics).size).toBe(1);
-    expect(overview.next).toContain('glance-activity');
+    expect(overview.next).toContain('glance-story');
     await page.evaluate(() => switchTab('workouts'));
     await expect(page.locator('#desktop-toolbar-title')).toBeVisible();
     await expect(page.locator('#desktop-toolbar-title')).toHaveText('All Workouts');

@@ -143,13 +143,18 @@
         if (chip) openSources(chip.dataset.syncSource);
         else if (button) Promise.resolve(act(button.dataset.syncAction)).catch(window.BarbellisticsLocalUI.showError);
       });
-      tab.prepend(strip);
+      // One line inside the Overview's Training Summary banner when it is drawn, else at the top.
+      const slot = document.getElementById('glance-sync-slot');
+      if (slot) slot.replaceWith(strip); else tab.prepend(strip);
     }
     strip.hidden = !!_usingSampleData;
     const view = describe(state);
     strip.dataset.tone = view.tone;
-    const items = view.result?.items?.length
-      ? `<ul class="sync-strip-new">${view.result.items.map(item => `<li title="${esc(item.name || 'Workout')}"><strong>${esc(item.name || 'Workout')}</strong><span>${esc(item.source)} · ${esc(new Date(item.date).toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' }))}</span></li>`).join('')}</ul>` : '';
+    const newItems = view.result?.items || [];
+    const itemLine = item => `${item.name || 'Workout'} (${item.source} · ${new Date(item.date).toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' })})`;
+    const items = newItems.length
+      ? `<ul class="sync-strip-new">${newItems.map(item => `<li><strong>${esc(item.name || 'Workout')}</strong><span>${esc(item.source)} · ${esc(new Date(item.date).toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' }))}</span></li>`).join('')}</ul>` : '';
+    const resultTitle = view.result ? [view.result.text, ...newItems.map(itemLine)].join('\n') : '';
     const hadFocus = strip.contains(document.activeElement) ? (document.activeElement.dataset.syncAction ? '[data-sync-action]' : `[data-sync-source="${document.activeElement.dataset.syncSource}"]`) : null;
     // Progress text changes every second while a sync runs. Only the parts that changed are
     // replaced, so the Cancel button (and anything focused or being clicked) stays put.
@@ -159,10 +164,12 @@
       main.innerHTML = `<span class="sync-strip-icon" aria-hidden="true">${SYNC_ICON}</span>`;
       strip.prepend(main);
     }
-    place(main, 'sync-strip-copy', `<div class="sync-strip-copy"><strong>${esc(view.title)}</strong><span>${esc(view.detail)}</span></div>`, ['sync-strip-icon']);
-    place(main, 'sync-strip-action', view.action ? `<button type="button" class="btn ${['cancel'].includes(view.action) || view.tone === 'synced' ? 'btn-secondary' : 'btn-primary'} sync-strip-action" data-sync-action="${esc(view.action)}">${view.action === 'sync' ? SYNC_ICON : ''}<span>${esc(view.actionLabel)}</span></button>` : '', ['sync-strip-copy']);
+    // One line: status, app chips, what the last sync added, action. The longer wording stays in
+    // the hover title and for screen readers.
+    place(main, 'sync-strip-copy', `<div class="sync-strip-copy" title="${esc(view.detail)}"><strong>${esc(view.title)}</strong><span class="sync-strip-detail">${esc(view.detail)}</span></div>`, ['sync-strip-icon']);
     place(strip, 'sync-strip-sources', view.sources.length ? `<ul class="sync-strip-sources" aria-label="Connected apps">${view.sources.map(s => `<li><button type="button" class="sync-source" data-tone="${esc(s.tone)}" data-sync-source="${esc(s.provider)}" title="${esc(s.title)}"><span class="sync-source-dot" aria-hidden="true"></span><strong>${esc(s.label)}</strong><span>${esc(s.text)}</span></button></li>`).join('')}</ul>` : '', ['sync-strip-main']);
-    place(strip, 'sync-strip-result', view.result ? `<div class="sync-strip-result"><p>${esc(view.result.text)}</p>${items}</div>` : '', ['sync-strip-sources', 'sync-strip-main']);
+    place(strip, 'sync-strip-result', view.result ? `<div class="sync-strip-result" title="${esc(resultTitle)}">${view.result.added ? `<span class="sync-strip-added" aria-hidden="true">+${view.result.added.toLocaleString()} new</span>` : ''}<div class="sync-strip-result-detail"><p>${esc(view.result.text)}</p>${items}</div></div>` : '', ['sync-strip-sources', 'sync-strip-main']);
+    place(strip, 'sync-strip-action', view.action ? `<button type="button" class="btn ${['cancel'].includes(view.action) || view.tone === 'synced' ? 'btn-secondary' : 'btn-primary'} sync-strip-action" data-sync-action="${esc(view.action)}">${view.action === 'sync' ? SYNC_ICON : ''}<span>${esc(view.actionLabel)}</span></button>` : '', ['sync-strip-result', 'sync-strip-sources', 'sync-strip-main']);
     strip.setAttribute('aria-busy', String(view.tone === 'syncing'));
     if (hadFocus) strip.querySelector(hadFocus)?.focus(); // Live updates must not steal keyboard focus.
   }
