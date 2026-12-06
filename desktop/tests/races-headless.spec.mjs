@@ -32,9 +32,14 @@ test.beforeEach(async ({ page }) => {
       loadWorkouts:async (source, { until } = {}) => until ? [] : structuredClone(rows[source] || []),
       getStandards:async () => ({ strength_standards:[], age_multipliers:[] }),
       getWindowState:async () => ({ platform:'darwin', focused:true, fullScreen:false, dark:false, appearance:'light' }),
+      // The swim (11) was recorded without GPS on Strava; every other recording has a route.
       getActivityDetails:async (id, kind) => kind === 'streams' ? { time:{ data:[0, 60, 120, 180] }, heartrate:{ data:[150, 155, 160, 165] },
         velocity_smooth:{ data:[3, 3.2, 3.4, 3.1] }, distance:{ data:[0, 600, 1200, 1800] }, route_requested:true,
-        latlng:{ data:[[45.5, -73.6], [45.501, -73.601], [45.502, -73.603], [45.503, -73.604]] } } : { id, calories:500 },
+        ...(String(id) === '11' ? {} : { latlng:{ data:[[45.5, -73.6], [45.501, -73.601], [45.502, -73.603], [45.503, -73.604]] } }) } : { id, calories:500 },
+      // Garmin's multisport file: GPS through the swim (the only leg without a Strava route) and into T1.
+      getGarminRoute:async id => { window.__garminRoutes = [...(window.__garminRoutes || []), id]; const t0 = +raceDay / 1000;
+        return { time:{ data:[t0 + 10, t0 + 600, t0 + 1200, t0 + 2300, t0 + 2600] }, route_requested:true,
+          latlng:{ data:[[45.40, -79.30], [45.401, -79.301], [45.402, -79.302], [45.403, -79.303], [45.6, -79.6]] } }; },
       openMapPage:async page => { window.__mapPage = page; },
       getAIStatus:async () => ({ configured:false }), getProviderStatus:async () => [], getUpdateStatus:async () => ({ phase:'idle' }),
       onWindowState:() => {}, onCommand:() => {}, onUpdateState:() => {} }, { get:(target, key) => target[key] || noop });
@@ -134,6 +139,11 @@ test('same-day legs are one event with its own page, timeline, transitions and c
   await expect(view.locator('.race-event-course')).toBeVisible();
   await expect(view.locator('.race-event-legend')).toContainText('Bike');
   await expect(view.locator('.race-event-legend')).toContainText('Run');
+  // The swim has no Strava route: it is cut from the Garmin multisport recording, read once.
+  await expect(view.locator('.race-event-legend span').filter({ hasText:'Swim' })).toHaveText('Swim');
+  await expect(view.locator('.race-event-legend .is-missing')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__garminRoutes)).toEqual(['21']);
+  await expect(view.locator('.race-event-map polyline.route-casing')).toHaveCount(3); // Swim, bike and run.
   await view.getByRole('button', { name:'Confirm race' }).click();
   await expect(view).toContainText('Confirmed');
   // The legs and the multisport activity around them are all marked.
@@ -143,6 +153,9 @@ test('same-day legs are one event with its own page, timeline, transitions and c
   await view.getByRole('button', { name:'‹ All races' }).click();
   await expect(page.locator('.local-race-list')).toBeVisible();
   await expect(row).toContainText('2 workouts');
+  await page.locator('#local-race-timed').getByRole('button', { name:'Ironman 70.3 Test', exact:true }).click();
+  await expect(view.locator('.race-event-course')).toBeVisible();
+  expect(await page.evaluate(() => window.__garminRoutes)).toEqual(['21']); // Saved locally, not downloaded again.
 });
 
 test('the workout view draws the GPS route, coloured by pace and linked to the chart', async ({ page }) => {
@@ -161,6 +174,24 @@ test('the workout view draws the GPS route, coloured by pace and linked to the c
   await expect(route.locator('.wd-route-tip')).toContainText('165 bpm');
   await route.getByRole('button', { name:'Heart rate' }).click();
   await expect(route.locator('.wd-route-legend')).toContainText('bpm');
+});
+
+test('a workout without GPS borrows the route of the Garmin recording around it, downloaded once', async ({ page }) => {
+  await page.locator('#local-race-timed').getByRole('button', { name:'Ironman 70.3 Test', exact:true }).click();
+  const view = page.locator('#local-race-event');
+  await view.getByRole('button', { name:'Ironman 70.3 Test - Swim', exact:true }).click();
+  const route = page.locator('#wd-recording .wd-route');
+  await expect(route.locator('svg.route-svg')).toBeVisible({ timeout:10000 });
+  await expect(route.locator('.wd-route-title')).toHaveText('Route · Garmin · Testville Multisport');
+  await expect(page.locator('#wd-recording [data-series="heartrate"]')).toBeVisible(); // Strava's readings stay.
+  expect(await page.evaluate(() => window.__garminRoutes)).toEqual(['21']);
+  await page.keyboard.press('Escape');
+  await view.locator('.race-event-combined').getByRole('button', { name:'Testville Multisport' }).click();
+  // A Garmin-only workout draws its own whole route, from the copy already saved.
+  await expect(page.locator('#wd-recording .wd-recording-source')).toHaveText('GARMIN');
+  await expect(page.locator('#wd-recording .wd-route-title')).toHaveText('Route · Garmin');
+  await expect(page.locator('#wd-recording .wd-recording-status')).toContainText('Route from your Garmin recording');
+  expect(await page.evaluate(() => window.__garminRoutes)).toEqual(['21']);
 });
 
 test('workout search finds every title of a combined workout and the notes', async ({ page }) => {

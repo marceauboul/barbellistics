@@ -528,35 +528,84 @@
         ${event.combined.length ? `<span class="race-event-meta race-event-combined">Also recorded as one activity, not counted twice: ${event.combined.map(row => `<button type="button" class="local-race-open" data-race-open-combined="${event.combined.indexOf(row)}">${escapeHtml(raceTitle(row.workout) || 'Workout')}</button>`).join(', ')}</span>` : ''}</div><div class="race-event-actions">${actions}</div></div>
         <div class="stats-grid race-event-stats">${tiles.map(([label, value, sub], i) => `<div class="stat-card${i ? '' : ' accent'}"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value)}</div><div class="sub">${escapeHtml(sub)}</div></div>`).join('')}</div>
         ${event.members.length > 1 ? `<div class="race-tl" role="group" aria-label="Event timeline">${parts.join('')}</div>` : ''}</section>
-      <section class="chart-card race-event-course" hidden><div class="chart-hdr"><h3>Course</h3></div><p class="chart-subtitle">Drawn from your own GPS recordings on this computer. Open a workout once to load its full route.</p><div class="race-event-map"></div><div class="race-event-legend"></div><p class="wd-route-tip" aria-live="polite"></p></section>
+      <section class="chart-card race-event-course" hidden><div class="chart-hdr"><h3>Course</h3></div><p class="chart-subtitle">Drawn from your own GPS recordings on this computer. A Strava leg gets its full route once you open it; a Garmin recording is read once from its original file.</p><div class="race-event-map"></div><div class="race-event-legend"></div><p class="wd-route-tip" aria-live="polite"></p></section>
       <section class="chart-card"><div class="chart-hdr"><h3>Workouts in this ${noun}</h3></div><div class="ex-table-wrap"><table class="ex-table local-race-table"><thead><tr><th scope="col" class="num">#</th><th scope="col">Start</th><th scope="col">Workout</th><th scope="col">Sport</th>${competition ? '' : '<th scope="col" class="num">Distance</th>'}<th scope="col" class="num">Time</th><th scope="col"${competition ? '' : ' class="num"'}>${competition ? 'Top lifts' : 'Pace / speed'}</th><th scope="col" class="num">Avg HR</th><th scope="col" class="num">Effort</th><th scope="col">Status</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
     drawCourse(view, event);
+  }
+
+  // Each leg's GPS: its own saved recording first, then any Garmin recording of the event
+  // (the multisport activity around the legs, or the leg's own Garmin copy) cut to the leg's
+  // start and end. A Garmin route is read from Garmin's original file once, then kept locally.
+  const usable = points => Array.isArray(points) && points.filter(Boolean).length > 1 ? points : null;
+  const legWindow = row => {
+    const start = row.date.getTime() / 1000, w = row.workout;
+    const elapsed = [w?.stravaData?.elapsed_time, w?.elapsedTime, row.time].find(positive) || 0;
+    return [start - 1, start + elapsed + 1];
+  };
+  function sliceTimed(timed, row) {
+    const [from, to] = legWindow(row), time = timed?.time?.data || [], points = timed?.latlng?.data || [];
+    const picked = [];
+    for (let i = 0; i < time.length; i++) if (time[i] >= from && time[i] <= to && points[i]) picked.push(points[i]);
+    return usable(picked);
   }
 
   async function drawCourse(view, event) {
     const token = ++mapToken;
     const route = window.BarbellisticsWorkoutRoute, activity = window.BarbellisticsWorkoutActivity;
     if (!route || !activity?.savedRoute) return;
-    const tracks = (await Promise.all(event.members.map(async row => {
-      const points = await activity.savedRoute(row.workout).catch(error => { console.warn('Could not read a saved route:', error.message); return null; });
-      return points && points.filter(Boolean).length > 1 ? { points, color: route.trackColor(typeOf(row.workout)), label: event.multisport ? legName(row) : raceTitle(row.workout), row } : null;
-    }))).filter(Boolean);
-    if (token !== mapToken || !view.isConnected) return;
+    const stale = () => token !== mapToken || !view.isConnected;
+    const legs = event.members.map(row => ({ row, points: null, color: route.trackColor(typeOf(row.workout)), label: event.multisport ? legName(row) : raceTitle(row.workout) }));
+    await Promise.all(legs.map(async leg => {
+      leg.points = usable(await activity.savedRoute(leg.row.workout).catch(error => { console.warn('Could not read a saved route:', error.message); return null; }));
+    }));
+    const garmin = [...new Set([...event.combined, ...event.members].map(row => row.workout).filter(w => /^\d{1,20}$/.test(String(w?.garminId ?? ''))))];
+    const state = { legs, note: '' };
+    const missing = () => legs.filter(leg => !leg.points);
+    const fill = async fetch => {
+      for (const w of garmin) {
+        if (!missing().length || stale()) return;
+        try {
+          const timed = await activity.garminRoute?.(w, { fetch });
+          if (timed) for (const leg of missing()) leg.points = sliceTimed(timed, leg.row);
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+          console.warn('Could not load the Garmin route:', error.message);
+          state.note = `Garmin route not loaded: ${error.message}`;
+        }
+      }
+    };
+    await fill(false);
+    if (stale()) return;
     const card = view.querySelector('.race-event-course');
-    if (!tracks.length || !card) return;
+    if (!card) return;
     const canvas = card.querySelector('.race-event-map'), tip = card.querySelector('.wd-route-tip');
-    const map = drawEventMap(route, tracks, event, canvas, tip);
-    if (!map) return;
-    card.hidden = false;
-    const stopListening = route.onStreetMap(() => { if (!canvas.isConnected) { stopListening(); return; } drawEventMap(route, tracks, event, canvas, tip); });
+    const show = () => {
+      if (stale() || !legs.some(leg => leg.points)) return;
+      if (drawEventMap(route, state, event, canvas, tip)) card.hidden = false;
+    };
+    const download = garmin.length && missing().length && activity.garminRoute;
+    if (download) state.note = 'Loading the route from your Garmin recording…';
+    show();
+    if (download) {
+      await fill(true);
+      if (stale()) return;
+      if (state.note.startsWith('Loading')) state.note = '';
+      show();
+    }
+    const stopListening = route.onStreetMap(() => { if (!canvas.isConnected) { stopListening(); return; } show(); });
   }
 
-  function drawEventMap(route, tracks, event, canvas, tip) {
+  function drawEventMap(route, state, event, canvas, tip) {
+    const tracks = state.legs.filter(leg => leg.points);
     const map = route.svg(tracks, { width: 760, height: 400, label: `Course map of ${event.name}` });
     if (!map) return null;
     const card = canvas.closest('.race-event-course');
     canvas.innerHTML = map.html;
-    card.querySelector('.race-event-legend').innerHTML = tracks.map(t => `<span><i style="background:${t.color}"></i>${escapeHtml(t.label)}</span>`).join('');
+    // Every leg is listed; a leg without GPS says so instead of silently disappearing.
+    card.querySelector('.race-event-legend').innerHTML = state.legs.map(leg => leg.points
+      ? `<span><i style="background:${leg.color}"></i>${escapeHtml(leg.label)}</span>`
+      : `<span class="is-missing"><i style="border-color:${leg.color}"></i>${escapeHtml(leg.label)} · no GPS</span>`).join('')
+      + (state.note ? `<span class="race-event-legend-note" role="status">${escapeHtml(state.note)}</span>` : '');
     const svg = canvas.querySelector('svg'), cursor = svg.querySelector('.route-cursor');
     svg.addEventListener('pointermove', e => {
       const matrix = svg.getScreenCTM();

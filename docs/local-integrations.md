@@ -91,9 +91,22 @@ your Garmin password or impersonating the Garmin mobile app.
 This milestone imports activity summaries: activity type, UTC start time,
 duration, distance, heart rate, calories, speed, power and elevation when
 available. Missing metrics remain missing. It does not import sleep, HRV,
-Body Battery, training readiness, recovery metrics, GPS tracks, FIT files,
-individual strength sets or detailed splits. Unknown sports remain generic
-activities rather than being guessed as a specific discipline.
+Body Battery, training readiness, recovery metrics, individual strength sets or
+detailed splits. Unknown sports remain generic activities rather than being
+guessed as a specific discipline.
+
+GPS tracks are read only for maps: race course maps and the route on a workout
+page. A Garmin-only outdoor workout shows its own route; a Strava workout whose
+recording has no GPS borrows the route of its Garmin copy or of a Garmin
+activity around it. Indoor and gym sessions never ask Garmin. When a race leg
+or workout has no route on this computer and a Garmin recording covers it (for example a multisport
+activity around Strava's swim, bike and run), the app downloads that
+activity's original file once through the Personal API's
+`download-service/files/activity/{id}` endpoint, which is Garmin's only source of
+positions. The desktop process reads timestamps and coordinates out of the FIT
+file and discards everything else. The file itself is never saved. The route is
+kept with the other saved recordings and is cut to each leg's start and end
+time. A leg that still has no GPS is labelled "no GPS" on the map.
 
 The timeline and activity charts use the same matching rules across Garmin,
 Strava and the lifting apps. Compatible recordings with close start times and

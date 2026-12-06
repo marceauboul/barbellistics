@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   openMapPage: page => ipcRenderer.invoke('local:map:page', page),
   getProviderStatus: () => ipcRenderer.invoke('local:providers:status'),
   getActivityDetails: (id, kind) => ipcRenderer.invoke('local:providers:activity-details', id, kind),
+  getGarminRoute: id => ipcRenderer.invoke('local:providers:garmin-route', id),
   connectProvider: (name, input) => ipcRenderer.invoke('local:providers:connect', name, input),
   prepareProviderSync: (name, mode) => ipcRenderer.invoke('local:providers:prepare', name, mode),
   commitProviderSync: (name, ticket, workouts) => ipcRenderer.invoke('local:providers:commit', name, ticket, workouts),
