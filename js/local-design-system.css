@@ -78,27 +78,82 @@
   border: 1px solid var(--border); border-radius: var(--ds-card-radius); background: var(--surface); box-shadow: var(--shadow);
 }
 .local-edition :is(.chart-card, .cal-outer, .athlete-overview-card, .training-map-visual, .training-map-breakdown, .cmp-period-right) { padding: var(--ds-card-padding); }
+/* KPI tiles are scoreboards: dark warm tiles that continue the Overview hero, in light and
+   dark mode alike, with the number in Big Shoulders Display (bundled, OFL). Units, deltas and
+   label icons are added by js/local-motion.js without changing any text. */
+@font-face {
+  font-family: 'Big Shoulders Display'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../vendor/fonts/big-shoulders-display-700.woff2') format('woff2');
+}
+:root.local-app {
+  --ds-score-font: 'Big Shoulders Display', 'DIN Alternate', 'Arial Narrow', sans-serif;
+  --ds-score-surface: radial-gradient(120% 140% at 100% 0%, #4b3128 0, transparent 52%), linear-gradient(160deg, #2d2426, #231c1e);
+  --ds-score-edge: #ffffff12;
+  --ds-score-ink: #ffc29a;      /* the number */
+  --ds-score-text: #fff3ea;
+  --ds-score-label: #dcc3b7;
+  --ds-score-muted: #b19a90;
+}
+/* The scoreboard follows the color palette chosen in Settings (js/local-personalization.css). */
+:root.local-app[data-accent="ocean"] {
+  --ds-score-surface: radial-gradient(120% 140% at 100% 0%, #2b3f5c 0, transparent 52%), linear-gradient(160deg, #232a35, #1a2029);
+  --ds-score-ink: #a9cdff; --ds-score-text: #eef5ff; --ds-score-label: #bccbe0; --ds-score-muted: #93a4bb;
+}
+:root.local-app[data-accent="forest"] {
+  --ds-score-surface: radial-gradient(120% 140% at 100% 0%, #264a3e 0, transparent 52%), linear-gradient(160deg, #222b28, #1a2220);
+  --ds-score-ink: #9fe3c6; --ds-score-text: #ecfbf4; --ds-score-label: #bcd5cb; --ds-score-muted: #90ac9f;
+}
+:root.local-app[data-accent="plum"] {
+  --ds-score-surface: radial-gradient(120% 140% at 100% 0%, #48315c 0, transparent 52%), linear-gradient(160deg, #2b2431, #221c27);
+  --ds-score-ink: #e2baf7; --ds-score-text: #f8effe; --ds-score-label: #d3c3de; --ds-score-muted: #a998b5;
+}
 .local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card) {
-  min-width: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--ds-card-radius);
-  background: var(--ds-tile-surface); box-shadow: var(--shadow);
+  position: relative; min-width: 0; padding: 16px 18px; border: 1px solid var(--ds-score-edge); border-radius: var(--ds-card-radius);
+  background: var(--ds-score-surface); color: var(--ds-score-text);
+  box-shadow: inset 0 1px 0 #ffffff0f, 0 1px 2px #0000001f, 0 6px 18px -10px #2a1a1366;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card):hover {
+  transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff14, 0 2px 4px #00000024, 0 12px 24px -12px #2a1a1388;
 }
 .local-edition :is(.stat-card .label, .athlete-overview-metrics article > span, .cmp-summary-label) {
-  margin-bottom: 8px; color: var(--muted); font-size: var(--ds-font-label); font-weight: 500; line-height: 1.35; letter-spacing: 0; text-transform: none;
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 8px; color: var(--ds-score-label); font-size: var(--ds-font-label); font-weight: 500; line-height: 1.35; letter-spacing: 0; text-transform: none;
 }
+.local-edition .kpi-icon { flex: none; width: 14px; height: 14px; color: var(--ds-score-ink); opacity: .85; }
 .local-edition :is(.stat-card .value, .athlete-overview-metrics strong, .cmp-summary-value) {
-  font-size: clamp(20px, 1.9vw, 26px); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  font-family: var(--ds-score-font); font-size: clamp(30px, 2.6vw, 38px); font-weight: 700; line-height: 1.05;
+  letter-spacing: .005em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--ds-score-ink);
 }
+.local-edition .kpi-unit { margin-left: .1em; font-size: .5em; font-weight: 700; letter-spacing: .03em; color: var(--ds-score-muted); }
+.local-edition .athlete-overview-metrics em { margin-left: .1em; font-size: .5em; color: var(--ds-score-muted); }
 /* One ink for every number. Color is kept for meaning: deltas, effort level and the
    per-category counts on Hybrid Balance that match their chart series. */
-.local-edition :is(.stat-card.accent, .stat-card.green, .stat-card.blue, .stat-card.purple) .value { color: var(--text); }
-.local-edition :is(#crossfit-stats, #cardio-stats) .stat-card { border-color: var(--border) !important; }
-.local-edition :is(#crossfit-stats, #cardio-stats) .stat-card .value { color: var(--text) !important; }
+.local-edition :is(.stat-card.accent, .stat-card.green, .stat-card.blue, .stat-card.purple) .value { color: var(--ds-score-ink); }
+.local-edition :is(#crossfit-stats, #cardio-stats) .stat-card { border-color: var(--ds-score-edge) !important; }
+.local-edition :is(#crossfit-stats, #cardio-stats) .stat-card .value { color: var(--ds-score-ink) !important; }
 .local-edition :is(.stat-card .sub, .athlete-overview-metrics small, .cmp-summary-sub) {
-  margin-top: 6px; color: var(--muted); font-size: var(--ds-font-meta); line-height: 1.5;
+  margin-top: 6px; color: var(--ds-score-muted); font-size: var(--ds-font-meta); line-height: 1.5;
 }
-.local-edition .cmp-summary-card:hover:not(.active) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
-.local-edition .cmp-summary-value .cmp-change { display: flex; width: fit-content; margin: 6px 0 0; padding: 1px 7px; font-size: var(--ds-font-meta); font-weight: 600; letter-spacing: 0; }
-.local-edition .cmp-summary-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* "+2 vs previous period" becomes a chip; the sign stays in the text for screen readers. */
+.local-edition .kpi-delta {
+  display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; padding: 1px 7px 1px 5px; border-radius: 999px;
+  font-weight: 650; font-variant-numeric: tabular-nums; background: #ffffff14; color: var(--ds-score-text);
+}
+.local-edition .kpi-delta::before { content: '–'; font-size: 11px; line-height: 1; }
+.local-edition .kpi-delta.is-up { background: #2f9e6a33; color: #7ee2ae; }
+.local-edition .kpi-delta.is-up::before { content: '↗'; }
+.local-edition .kpi-delta.is-down { background: #e04b4a33; color: #ffa3a0; }
+.local-edition .kpi-delta.is-down::before { content: '↘'; }
+.local-edition .kpi-delta .kpi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.local-edition .cmp-summary-card:hover:not(.active) { border-color: color-mix(in srgb, var(--ds-score-ink) 45%, transparent); }
+.local-edition .cmp-summary-value .cmp-change { display: flex; width: fit-content; margin: 6px 0 0; padding: 1px 7px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: var(--ds-font-meta); font-weight: 600; letter-spacing: 0; }
+.local-edition .cmp-summary-card.active { border-color: var(--ds-score-ink); box-shadow: 0 0 0 1px var(--ds-score-ink); }
+.local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card) :is(a, button, .effort-info-btn) { color: var(--ds-score-label); }
+@media (prefers-reduced-motion: reduce) {
+  .local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card) { transition: none; }
+  .local-edition :is(.stat-card, .athlete-overview-metrics article, .cmp-summary-card):hover { transform: none; }
+}
 .local-edition .athlete-overview-metrics article { display: block; }
 .local-edition .athlete-overview-metrics article > span { display: block; }
 .local-edition .athlete-overview-metrics small { display: block; }

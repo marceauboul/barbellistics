@@ -1,0 +1,37 @@
+/* Desktop motion (js/local-motion.js). */
+
+/* KPI digit roll: the real digit stays in the DOM, transparent, and holds the width;
+   a strip of digits scrolls over it from the old value to the new one. */
+.kpi-rolling { white-space: nowrap; }
+.kpi-roll { position: relative; display: inline-block; height: 1lh; overflow: hidden; vertical-align: top; }
+.kpi-roll-glyph { color: transparent; }
+.kpi-roll::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  position: absolute; top: 0; left: 0; right: 0; white-space: pre; text-align: center;
+  transform: translateY(calc(var(--kpi-to) * -1lh));
+  animation: kpi-roll 1.1s cubic-bezier(.16, .84, .24, 1) var(--kpi-delay, 0ms) both;
+}
+@keyframes kpi-roll {
+  from { transform: translateY(calc(var(--kpi-from) * -1lh)); filter: blur(.7px); }
+  75% { filter: blur(0); }
+  to { transform: translateY(calc(var(--kpi-to) * -1lh)); }
+}
+
+/* Active Days: an LED gym clock inside the ring. Unlit segments stay faintly visible. */
+.glance-orbit-inner > strong.kpi-segment { display: flex; line-height: 1; color: var(--ds-score-ink, #ffc29a); }
+.glance-orbit-inner > strong .kpi-segment-digits { color: inherit; } /* not the ring label colour */
+.kpi-segment-digits { display: inline-flex; gap: 6px; margin: 2px 0 4px; transform: skewX(-6deg); }
+.kpi-segment-digit { width: 24px; height: 41px; overflow: visible; }
+.kpi-segment-digit rect { fill: currentColor; opacity: .1; transition: opacity .12s linear; }
+.kpi-segment-digit rect.on { opacity: 1; }
+.kpi-segment.is-lit .kpi-segment-digits { filter: drop-shadow(0 0 7px color-mix(in srgb, currentColor 50%, transparent)); }
+.kpi-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The ring fills from empty when its value is new. */
+@property --glance-progress { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.glance-orbit.kpi-orbit-enter { animation: kpi-orbit-fill 1.3s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes kpi-orbit-fill { from { --glance-progress: 0%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-roll::before, .glance-orbit.kpi-orbit-enter { animation: none; }
+}

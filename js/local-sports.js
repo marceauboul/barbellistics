@@ -319,8 +319,14 @@
   // ── Shared pieces for the analysis cards ──────────────────────
   const resolveExercise = exercise => window.BarbellisticsExerciseAliases?.resolve(exercise) ?? exercise;
   const charts = new Map();
+  const chartData = new Map();
   // keysFor(datasetIndex, index) names the sessions behind a bar or point: a click opens them.
+  // Charts are rebuilt on every render. Like the KPI tiles, they grow in on first showing and
+  // when their numbers change, and stay still when a render brings the same data.
   function drawChart(id, config, keysFor = null) {
+    const data = JSON.stringify([config.data.labels, config.data.datasets.map(dataset => dataset.data)]);
+    if (chartData.get(id) === data) config.options.animation = false;
+    chartData.set(id, data);
     charts.get(id)?.destroy();
     charts.delete(id);
     const canvas = document.getElementById(id);
@@ -402,7 +408,7 @@
         data: { labels: series.map(b => label(b.key)), datasets: [
           ...['M', 'G', 'W'].map(m => ({ label: A.MODALITY_NAMES[m], data: series.map(b => b[m]), backgroundColor: colors[m], borderRadius: 3, maxBarThickness: 28 })),
           { label: 'No detail', data: series.map(b => b.none), backgroundColor: cv('--border'), borderRadius: 3, maxBarThickness: 28 }] },
-        options: { responsive: true, maintainAspectRatio: false, animation: false, scales: baseScales(),
+        options: { responsive: true, maintainAspectRatio: false, scales: baseScales(),
           plugins: { legend: legend(), tooltip: { callbacks: { title: items => `${monthly ? 'Month of' : 'Week of'} ${items[0].label}` } } } },
       }, (dataset, index) => series[index]?.keys[['M', 'G', 'W', 'none'][dataset]]),
     };
@@ -539,7 +545,7 @@
       type: 'line',
       data: { datasets: [...groups].map(([label, list], i) => ({ label, data: list.map(a => ({ x: a.date, y: value(a), attempt: a })),
         borderColor: colors[i % colors.length], backgroundColor: colors[i % colors.length], pointRadius: 4, tension: 0 })) },
-      options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: { xAxisKey: 'x', yAxisKey: 'y' },
+      options: { responsive: true, maintainAspectRatio: false, parsing: { xAxisKey: 'x', yAxisKey: 'y' },
         onHover: (event, elements) => { event.native.target.style.cursor = elements[0] && attemptAt(elements[0])?.session ? 'pointer' : ''; },
         onClick: (event, elements) => { const a = elements[0] && attemptAt(elements[0]); if (a?.session) { closeSheet(); openSession(a.session); } },
         scales: { x: { type: 'category', labels: [...new Set([...attempts].reverse().map(a => a.date))], ticks: { color: cv('--muted'), callback(v) { return dayLabel(this.getLabelForValue(v)); } }, grid: { display: false } },
@@ -691,7 +697,7 @@
           { label: 'Strength', data: data.weeks.map(w => w.strength), backgroundColor: cv('--purple'), stack: 'work', borderRadius: 3, maxBarThickness: 22 },
           { label: 'Stations', data: data.weeks.map(w => w.stations), backgroundColor: cv('--green'), stack: 'work', borderRadius: 3, maxBarThickness: 22 },
           { type: 'line', label: 'Run km', data: data.weeks.map(w => w.runKm), yAxisID: 'km', borderColor: cv('--muted'), backgroundColor: cv('--muted'), pointRadius: 3, tension: 0, borderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, animation: false,
+        options: { responsive: true, maintainAspectRatio: false,
           scales: { ...baseScales(), y: { ...baseScales().y, title: { display: true, text: 'Sessions', color: cv('--muted') } },
             km: { position: 'right', beginAtZero: true, ticks: { color: cv('--muted') }, grid: { display: false }, title: { display: true, text: 'km', color: cv('--muted') } } },
           plugins: { legend: legend(), tooltip: { callbacks: { title: items => `Week of ${items[0].label}` } } } },
@@ -780,7 +786,7 @@
       runsChart = new Chart(canvas, {
         type: 'bar',
         data: { labels: list.map((_, i) => `Run ${i + 1}`), datasets: [{ label: 'Run time', data: list.map(s => s / 60), backgroundColor: list.map(color), borderRadius: 3, maxBarThickness: 36 }] },
-        options: { responsive: true, maintainAspectRatio: false, animation: false,
+        options: { responsive: true, maintainAspectRatio: false,
           scales: { x: { ticks: { color: cv('--muted') }, grid: { display: false } },
             y: { suggestedMin: Math.max(0, Math.min(...list) / 60 - 0.5), ticks: { color: cv('--muted'), callback: v => B.clock(Math.round(v * 60)) }, grid: { color: cv('--border') } } },
           plugins: { legend: legend(false), tooltip: { callbacks: { label: ctx => ` ${B.clock(list[ctx.dataIndex])}` } } } },

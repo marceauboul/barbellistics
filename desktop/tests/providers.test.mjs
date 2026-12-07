@@ -9,7 +9,7 @@ import https from 'node:https';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 const require = createRequire(import.meta.url);
-const { WorkoutProviders, credentials, request, activity, garminActivity } = require('../providers.cjs');
+const { WorkoutProviders, credentials, request, activity, garminActivity, sourcePage } = require('../providers.cjs');
 const { authorizeStrava } = require('../strava-oauth.cjs');
 const { LocalStore, parseBackup } = require('../store.cjs');
 const directories = [], stores = [];
@@ -291,4 +291,12 @@ test('a key that cannot be unlocked is reported as locked, not as the provider r
   vaults.hevy.read = async () => { throw new Error('The saved credentials could not be unlocked.'); };
   await assert.rejects(s.prepare('hevy','manual'), /unlocked/);
   assert.equal(store.syncState('hevy').errorKind,'locked'); assert.equal(s.autoDue('hevy'),false);
+});
+
+test('only Strava activity and Hevy workout pages open in the browser', () => {
+  assert.equal(sourcePage('https://www.strava.com/activities/1234567890'), 'https://www.strava.com/activities/1234567890');
+  assert.equal(sourcePage('https://hevy.com/workout/3f2a9c1e-77b0-4d0e-9e11-2b6c0d5a8f10'), 'https://hevy.com/workout/3f2a9c1e-77b0-4d0e-9e11-2b6c0d5a8f10');
+  for (const url of ['http://www.strava.com/activities/1', 'https://www.strava.com/athletes/1', 'https://www.strava.com/activities/1/../../settings',
+    'https://strava.com.evil.test/activities/1', 'https://user:pass@www.strava.com/activities/1', 'https://hevy.com/workout/a?next=https://evil.test',
+    'https://www.strava.com:444/activities/1', 'javascript:alert(1)', 'file:///etc/passwd', 'not a url', '']) assert.equal(sourcePage(url), null, url);
 });

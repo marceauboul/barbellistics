@@ -8,7 +8,7 @@ const { CredentialVault, ClaudeProvider, LocalAI } = require('./ai.cjs');
 const { OpenAIProvider, OpenAIVault } = require('./ai-openai.cjs');
 const { ChatGPTProvider, ChatGPTVault } = require('./ai-chatgpt.cjs');
 const { ProtectedVault } = require('./credentials.cjs');
-const { WorkoutProviders, credentials, PROVIDERS, HELP } = require('./providers.cjs');
+const { WorkoutProviders, credentials, sourcePage, PROVIDERS, HELP } = require('./providers.cjs');
 const { DesktopUpdates } = require('./updates.cjs');
 const { MapTiles } = require('./map-tiles.cjs');
 
@@ -255,7 +255,12 @@ async function createWindow() {
       contextIsolation: true, sandbox: true, webSecurity: true, devTools: !app.isPackaged,
       // A never-shown window must still render and run timers at full speed for tests.
       ...(HIDE_WINDOWS ? { backgroundThrottling: false } : {}) } });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    const page = sourcePage(url);
+    if (page) shell.openExternal(page).catch(error => console.error('Could not open the workout source page:', error));
+    else console.warn('Blocked a link that is not a workout source page:', url);
+    return { action: 'deny' };
+  });
   window.webContents.on('will-navigate', (event, url) => {
     const target = new URL(url);
     if (target.protocol !== 'barbellistics:' || target.host !== 'app' || target.pathname !== '/app.html') event.preventDefault();

@@ -168,6 +168,8 @@ CORS: all functions allow `https://www.barbellistics.com`, `https://barbellistic
 
 **Dropdowns (desktop)**: use a plain `<select>`; `js/local-select.js` draws every one like the Strength Progress exercise picker (same field + ▼, same `.combo-list` list, keyboard, Escape closes only the list). Don't build one-off dropdowns or restyle a select's arrow/height. Guarded by `desktop/tests/dropdowns-headless.spec.mjs`.
 
+**KPI motion and chart finish (desktop)**: `js/local-motion.js` animates every KPI value (odometer roll, LED Active Days), dresses tiles (small units, delta chips, label icons) and styles every Chart.js chart through one plugin. KPI tiles are dark scoreboards with Big Shoulders Display numbers (`--ds-score-*` in `local-design-system.css`, one set per Settings colour palette). Don't add per-chart gridline/radius/tooltip styling or one-off number animations; extend that file. Guarded by `desktop/tests/motion-headless.spec.mjs`.
+
 **Chart headers**: 3-dot menu inline in h3 (`position: relative`, not absolute). SVG 14px, `--text` at 45% opacity. All chart legends: `usePointStyle:true, pointStyle:'circle', font.size:11`.
 
 **Chart.js gotchas**:

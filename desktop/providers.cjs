@@ -11,6 +11,18 @@ const HELP = {
   strava: 'https://www.strava.com/settings/api', garmin: 'https://connect.garmin.com/app/settings/personalApiToken',
   strong: 'https://help.strongapp.io/article/235-export-workout-data',
 };
+// A workout's "View on Strava" / "Hevy ↗" link opens in the default browser. Only these exact
+// pages qualify; any other URL the page tries to open is refused.
+const SOURCE_PAGES = [
+  { host: 'www.strava.com', path: /^\/activities\/\d{1,20}$/ },
+  { host: 'hevy.com', path: /^\/workout\/[A-Za-z0-9_-]{1,64}$/ },
+];
+function sourcePage(value) {
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
+  return SOURCE_PAGES.some(page => url.hostname === page.host && page.path.test(url.pathname)) ? url.href : null;
+}
 const MAX_RECORDS = 10000;
 const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 // Automatic sync policy lives here, not in the page: a source is synced again
@@ -386,4 +398,4 @@ class WorkoutProviders {
     return { ...result, count: workouts.length, lastSync, lastResult, warning };
   }
 }
-module.exports = { WorkoutProviders, credentials, request, activity, garminActivity, PROVIDERS, HELP, AUTO_SYNC_AFTER };
+module.exports = { WorkoutProviders, credentials, request, activity, garminActivity, sourcePage, PROVIDERS, HELP, AUTO_SYNC_AFTER };
