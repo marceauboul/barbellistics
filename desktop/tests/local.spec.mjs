@@ -286,8 +286,9 @@ test('year in review saves a real PNG through the native dialog and rejects anyt
   const summarySize = bytes.length;
   await page.evaluate(() => document.getElementById('desktop-notice')?.replaceChildren());
   await page.getByRole('button', { name:'Full stats' }).click();
-  await expect.poll(() => desktop.evaluate(() => globalThis.__imageDefaultPath)).toMatch(/barbellistics-\d{4}-in-review-full\.png$/);
-  await expect.poll(async () => (await readFile(file)).readUInt32BE(20)).toBeGreaterThan(2500);
+  // The full image is taller than the summary, so it takes at least as long on hosted runners.
+  await expect.poll(() => desktop.evaluate(() => globalThis.__imageDefaultPath), { timeout: 20000 }).toMatch(/barbellistics-\d{4}-in-review-full\.png$/);
+  await expect.poll(async () => (await readFile(file)).readUInt32BE(20), { timeout: 20000 }).toBeGreaterThan(2500);
   expect((await readFile(file)).length).toBeGreaterThan(summarySize);
   expect((await readdir(directory)).some(name => name.endsWith('.tmp'))).toBe(false);
   // Only PNG bytes of a sane size, with a sanitised file name.
