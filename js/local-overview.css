@@ -5,7 +5,7 @@
 #athlete-overview .athlete-overview-eyebrow { margin:0; color:var(--accent); }
 .glance-hero { display:grid; gap:18px; position:relative; overflow:hidden; border-radius:16px; padding:clamp(24px,3.4vw,42px); background:radial-gradient(circle at 85% 15%, #6e4131 0, transparent 32%), linear-gradient(120deg,#262123,#332524); color:var(--glance-ink); }
 .glance-hero:after { content:''; position:absolute; right:-100px; bottom:-215px; width:410px; height:410px; border:1px solid #ffffff1c; border-radius:50%; pointer-events:none; }
-.glance-hero-top { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; position:relative; z-index:2; container-type:inline-size; }
+.glance-hero-top { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; position:relative; z-index:2; }
 .glance-hero-body { display:flex; justify-content:space-between; align-items:center; gap:35px; }
 .glance-hero-copy { max-width:520px; position:relative; z-index:1; }
 #athlete-overview .glance-kicker { color:#ffb88a; margin:0; flex:none; }
@@ -127,31 +127,42 @@
 .sync-source[data-tone="error"] span:last-child { color:var(--red); }
 .sync-strip-result { flex:none; display:flex; align-items:center; }
 .sync-strip-added { border-radius:999px; padding:3px 8px; background:color-mix(in srgb, var(--green) 16%, transparent); color:var(--green); font-size:11px; font-weight:700; white-space:nowrap; cursor:default; }
-/* Inside the dark Training Summary banner, on the kicker's line. */
-.glance-hero .sync-strip { --sync-tone:#7fd8a0; flex:0 1 auto; margin:0; border:0; border-radius:999px; padding:4px 5px 4px 6px; background:#ffffff12; color:var(--glance-ink); }
+/* Inside the dark Training Summary banner: two quiet lines of text under the Active Days ring.
+   Status and the action on the first line, the connected apps on the second. No pills or badges. */
+.glance-hero-side { flex:none; display:flex; flex-direction:column; align-items:center; gap:12px; position:relative; z-index:2; max-width:280px; }
+.glance-hero .sync-strip { --sync-tone:#7fd8a0; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:2px 10px; margin:0; padding:0; border:0; border-radius:0; background:none; color:var(--glance-ink); font-size:12px; text-align:center; }
 .glance-hero .sync-strip[data-tone="syncing"], .glance-hero .sync-strip[data-tone="fresh"] { --sync-tone:#ffb88a; }
-.glance-hero .sync-strip[data-tone="error"] { --sync-tone:#ff8f80; background:#ff8f8018; }
-.glance-hero .sync-strip:is([data-tone="stale"],[data-tone="idle"],[data-tone="empty"]) { --sync-tone:#d2bcb2; }
-.glance-hero .sync-strip-copy strong { color:var(--glance-ink); }
-.glance-hero .sync-source { border-color:#ffffff24; background:#ffffff0d; color:var(--glance-ink); }
-.glance-hero .sync-source:hover { border-color:#ffffff66; }
-.glance-hero .sync-source span:last-child { color:#d2bcb2; }
-.glance-hero .sync-source[data-tone="synced"] .sync-source-dot { background:#7fd8a0; }
-.glance-hero .sync-source[data-tone="error"] { border-color:#ff8f8070; }
-.glance-hero .sync-source[data-tone="error"] span:last-child { color:#ffb3a8; }
-.glance-hero .sync-strip-added { background:#7fd8a024; color:#a6e8bd; }
-/* The banner pill is the frame, so its button stays small: it sits inside the pill rather than filling it. */
-.local-edition .glance-hero .sync-strip .sync-strip-action { height:26px; min-height:26px; padding:0 11px; border-radius:999px; font-size:12px; }
-.glance-hero .sync-strip-action.btn-secondary { border-color:#ffffff40; background:#ffffff14; color:var(--glance-ink); }
-.glance-hero .sync-strip-action.btn-secondary:hover { background:#ffffff26; }
+.glance-hero .sync-strip[data-tone="error"] { --sync-tone:#ff8f80; }
+.glance-hero .sync-strip:is([data-tone="stale"],[data-tone="idle"],[data-tone="empty"]) { --sync-tone:#bb9f96; }
+.glance-hero .sync-strip-main { gap:6px; }
+.glance-hero .sync-strip-icon { width:6px; height:6px; background:var(--sync-tone); }
+.glance-hero .sync-strip-icon svg { display:none; }
+.glance-hero .sync-strip[data-tone="syncing"] .sync-strip-icon { animation:source-sync-pulse 1s ease-in-out infinite; }
+.glance-hero .sync-strip-copy strong { color:#e0cac1; font-size:12px; font-weight:600; white-space:normal; }
+.glance-hero .sync-strip[data-tone="error"] .sync-strip-copy strong { color:#ffb3a8; }
+.glance-hero .sync-strip-result { order:1; }
+/* What the last sync added only reads right next to a finished sync, not beside Cancel or a problem. */
+.glance-hero .sync-strip:is([data-tone="syncing"],[data-tone="error"]) .sync-strip-result { display:none; }
+.glance-hero .sync-strip-added { padding:0; border-radius:0; background:none; color:#a6e8bd; font-size:12px; font-weight:600; }
+/* The action reads as a link: the ring above is the banner's focal point, not this button. */
+.local-edition .glance-hero .sync-strip .sync-strip-action { order:2; height:auto; min-height:0; margin:0; padding:2px 0; border:0; border-radius:0; background:none; color:#ffb88a; font-size:12px; font-weight:650; box-shadow:none; }
+.glance-hero .sync-strip-action svg { display:none; }
+.glance-hero .sync-strip-action:hover { background:none; color:#ffd2b3; text-decoration:underline; text-underline-offset:3px; }
+.glance-hero .sync-strip-sources { order:3; flex:1 0 100%; justify-content:center; flex-wrap:wrap; gap:0; overflow:visible; }
+.glance-hero .sync-strip-sources li + li::before { content:'·'; margin:0 6px; color:#8c7670; }
+.glance-hero .sync-source { gap:4px; padding:2px 0; border:0; border-radius:0; background:none; color:#bb9f96; font-size:11px; }
+.glance-hero .sync-source strong { font-weight:500; }
+.glance-hero .sync-source:hover { color:var(--glance-ink); text-decoration:underline; text-underline-offset:3px; }
+/* Just the app names: the status line above says how they are, and the colour says which one.
+   Each app's own state stays in its hover title and in Settings → Sources. */
+.glance-hero .sync-source :is(.sync-source-dot, span:last-child) { display:none; }
+.glance-hero .sync-source[data-tone="error"] { color:#ff8f80; font-weight:600; }
+.glance-hero .sync-source[data-tone="syncing"] { color:#ffb88a; animation:source-sync-pulse 1s ease-in-out infinite; }
 .glance-hero .sync-strip-action:focus-visible, .glance-hero .sync-source:focus-visible { outline-color:#ffb88a; }
-@container (max-width:760px) { .glance-hero .sync-source span:last-child { display:none; } }
-@container (max-width:560px) { .glance-hero .sync-strip-sources, .glance-hero .sync-strip-result { display:none; } }
-/* Narrow banner: the sync line gets the whole row rather than truncating its status. */
-@container (max-width:600px) { .glance-hero-top > .glance-kicker:has(+ .sync-strip) { display:none; } .glance-hero .sync-strip { flex:1 1 auto; } }
+@media (max-width:420px) { .glance-hero-side { align-items:flex-start; } .glance-hero .sync-strip, .glance-hero .sync-strip-sources { justify-content:flex-start; text-align:start; } }
 @media (max-width:760px) { #tab-overview > .sync-strip .sync-source span:last-child { display:none; } }
 @media (max-width:520px) { #tab-overview > .sync-strip .sync-strip-sources { display:none; } }
-@media (prefers-reduced-motion: reduce) { .sync-strip[data-tone="syncing"] .sync-strip-icon svg, .desktop-sync-button[data-tone="syncing"] svg, .sync-source[data-tone="syncing"] .sync-source-dot { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .glance-hero .sync-strip[data-tone="syncing"] .sync-strip-icon, .glance-hero .sync-source[data-tone="syncing"], .sync-strip[data-tone="syncing"] .sync-strip-icon svg, .desktop-sync-button[data-tone="syncing"] svg, .sync-source[data-tone="syncing"] .sync-source-dot { animation:none; } }
 /* Workout Calendar: more months than fit. */
 .local-edition .glance-calendar .glance-cal-nav { position:absolute; top:16px; right:20px; display:flex; align-items:center; gap:4px; }
 .glance-cal-nav[hidden] { display:none !important; }

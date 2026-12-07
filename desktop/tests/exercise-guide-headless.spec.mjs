@@ -114,6 +114,35 @@ test('Strength Progress shows the technique for the selected exercise', async ({
   await expect(card.locator('.ex-guide-none')).toHaveText('No technique guide for this exercise.');
 });
 
+test('Strength Progress lists recent sessions with the change from the last one, PRs, and links to each workout', async ({ page }) => {
+  await page.locator('[data-desktop-nav="progress"]').click();
+  const card = page.locator('#progress-recent');
+  await expect(card).toBeVisible();
+  // Right under the trend chart.
+  expect(await card.evaluate(el => el.previousElementSibling?.querySelector('#progressChart') != null)).toBe(true);
+  await expect(card.locator('th').nth(4)).toHaveText('e1RM (kg)');
+  await expect(card.locator('.ex-guide-recent-count')).toHaveText('3 sessions');
+  const rows = card.locator('tbody tr');
+  await expect(rows).toHaveCount(3);
+  // Newest first. Push C fell short of Push B, Push B beat everything before it, Push A came first.
+  await expect(rows.nth(0)).toContainText('Push C');
+  await expect(rows.nth(0)).toContainText('85 kg × 8'); // Ties 95 × 4 on e1RM; the first logged wins, as in the exercise sheet.
+  await expect(rows.nth(0).locator('.ex-guide-delta')).toHaveClass(/is-down/);
+  await expect(rows.nth(1).locator('.local-race-pb')).toHaveText('PR');
+  await expect(rows.nth(1).locator('.ex-guide-delta')).toHaveClass(/is-up/);
+  await expect(rows.nth(2).locator('.ex-guide-delta')).toHaveText('First');
+  await expect(card.locator('.local-race-pb')).toHaveCount(1);
+  await expect(rows.nth(1).locator('td').nth(3)).toHaveText('8'); // 5 + 3 reps.
+  await expect(card.locator('[data-ex-more]')).toHaveCount(0);
+  // Bodyweight lifts rank by reps; another exercise starts its own list.
+  await page.evaluate(() => selectExercise(_comboExercises.find(e => e.key.startsWith('Pull Up')).key));
+  await expect(card.locator('th').nth(4)).toHaveText('Best set');
+  await expect(rows).toHaveCount(1);
+  await page.evaluate(() => selectExercise(_comboExercises.find(e => e.key.startsWith('Bench')).key));
+  await rows.nth(1).locator('[data-ex-session]').click();
+  await expect(page.locator('#wd-title')).toHaveText('Push B');
+});
+
 test('a guide without drawings keeps the text in place, and the card can be hidden', async ({ page }) => {
   await page.locator('[data-desktop-nav="progress"]').click();
   const card = page.locator('#progress-technique');

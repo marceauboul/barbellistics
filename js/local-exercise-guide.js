@@ -418,6 +418,71 @@
     }
   }
 
+  // ── Strength Progress: recent sessions for the selected exercise ────────
+  // The same rows as the workout's exercise sheet, with room for more: total reps, the change
+  // from the session before, and a PR mark on each session that beat every earlier one.
+  const RECENT_STEP = 8;
+  function recentCard() {
+    let card = document.getElementById('progress-recent');
+    if (card) return card;
+    const trend = document.getElementById('progressChart')?.closest('.chart-card');
+    if (!trend) return null;
+    card = document.createElement('section');
+    card.id = 'progress-recent';
+    card.className = 'chart-card ex-guide-recent';
+    card.setAttribute('aria-label', 'Recent sessions');
+    card.addEventListener('click', event => {
+      if (event.target.closest('[data-ex-more]')) { card._limit += RECENT_STEP; drawRecent(card); return; }
+      const session = event.target.closest('[data-ex-session]');
+      if (session) window.BarbellisticsLocalUI?.openEvidence(card._shown.map(row => row.workout), Number(session.dataset.exSession));
+    });
+    trend.after(card);
+    return card;
+  }
+
+  function drawRecent(card) {
+    const { rows, loaded, trueMax, bodyweight } = card._history;
+    const u = dispUnit();
+    if (!rows.length) { card._shown = []; card.innerHTML = '<div class="chart-hdr"><h3>Recent sessions</h3></div><p class="ex-guide-muted">No logged sets for this exercise yet.</p>'; return; }
+    let best = -Infinity;
+    const marked = rows.map((row, i) => {
+      const value = Math.round(row.metric), previous = i ? Math.round(rows[i - 1].metric) : null;
+      const pr = i > 0 && row.metric > best;
+      best = Math.max(best, row.metric);
+      return { row, value, delta: previous == null ? null : value - previous, pr };
+    });
+    const shown = marked.slice(-card._limit).reverse();
+    card._shown = shown.map(item => item.row);
+    const change = delta => delta == null || delta === 0
+      ? `<span class="ex-guide-delta is-flat">${delta == null ? 'First' : '='}</span>`
+      : `<span class="ex-guide-delta ${delta > 0 ? 'is-up' : 'is-down'}">${delta > 0 ? '+' : '−'}${escapeHtml(num(Math.abs(delta)))}</span>`;
+    const body = shown.map(({ row, value, delta, pr }, i) => {
+      const name = row.workout.dayName || row.workout.name || row.workout.title || '';
+      return `<tr><td><button type="button" class="ex-guide-session" data-ex-session="${i}">${escapeHtml(day(row.date))}</button>${name ? `<small>${escapeHtml(name)}</small>` : ''}</td>
+        <td>${escapeHtml(setLabel(row.top, bodyweight, u))}</td><td class="num ex-guide-sets">${row.sets.length}</td><td class="num ex-guide-sets">${escapeHtml(row.totalReps.toLocaleString())}</td>
+        <td class="num">${pr ? '<span class="local-race-pb">PR</span> ' : ''}${escapeHtml(num(value))}</td><td class="num">${change(delta)}</td></tr>`;
+    }).join('');
+    const metric = loaded ? `${trueMax ? 'Max' : 'e1RM'} (${escapeHtml(u)}${bodyweight ? ', incl. BW' : ''})` : 'Best set';
+    const left = rows.length - shown.length;
+    card.innerHTML = `<div class="chart-hdr"><h3>Recent sessions</h3><span class="ex-guide-recent-count">${escapeHtml(shown.length < rows.length ? `Latest ${shown.length} of ${rows.length}` : `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'}`)}</span></div>
+      <table class="ex-guide-table"><thead><tr><th>Date</th><th>Top set</th><th class="num ex-guide-sets">Sets</th><th class="num ex-guide-sets">Reps</th><th class="num">${metric}</th><th class="num">vs last</th></tr></thead><tbody>${body}</tbody></table>
+      ${left > 0 ? `<button type="button" class="btn btn-secondary ex-guide-recent-more" data-ex-more>Show ${Math.min(left, RECENT_STEP)} more</button>` : ''}`;
+  }
+
+  function renderProgressRecent() {
+    const card = recentCard();
+    if (!card) return;
+    const key = typeof _selectedExercise === 'string' ? _selectedExercise : '';
+    const exercise = key ? exerciseForKey(key) : null;
+    if (!exercise) { card.hidden = true; card.dataset.key = ''; return; }
+    if (card.dataset.key !== key) card._limit = RECENT_STEP;
+    card.dataset.key = key;
+    card.hidden = false;
+    // Redrawn on every chart render, so new workouts, the unit and the PR mode stay current.
+    card._history = sessionsFor(exercise);
+    drawRecent(card);
+  }
+
   function setup() {
     const content = document.getElementById('wd-content');
     if (content) {
@@ -437,9 +502,10 @@
       renderProgressChart = function (...args) {
         const result = renderChart.apply(this, args);
         renderProgressTechnique();
+        try { renderProgressRecent(); } catch (error) { console.error('Recent sessions', error); }
         return result;
       };
     }
   }
-  Object.assign(api, { setup, sessionsFor, renderProgressTechnique });
+  Object.assign(api, { setup, sessionsFor, renderProgressTechnique, renderProgressRecent });
 })();
