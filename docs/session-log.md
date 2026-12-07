@@ -4,6 +4,15 @@ Short notes from each coding session. Keep entries brief: date, goal, changes, g
 
 ---
 
+## 2026-12-07 — AI on Claude Sonnet 5.5 / Opus 5.5, cost estimate, AI notes on the analysis tabs, detailed workout analysis
+- `desktop/ai.cjs` and hosted `parse-whiteboard`: `claude-sonnet-4-6` → `claude-sonnet-5-5`. Forced `tool_choice` removed (400 on Sonnet 5.5): `auto` plus the prompt's "one record_workout call", one retry on desktop when no call comes back. `output_config.effort: 'low'`, `max_tokens` raised (thinking counts toward it; the old 300-token note cap could return an empty note). Server-side refusal fallback (`server-side-fallback-2026-07-01`, `fallbacks: 'default'`); `stop_reason: 'refusal'` becomes a readable error.
+- Workout detail: "Ask about this workout" (2-sentence note) replaced by an on-request analysis on `claude-opus-5-5` (JSON schema via `output_config.format`, effort medium): headline, session takeaways, per-exercise notes, next-session suggestions. Sends every set (with RPE), each exercise's last 5 sessions, best before, and the long-term summary. OpenAI uses a strict schema, ChatGPT JSON-in-text. Cached in `localStorage` `barbellistics-ai-analysis-v1`; counts toward the daily note limit.
+- `NoteBudget` records cost (millionths of a dollar, list prices) for notes, analyses and workout reading; OpenAI API calls count as unpriced, ChatGPT plan calls as $0. Settings → AI shows "≈ $" today and this month.
+- Note eyebrows name the model (e.g. "AI NOTE · Claude Sonnet 5.5").
+- New `js/local-ai-tabs.js` (desktop): one AI note on Strength Progress, Personal Records, Volume & Frequency, Muscle Map, Strength Standards, Endurance, Period vs Period and HIIT, under each tab's summary numbers. Facts are aggregates (weeks/months ago, never a workout's date); Standards sends levels and progress to the next level only, no loads, and its context has no lifts, so nothing hints at bodyweight. New `NOTE_KINDS` and per-kind `contextFor` fields. Only the tab on screen asks; opening a tab refreshes its note (cached when nothing changed). No sidebar AI label.
+- **Gotcha**: `paintNote` rewrites a slot's `className`, so per-slot styling goes on a data attribute (`[data-tab-note]`). Render functions also run for tabs that are not on screen; tab notes check the tab is active first or they spend requests nobody sees.
+- **Gotcha**: with Sonnet 5.5 / Opus 5.5, thinking is on by default and billed as output; size `max_tokens` for it, and never send `tool_choice: any/tool`.
+
 ## 2026-12-06 — Auto-combine catches obvious duplicates (real library: 44 → 6 review pairs)
 - `js/workout-model.js` same-app copies (`sameRecording`, Strava/Garmin only): one sport (or the same provider type, so a "CrossFit" title can't split a WeightTraining twin), start ≤150 s, the shorter recording ≥90% inside the longer, durations within max(5 min, 10%). Distance ignored indoors (Virtual*, trainer, Garmin indoor/treadmill) or on an identical clock (≤2 s, ≤5 s); otherwise ≤1%.
 - Cross-app matching counts evidence from every folded copy (links point at the representative, deduped). A watch copy that starts 2 min early no longer hides an exact Strava match.

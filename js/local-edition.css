@@ -642,6 +642,9 @@ body.local-edition {
 /* ── AI notes: one quiet inline note, never a card or a title ─── */
 .local-ai-note { position: relative; margin: 14px 0 0; padding: 10px 14px 11px; border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .local-ai-note[hidden] { display: none; }
+/* Tab notes sit under a tab's summary numbers, above its first card (js/local-ai-tabs.js). */
+.local-ai-note[data-tab-note] { margin: 0 0 16px; }
+#cmp-summary-grid + .local-ai-note[data-tab-note] { margin-top: 12px; }
 .local-ai-note-head { display: flex; align-items: center; gap: 6px; }
 .local-ai-note-eyebrow { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; color: var(--accent); }
 .local-ai-note-more { border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 4px; cursor: default; }
@@ -654,6 +657,14 @@ body.local-edition {
 .local-ai-note.is-error .local-ai-note-text { color: var(--muted); }
 .local-ai-note-retry { border: 0; background: transparent; color: var(--accent); font: inherit; padding: 0; cursor: default; text-decoration: underline; }
 .local-ai-note-foot { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.local-ai-analysis-headline { margin: 6px 0 2px; font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--text); text-wrap: pretty; }
+.local-ai-analysis-section { margin-top: 10px; }
+.local-ai-analysis-section h4 { margin: 0 0 4px; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.local-ai-analysis-section ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.local-ai-analysis-section li { font-size: 13.5px; line-height: 1.5; color: var(--text); text-wrap: pretty; }
+.local-ai-analysis-section li strong { font-weight: 600; }
+.local-ai-analysis.is-ask .local-ai-note-foot { margin-top: 7px; }
+.local-ai-analysis .local-ai-note-foot .local-ai-note-retry { margin-left: 4px; }
 .local-ai-shimmer { display: block; height: 10px; margin: 5px 0; border-radius: 4px; background: linear-gradient(90deg, var(--surface2) 0%, var(--border) 50%, var(--surface2) 100%); background-size: 200% 100%; animation: local-ai-shimmer 1.2s ease-in-out infinite; }
 .local-ai-shimmer.is-short { width: 60%; }
 @keyframes local-ai-shimmer { to { background-position: -200% 0; } }

@@ -379,7 +379,9 @@
       if (event.target.closest('.ex-guide-progress-toggle')) { setCollapsed(card, !card.classList.contains('is-collapsed')); return; }
       handleGuideClick(event);
     });
-    anchor.after(card);
+    // Below the AI note when there is one: the note reads the numbers right above it.
+    const note = document.getElementById('local-ai-note-progress');
+    (note && !note.hidden && note.previousElementSibling === anchor ? note : anchor).after(card);
     return card;
   }
 

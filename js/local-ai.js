@@ -129,14 +129,15 @@
         <p class="local-note">Without an OpenAI key you can still talk: ${DICTATION.replace('in this box ', 'in the workout description ')}.</p></section>
       <section class="settings-section"><h3>AI notes</h3>
         <label class="toggle-row"><span class="toggle-label-group"><span class="toggle-label">AI notes</span>
-          <span class="toggle-label-sub">One or two sentences on Overview and Training Load, and on a workout when you ask. Sends aggregated training statistics (numbers, exercise and sport names, months) to <span id="local-ai-notes-provider">your AI provider</span>. Never titles, notes, photos, dates of single workouts, bodyweight or age.</span></span>
+          <span class="toggle-label-sub">One or two sentences on Overview, Training Load, Strength Progress and the other analysis tabs, and a detailed analysis of a workout when you ask. Sends training numbers (sets, reps, loads, RPE, durations, exercise and sport names, months) to <span id="local-ai-notes-provider">your AI provider</span>. Never titles, notes, photos, dates of single workouts, bodyweight or age.</span></span>
           <button type="button" class="toggle-switch" id="local-ai-notes-toggle" role="switch" aria-checked="false" aria-label="AI notes"></button></label>
         <div class="local-ai-usage-row"><label for="local-ai-note-limit">Daily limit</label>
           <select id="local-ai-note-limit"><option value="10">10 notes</option><option value="30">30 notes</option><option value="60">60 notes</option><option value="100">100 notes</option></select>
           <p id="local-ai-usage-line" class="local-ai-usage-line" role="status"></p></div>
-        <p class="local-note">A note is written once and kept until the numbers it describes change. Each one is a small request billed by your provider; the limit is a safety net.</p>
+        <p id="local-ai-cost-note" class="local-note"></p>
+        <p class="local-note">A note or analysis is written once and kept until the numbers it describes change. Each one is a request billed by your provider; the daily limit counts both and is a safety net.</p>
         <details class="local-ai-preview"><summary>See what a note sends</summary>
-          <p class="local-note">Your long-term summary as it is sent with Overview notes. Training Load notes send part of it; workout notes send only that workout and each exercise’s history.</p>
+          <p class="local-note">Your long-term summary as it is sent with Overview notes and workout analyses. Training Load notes send part of it. A workout analysis also sends that workout set by set and each exercise’s last five sessions.</p>
           <pre id="local-ai-context-preview"></pre></details></section>
       <section class="settings-section"><h3>Your choice, each time</h3>
         <p class="local-note">Workout photos, text and recordings are sent only when you click a button in New workout. AI notes send summaries only while AI notes are on. Your workout library stays on this computer.</p>
@@ -447,7 +448,9 @@
           const item = document.createElement('li'); item.textContent = `${row.name}: ${row.sets} × ${row.reps} at ${row.weight} ${row.unit}${row.rpe == null ? '' : ` · RPE ${row.rpe}`}`; list.append(item);
         }
         const billedBy = result.provider === 'Claude' ? 'Billed by Anthropic.' : result.provider === 'ChatGPT' ? 'Counted toward your ChatGPT plan.' : 'Billed by OpenAI.';
-        $('#local-ai-usage').textContent = `${result.provider} · ${result.modelLabel}${result.usage?.input_tokens == null ? '' : ` · ${result.usage.input_tokens} input / ${result.usage.output_tokens ?? 0} output tokens`}. ${billedBy}`;
+        const spent = result.provider === 'Claude' && Number.isFinite(result.cost) ? ` · ≈ ${money(result.cost)}` : '';
+        $('#local-ai-usage').textContent = `${result.provider} · ${result.modelLabel}${result.usage?.input_tokens == null ? '' : ` · ${result.usage.input_tokens} input / ${result.usage.output_tokens ?? 0} output tokens`}${spent}. ${billedBy}`;
+        if (result.budget) { configuration.usage = result.budget; renderUsage(); }
         review.hidden = false; use.disabled = !result.exercises.length;
         feedback.textContent = result.exercises.length ? 'Draft ready. Review it before using the exercises.' : 'No exercises were found. Try more detail, a clearer photo, or manual entry.';
       } catch (error) { if (!view.dead) { feedback.classList.add('local-error'); feedback.textContent = message(error); } }
@@ -507,6 +510,8 @@
   function noteEnabled() { return !!(configuration.configured && configuration.notes); }
   const sampleData = () => typeof _usingSampleData !== 'undefined' && _usingSampleData;
   const compact = value => value >= 10000 ? `${Math.round(value / 1000)}k` : value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value);
+  // Costs arrive in millionths of a dollar.
+  const money = micro => { const dollars = (Number(micro) || 0) / 1e6; return dollars > 0 && dollars < 0.01 ? '<$0.01' : `$${dollars.toFixed(2)}`; };
 
   function renderUsage() {
     const line = document.getElementById('local-ai-usage-line');
@@ -514,7 +519,13 @@
     if (!line || !usage) return;
     const select = document.getElementById('local-ai-note-limit');
     if (select && document.activeElement !== select) select.value = String(usage.limit);
-    line.textContent = `Today: ${usage.today.notes} of ${usage.limit} notes · ${compact(usage.today.input)} tokens in, ${compact(usage.today.output)} out · This month: ${usage.month.notes} notes`;
+    const spend = period => (period.cost || !period.unpriced) && (period.input || period.output) ? ` · ≈ ${money(period.cost)}` : '';
+    line.textContent = `Today: ${usage.today.notes} of ${usage.limit} notes · ${compact(usage.today.input)} tokens in, ${compact(usage.today.output)} out${spend(usage.today)}`
+      + ` · This month: ${usage.month.notes} notes · ${compact(usage.month.input)} in, ${compact(usage.month.output)} out${spend(usage.month)}`;
+    const note = document.getElementById('local-ai-cost-note');
+    if (note) note.textContent = 'Cost is an estimate from the tokens each request used, at Anthropic list prices (Claude Sonnet 5.5: $2 in / $10 out, Claude Opus 5.5: $4 / $20 per million tokens; thinking counts as output). It includes notes, workout analyses and workout reading. Your Anthropic bill is the final figure.'
+      + (usage.month.unpriced ? ` ${usage.month.unpriced} OpenAI API ${usage.month.unpriced === 1 ? 'request this month is' : 'requests this month are'} counted in tokens only.` : '')
+      + (configuration.active === 'chatgpt' ? ' ChatGPT requests use your plan and count as $0.' : '');
   }
 
   // ── Long-term summary ────────────────────────────────────────
@@ -609,14 +620,24 @@
     return value;
   }
   // Each screen sends only the part of the summary it can use.
+  // Strength Standards gets no lifts: absolute loads next to its levels would hint at bodyweight.
+  const CONTEXT_FIELDS = {
+    trainingload: ['unit', 'asOfWeek', 'sessionsAllTime', 'months', 'weeks', 'streakWeeks', 'cardio'],
+    progress: ['unit', 'asOfWeek', 'sessionsAllTime', 'weeks', 'streakWeeks', 'lifts', 'recentBests'],
+    prs: ['unit', 'asOfWeek', 'sessionsAllTime', 'weeks', 'streakWeeks', 'lifts', 'recentBests'],
+    volume: ['unit', 'asOfWeek', 'months', 'weeks', 'streakWeeks', 'muscleSets', 'mev', 'mrv'],
+    musclemap: ['unit', 'asOfWeek', 'months', 'weeks', 'streakWeeks', 'muscleSets', 'mev', 'mrv'],
+    standards: ['asOfWeek', 'sessionsAllTime', 'trainingSince', 'months', 'weeks', 'streakWeeks'],
+    endurance: ['asOfWeek', 'months', 'weeks', 'streakWeeks', 'cardio'],
+    comparison: ['unit', 'asOfWeek', 'months', 'weeks', 'streakWeeks', 'lifts', 'muscleSets', 'mev', 'mrv', 'cardio'],
+    hiit: ['asOfWeek', 'months', 'weeks', 'streakWeeks', 'cardio'],
+  };
   function contextFor(kind) {
     const context = athleteContext();
     if (!context) return null;
-    if (kind === 'trainingload') {
-      const { unit, asOfWeek, sessionsAllTime, months, weeks, streakWeeks, cardio } = context;
-      return { unit, asOfWeek, sessionsAllTime, months, weeks, streakWeeks, cardio };
-    }
-    return kind === 'overview' ? context : null;
+    if (kind === 'overview') return context;
+    const fields = CONTEXT_FIELDS[kind];
+    return fields ? Object.fromEntries(fields.map(field => [field, context[field]])) : null;
   }
 
   function written(at) {
@@ -631,12 +652,14 @@
     slot.className = `local-ai-note is-${state.status}`;
     const head = document.createElement('div'); head.className = 'local-ai-note-head';
     const eyebrow = document.createElement('span'); eyebrow.className = 'local-ai-note-eyebrow';
-    eyebrow.textContent = `AI NOTE${state.provider ? ` · ${state.provider}` : ''}`;
+    const by = state.modelLabel || state.provider;
+    eyebrow.textContent = `${slot.__aiNote.analysis ? 'AI ANALYSIS' : 'AI NOTE'}${by ? ` · ${by}` : ''}`;
     const menuButton = document.createElement('button'); menuButton.type = 'button'; menuButton.className = 'local-ai-note-more';
     menuButton.setAttribute('aria-label', 'AI note options'); menuButton.setAttribute('aria-haspopup', 'menu'); menuButton.textContent = '⋯';
     const menu = document.createElement('div'); menu.className = 'local-ai-note-menu'; menu.setAttribute('role', 'menu'); menu.hidden = true;
     const item = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; b.onclick = () => { menu.hidden = true; fn(); }; return b; };
-    menu.append(item('Regenerate', () => request(slot, true)),
+    const again = () => (slot.__aiNote.retry ? slot.__aiNote.retry() : request(slot, true));
+    menu.append(item('Regenerate', again),
       item('Hide here', () => { hiddenKinds.add(kind); sessionStorage.setItem('barbellistics-ai-notes-hidden', JSON.stringify([...hiddenKinds])); slot.hidden = true; slot.replaceChildren(); }),
       item('Turn off AI notes', () => bridge.setAINotes(false).then(refresh).catch(error => console.error('AI notes could not be turned off:', message(error)))));
     menuButton.onclick = event => { event.stopPropagation(); menu.hidden = !menu.hidden; if (!menu.hidden) menu.querySelector('button').focus(); };
@@ -646,21 +669,11 @@
     if (state.status === 'loading') { body.innerHTML = '<span class="local-ai-shimmer"></span><span class="local-ai-shimmer is-short"></span>'; body.setAttribute('aria-label', 'Writing an AI note'); }
     else if (state.status === 'error') {
       body.textContent = state.error;
-      if (!state.limited) { body.append(' ', item('Retry', () => request(slot, true))); body.lastChild.className = 'local-ai-note-retry'; body.lastChild.removeAttribute('role'); }
+      if (!state.limited) { body.append(' ', item('Retry', again)); body.lastChild.className = 'local-ai-note-retry'; body.lastChild.removeAttribute('role'); }
     } else body.textContent = state.text;
     const foot = document.createElement('small'); foot.className = 'local-ai-note-foot';
     foot.textContent = [written(state.at), footer, state.history ? `${state.history.toLocaleString()} sessions of history` : ''].filter(Boolean).join(' · ');
     slot.replaceChildren(head, body, ...(state.status === 'ready' ? [foot] : []));
-  }
-
-  // Workout notes wait for a click; the button sits where the note will appear.
-  function paintAsk(slot) {
-    slot.hidden = false; slot.className = 'local-ai-note is-ask';
-    const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'local-ai-ask';
-    ask.innerHTML = '<span aria-hidden="true">✦</span> ';
-    ask.append(`Ask ${configuration.provider || 'AI'} about this workout`);
-    ask.onclick = () => request(slot);
-    slot.replaceChildren(ask);
   }
 
   function pump() {
@@ -672,7 +685,7 @@
     const { kind, facts, context, key } = slot.__aiNote;
     bridge.writeAINote(kind, facts, context).then(result => {
       const at = Date.now(); const history = context?.sessionsAllTime || null;
-      const state = result.text ? { status: 'ready', text: result.text, provider: result.provider, at, history } : { status: 'empty', provider: result.provider, at };
+      const state = result.text ? { status: 'ready', text: result.text, provider: result.provider, modelLabel: result.modelLabel, at, history } : { status: 'empty', provider: result.provider, at };
       remember(key, state);
       if (result.budget) { configuration.usage = result.budget; renderUsage(); }
       if (slot.isConnected && slot.dataset.factsKey === key) {
@@ -693,7 +706,7 @@
       else paintNote(slot, cached);
       return;
     }
-    paintNote(slot, { status: 'loading', provider: configuration.provider });
+    paintNote(slot, { status: 'loading', provider: configuration.provider, modelLabel: configuration.modelLabel });
     for (let index = queue.length - 1; index >= 0; index--) if (queue[index] === slot || !queue[index].isConnected) queue.splice(index, 1);
     queue.push(slot); pump();
   }
@@ -715,33 +728,44 @@
     clearTimeout(slot.__aiTimer);
     if (noteCache.get(key)) { request(slot); return; }
     if (options.onDemand) { paintAsk(slot); return; }
-    paintNote(slot, { status: 'loading', provider: configuration.provider });
+    paintNote(slot, { status: 'loading', provider: configuration.provider, modelLabel: configuration.modelLabel });
     // A short pause lets quick filter changes settle before anything is sent.
     slot.__aiTimer = setTimeout(() => { if (slot.isConnected && slot.dataset.factsKey === key) request(slot); }, 700);
   }
 
-  // Workout detail: each exercise's top set, its last three sessions and its best before this workout.
-  function workoutNote(workout, root) {
-    // After the sets, so the workout's own numbers come first; the hero if there is no Set Breakdown.
-    const anchor = root?.querySelector('.wd-set-breakdown') || root?.querySelector('.wd-hero');
-    if (!anchor) return;
-    const slot = document.createElement('div'); slot.id = 'local-ai-note-workout'; slot.className = 'local-ai-note'; slot.hidden = true;
-    anchor.after(slot);
+  // ── Workout analysis ─────────────────────────────────────────
+  // Asked for on one workout: every set, each exercise's last five sessions and its best, plus the
+  // long-term summary. Uses the provider's analysis model (Claude Opus 5.5 with a Claude key).
+  const ANALYSIS_CACHE_KEY = 'barbellistics-ai-analysis-v1';
+  const ANALYSIS_CACHE_SIZE = 60;
+  let analysisCache;
+  try { analysisCache = new Map(JSON.parse(localStorage.getItem(ANALYSIS_CACHE_KEY) || '[]')); }
+  catch (error) { console.error('AI analysis cache unreadable; starting fresh.', error.message); analysisCache = new Map(); }
+  function rememberAnalysis(key, value) {
+    analysisCache.delete(key); analysisCache.set(key, value);
+    while (analysisCache.size > ANALYSIS_CACHE_SIZE) analysisCache.delete(analysisCache.keys().next().value);
+    try { localStorage.setItem(ANALYSIS_CACHE_KEY, JSON.stringify([...analysisCache])); }
+    catch (error) { console.error('AI analysis cache could not be saved:', error.message); }
+  }
+
+  function analysisFacts(workout) {
     const exercises = (workout.exercises || []).filter(exercise => exercise && Array.isArray(exercise.sets) && exercise.sets.length);
-    if (!noteEnabled() || !exercises.length) { note(slot, 'workout', null); return; }
+    if (!exercises.length) return null;
     const unit = dispUnit();
     const day = value => workoutDisplayDate(value).getTime();
     const when = day(workout);
-    const top = sets => sets.reduce((best, set) => {
-      const weight = toDisplayWeight(Number(set.weight) || 0, set.unit); const reps = Number(set.reps) || 0;
-      const estimate = weight ? calc1RM(weight, reps) : reps;
-      return !best || estimate > best.estimate ? { weight, reps, estimate } : best;
-    }, null);
     const history = (typeof allWorkouts !== 'undefined' ? allWorkouts : []).filter(item => item !== workout && day(item) < when)
       .sort((a, b) => day(b) - day(a));
-    const describe = set => set.weight ? `${round(set.weight)} ${unit} × ${set.reps}` : `${set.reps} reps`;
-    const list = exercises.slice(0, 8).map(exercise => {
-      const today = top(exercise.sets);
+    const describe = set => {
+      const weight = toDisplayWeight(Number(set.weight) || 0, set.unit); const reps = Number(set.reps) || 0;
+      const seconds = Number(set.duration ?? set.duration_seconds) || 0;
+      const work = weight ? `${round(weight)} ${unit} × ${reps}` : reps ? `${reps} reps` : seconds ? `${Math.round(seconds)} s` : 'set';
+      const rpe = Number(set.rpe);
+      return Number.isFinite(rpe) && rpe > 0 ? `${work} RPE ${round(rpe)}` : work;
+    };
+    const volume = sets => round(sets.reduce((sum, set) => sum + toDisplayWeight(Number(set.weight) || 0, set.unit) * (Number(set.reps) || 0), 0), 0);
+    let totalVolume = 0;
+    const build = (sessionCount, historySets) => exercises.slice(0, 10).map(exercise => {
       const name = String(exercise.name).toLowerCase();
       const sessions = []; let best = 0, bestTime = 0, count = 0;
       for (const item of history) {
@@ -750,18 +774,122 @@
         count++;
         const estimate = bestEstimate(match.sets);
         if (estimate > best) { best = estimate; bestTime = day(item); }
-        if (sessions.length < 3) sessions.push({ topSet: describe(top(match.sets)), sets: match.sets.length, daysBefore: Math.round((when - day(item)) / 86400000) });
+        if (sessions.length < sessionCount) sessions.push({ daysBefore: Math.round((when - day(item)) / 86400000),
+          sets: match.sets.slice(0, historySets).map(describe), setCount: match.sets.length,
+          estimatedMax: estimate ? round(estimate) : null, volume: volume(match.sets) });
       }
       const todayBest = bestEstimate(exercise.sets);
-      return { exercise: exercise.name, sets: exercise.sets.length, topSet: describe(today), estimatedMax: todayBest ? round(todayBest) : null,
-        previousSessions: sessions, sessionsBefore: count,
+      return { exercise: exercise.name, equipment: exercise.equipment || null, muscleGroup: exercise.muscleGroup || null,
+        sets: exercise.sets.slice(0, 30).map(describe), setCount: exercise.sets.length, volume: volume(exercise.sets),
+        estimatedMax: todayBest ? round(todayBest) : null, sessionsBefore: count, previousSessions: sessions,
         bestBefore: best ? { estimatedMax: round(best), month: localMonthStr(new Date(bestTime)) } : null,
         vsBestPct: best && todayBest ? round((todayBest / best - 1) * 100) : null };
     });
-    const durationMinutes = Number(workout.duration) > 0 ? Math.round(workout.duration / 60) : null;
-    note(slot, 'workout', { unit, type: workout.workoutType || 'weightlifting', durationMinutes,
-      totalSets: exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0), exercises: list },
-      { footer: 'Compared with each exercise’s history', onDemand: true });
+    for (const exercise of exercises) totalVolume += volume(exercise.sets);
+    const previous = history[0];
+    const base = { unit, type: workout.workoutType || 'weightlifting',
+      durationMinutes: Number(workout.duration) > 0 ? Math.round(workout.duration / 60) : null,
+      exerciseCount: exercises.length, totalSets: exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0), totalVolume: round(totalVolume, 0),
+      daysSincePreviousWorkout: previous ? Math.round((when - day(previous)) / 86400000) : null };
+    // Shrink the history until the request fits the desktop process's size limit.
+    for (const [sessionCount, historySets] of [[5, 10], [4, 8], [3, 6], [2, 5]]) {
+      const facts = { ...base, exercises: build(sessionCount, historySets) };
+      if (JSON.stringify(facts).length < 14000) return facts;
+    }
+    return { ...base, exercises: build(1, 4).slice(0, 8) };
+  }
+
+  function analysisList(title, items, render) {
+    if (!items.length) return null;
+    const section = document.createElement('section'); section.className = 'local-ai-analysis-section';
+    const heading = document.createElement('h4'); heading.textContent = title;
+    const list = document.createElement('ul');
+    for (const item of items) { const row = document.createElement('li'); render(row, item); list.append(row); }
+    section.append(heading, list);
+    return section;
+  }
+
+  function paintAnalysis(slot, state) {
+    const info = slot.__aiNote;
+    slot.hidden = false;
+    slot.className = `local-ai-note local-ai-analysis is-${state.status}`;
+    if (state.status === 'ask') {
+      const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'local-ai-ask';
+      ask.innerHTML = '<span aria-hidden="true">✦</span> ';
+      ask.append(`Analyse this workout with ${configuration.analysisLabel || configuration.provider || 'AI'}`);
+      ask.onclick = () => requestAnalysis(slot);
+      const hint = document.createElement('small'); hint.className = 'local-ai-note-foot';
+      // Rough pre-estimate: about 3.5 characters per token in, ~2,500 tokens out with thinking, at Opus 5.5 prices.
+      const estimate = configuration.active === 'claude' ? Math.round(((info.size + 6000) / 3.5) * 4 + 2500 * 20) : null;
+      hint.textContent = [`Every set, ${info.exercises} ${info.exercises === 1 ? 'exercise' : 'exercises'} and their recent history`,
+        estimate ? `about ${money(estimate)}` : configuration.active === 'chatgpt' ? 'uses your ChatGPT plan' : '', 'counts toward the daily AI limit'].filter(Boolean).join(' · ');
+      slot.replaceChildren(ask, hint);
+      return;
+    }
+    paintNote(slot, state.status === 'ready' ? { ...state, status: 'loading' } : state); // Header, menu and loading or error body.
+    slot.className = `local-ai-note local-ai-analysis is-${state.status}`;
+    if (state.status === 'loading') {
+      const wait = document.createElement('small'); wait.className = 'local-ai-note-foot';
+      wait.textContent = `${state.modelLabel || 'The AI'} is reading ${info.sets} sets and their history. This can take up to a minute. `;
+      const stop = document.createElement('button'); stop.type = 'button'; stop.className = 'local-ai-note-retry'; stop.textContent = 'Cancel';
+      stop.onclick = () => bridge.cancelAI('analysis').catch(error => console.error('AI analysis cancel failed:', message(error)));
+      wait.append(stop); slot.append(wait);
+      return;
+    }
+    if (state.status !== 'ready') return;
+    const { analysis } = state;
+    const head = slot.querySelector('.local-ai-note-head');
+    const headline = document.createElement('p'); headline.className = 'local-ai-analysis-headline'; headline.textContent = analysis.headline;
+    const sections = [
+      analysisList('Session', analysis.takeaways, (row, text) => { row.textContent = text; }),
+      analysisList('By exercise', analysis.exercises, (row, item) => {
+        const name = document.createElement('strong'); name.textContent = item.exercise;
+        row.append(name, ` ${item.note}`);
+      }),
+      analysisList('Next session', analysis.next, (row, text) => { row.textContent = text; }),
+    ].filter(Boolean);
+    const foot = document.createElement('small'); foot.className = 'local-ai-note-foot';
+    foot.textContent = [written(state.at), 'Compared with each exercise’s recent sessions', state.history ? `${state.history.toLocaleString()} sessions of history` : '',
+      Number.isFinite(state.cost) && state.cost > 0 ? `≈ ${money(state.cost)}` : ''].filter(Boolean).join(' · ');
+    slot.replaceChildren(head, ...(analysis.headline ? [headline] : []), ...sections, foot);
+  }
+
+  function requestAnalysis(slot, force = false) {
+    const { facts, context, key } = slot.__aiNote;
+    const cached = !force && analysisCache.get(key);
+    if (cached) { paintAnalysis(slot, cached); return; }
+    paintAnalysis(slot, { status: 'loading', provider: configuration.provider, modelLabel: configuration.analysisLabel });
+    bridge.analyzeWorkout(facts, context).then(result => {
+      const state = { status: 'ready', analysis: result.analysis, provider: result.provider, modelLabel: result.modelLabel,
+        cost: result.provider === 'Claude' ? result.cost : null, at: Date.now(), history: context?.sessionsAllTime || null };
+      rememberAnalysis(key, state);
+      if (result.budget) { configuration.usage = result.budget; renderUsage(); }
+      if (slot.isConnected && slot.dataset.factsKey === key) paintAnalysis(slot, state);
+    }).catch(error => {
+      const text = message(error);
+      const limited = /Daily AI note limit reached|Too many AI notes this minute/.test(text);
+      const stopped = /canceled/i.test(text);
+      if (!slot.isConnected || slot.dataset.factsKey !== key) return;
+      if (stopped) { paintAnalysis(slot, { status: 'ask' }); return; }
+      paintAnalysis(slot, { status: 'error', error: limited ? text : `Analysis unavailable · ${text}`, limited, provider: configuration.provider, modelLabel: configuration.analysisLabel });
+    });
+  }
+
+  function workoutNote(workout, root) {
+    // After the sets, so the workout's own numbers come first; the hero if there is no Set Breakdown.
+    const anchor = root?.querySelector('.wd-set-breakdown') || root?.querySelector('.wd-hero');
+    if (!anchor) return;
+    const slot = document.createElement('div'); slot.id = 'local-ai-note-workout'; slot.className = 'local-ai-note'; slot.hidden = true;
+    anchor.after(slot);
+    const facts = noteEnabled() && !hiddenKinds.has('workout') && !sampleData() ? analysisFacts(workout) : null;
+    if (!facts) return;
+    const context = athleteContext();
+    const key = `analysis:${configuration.active}:${configuration.analysisLabel}:${hash(JSON.stringify(facts))}:${context?.asOfWeek || '-'}`;
+    slot.dataset.factsKey = key;
+    slot.__aiNote = { kind: 'workout', analysis: true, facts, context, key, footer: '', size: JSON.stringify(facts).length + JSON.stringify(context || '').length,
+      exercises: facts.exercises.length, sets: facts.totalSets, retry: () => requestAnalysis(slot, true) };
+    const cached = analysisCache.get(key);
+    paintAnalysis(slot, cached || { status: 'ask' });
   }
 
   document.addEventListener('click', event => {
@@ -773,5 +901,7 @@
   bridge.getAIStatus().then(value => { configuration = { ...value, providers: value.providers || [] }; for (const listener of listeners) listener(configuration); })
     .catch(error => console.error('AI status unavailable:', message(error)));
 
-  window.BarbellisticsLocalAI = { setup, mountWorkout, cancel, note, workoutNote, onChange, athleteContext, status: () => configuration };
+  window.BarbellisticsLocalAI = { setup, mountWorkout, cancel, note, workoutNote, onChange, athleteContext, status: () => configuration,
+    // True when a tab note could be written now: notes on, a provider set, real data.
+    enabled: kind => noteEnabled() && !sampleData() && !hiddenKinds.has(kind) };
 })();

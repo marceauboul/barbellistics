@@ -254,14 +254,19 @@ Deno.serve(async (req) => {
         headers: {
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
+          // On a safety decline the API retries on a fallback model inside the same call.
+          "anthropic-beta": "server-side-fallback-2026-07-01",
           "content-type": "application/json",
         },
+        // Sonnet 5.5 rejects a forced tool_choice; the system prompt asks for record_workout (auto).
+        // Low effort keeps thinking short for the 25s budget; thinking counts toward max_tokens.
         body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 4096,
+          model: "claude-sonnet-5-5",
+          max_tokens: 8000,
+          output_config: { effort: "low" },
+          fallbacks: "default",
           system: SYSTEM_PROMPT,
           tools: [TOOL_DEFINITION],
-          tool_choice: { type: "tool", name: "record_workout" },
           messages: [{ role: "user", content: userParts }],
         }),
         signal: upstreamCtrl.signal,
@@ -292,6 +297,10 @@ Deno.serve(async (req) => {
     }
 
     const claudeData = await claudeResp.json();
+    if (claudeData.stop_reason === "refusal") {
+      console.error("parse-whiteboard: model declined", JSON.stringify(claudeData.stop_details ?? null).slice(0, 300));
+      return jsonError(corsHeaders, 422, "ai_declined", "The AI declined to read this input. Try a different photo or description.");
+    }
     const toolUse = (claudeData.content || []).find(
       (b: { type: string; name?: string }) => b.type === "tool_use" && b.name === "record_workout",
     );
