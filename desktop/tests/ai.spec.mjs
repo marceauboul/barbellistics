@@ -56,7 +56,7 @@ async function launch() {
           const response = new PassThrough(); response.statusCode = globalThis.__aiTest.status;
           callback(response);
           response.on('end', () => { options.signal.removeEventListener('abort', abort); request.emit('close'); });
-          response.end(JSON.stringify(payload ? globalThis.__aiTest.reply : { id: 'claude-sonnet-4-6' }));
+          response.end(JSON.stringify(payload ? globalThis.__aiTest.reply : { id: 'claude-sonnet-5-5' }));
         });
       };
       return request;
@@ -97,7 +97,7 @@ test('AI setup is optional; encrypted credentials survive restart and stay out o
   await page.locator('#local-ai-test').click();
   await expect(page.locator('#local-ai-settings-message')).toContainText('Claude connection verified');
   const paths = await desktop.evaluate(() => globalThis.__aiTest.requests.map(item => item.path));
-  expect(paths).toEqual(['/v1/models/claude-sonnet-4-6']);
+  expect(paths).toEqual(['/v1/models/claude-sonnet-5-5']);
   for (const name of await readdir(join(directory, 'backups'))) {
     expect((await readFile(join(directory, 'backups', name), 'utf8')).includes(KEY)).toBe(false);
   }
