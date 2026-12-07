@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('barbellisticsLocal', {
   parseWorkout: input => ipcRenderer.invoke('local:ai:parse', input),
   transcribeAudio: audio => ipcRenderer.invoke('local:ai:transcribe', audio),
   writeAINote: (kind, facts, context) => ipcRenderer.invoke('local:ai:note', kind, facts, context),
+  analyzeWorkout: (facts, context) => ipcRenderer.invoke('local:ai:analyze', facts, context),
   setAINoteLimit: value => ipcRenderer.invoke('local:ai:note-limit', value),
   allowMicrophone: () => ipcRenderer.invoke('local:ai:microphone'),
   cancelAI: lane => ipcRenderer.invoke('local:ai:cancel', lane),

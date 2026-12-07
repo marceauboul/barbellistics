@@ -9,7 +9,8 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import https from 'node:https';
 const require = createRequire(import.meta.url);
-const { CredentialVault, LocalAI, providerRequest, parseInput, parsedResult, MODEL } = require('../ai.cjs');
+const { CredentialVault, LocalAI, ClaudeProvider, providerRequest, parseInput, parsedResult, MODEL, ANALYSIS_MODEL, costOf,
+  validateWorkoutFacts, validateAnalysis, analysisMessage } = require('../ai.cjs');
 const KEY = 'sk-ant-synthetic-test-key-1234567890';
 const directories = [];
 const originalRequest = https.request;
@@ -73,7 +74,7 @@ test('failed connection keeps the previous saved key and does not disclose provi
   await assert.rejects(ai.connect('claude', 'sk-ant-another-synthetic-key-123456'), /Connection rejected/);
   assert.equal(await store.read(), KEY);
   const status = await ai.status();
-  assert.deepEqual(Object.keys(status).sort(), ['active', 'configured', 'model', 'modelLabel', 'notes', 'provider', 'providers', 'transcribe', 'usage']);
+  assert.deepEqual(Object.keys(status).sort(), ['active', 'analysisLabel', 'configured', 'model', 'modelLabel', 'notes', 'provider', 'providers', 'transcribe', 'usage']);
   assert.equal(JSON.stringify(status).includes(KEY), false);
 });
 
@@ -85,10 +86,16 @@ test('connection test uses only the model endpoint; parse returns a draft and to
   await ai.connect('claude', KEY); await ai.test('claude');
   const parsed = await ai.parse(input);
   assert.equal(requests[0].path, `/v1/models/${MODEL}`); assert.equal(requests[0].body, null);
-  assert.equal(requests[2].path, '/v1/messages'); assert.equal(requests[2].body.max_tokens, 4096);
+  assert.equal(requests[2].path, '/v1/messages'); assert.equal(requests[2].body.max_tokens, 16000);
+  assert.equal(requests[2].body.model, 'claude-sonnet-5-5');
+  // Sonnet 5.5 rejects a forced tool_choice (400); room is left for thinking at low effort.
+  assert.equal(requests[2].body.tool_choice, undefined); assert.deepEqual(requests[2].body.output_config, { effort: 'low' });
+  assert.equal(requests[2].body.fallbacks, 'default'); assert.equal(requests[2].body.thinking, undefined);
   assert.equal(requests[2].body.messages[0].content.length, 1);
   assert.equal(parsed.exercises[0].sets[0].unit, 'kg');
   assert.deepEqual(parsed.usage, { input_tokens: 210, output_tokens: 80 });
+  assert.equal(parsed.cost, 210 * 2 + 80 * 10, 'cost in millionths of a dollar at Sonnet 5.5 list prices');
+  assert.deepEqual(parsed.budget.today, { notes: 0, input: 210, output: 80, cost: 1220, unpriced: 0 }, 'parsing is counted in usage, not in the note limit');
   assert.equal(JSON.stringify(parsed).includes(KEY), false);
 });
 
@@ -165,4 +172,56 @@ test('invalid and oversized provider responses are rejected', async () => {
   await assert.rejects(providerRequest('/v1/messages', KEY, {}, new AbortController().signal), /unreadable/);
   mockHTTPS(200, 'x'.repeat(1024 * 1024 + 1));
   await assert.rejects(providerRequest('/v1/messages', KEY, {}, new AbortController().signal), /too much/);
+});
+
+test('a parse reply without the tool call is retried once and both calls are counted', async () => {
+  const store = vault(); await store.save(KEY); const requests = [];
+  const ai = new LocalAI(store, async (path, key, body) => {
+    requests.push(body);
+    return requests.length === 1 ? { content: [{ type: 'text', text: 'Here is your workout.' }], stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 20 } } : response();
+  });
+  const parsed = await ai.parse(input);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(parsed.usage, { input_tokens: 310, output_tokens: 100 });
+  const refused = new LocalAI(store, async () => ({ content: [], stop_reason: 'refusal', usage: { input_tokens: 5, output_tokens: 0 } }));
+  await assert.rejects(refused.parse(input), /declined to read this workout/);
+});
+
+test('cost estimates use list prices per model and are null for unknown models', () => {
+  assert.equal(costOf(MODEL, { input_tokens: 1000000, output_tokens: 1000000 }), 12000000);
+  assert.equal(costOf(ANALYSIS_MODEL, { input_tokens: 1000000, output_tokens: 1000000 }), 24000000);
+  assert.equal(costOf('gpt-6.1-terra', { input_tokens: 10 }), null);
+  assert.equal(costOf(MODEL, { input_tokens: -5, output_tokens: 'x' }), 0);
+});
+
+test('the workout analysis uses Opus 5.5 with a JSON schema and sanitises every field', async () => {
+  const store = vault(); await store.save(KEY); const requests = [];
+  const reply = { headline: 'Squat **moved** well', takeaways: ['Volume up 12%\u0000 on last week.'], exercises: [{ exercise: 'Back Squat', note: 'Top set 140 kg × 5, an estimated max 4% above the March best.' }, { exercise: '', note: 'dropped' }], next: ['Back Squat: 3 × 5 at 142.5 kg.', 'b', 'c', 'd'] };
+  const provider = new ClaudeProvider(store, async (path, key, body, signal, timeout) => {
+    requests.push({ body, timeout });
+    return { content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 2000 } };
+  });
+  const result = await provider.analyze('<workout>{}</workout>', new AbortController().signal);
+  const { body, timeout } = requests[0];
+  assert.equal(body.model, 'claude-opus-5-5'); assert.equal(body.output_config.effort, 'medium');
+  assert.equal(body.output_config.format.type, 'json_schema'); assert.equal(body.tool_choice, undefined); assert.equal(body.thinking, undefined);
+  assert.ok(timeout >= 120000, 'the analysis gets a longer timeout than a note');
+  assert.equal(result.analysis.headline, 'Squat moved well');
+  assert.equal(result.analysis.takeaways[0], 'Volume up 12% on last week.');
+  assert.equal(result.analysis.exercises.length, 1); assert.equal(result.analysis.next.length, 3);
+  assert.equal(result.cost, 4000 * 4 + 2000 * 20); assert.equal(result.modelLabel, 'Claude Opus 5.5');
+  assert.throws(() => validateAnalysis({ headline: 'x' }, 'Claude'), /unreadable/);
+  assert.throws(() => validateAnalysis({ headline: '', takeaways: [], exercises: [], next: [] }, 'Claude'), /empty/);
+  const declined = new ClaudeProvider(store, async () => ({ content: [], stop_reason: 'refusal' }));
+  await assert.rejects(declined.analyze('x', new AbortController().signal), /declined to analyse/);
+});
+
+test('workout facts allow set-by-set history but stay bounded; the message fences data', () => {
+  const facts = { unit: 'kg', exercises: [{ exercise: 'Bench', sets: ['100 kg × 5 RPE 8'], previousSessions: [{ daysBefore: 7, sets: ['97.5 kg × 5'] }] }] };
+  const json = validateWorkoutFacts(facts);
+  assert.match(json, /"97.5 kg × 5"/);
+  assert.throws(() => validateWorkoutFacts({ unit: 'kg', exercises: [] }), /Open a workout/);
+  assert.throws(() => validateWorkoutFacts({ exercises: Array(40).fill({ exercise: 'x'.repeat(48), sets: Array(40).fill('y'.repeat(48)) }) }), /too large/);
+  assert.throws(() => validateWorkoutFacts({ exercises: [{ a: { b: { c: { d: { e: { f: { g: 1 } } } } } } }] }), /Invalid/);
+  assert.equal(analysisMessage('{}', null), '<workout>\n{}\n</workout>');
 });

@@ -130,8 +130,9 @@ function installHandlers() {
   register('local:ai:parse', input => ai.parse(input));
   register('local:ai:transcribe', audio => ai.transcribe(audio));
   register('local:ai:note', (kind, facts, context) => ai.note(kind, facts, context));
+  register('local:ai:analyze', (facts, context) => ai.analyze(facts, context));
   register('local:ai:note-limit', value => ai.setNoteLimit(value));
-  register('local:ai:cancel', lane => ai.cancel(lane === 'notes' ? 'notes' : 'interactive'));
+  register('local:ai:cancel', lane => ai.cancel(['notes', 'analysis'].includes(lane) ? lane : 'interactive'));
   register('local:ai:microphone', async () => {
     // macOS asks once; the answer is remembered in System Settings → Privacy → Microphone.
     if (process.platform !== 'darwin') return { granted: true };

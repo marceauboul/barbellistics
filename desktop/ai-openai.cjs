@@ -1,8 +1,8 @@
 // OpenAI with the user's own API key: workout extraction, short notes and voice transcription.
 const { ProtectedVault } = require('./credentials.cjs');
 const http = require('./ai-http.cjs');
-const { SYSTEM_PROMPT, STRICT_WORKOUT_SCHEMA } = require('./ai-schema.cjs');
-const { validateParseInput, parseInstruction, validateWorkout, validateNote, notePrompt, usageOf, canceled } = require('./ai.cjs');
+const { SYSTEM_PROMPT, STRICT_WORKOUT_SCHEMA, ANALYSIS_PROMPT, ANALYSIS_SCHEMA } = require('./ai-schema.cjs');
+const { validateParseInput, parseInstruction, validateWorkout, validateNote, notePrompt, usageOf, canceled, validateAnalysis } = require('./ai.cjs');
 
 const MODEL = 'gpt-6.1-terra';
 const MODEL_LABEL = 'GPT-6.1 Terra';
@@ -108,6 +108,16 @@ class OpenAIProvider {
     const json = await this.respond(key, { instructions: notePrompt(kind), max_output_tokens: 1200,
       input: [{ role: 'user', content: [{ type: 'input_text', text: facts }] }] }, signal, 'note');
     return { text: validateNote(outputText(json)), usage: usageOf(json?.usage) };
+  }
+  async analyze(message, signal) {
+    const key = await this.vault.read();
+    const json = await this.respond(key, { instructions: ANALYSIS_PROMPT, max_output_tokens: 12000,
+      input: [{ role: 'user', content: [{ type: 'input_text', text: message }] }],
+      text: { format: { type: 'json_schema', name: 'workout_analysis', schema: ANALYSIS_SCHEMA, strict: true } } }, signal, 'note');
+    let data;
+    try { data = JSON.parse(outputText(json)); }
+    catch (error) { throw /cut off|declined|finish/.test(error.message) ? error : new Error('OpenAI returned an unreadable analysis. Try again.'); }
+    return { analysis: validateAnalysis(data, 'OpenAI'), usage: usageOf(json?.usage), modelLabel: MODEL_LABEL };
   }
   async transcribe(audio, signal) {
     const key = await this.vault.read();

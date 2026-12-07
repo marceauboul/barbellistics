@@ -5,13 +5,19 @@ const { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, unlinkSy
 const { dirname } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { ProtectedVault } = require('./credentials.cjs');
-const { SYSTEM_PROMPT, TOOL_DEFINITION, NOTE_PROMPT, NOTE_KINDS } = require('./ai-schema.cjs');
+const { SYSTEM_PROMPT, TOOL_DEFINITION, NOTE_PROMPT, NOTE_KINDS, ANALYSIS_PROMPT, ANALYSIS_SCHEMA } = require('./ai-schema.cjs');
 
-const MODEL = 'claude-sonnet-4-6'; // Same extraction model as the hosted edition.
+const MODEL = 'claude-sonnet-5-5'; // Workout reading and short notes. Same model as the hosted edition.
+const ANALYSIS_MODEL = 'claude-opus-5-5'; // The on-request workout analysis: one call per click, worth the stronger model.
+const MODEL_LABELS = { [MODEL]: 'Claude Sonnet 5.5', [ANALYSIS_MODEL]: 'Claude Opus 5.5' };
+// USD per million tokens at Anthropic list prices, for the estimate in Settings → AI only. Thinking is billed as output.
+const PRICES = { [MODEL]: { input: 2, output: 10 }, [ANALYSIS_MODEL]: { input: 4, output: 20 } };
+// On a safety decline the API retries the same request on a fallback model it picks, inside the same call.
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
-const PROVIDER = { provider: 'Claude', model: MODEL, modelLabel: 'Claude Sonnet 4.6' };
+const PROVIDER = { provider: 'Claude', model: MODEL, modelLabel: MODEL_LABELS[MODEL] };
 const PROVIDER_IDS = ['claude', 'openai', 'chatgpt'];
 const canceled = (who = 'the provider') => Object.assign(new Error(`AI request canceled. A submitted request may still be billed by ${who}.`), { canceled: true });
 
@@ -40,7 +46,15 @@ function providerError(status) {
   return new Error('Claude is unavailable right now. Try again later.');
 }
 
-function providerRequest(path, key, body, signal) {
+// Estimated cost in millionths of a dollar, or null when the model has no known price.
+function costOf(model, usage) {
+  const price = PRICES[model];
+  if (!price) return null;
+  const tokens = usageOf(usage);
+  return Math.round((tokens.input_tokens || 0) * price.input + (tokens.output_tokens || 0) * price.output);
+}
+
+function providerRequest(path, key, body, signal, timeout = 45000) {
   // Fixed hostname, two fixed operations, normal TLS verification, no redirects.
   if (!["/v1/messages", `/v1/models/${MODEL}`].includes(path)) throw new Error('Unsupported AI operation.');
   return new Promise((resolve, reject) => {
@@ -49,7 +63,7 @@ function providerRequest(path, key, body, signal) {
     const request = https.request({ hostname: 'api.anthropic.com', port: 443, path,
       method: payload ? 'POST' : 'GET', signal,
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01',
-        ...(payload ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) } : {}) } }, response => {
+        ...(payload ? { 'anthropic-beta': FALLBACK_BETA, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) } : {}) } }, response => {
       const chunks = []; let size = 0;
       response.on('data', chunk => {
         size += chunk.length;
@@ -64,7 +78,7 @@ function providerRequest(path, key, body, signal) {
         catch { reject(new Error('Claude returned an unreadable response. Try again.')); }
       });
     });
-    const timer = setTimeout(() => { timedOut = true; request.destroy(); }, 45000);
+    const timer = setTimeout(() => { timedOut = true; request.destroy(); }, timeout);
     request.on('close', () => clearTimeout(timer));
     request.on('error', error => {
       clearTimeout(timer);
@@ -136,21 +150,30 @@ function usageOf(source) {
   }
   return usage;
 }
+const addUsage = (a, b) => {
+  const left = usageOf(a), right = usageOf(b);
+  return { input_tokens: (left.input_tokens || 0) + (right.input_tokens || 0), output_tokens: (left.output_tokens || 0) + (right.output_tokens || 0) };
+};
+const declined = what => new Error(`Claude declined to ${what}. Try again with different input.`);
+const toolCalls = response => Array.isArray(response?.content) ? response.content.filter(part => part.type === 'tool_use') : [];
+const textOf = response => Array.isArray(response?.content) ? response.content.filter(part => part.type === 'text').map(part => part.text).join(' ') : '';
 
-function parsedResult(response) {
+function parsedResult(response, usage = response?.usage) {
+  if (response?.stop_reason === 'refusal') throw declined('read this workout');
   if (!response || response.stop_reason === 'max_tokens') throw new Error('The workout was too long to parse completely. Try a shorter section.');
-  const tools = Array.isArray(response.content) ? response.content.filter(part => part.type === 'tool_use') : [];
+  const tools = toolCalls(response);
   if (tools.length !== 1 || tools[0].name !== 'record_workout') throw new Error('Claude returned an invalid workout. Try a clearer photo or description.');
-  return validateWorkout(tools[0].input, PROVIDER, response.usage);
+  const result = validateWorkout(tools[0].input, PROVIDER, usage);
+  return { ...result, cost: costOf(MODEL, usage) };
 }
 
 // Notes take numbers and a few short labels. Free text is reduced to a safe character set.
-function sanitizeData(value, depth = 0) {
+function sanitizeData(value, depth = 0, maxDepth = 4) {
   const clean = (value, depth) => {
     if (value === null || typeof value === 'boolean') return value;
     if (typeof value === 'number') { if (!Number.isFinite(value)) throw new Error('Invalid note facts.'); return Math.round(value * 100) / 100; }
     if (typeof value === 'string') return value.normalize('NFKC').replace(/[^\p{L}\p{N} .,'()/+%:×-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 48);
-    if (depth > 4) throw new Error('Invalid note facts.');
+    if (depth > maxDepth) throw new Error('Invalid note facts.');
     if (Array.isArray(value)) { if (value.length > 40) throw new Error('Invalid note facts.'); return value.map(item => clean(item, depth + 1)); }
     if (typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
       const entries = Object.entries(value);
@@ -170,6 +193,36 @@ function validateFacts(kind, facts) {
   const json = JSON.stringify(sanitizeData(facts));
   if (json.length > 4096) throw new Error('Too much data for an AI note.');
   return json;
+}
+
+// One workout, set by set, with each exercise's recent sessions. Deeper and larger than a note's facts.
+function validateWorkoutFacts(facts) {
+  if (!facts || typeof facts !== 'object' || Array.isArray(facts) || !Array.isArray(facts.exercises) || !facts.exercises.length) throw new Error('Open a workout with exercises first.');
+  const json = JSON.stringify(sanitizeData(facts, 0, 6));
+  if (json.length > 16384) throw new Error('This workout is too large to analyse.');
+  return json;
+}
+const analysisMessage = (facts, context) => `${context ? `<athlete_context>\n${context}\n</athlete_context>\n` : ''}<workout>\n${facts}\n</workout>`;
+
+// Model output is shown as plain text: controls and markdown removed, every field bounded.
+function cleanText(value, max) {
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+function validateAnalysis(data, provider) {
+  if (!data || typeof data !== 'object' || typeof data.headline !== 'string' || !Array.isArray(data.takeaways)
+      || !Array.isArray(data.exercises) || !Array.isArray(data.next)) throw new Error(`${provider} returned an unreadable analysis. Try again.`);
+  const list = (items, count, max) => items.slice(0, count).map(item => cleanText(item, max)).filter(Boolean);
+  const analysis = {
+    headline: cleanText(data.headline, 200),
+    takeaways: list(data.takeaways, 5, 400),
+    exercises: data.exercises.slice(0, 12).filter(item => item && typeof item === 'object')
+      .map(item => ({ exercise: cleanText(item.exercise, 80), note: cleanText(item.note, 500) })).filter(item => item.exercise && item.note),
+    next: list(data.next, 3, 300),
+  };
+  if (!analysis.headline && !analysis.takeaways.length && !analysis.exercises.length) throw new Error(`${provider} returned an empty analysis. Try again.`);
+  return analysis;
 }
 
 // The long-term summary: aggregated numbers, month labels and exercise or sport names only.
@@ -199,21 +252,25 @@ class NoteBudget {
         const data = JSON.parse(readFileSync(file, 'utf8'));
         const count = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
         if (/^\d{4}-\d{2}-\d{2}$/.test(data.day)) this.value = { day: data.day, notes: count(data.notes), input: count(data.input), output: count(data.output),
-          month: /^\d{4}-\d{2}$/.test(data.month) ? data.month : data.day.slice(0, 7), monthNotes: count(data.monthNotes), monthInput: count(data.monthInput), monthOutput: count(data.monthOutput) };
+          cost: count(data.cost), unpriced: count(data.unpriced),
+          month: /^\d{4}-\d{2}$/.test(data.month) ? data.month : data.day.slice(0, 7), monthNotes: count(data.monthNotes), monthInput: count(data.monthInput), monthOutput: count(data.monthOutput),
+          monthCost: count(data.monthCost), monthUnpriced: count(data.monthUnpriced) };
       } catch (error) { console.error('AI usage file unreadable; counting from zero today.', error.message); }
     }
   }
-  blank(day) { return { day, notes: 0, input: 0, output: 0, month: day.slice(0, 7), monthNotes: 0, monthInput: 0, monthOutput: 0 }; }
+  blank(day) { return { day, notes: 0, input: 0, output: 0, cost: 0, unpriced: 0, month: day.slice(0, 7), monthNotes: 0, monthInput: 0, monthOutput: 0, monthCost: 0, monthUnpriced: 0 }; }
   roll() {
     const day = localDay(this.clock());
     if (day <= this.value.day) return; // A clock moved backwards never resets the count.
     const sameMonth = day.slice(0, 7) === this.value.month;
-    this.value = { ...this.blank(day), ...(sameMonth ? { monthNotes: this.value.monthNotes, monthInput: this.value.monthInput, monthOutput: this.value.monthOutput } : {}) };
+    const { monthNotes, monthInput, monthOutput, monthCost, monthUnpriced } = this.value;
+    this.value = { ...this.blank(day), ...(sameMonth ? { monthNotes, monthInput, monthOutput, monthCost, monthUnpriced } : {}) };
   }
   snapshot(limit) {
     this.roll();
-    const { notes, input, output, monthNotes, monthInput, monthOutput } = this.value;
-    return { limit, today: { notes, input, output }, month: { notes: monthNotes, input: monthInput, output: monthOutput } };
+    const { notes, input, output, cost, unpriced, monthNotes, monthInput, monthOutput, monthCost, monthUnpriced } = this.value;
+    // cost is in millionths of a dollar; unpriced counts calls whose provider price is unknown (an OpenAI API key).
+    return { limit, today: { notes, input, output, cost, unpriced }, month: { notes: monthNotes, input: monthInput, output: monthOutput, cost: monthCost, unpriced: monthUnpriced } };
   }
   // Synchronous check and increment: concurrent calls cannot both pass the last slot.
   reserve(limit) {
@@ -226,10 +283,14 @@ class NoteBudget {
     this.value.notes++; this.value.monthNotes++;
     this.save();
   }
-  record(usage) {
+  // Every provider call is recorded, notes and workout reading alike. cost: millionths of a dollar, 0 for a plan, null if unknown.
+  record(usage, cost = 0) {
+    this.roll();
     const input = Number.isSafeInteger(usage?.input_tokens) ? usage.input_tokens : 0;
     const output = Number.isSafeInteger(usage?.output_tokens) ? usage.output_tokens : 0;
     this.value.input += input; this.value.output += output; this.value.monthInput += input; this.value.monthOutput += output;
+    if (Number.isSafeInteger(cost) && cost >= 0) { this.value.cost += cost; this.value.monthCost += cost; }
+    else { this.value.unpriced++; this.value.monthUnpriced++; }
     this.save();
   }
   save() {
@@ -258,7 +319,7 @@ class ClaudeProvider {
   constructor(vault, request = providerRequest) { this.id = 'claude'; this.vault = vault; this.request = request; }
   async info() {
     return { id: 'claude', name: 'Claude', configured: this.vault.configured(), model: MODEL, modelLabel: PROVIDER.modelLabel,
-      billing: 'Anthropic', images: true, transcribe: false };
+      analysisModel: ANALYSIS_MODEL, analysisLabel: MODEL_LABELS[ANALYSIS_MODEL], billing: 'Anthropic', images: true, transcribe: false };
   }
   async connect(candidate, signal) {
     const key = validateKey(candidate);
@@ -273,23 +334,42 @@ class ClaudeProvider {
   }
   async test(signal) { await this.check(await this.vault.read(), signal); }
   async remove() { this.vault.remove(); return { revoked: true }; }
+  // Sonnet 5.5 does not accept a forced tool_choice: the prompt asks for record_workout, and a reply
+  // without the call is retried once. Low effort keeps thinking short; max_tokens leaves room for it.
   async parse(input, signal) {
     const content = parseInput(input);
     const key = await this.vault.read();
-    if (signal.aborted) throw canceled('Anthropic');
-    const response = await this.request('/v1/messages', key, { model: MODEL, max_tokens: 4096,
-      system: SYSTEM_PROMPT, tools: [TOOL_DEFINITION], tool_choice: { type: 'tool', name: 'record_workout' },
-      messages: [{ role: 'user', content }] }, signal);
-    if (signal.aborted) throw canceled('Anthropic');
-    return parsedResult(response);
+    let response = null, usage = {};
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal.aborted) throw canceled('Anthropic');
+      response = await this.request('/v1/messages', key, { model: MODEL, max_tokens: 16000, output_config: { effort: 'low' }, fallbacks: 'default',
+        system: SYSTEM_PROMPT, tools: [TOOL_DEFINITION], messages: [{ role: 'user', content }] }, signal, 90000);
+      if (signal.aborted) throw canceled('Anthropic');
+      usage = addUsage(usage, response?.usage);
+      if (toolCalls(response).length || ['refusal', 'max_tokens'].includes(response?.stop_reason)) break;
+    }
+    return parsedResult(response, usage);
   }
   async note(kind, facts, signal) {
     const key = await this.vault.read();
-    const response = await this.request('/v1/messages', key, { model: MODEL, max_tokens: 300, system: notePrompt(kind),
-      messages: [{ role: 'user', content: [{ type: 'text', text: facts }] }] }, signal);
+    const response = await this.request('/v1/messages', key, { model: MODEL, max_tokens: 2000, output_config: { effort: 'low' }, fallbacks: 'default',
+      system: notePrompt(kind), messages: [{ role: 'user', content: [{ type: 'text', text: facts }] }] }, signal);
     if (signal.aborted) throw canceled('Anthropic');
-    const text = Array.isArray(response?.content) ? response.content.filter(part => part.type === 'text').map(part => part.text).join(' ') : '';
-    return { text: validateNote(text), usage: usageOf(response?.usage) };
+    if (response?.stop_reason === 'refusal') throw declined('write this note');
+    return { text: validateNote(textOf(response)), usage: usageOf(response?.usage), cost: costOf(MODEL, response?.usage) };
+  }
+  async analyze(message, signal) {
+    const key = await this.vault.read();
+    const response = await this.request('/v1/messages', key, { model: ANALYSIS_MODEL, max_tokens: 16000, output_config: { effort: 'medium',
+      format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } }, fallbacks: 'default',
+      system: ANALYSIS_PROMPT, messages: [{ role: 'user', content: [{ type: 'text', text: message }] }] }, signal, 150000);
+    if (signal.aborted) throw canceled('Anthropic');
+    if (response?.stop_reason === 'refusal') throw declined('analyse this workout');
+    if (response?.stop_reason === 'max_tokens') throw new Error('The analysis was cut off. Try again.');
+    let data;
+    try { data = JSON.parse(textOf(response)); } catch { throw new Error('Claude returned an unreadable analysis. Try again.'); }
+    return { analysis: validateAnalysis(data, 'Claude'), usage: usageOf(response?.usage), cost: costOf(ANALYSIS_MODEL, response?.usage),
+      modelLabel: MODEL_LABELS[ANALYSIS_MODEL] };
   }
 }
 
@@ -331,7 +411,7 @@ class LocalAI {
     this.providers = Object.fromEntries(PROVIDER_IDS.filter(id => providers[id]).map(id => [id, providers[id]]));
     this.settings = new AISettings(settingsFile);
     this.budget = new NoteBudget(usageFile || null);
-    this.lanes = { interactive: null, notes: null };
+    this.lanes = { interactive: null, notes: null, analysis: null };
   }
   provider(id) {
     if (!Object.hasOwn(this.providers, id)) throw new Error('Choose Claude, OpenAI or ChatGPT.');
@@ -348,16 +428,17 @@ class LocalAI {
     const current = infos.find(info => info.id === active);
     const transcribe = infos.some(info => info.transcribe && info.configured);
     return { configured: !!current, active, provider: current?.name || null, model: current?.model || null,
-      modelLabel: current?.modelLabel || null, notes: !!current && this.settings.value.notes, transcribe, providers: infos,
+      modelLabel: current?.modelLabel || null, analysisLabel: current?.analysisLabel || current?.modelLabel || null,
+      notes: !!current && this.settings.value.notes, transcribe, providers: infos,
       usage: this.budget.snapshot(this.settings.value.noteLimit) };
   }
   cancel(lane = 'interactive') {
-    const lanes = lane === 'all' ? ['interactive', 'notes'] : [lane];
+    const lanes = lane === 'all' ? ['interactive', 'notes', 'analysis'] : [lane];
     for (const name of lanes) this.lanes[name]?.controller.abort();
     return { ok: true };
   }
   async run(lane, operation) {
-    if (this.lanes[lane]) throw Object.assign(new Error(lane === 'notes' ? 'An AI note is already being written.' : 'Finish or cancel the current AI request first.'), { busy: true });
+    if (this.lanes[lane]) throw Object.assign(new Error(lane === 'notes' ? 'An AI note is already being written.' : lane === 'analysis' ? 'An analysis is already being written.' : 'Finish or cancel the current AI request first.'), { busy: true });
     const active = { controller: new AbortController() }; this.lanes[lane] = active;
     try { return await operation(active.controller.signal); }
     finally { if (this.lanes[lane] === active) this.lanes[lane] = null; }
@@ -391,14 +472,14 @@ class LocalAI {
   async select(id) {
     const provider = this.provider(id);
     if (!(await provider.info()).configured) throw new Error('Connect this provider first.');
-    this.cancel('notes');
+    this.cancel('notes'); this.cancel('analysis');
     this.settings.save({ active: id });
     return this.status();
   }
   async setNotes(value) {
     if (typeof value !== 'boolean') throw new Error('Choose whether to show AI notes.');
     if (value && !(await this.status()).configured) throw new Error('Connect an AI provider first.');
-    if (!value) this.cancel('notes');
+    if (!value) { this.cancel('notes'); this.cancel('analysis'); }
     this.settings.save({ notes: value });
     return this.status();
   }
@@ -415,7 +496,11 @@ class LocalAI {
   async parse(input) {
     validateParseInput(input); // Reject bad input before any credential is read.
     const provider = await this.activeProvider();
-    return this.run('interactive', signal => provider.parse(input, signal));
+    return this.run('interactive', async signal => {
+      const result = await provider.parse(input, signal);
+      this.budget.record(result.usage, result.cost ?? null);
+      return { ...result, budget: this.budget.snapshot(this.settings.value.noteLimit) };
+    });
   }
   async transcribe(bytes) {
     const audio = validateAudio(bytes);
@@ -431,11 +516,27 @@ class LocalAI {
     return this.run('notes', async signal => {
       this.budget.reserve(this.settings.value.noteLimit);
       const result = await provider.note(kind, message, signal);
-      this.budget.record(result.usage);
+      this.budget.record(result.usage, result.cost ?? null);
       return { ...result, provider: status.provider, modelLabel: status.modelLabel, budget: this.budget.snapshot(this.settings.value.noteLimit) };
+    });
+  }
+  // The detailed workout analysis: one click, one call, counted against the same daily limit as notes.
+  async analyze(facts, context = null) {
+    const message = analysisMessage(validateWorkoutFacts(facts), validateContext(context));
+    const status = await this.status();
+    if (!status.notes) throw new Error('AI notes are turned off.');
+    const provider = this.providers[status.active];
+    if (typeof provider.analyze !== 'function') throw new Error(`${status.provider} cannot analyse workouts yet.`);
+    return this.run('analysis', async signal => {
+      this.budget.reserve(this.settings.value.noteLimit);
+      const result = await provider.analyze(message, signal);
+      this.budget.record(result.usage, result.cost ?? null);
+      return { ...result, provider: status.provider, modelLabel: result.modelLabel || status.analysisLabel,
+        budget: this.budget.snapshot(this.settings.value.noteLimit) };
     });
   }
 }
 
 module.exports = { CredentialVault, ClaudeProvider, LocalAI, providerRequest, parseInput, validateParseInput, parseInstruction,
-  parsedResult, validateWorkout, validateFacts, validateContext, noteMessage, NoteBudget, NOTE_LIMITS, validateNote, notePrompt, validateAudio, usageOf, canceled, MODEL };
+  parsedResult, validateWorkout, validateFacts, validateContext, noteMessage, NoteBudget, NOTE_LIMITS, validateNote, notePrompt, validateAudio, usageOf, canceled,
+  validateWorkoutFacts, validateAnalysis, analysisMessage, costOf, PRICES, MODEL, ANALYSIS_MODEL };

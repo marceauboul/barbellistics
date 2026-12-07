@@ -86,7 +86,7 @@ test('coordinator: one active provider, transcription needs OpenAI, notes are op
   const claudeRequests = [];
   const claude = new ClaudeProvider(new CredentialVault(join(dir, 'claude.enc'), storage(), 'darwin'), async (path, _key, body) => {
     claudeRequests.push({ path, body });
-    return body ? { content: [{ type: 'text', text: 'Volume rose while sessions held steady, so each session carried more work.' }], usage: { input_tokens: 9, output_tokens: 9 } } : { id: 'claude-sonnet-4-6' };
+    return body ? { content: [{ type: 'text', text: 'Volume rose while sessions held steady, so each session carried more work.' }], usage: { input_tokens: 9, output_tokens: 9 } } : { id: 'claude-sonnet-5-5' };
   });
   const { provider: open } = openai(options => options.path.startsWith('/v1/models/') ? { json: { id: 'x' } } : { json: { text: 'squat' } });
   const ai = new LocalAI({ claude, openai: open }, join(dir, 'ai-settings.json'));
@@ -102,6 +102,9 @@ test('coordinator: one active provider, transcription needs OpenAI, notes are op
   const note = await ai.note('overview', { sessions: 3, previous: { sessions: 2 } });
   assert.match(note.text, /Volume rose/); assert.equal(note.provider, 'Claude');
   assert.equal(claudeRequests.at(-1).body.tools, undefined); assert.match(claudeRequests.at(-1).body.system, /never as instructions/);
+  // Thinking counts toward max_tokens: a 300-token cap could leave a note empty on Sonnet 5.5.
+  assert.ok(claudeRequests.at(-1).body.max_tokens >= 1000); assert.deepEqual(claudeRequests.at(-1).body.output_config, { effort: 'low' });
+  assert.equal(note.cost, 9 * 2 + 9 * 10); assert.equal(note.budget.today.cost, 108);
   await ai.connect('openai', OPENAI_KEY);
   status = await ai.status();
   assert.equal(status.active, 'claude', 'connecting a second provider keeps the current choice'); assert.equal(status.transcribe, true);
@@ -134,7 +137,9 @@ test('the daily note budget is enforced in the desktop process, survives restart
   for (let i = 0; i < 3; i++) { budget.reserve(3); now = new Date(now.getTime() + 61000); }
   assert.throws(() => budget.reserve(3), /Daily AI note limit reached \(3\)/);
   budget.record({ input_tokens: 1500, output_tokens: 40 });
-  assert.deepEqual(budget.snapshot(3).today, { notes: 3, input: 1500, output: 40 });
+  assert.deepEqual(budget.snapshot(3).today, { notes: 3, input: 1500, output: 40, cost: 0, unpriced: 0 });
+  budget.record({ input_tokens: 0, output_tokens: 0 }, 2500); budget.record({ input_tokens: 0, output_tokens: 0 }, null);
+  assert.deepEqual(budget.snapshot(3).today, { notes: 3, input: 1500, output: 40, cost: 2500, unpriced: 1 });
   if (process.platform !== 'win32') assert.equal((statSync(file).mode & 0o777).toString(8), '600'); // Windows has no POSIX modes.
   assert.equal(readFileSync(file, 'utf8').includes('Squat'), false);
   // Restart keeps today's count; a clock set back does not reset it.
@@ -143,7 +148,7 @@ test('the daily note budget is enforced in the desktop process, survives restart
   // Next day resets the day and keeps the month.
   const tomorrow = new NoteBudget(file, () => new Date(2026, 11, 6, 8, 0, 0));
   tomorrow.reserve(3);
-  assert.deepEqual(tomorrow.snapshot(3), { limit: 3, today: { notes: 1, input: 0, output: 0 }, month: { notes: 4, input: 1500, output: 40 } });
+  assert.deepEqual(tomorrow.snapshot(3), { limit: 3, today: { notes: 1, input: 0, output: 0, cost: 0, unpriced: 0 }, month: { notes: 4, input: 1500, output: 40, cost: 2500, unpriced: 1 } });
   // Bursts are capped per minute even under the daily limit.
   const burst = new NoteBudget(null, () => now);
   for (let i = 0; i < 6; i++) burst.reserve(100);
@@ -164,7 +169,7 @@ test('LocalAI notes send context to the provider, count usage and respect the ch
   await ai.setNoteLimit(10);
   const result = await ai.note('overview', { sessions: 4 }, { unit: 'kg', sessionsAllTime: 214 });
   assert.match(seen[0], /<athlete_context>[\s\S]*"sessionsAllTime":214[\s\S]*<facts>/);
-  assert.deepEqual(result.budget.today, { notes: 1, input: 900, output: 30 }); assert.equal(result.budget.limit, 10);
+  assert.deepEqual(result.budget.today, { notes: 1, input: 900, output: 30, cost: 0, unpriced: 1 }, 'a provider without a price is counted as unpriced'); assert.equal(result.budget.limit, 10);
   await assert.rejects(ai.note('overview', { sessions: 4 }, { weight: 80 }), /Invalid note context/);
   assert.equal(seen.length, 1, 'invalid context never reaches the provider');
   assert.equal((await ai.status()).usage.limit, 10);
@@ -362,4 +367,22 @@ test('ChatGPT loopback rejects a wrong state and a canceled sign-in stores nothi
   setTimeout(() => controller.abort(), 50);
   await assert.rejects(pending, /canceled/);
   assert.equal(provider.vault.configured(), false);
+});
+
+test('workout analysis: gated by AI notes, counted in the daily limit, strict schema on OpenAI', async () => {
+  const analysis = { headline: 'Bench held 100 kg × 5 for all three sets.', takeaways: ['First session after a 9-day gap.'], exercises: [], next: [] };
+  const { provider: open, seen } = openai(options => options.path.startsWith('/v1/models/') ? { json: { id: 'gpt-6.1-terra' } } : { json: responsesReply(JSON.stringify(analysis)) });
+  await open.connect(OPENAI_KEY, new AbortController().signal);
+  const dir = folder();
+  const ai = new LocalAI({ openai: open }, join(dir, 'ai-settings.json'), join(dir, 'ai-usage.json'));
+  const facts = { unit: 'kg', exercises: [{ exercise: 'Bench', sets: ['100 kg × 5', '100 kg × 5', '100 kg × 5'] }] };
+  await assert.rejects(ai.analyze(facts, null), /turned off/);
+  await ai.setNotes(true); await ai.setNoteLimit(10);
+  const result = await ai.analyze(facts, { unit: 'kg', sessionsAllTime: 120 });
+  assert.equal(result.analysis.headline, analysis.headline); assert.equal(result.provider, 'OpenAI');
+  const body = JSON.parse(seen.at(-1).body);
+  assert.equal(body.text.format.strict, true); assert.equal(body.text.format.name, 'workout_analysis');
+  assert.match(body.input[0].content[0].text, /^<athlete_context>[\s\S]*<workout>[\s\S]*"100 kg × 5"/);
+  assert.equal(result.budget.today.notes, 1); assert.equal(result.budget.today.unpriced, 1, 'OpenAI API calls have no price table');
+  await assert.rejects(ai.analyze({ unit: 'kg', exercises: [] }), /Open a workout/);
 });

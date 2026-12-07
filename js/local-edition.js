@@ -1606,5 +1606,5 @@
     _wlFiltered = workouts;
     openWorkoutDetail(index);
   }
-  window.BarbellisticsLocalUI = { setup, status, openWorkout, openEvidence, addExercise, syncDetailActions, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
+  window.BarbellisticsLocalUI = { setup, status, effortOf, openWorkout, openEvidence, addExercise, syncDetailActions, showError, exportBackup, clearWorkouts, updateDataSection, syncNavigation, applyAppearance, reloadSavedData };
 })();

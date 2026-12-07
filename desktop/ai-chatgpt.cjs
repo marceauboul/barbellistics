@@ -10,8 +10,8 @@ const { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, unlinkSy
 const { dirname } = require('node:path');
 const { ProtectedVault } = require('./credentials.cjs');
 const http = require('./ai-http.cjs');
-const { SYSTEM_PROMPT, JSON_ONLY } = require('./ai-schema.cjs');
-const { validateParseInput, parseInstruction, validateWorkout, validateNote, notePrompt, usageOf, canceled } = require('./ai.cjs');
+const { SYSTEM_PROMPT, JSON_ONLY, ANALYSIS_PROMPT, ANALYSIS_JSON_ONLY } = require('./ai-schema.cjs');
+const { validateParseInput, parseInstruction, validateWorkout, validateNote, notePrompt, usageOf, canceled, validateAnalysis } = require('./ai.cjs');
 
 const AUTH_HOST = 'auth.openai.com';
 const ISSUER = 'https://auth.openai.com';
@@ -376,11 +376,20 @@ class ChatGPTProvider {
     let data;
     try { data = extractJSON(result.text); }
     catch { throw new Error('ChatGPT returned an invalid workout. Try a clearer photo or description.'); }
-    return validateWorkout(data, { provider: 'ChatGPT', model: saved.model, modelLabel: saved.modelLabel }, result.usage);
+    // Plan usage has no per-call price: cost 0 keeps it out of the unpriced count.
+    return { ...validateWorkout(data, { provider: 'ChatGPT', model: saved.model, modelLabel: saved.modelLabel }, result.usage), cost: 0 };
   }
   async note(kind, facts, signal) {
     const result = await this.stream({ instructions: notePrompt(kind), input: [{ role: 'user', content: [{ type: 'input_text', text: facts }] }] }, signal, 'note');
-    return { text: validateNote(result.text), usage: usageOf(result.usage) };
+    return { text: validateNote(result.text), usage: usageOf(result.usage), cost: 0 };
+  }
+  async analyze(message, signal) {
+    const saved = this.cached || await this.vault.read();
+    const result = await this.stream({ instructions: ANALYSIS_PROMPT + ANALYSIS_JSON_ONLY, input: [{ role: 'user', content: [{ type: 'input_text', text: message }] }] }, signal, 'note');
+    let data;
+    try { data = extractJSON(result.text); }
+    catch { throw new Error('ChatGPT returned an unreadable analysis. Try again.'); }
+    return { analysis: validateAnalysis(data, 'ChatGPT'), usage: usageOf(result.usage), cost: 0, modelLabel: saved.modelLabel };
   }
 }
 
