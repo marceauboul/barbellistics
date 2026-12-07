@@ -53,6 +53,7 @@ async function boot(page, { providers = {}, active = null, notes = false, librar
         rawText: 'Three sets of five back squats at 100 kg.', confidence: 'high', usage: { input_tokens: 120, output_tokens: 60 }, cost: 840 }; },
       writeAINote: async (kind, facts, context) => {
         ai.noteFacts.push([kind, JSON.stringify(facts)]); ai.noteContexts.push([kind, context ? JSON.stringify(context) : null]);
+        if (ai.minuteFull > 0) { ai.minuteFull--; throw new Error('Too many AI notes this minute. Try again shortly.'); }
         if (ai.noteFails) throw new Error('Your ChatGPT plan limit is reached for now.');
         if (ai.usage.today.notes >= ai.usage.limit) throw new Error(`Daily AI note limit reached (${ai.usage.limit}). It resets tomorrow, or raise it in Settings → AI.`);
         ai.usage.today.notes++; ai.usage.today.input += 1800; ai.usage.today.output += 60; ai.usage.month.notes++;
@@ -373,6 +374,26 @@ test('AI notes on the analysis tabs sit under each tab\'s numbers, send aggregat
   await expect(page.locator('#local-ai-note-volume')).toBeHidden();
   await page.evaluate(() => switchTab('prs'));
   await expect(page.locator('#local-ai-note-prs')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a note refused by the per-minute guard keeps loading and is written once the minute frees up', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install();
+  await boot(page, { providers: { claude: true }, active: 'claude', notes: true, library: tabLibrary });
+  // Overview, the opening tab, writes its note first.
+  await expect(page.locator('#local-ai-note-overview')).toContainText('Synthetic overview note');
+  await page.evaluate(() => { window.__ai.minuteFull = 2; switchTab('progress'); });
+  const note = page.locator('#local-ai-note-progress');
+  await expect.poll(() => page.evaluate(() => window.__ai.minuteFull)).toBe(1);
+  // Still loading, no error and no Retry while it waits.
+  await expect(note).toHaveClass(/is-loading/);
+  await expect(note).not.toContainText('Too many');
+  await page.clock.fastForward(15000);
+  await expect.poll(() => page.evaluate(() => window.__ai.minuteFull)).toBe(0);
+  await expect(note).toHaveClass(/is-loading/);
+  await page.clock.fastForward(15000);
+  await expect(note).toContainText('Synthetic progress note');
   expect(errors).toEqual([]);
 });
 

@@ -241,7 +241,9 @@ const noteMessage = (facts, context) => `${context ? `<athlete_context>\n${conte
 
 // Daily note budget, enforced here so the page cannot bypass it. Counts every provider call.
 const NOTE_LIMITS = [10, 30, 60, 100];
-const PER_MINUTE = 6;
+// A guard against runaway loops, not the budget (the daily limit is): ten screens write notes,
+// so opening several tabs in a row must fit.
+const PER_MINUTE = 15;
 const localDay = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 class NoteBudget {
   constructor(file, clock = () => new Date()) {
@@ -538,5 +540,5 @@ class LocalAI {
 }
 
 module.exports = { CredentialVault, ClaudeProvider, LocalAI, providerRequest, parseInput, validateParseInput, parseInstruction,
-  parsedResult, validateWorkout, validateFacts, validateContext, noteMessage, NoteBudget, NOTE_LIMITS, validateNote, notePrompt, validateAudio, usageOf, canceled,
+  parsedResult, validateWorkout, validateFacts, validateContext, noteMessage, NoteBudget, NOTE_LIMITS, PER_MINUTE, validateNote, notePrompt, validateAudio, usageOf, canceled,
   validateWorkoutFacts, validateAnalysis, analysisMessage, costOf, PRICES, MODEL, ANALYSIS_MODEL };

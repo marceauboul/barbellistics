@@ -694,12 +694,23 @@
       }
     }).catch(error => {
       const text = message(error);
+      const current = slot.isConnected && slot.dataset.factsKey === key;
+      // The per-minute guard frees up within a minute: keep the note loading and ask again, a few times.
+      if (current && /Too many AI notes this minute/.test(text) && (slot.__aiNote.waits || 0) < MINUTE_RETRIES) {
+        slot.__aiNote.waits = (slot.__aiNote.waits || 0) + 1;
+        clearTimeout(slot.__aiTimer);
+        slot.__aiTimer = setTimeout(() => { if (slot.isConnected && slot.dataset.factsKey === key) { queue.push(slot); pump(); } }, MINUTE_RETRY_MS);
+        return;
+      }
       const limited = /Daily AI note limit reached|Too many AI notes this minute/.test(text);
-      if (slot.isConnected && slot.dataset.factsKey === key) paintNote(slot, { status: 'error', error: limited ? text : `AI note unavailable · ${text}`, limited, provider: configuration.provider });
+      if (current) paintNote(slot, { status: 'error', error: limited ? text : `AI note unavailable · ${text}`, limited, provider: configuration.provider });
     }).finally(() => { writing = false; pump(); });
   }
 
+  const MINUTE_RETRIES = 4, MINUTE_RETRY_MS = 15000;
+
   function request(slot, force = false) {
+    if (force) slot.__aiNote.waits = 0;
     const cached = !force && noteCache.get(slot.__aiNote.key);
     if (cached) {
       if (cached.status === 'empty') { slot.hidden = true; slot.replaceChildren(); }
