@@ -134,7 +134,7 @@ handles your workouts.
 
 | Provider | How you connect | Billed | Voice |
 |---|---|---|---|
-| **Claude** (Claude Sonnet 4.6) | Anthropic API key | Your API credits | No |
+| **Claude** (Claude Sonnet 5.5; Opus 5.5 for workout analysis) | Anthropic API key | Your API credits | No |
 | **OpenAI** (GPT-6.1 Terra) | OpenAI API key | Your API credits | Yes (`gpt-transcribe`) |
 | **ChatGPT** | **Continue with ChatGPT** (browser sign-in) | Your Plus/Pro plan limits | No |
 

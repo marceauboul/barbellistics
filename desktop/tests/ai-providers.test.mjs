@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createCipheriv, createDecipheriv, randomBytes, generateKeyPairSync, sign } from 'node:crypto';
 import http from 'node:http';
 const require = createRequire(import.meta.url);
-const { LocalAI, ClaudeProvider, CredentialVault, validateFacts, validateNote, validateAudio, validateContext, noteMessage, NoteBudget } = require('../ai.cjs');
+const { LocalAI, ClaudeProvider, CredentialVault, validateFacts, validateNote, validateAudio, validateContext, noteMessage, NoteBudget, PER_MINUTE } = require('../ai.cjs');
 const { OpenAIProvider, OpenAIVault, outputText } = require('../ai-openai.cjs');
 const { ChatGPTProvider, ChatGPTVault, extractJSON } = require('../ai-chatgpt.cjs');
 const { sseParser, ProviderHTTPError, request: httpsRequest } = require('../ai-http.cjs');
@@ -151,7 +151,9 @@ test('the daily note budget is enforced in the desktop process, survives restart
   assert.deepEqual(tomorrow.snapshot(3), { limit: 3, today: { notes: 1, input: 0, output: 0, cost: 0, unpriced: 0 }, month: { notes: 4, input: 1500, output: 40, cost: 2500, unpriced: 1 } });
   // Bursts are capped per minute even under the daily limit.
   const burst = new NoteBudget(null, () => now);
-  for (let i = 0; i < 6; i++) burst.reserve(100);
+  // Room for every analysis tab opened in a row; still a cap.
+  assert.ok(PER_MINUTE >= 10 && PER_MINUTE <= 20);
+  for (let i = 0; i < PER_MINUTE; i++) burst.reserve(100);
   assert.throws(() => burst.reserve(100), /this minute/);
   // A corrupt file starts from zero instead of failing open or crashing.
   const broken = join(dir, 'broken.json'); require('node:fs').writeFileSync(broken, '{nope');
