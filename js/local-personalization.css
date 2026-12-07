@@ -201,4 +201,9 @@ html:has(.setup-dialog[open]) { overflow: hidden; }
 :root[data-accent]:not([data-accent="orange"]) #athlete-overview .glance-hero .local-ai-note-retry { color:var(--accent-gradient); }
 :root[data-accent]:not([data-accent="orange"]) #athlete-overview .glance-hero .local-ai-note { border-left-color:var(--accent-gradient); }
 :root[data-accent]:not([data-accent="orange"]) .glance-orbit { background:conic-gradient(var(--accent-gradient) var(--glance-progress), #ffffff20 0); }
+:root[data-accent]:not([data-accent="orange"]) .glance-orbit-inner { background:color-mix(in srgb, var(--accent-action) 16%, #28262c); }
+:root[data-accent]:not([data-accent="orange"]) .glance-orbit span { color:var(--ds-score-ink); }
+:root[data-accent]:not([data-accent="orange"]) .glance-orbit small { color:var(--ds-score-label); }
+:root[data-accent]:not([data-accent="orange"]) .glance-hero-link.is-year-review { border-color:color-mix(in srgb, var(--accent-gradient) 40%, transparent); color:var(--ds-score-ink); }
+:root[data-accent]:not([data-accent="orange"]) .glance-hero-link.is-year-review:hover { background:color-mix(in srgb, var(--accent-gradient) 24%, transparent); border-color:var(--accent-gradient); color:var(--ds-score-text); }
 :root[data-accent]:not([data-accent="orange"]) .training-map { --map-tint:var(--accent-action); --map-low:color-mix(in srgb,var(--accent-gradient) 35%,#fff); --map-high:color-mix(in srgb,var(--accent-action) 85%,#160e1b); }

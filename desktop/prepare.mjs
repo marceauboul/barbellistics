@@ -11,7 +11,7 @@ const target = join(root, 'desktop/ui');
 await rm(target, { recursive: true, force: true });
 await mkdir(join(target, 'js'), { recursive: true });
 await mkdir(join(target, 'vendor'), { recursive: true });
-for (const file of ['app.js', 'app.css', 'icon.svg', 'js/local-personalization.js', 'js/local-personalization.css', 'js/workout-model.js', 'js/workout-activity-data.js', 'js/workout-route.js', 'js/workout-route.css', 'js/workout-activity.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-sync.js', 'js/local-sync-status.js', 'js/local-updates.js', 'js/local-effort.js', 'js/local-settings.js', 'js/local-exercise-aliases.js', 'js/local-records.js', 'js/local-races.js', 'js/local-races.css', 'js/local-exercise-guide.js', 'js/local-exercise-guide.css', 'js/local-edition.js', 'js/local-edition.css', 'js/local-overview.js', 'js/local-overview.css', 'js/local-muscle-illustrations.js', 'js/local-training-visuals.js', 'js/local-ai-tabs.js', 'js/local-training-visuals.css', 'js/local-year-review.js', 'js/local-year-review.css', 'js/local-design-system.css', 'js/local-select.js', 'js/local-benchmarks.js', 'js/local-sport-analysis.js', 'js/local-sports.js', 'js/local-sports.css']) {
+for (const file of ['app.js', 'app.css', 'icon.svg', 'js/local-personalization.js', 'js/local-personalization.css', 'js/workout-model.js', 'js/workout-activity-data.js', 'js/workout-route.js', 'js/workout-route.css', 'js/workout-activity.js', 'js/workout-source-settings.js', 'js/local-ai.js', 'js/local-integrations.js', 'js/local-sync.js', 'js/local-sync-status.js', 'js/local-updates.js', 'js/local-effort.js', 'js/local-settings.js', 'js/local-exercise-aliases.js', 'js/local-records.js', 'js/local-races.js', 'js/local-races.css', 'js/local-exercise-guide.js', 'js/local-exercise-guide.css', 'js/local-edition.js', 'js/local-edition.css', 'js/local-overview.js', 'js/local-overview.css', 'js/local-muscle-illustrations.js', 'js/local-training-visuals.js', 'js/local-ai-tabs.js', 'js/local-training-visuals.css', 'js/local-year-review.js', 'js/local-year-review.css', 'js/local-design-system.css', 'js/local-select.js', 'js/local-benchmarks.js', 'js/local-sport-analysis.js', 'js/local-sports.js', 'js/local-sports.css', 'js/local-motion.js', 'js/local-motion.css']) {
   await copyFile(join(root, file), join(target, file));
 }
 await copyFile(join(root, 'public/logo-hd.png'), join(target, 'app-icon.png'));
@@ -27,6 +27,10 @@ html = html.replace('<script src="js/local-overview.js"></script>', '<script src
 html = html.replace('</head>', '<link rel="stylesheet" href="js/local-design-system.css">\n</head>');
 // One dropdown list for every select (see js/local-select.js).
 html = html.replace('</body>', '<script src="js/local-select.js"></script>\n</body>');
+// KPI motion and the shared chart finish (see js/local-motion.js). It registers a Chart.js
+// plugin, so it loads before the app draws its first chart, and its styles load last.
+html = html.replace('</head>', '<link rel="stylesheet" href="js/local-motion.css">\n</head>');
+html = html.replace('</body>', '<script src="js/local-motion.js"></script>\n</body>');
 html = html.replace('<script src="js/workout-activity-data.js"></script>', '$&\n<script src="js/workout-route.js"></script>');
 html = html.replace('<script src="js/local-edition.js"></script>', '<script src="js/local-sync.js"></script>\n<script src="js/local-sync-status.js"></script>\n<script src="js/local-effort.js"></script>\n<script src="js/local-races.js"></script>\n<script src="js/local-exercise-guide.js"></script>\n<script src="js/local-settings.js"></script>\n<script src="js/local-exercise-aliases.js"></script>\n<script src="js/local-benchmarks.js"></script>\n<script src="js/local-sport-analysis.js"></script>\n<script src="js/local-sports.js"></script>\n<script src="js/local-edition.js"></script>');
 html = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@4\.4\.0\/dist\/chart\.umd\.min\.js"[^>]*><\/script>/,
@@ -40,12 +44,17 @@ if (/<script[^>]+src="https?:/i.test(html)) throw new Error('Desktop cannot load
 // Exercise guide (Everkinetic, CC BY-SA 4.0): data.js is loaded on first use, drawings by id.
 for (const file of ['data.js', 'LICENSE.md', 'img']) await access(join(root, 'desktop/exercise-guide', file)).catch(() => { throw new Error(`desktop/exercise-guide/${file} is missing. Run desktop/build-exercise-guide.mjs.`); });
 await cp(join(root, 'desktop/exercise-guide'), join(target, 'exercise-guide'), { recursive: true });
-for (const tag of ['<script src="js/local-exercise-guide.js"></script>', '<link rel="stylesheet" href="js/local-exercise-guide.css">', '<script src="js/local-races.js"></script>'])
+for (const tag of ['<script src="js/local-motion.js"></script>', '<link rel="stylesheet" href="js/local-motion.css">', '<script src="js/local-exercise-guide.js"></script>', '<link rel="stylesheet" href="js/local-exercise-guide.css">', '<script src="js/local-races.js"></script>'])
   if (!html.includes(tag)) throw new Error(`Desktop UI is missing ${tag}`);
 await writeFile(join(target, 'app.html'), html);
 const chartDirectory = resolve(require.resolve('chart.js'), '..');
 await copyFile(join(chartDirectory, 'chart.umd.js'), join(target, 'vendor/chart.umd.js'));
 await copyFile(join(chartDirectory, '../LICENSE.md'), join(target, 'vendor/CHART-JS-LICENSE.md'));
+// Big Shoulders Display (OFL-1.1) for KPI numbers; bundled so the desktop app stays offline.
+const fontDirectory = resolve(require.resolve('@fontsource/big-shoulders-display/package.json'), '..');
+await mkdir(join(target, 'vendor/fonts'), { recursive: true });
+await copyFile(join(fontDirectory, 'files/big-shoulders-display-latin-700-normal.woff2'), join(target, 'vendor/fonts/big-shoulders-display-700.woff2'));
+await copyFile(join(fontDirectory, 'LICENSE'), join(target, 'vendor/fonts/BIG-SHOULDERS-DISPLAY-LICENSE.txt'));
 
 // Bundle the same reference tables as migrations 008 + 012, without production access.
 const reference = new DatabaseSync(':memory:');
